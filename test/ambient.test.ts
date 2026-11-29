@@ -1,5 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type { AmbientEnv } from "../server/pages/overlays/modules/overlay_elements/elements/ambient_backgrounds/engine";
+import { createSimplexNoise } from "../server/pages/overlays/modules/overlay_elements/elements/ambient_backgrounds/utils";
 
 /**
  * Headless runs of the ambient background ports: each background is started
@@ -137,6 +138,18 @@ function runFrames(
 }
 
 describe("ambient backgrounds (headless run)", () => {
+	test("simplex noise wraps nested permutation indices", () => {
+		const random = spyOn(Math, "random").mockReturnValue(0.999);
+		try {
+			const { noise3D } = createSimplexNoise();
+			expect(noise3D(128.05, 64.12, 192.34)).toBeCloseTo(
+				noise3D(128.05, 64.12, 192.34 + 768),
+			);
+		} finally {
+			random.mockRestore();
+		}
+	});
+
 	test("every variant animates and composites to the visible canvas", () => {
 		expect(AMBIENT_VARIANTS.length).toBeGreaterThanOrEqual(5);
 		for (const v of AMBIENT_VARIANTS) {
@@ -149,38 +162,53 @@ describe("ambient backgrounds (headless run)", () => {
 	test("Shift uses its circle count, hue and radius parameters", () => {
 		const shift = AMBIENT_VARIANTS.find((v) => v.id === "shift");
 		if (!shift) throw new Error("variant missing: shift");
-		expect(runFrames(shift).calls.filter((call) => call.name === "arc"))
-			.toHaveLength(150 * FRAMES);
-		const { calls } = runFrames(shift, {
-			circle_count: 3,
-			base_hue: 130,
-			range_hue: 0,
-			base_radius: 12,
-			range_radius: 0,
-		});
-		const arcs = calls.filter((call) => call.name === "arc");
-		expect(arcs).toHaveLength(3 * FRAMES);
-		for (const arc of arcs) expect(arc.args[2]).toBe(12);
-		for (const fill of calls.filter((call) => call.name === "fill"))
-			expect(String(fill.args[0])).toMatch(/^hsla\(130,/);
-		const varied = runFrames(shift, {
-			circle_count: 3,
-			base_hue: 130,
-			range_hue: 20,
-			base_radius: 12,
-			range_radius: 60,
-		}).calls;
-		for (const arc of varied.filter((call) => call.name === "arc")) {
-			expect(Number(arc.args[2])).toBeGreaterThanOrEqual(12);
-			expect(Number(arc.args[2])).toBeLessThanOrEqual(72);
+		// Spawn in the middle so none of these circles recycle during the sample.
+		const random = spyOn(Math, "random").mockReturnValue(0.5);
+		try {
+			expect(
+				runFrames(shift).calls.filter((call) => call.name === "arc"),
+			).toHaveLength(150 * FRAMES);
+			const { calls } = runFrames(shift, {
+				circle_count: 3,
+				base_hue: 130,
+				range_hue: 0,
+				base_radius: 12,
+				range_radius: 0,
+			});
+			const arcs = calls.filter((call) => call.name === "arc");
+			expect(arcs).toHaveLength(3 * FRAMES);
+			for (const arc of arcs) expect(arc.args[2]).toBe(12);
+			for (const fill of calls.filter((call) => call.name === "fill"))
+				expect(String(fill.args[0])).toMatch(/^hsla\(130,/);
+			const varied = runFrames(shift, {
+				circle_count: 3,
+				base_hue: 130,
+				range_hue: 20,
+				base_radius: 12,
+				range_radius: 60,
+			}).calls;
+			for (const arc of varied.filter((call) => call.name === "arc")) {
+				expect(Number(arc.args[2])).toBeGreaterThanOrEqual(12);
+				expect(Number(arc.args[2])).toBeLessThanOrEqual(72);
+			}
+			expect(
+				varied.some((call) => call.name === "arc" && Number(call.args[2]) > 12),
+			).toBe(true);
+			for (const fill of varied.filter((call) => call.name === "fill")) {
+				const hue = Number(String(fill.args[0]).slice(5).split(",")[0]);
+				expect(hue).toBeGreaterThanOrEqual(110);
+				expect(hue).toBeLessThanOrEqual(150);
+			}
+			expect(
+				varied.some(
+					(call) =>
+						call.name === "fill" &&
+						!String(call.args[0]).startsWith("hsla(130,"),
+				),
+			).toBe(true);
+		} finally {
+			random.mockRestore();
 		}
-		expect(varied.some((call) => call.name === "arc" && Number(call.args[2]) > 12)).toBe(true);
-		for (const fill of varied.filter((call) => call.name === "fill")) {
-			const hue = Number(String(fill.args[0]).slice(5).split(",")[0]);
-			expect(hue).toBeGreaterThanOrEqual(110);
-			expect(hue).toBeLessThanOrEqual(150);
-		}
-		expect(varied.some((call) => call.name === "fill" && !String(call.args[0]).startsWith("hsla(130,"))).toBe(true);
 	});
 
 	test("Shift uses fixed base speed and applies the shared speed multiplier", () => {

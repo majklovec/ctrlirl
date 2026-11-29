@@ -71,9 +71,9 @@ export const fadeCanvas = (
 const F3 = 1 / 3;
 const G3 = 1 / 6;
 
-/** Permutation table built by a seeded shuffle (the original's default). */
+/** Duplicate the shuffled table so nested lookups can index through 511. */
 function buildPermutation(): Uint8Array {
-	const p = new Uint8Array(256);
+	const p = new Uint8Array(512);
 	for (let i = 0; i < 256; i++) p[i] = i;
 	for (let i = 255; i > 0; i--) {
 		const j = (Math.random() * (i + 1)) | 0;
@@ -81,6 +81,7 @@ function buildPermutation(): Uint8Array {
 		p[i] = p[j];
 		p[j] = tmp;
 	}
+	p.copyWithin(256, 0, 256);
 	return p;
 }
 
@@ -208,10 +209,7 @@ export interface SimplexNoise3D {
 
 export function createSimplexNoise(): SimplexNoise3D {
 	const perm = buildPermutation();
-	const permMod12 = new Uint8Array(512);
-	for (let i = 0; i < 512; i++) {
-		permMod12[i] = perm[i & 255] % 12;
-	}
+	const permMod12 = perm.map((value) => value % 12);
 	return {
 		noise3D: (x, y, z) => simplexNoise3D(perm, permMod12, x, y, z),
 	};
