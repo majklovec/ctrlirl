@@ -77,40 +77,9 @@ export function frontendPageEntries(): FrontendPageEntry[] {
         })),
     ];
 
-    for (const root of MODULE_ROOTS) {
-        const modulesDirectory = appPath(root);
-        for (const module of readdirSync(modulesDirectory, {
-            withFileTypes: true,
-        }).sort((left, right) => left.name.localeCompare(right.name))) {
-            if (!module.isDirectory()) continue;
-            const pagesDirectory = join(modulesDirectory, module.name, "pages");
-            let pages: Dirent[];
-            try {
-                pages = readdirSync(pagesDirectory, {
-                    withFileTypes: true,
-                }).sort((left, right) => left.name.localeCompare(right.name));
-            } catch (error) {
-                if (
-                    error instanceof Error &&
-                    "code" in error &&
-                    error.code === "ENOENT"
-                )
-                    continue;
-                throw error;
-            }
-            for (const page of pages) {
-                if (!page.isFile() || !page.name.endsWith(".html")) continue;
-                entries.push({
-                    name: page.name.slice(0, -".html".length),
-                    path: join(pagesDirectory, page.name),
-                });
-            }
-        }
-    }
-
-    // Page-slice pages: server/pages/<id>/pages/*.html.
-    for (const page of serverSlicePages())
-        entries.push(page);
+    for (const root of MODULE_ROOTS)
+        entries.push(...discoverNestedPages(appPath(root)));
+    entries.push(...discoverNestedPages(appPath(PAGES_ROOT), true));
 
     const names = new Set<string>();
     for (const entry of entries) {
@@ -121,42 +90,30 @@ export function frontendPageEntries(): FrontendPageEntry[] {
     return entries;
 }
 
-/** The slice-scoped pages: server/pages/<id>/pages/*.html. */
-function serverSlicePages(): FrontendPageEntry[] {
-    const root = appPath(PAGES_ROOT);
-    const entries: FrontendPageEntry[] = [];
-    let slices: Dirent[];
+function orderedDirectory(path: string, optional: boolean): Dirent[] {
     try {
-        slices = readdirSync(root, { withFileTypes: true });
+        return readdirSync(path, { withFileTypes: true }).sort(
+            (left, right) => left.name.localeCompare(right.name),
+        );
     } catch (error) {
         if (
+            optional &&
             error instanceof Error &&
             "code" in error &&
             error.code === "ENOENT"
         )
-            return entries;
+            return [];
         throw error;
     }
-    for (const slice of slices.sort((left, right) =>
-        left.name.localeCompare(right.name),
-    )) {
-        if (!slice.isDirectory()) continue;
-        const pagesDirectory = join(root, slice.name, "pages");
-        let pages: Dirent[];
-        try {
-            pages = readdirSync(pagesDirectory, {
-                withFileTypes: true,
-            }).sort((left, right) => left.name.localeCompare(right.name));
-        } catch (error) {
-            if (
-                error instanceof Error &&
-                "code" in error &&
-                error.code === "ENOENT"
-            )
-                continue;
-            throw error;
-        }
-        for (const page of pages) {
+}
+
+/** Module and page-slice entry points share the `<root>/<id>/pages/` layout. */
+function discoverNestedPages(root: string, optional = false): FrontendPageEntry[] {
+    const entries: FrontendPageEntry[] = [];
+    for (const owner of orderedDirectory(root, optional)) {
+        if (!owner.isDirectory()) continue;
+        const pagesDirectory = join(root, owner.name, "pages");
+        for (const page of orderedDirectory(pagesDirectory, true)) {
             if (!page.isFile() || !page.name.endsWith(".html")) continue;
             entries.push({
                 name: page.name.slice(0, -".html".length),
