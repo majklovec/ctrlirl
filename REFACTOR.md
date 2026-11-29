@@ -203,5 +203,7 @@ in the same cascade order as before (only the paths changed). Module CSS
   for its status snapshot.
 - `client/modules/modems/modes.ts` owns RAT aliases, mode parsing, capability
   normalization, and display labels; `modems.ts` retains modem operations.
+- `client/modules/modems/autodial.ts` owns the idempotent reconnect timer and
+  gates dialing to modems in a usable registration state.
 - `client/backend/remote.ts` skips a status poll while the previous asynchronous
   status generation is still running.

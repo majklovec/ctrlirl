@@ -17,6 +17,7 @@ import type {
 	ModemSource,
 	ScannedNetwork,
 } from "./types";
+import { createModemAutodial } from "./autodial";
 import {
 	RAT_BIT,
 	RAT_GEN,
@@ -44,8 +45,6 @@ const mmcli = (...args: string[]) => core.run("mmcli", args, true);
 const mmcliStrict = (...args: string[]) => core.run("mmcli", args, false);
 const nmcli = (...args: string[]) => core.run("nmcli", args, true);
 
-/** How often the auto-dial loop re-checks the modems (ms). */
-const AUTO_DIAL_MS = 5000;
 /** How long `nmcli conn up` may block before we give up on one modem (s). */
 const ACTIVATE_TIMEOUT_S = 60;
 
@@ -930,63 +929,17 @@ export async function performModemAction(
     return perform(index);
 }
 
-// ------------------------------------------------------------------------
-// Auto-dial / auto-reconnect loop (ported from belaUI.js updateModems)
-// ------------------------------------------------------------------------
+const modemAutodial = createModemAutodial({
+    detectModems,
+    ensureGsmConn,
+    gsmConnActive,
+    activateGsmConn,
+});
 
-let autodialTimer: ReturnType<typeof setInterval> | null = null;
-let autodialBusy = false;
-
-/** MM modem states where bringing up the gsm connection is meaningful.
- * Registration states are suffixed (registered-home/roaming/denied). */
-function dialReady(state: string): boolean {
-    return (
-        state.startsWith("registered") ||
-        state === "connecting" ||
-        state === "connected"
-    );
-}
-
-/** One pass: ensure each registered modem has an active gsm connection. */
-async function autodialTick(): Promise<void> {
-    if (autodialBusy) return;
-    autodialBusy = true;
-    try {
-        for (const modem of await detectModems()) {
-            // Only dial when the modem is on the network (registered);
-            // skip when disabled / scanning / not yet powered.
-            if (!dialReady(modem.state)) continue;
-            const uuid = await ensureGsmConn(modem);
-            if (!uuid) continue;
-            if (await gsmConnActive(uuid)) continue;
-            console.log(
-                `[modems] bringing up gsm connection ${uuid} for modem ${modem.index}`,
-            );
-            await activateGsmConn(uuid);
-        }
-    } finally {
-        autodialBusy = false;
-    }
-}
-
-/** Start the periodic auto-dial loop (idempotent). */
 export function startModemAutodial(): void {
-    if (autodialTimer) return;
-    console.log(`[modems] auto-dial loop started (every ${AUTO_DIAL_MS}ms)`);
-    // Run once immediately so a fresh boot dials without waiting a full tick.
-    void autodialTick().catch((err: unknown) =>
-        console.warn("[modems] autodial error:", errorMessage(err)),
-    );
-    autodialTimer = setInterval(() => {
-        void autodialTick().catch((err: unknown) =>
-            console.warn("[modems] autodial error:", errorMessage(err)),
-        );
-    }, AUTO_DIAL_MS);
+    modemAutodial.start();
 }
 
-/** Stop the periodic auto-dial loop. */
 export function stopModemAutodial(): void {
-    if (!autodialTimer) return;
-    clearInterval(autodialTimer);
-    autodialTimer = null;
+    modemAutodial.stop();
 }
