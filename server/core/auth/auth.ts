@@ -1,15 +1,15 @@
-import { alias } from "drizzle-orm/sqlite-core";
+import { randomBytes, randomUUID } from "node:crypto";
 import { desc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import {
-    randomBytes,
-    randomUUID,
-    scryptSync,
-    timingSafeEqual,
-} from "node:crypto";
+    cookieValue,
+    hashPassword,
+    verifyPassword,
+} from "../../../shared/auth";
 import { text } from "../../../shared/http";
 import { type AppDatabase, openDatabase } from "../db";
-import { invitations, projects, tokens, users } from "../schema";
 import { LOCAL_PROJECT_ID, LOCAL_USER } from "../runtime";
+import { invitations, projects, tokens, users } from "../schema";
 
 export async function createAuth({
     noAuth,
@@ -24,22 +24,6 @@ export async function createAuth({
     // ----------------------------------------------------------------------
     // Auth (SQLite user store)
     // ----------------------------------------------------------------------
-    /** scrypt password hash: `scrypt$<salt hex>$<hash hex>`. */
-    function hashPassword(password: string): string {
-        const salt = randomBytes(16).toString("hex");
-        return `scrypt$${salt}$${scryptSync(password, salt, 64).toString("hex")}`;
-    }
-    /** Constant-time check of a password against a stored hash. */
-    function verifyPassword(password: string, stored: string): boolean {
-        const parts = stored.split("$");
-        if (parts.length !== 3 || parts[0] !== "scrypt") return false;
-        const expected = Buffer.from(parts[2], "hex");
-        if (expected.length === 0) return false;
-        return timingSafeEqual(
-            scryptSync(password, parts[1], expected.length),
-            expected,
-        );
-    }
     /** Hash only consumed by the login timing-equalizer below. */
     const DUMMY_PASSWORD_HASH = hashPassword("__padding__");
 
@@ -112,23 +96,11 @@ export async function createAuth({
     const SESSION_COOKIE = "srtla_session";
     const sessions = new Map<string, string>(); // session id -> user
 
-    function sessionCookie(req: Request): string | null {
-        const raw = req.headers.get("cookie");
-        if (!raw) return null;
-        for (const part of raw.split(";")) {
-            const idx = part.indexOf("=");
-            if (idx > 0 && part.slice(0, idx).trim() === SESSION_COOKIE) {
-                return part.slice(idx + 1).trim() || null;
-            }
-        }
-        return null;
-    }
-
     /** Resolve the user from the session cookie (or the local user in
      *  `--no-auth` mode). Null when unauthenticated. */
     function userFromRequest(req: Request): string | null {
         if (NO_AUTH) return LOCAL_USER;
-        const id = sessionCookie(req);
+        const id = cookieValue(req, SESSION_COOKIE);
         if (!id) return null;
         const user = sessions.get(id);
         if (!user) sessions.delete(id);
@@ -360,7 +332,7 @@ export async function createAuth({
     }
 
     function logoutResponse(req: Request): Response {
-        const id = sessionCookie(req);
+        const id = cookieValue(req, SESSION_COOKIE);
         if (id) sessions.delete(id);
         return Response.json(
             { ok: true },

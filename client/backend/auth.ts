@@ -11,31 +11,12 @@
  * registered mid-run in the setup wizard only take effect after the restart
  * the wizard already requires.
  */
-import {
-	randomBytes,
-	randomUUID,
-	scryptSync,
-	timingSafeEqual,
-} from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { cookieValue, hashPassword, verifyPassword } from "../../shared/auth";
 import { text } from "../../shared/http";
 import { INITIAL_CONFIG } from "./config";
 
-/** scrypt password hash: `scrypt$<salt hex>$<hash hex>`. */
-export function hashPassword(password: string): string {
-	const salt = randomBytes(16).toString("hex");
-	return `scrypt$${salt}$${scryptSync(password, salt, 64).toString("hex")}`;
-}
-/** Constant-time check of a password against a stored hash. */
-export function verifyPassword(password: string, stored: string): boolean {
-	const parts = stored.split("$");
-	if (parts.length !== 3 || parts[0] !== "scrypt") return false;
-	const expected = Buffer.from(parts[2], "hex");
-	if (expected.length === 0) return false;
-	return timingSafeEqual(
-		scryptSync(password, parts[1], expected.length),
-		expected,
-	);
-}
+export { hashPassword, verifyPassword };
 
 const startup = (INITIAL_CONFIG ?? {}) as {
 	username?: unknown;
@@ -68,21 +49,10 @@ export function authenticate(username: string, password: string): boolean {
 const SESSION_COOKIE = "ctrlirl_device_session";
 const sessions = new Set<string>();
 
-function sessionCookie(req: Request): string | null {
-	const raw = req.headers.get("cookie");
-	if (!raw) return null;
-	for (const part of raw.split(";")) {
-		const idx = part.indexOf("=");
-		if (idx > 0 && part.slice(0, idx).trim() === SESSION_COOKIE)
-			return part.slice(idx + 1).trim() || null;
-	}
-	return null;
-}
-
 /** Whether the request carries a valid session (always true when auth is off). */
 export function sessionFromRequest(req: Request): boolean {
 	if (!authEnabled) return true;
-	const id = sessionCookie(req);
+	const id = cookieValue(req, SESSION_COOKIE);
 	if (!id) return false;
 	if (!sessions.has(id)) sessions.delete(id);
 	return sessions.has(id);
@@ -123,7 +93,7 @@ export async function loginRoute(req: Request): Promise<Response> {
 
 /** POST /logout — drop the session and clear the cookie. */
 export function logoutRoute(req: Request): Response {
-	const id = sessionCookie(req);
+	const id = cookieValue(req, SESSION_COOKIE);
 	if (id) sessions.delete(id);
 	return Response.json(
 		{ ok: true },
