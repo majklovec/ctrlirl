@@ -17,6 +17,7 @@
 
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { AppDatabase } from "../../../core/db";
+import { isPlainObject as isRecord } from "../../../../shared/util";
 import {
     mapPoints,
     mapPaths,
@@ -75,9 +76,6 @@ const CHAT_CARRYING_ELEMENT_TYPES: ReadonlySet<string> = new Set([
     "chat",
     "featured",
 ]);
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-    typeof v === "object" && v !== null && !Array.isArray(v);
 
 const NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 const VALID_TYPES: Variable["type"][] = [

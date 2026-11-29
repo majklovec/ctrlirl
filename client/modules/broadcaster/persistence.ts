@@ -3,6 +3,7 @@ import {
 	srtlaService,
 	srtlaServiceForUrl,
 } from "./services";
+import { isPlainObject } from "../../../shared/util";
 
 export interface OutputMetadata {
 	service: string;
@@ -16,8 +17,7 @@ export interface OutputSecret {
 	key: string;
 }
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-	typeof value === "object" && value !== null && !Array.isArray(value);
+export const isRecord = isPlainObject;
 
 function urlForService(service: string, url: string): string {
 	return url || srtlaService(service)?.servers[0]?.url || "";

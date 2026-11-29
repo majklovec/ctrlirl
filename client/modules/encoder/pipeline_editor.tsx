@@ -22,7 +22,7 @@ import { t } from "@ui/i18n";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { mountPage, setHeaderColor } from "@ui/util";
 import m from "mithril";
-import { errorMessage } from "../../../shared/util";
+import { errorMessage, escapeHtml } from "../../../shared/util";
 import "./pipeline_editor.css";
 
 /** HTML `pattern` for a pipeline id (client/backend/pipelines.ts PIPELINE_ID_RE). */
@@ -180,10 +180,6 @@ function classifyElement(name: string): ElementType {
 		}
 	}
 	return "other";
-}
-
-function escapeHtml(s: string): string {
-	return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /** A double- or single-quoted string (with backslash escapes). */

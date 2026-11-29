@@ -18,6 +18,9 @@
 
 import type { TemplateConfig } from "../doc";
 import type { TemplateMeta } from "./template_meta";
+import { escapeHtml } from "../../../../../../shared/util";
+
+export { escapeHtml };
 
 interface RenderInput {
 	meta: TemplateMeta;
@@ -25,11 +28,6 @@ interface RenderInput {
 	body: string;
 	/** The resolved config (buildTemplateConfig output — uses-gated). */
 	config: TemplateConfig;
-}
-
-/** Entity-escape for a TEXT node: & first, then < >. */
-export function escapeHtml(s: string): string {
-	return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /** Entity-escape for a DOUBLE-QUOTED attribute value. */

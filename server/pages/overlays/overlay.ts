@@ -14,6 +14,7 @@
  */
 
 import { ApiError } from "../../../shared/params";
+import { isPlainObject as isRecord } from "../../../shared/util";
 import type {
     OverlayElementSchema,
     PropReaders,
@@ -196,9 +197,6 @@ export const OVERLAY_LIMITS = {
 } as const;
 
 // ── helpers ─────────────────────────────────────────────────────────────
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-    typeof v === "object" && v !== null && !Array.isArray(v);
 
 export function defaultCanvas(): { width: number; height: number } {
     return { width: 1920, height: 1080 };

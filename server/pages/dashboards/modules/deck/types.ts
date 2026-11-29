@@ -7,6 +7,7 @@
  * widget (frontend.tsx) share.
  */
 import type { DashboardActionEntry } from "../../../../../shared/contracts/wire";
+import { isPlainObject as isRecord } from "../../../../../shared/util";
 
 export type { DashboardActionEntry };
 
@@ -105,9 +106,6 @@ const BUTTON_FIELDS = new Set([
     "w",
     "h",
 ]);
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-    typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
  * Parse the stored `deck` config field. An empty string is an empty

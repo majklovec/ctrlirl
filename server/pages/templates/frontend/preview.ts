@@ -13,6 +13,10 @@
  * PURE by contract (no DOM): testable and side-effect free.
  */
 
+import { escapeHtml } from "../../../../shared/util";
+
+export { escapeHtml };
+
 const STYLE_RE = /<style>([\s\S]*?)<\/style>/;
 const SECTION_RE = /<section\b[\s\S]*?<\/section>/;
 const SECTION_ALL_RE = /<section\b[\s\S]*?<\/section>/g;
@@ -20,11 +24,6 @@ const NAME_META_RE = /<meta\s+name="name"\s+content="([^"]*)"\s*\/?>/;
 const BIND_RE = /\bdata-bind="([^"]+)"/g;
 const ROOT_RE = /:root\s*\{([\s\S]*?)\}/;
 const VAR_NAME_RE = /^--[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
-
-/** Entity-escape for a TEXT node: & first, then < >. */
-export function escapeHtml(s: string): string {
-	return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
 
 /** The text-node unescape (reading a slot's default back out of markup). */
 export function unescapeHtml(s: string): string {

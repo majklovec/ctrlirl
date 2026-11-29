@@ -66,6 +66,11 @@ export function stableStringify(value: unknown): string {
 export const isPlainObject = (v: unknown): v is Record<string, unknown> =>
     v !== null && typeof v === "object" && !Array.isArray(v);
 
+/** Escape text for insertion into HTML markup. */
+export function escapeHtml(text: string): string {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 /**
  * Recursively merge `patch` over `base` (plain objects only; arrays and
  * scalars are replaced). Returns a new object; neither input is mutated.
