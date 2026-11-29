@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { readdirSync, readFileSync, type Dirent } from "node:fs";
+import { type Dirent, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { CLIENT_PAGES, SERVER_PAGES } from "./frontend_pages";
 import { appPath, MODULE_ROOTS, PAGE_DIRS, PAGES_ROOT } from "./paths";
@@ -84,7 +84,7 @@ export function frontendPageEntries(): FrontendPageEntry[] {
         }).sort((left, right) => left.name.localeCompare(right.name))) {
             if (!module.isDirectory()) continue;
             const pagesDirectory = join(modulesDirectory, module.name, "pages");
-            let pages;
+            let pages: Dirent[];
             try {
                 pages = readdirSync(pagesDirectory, {
                     withFileTypes: true,
@@ -167,6 +167,32 @@ function serverSlicePages(): FrontendPageEntry[] {
     return entries;
 }
 
+export function buildFrontend(entries: readonly FrontendPageEntry[]) {
+    return Bun.build({
+        entrypoints: entries.map((entry) => entry.path),
+        target: "browser",
+        minify: true,
+        splitting: true,
+        publicPath: "/assets/",
+        naming: {
+            asset: "[name]-[hash].[ext]",
+            chunk: "[name]-[hash].[ext]",
+            entry: "[name]-[hash].[ext]",
+        },
+    });
+}
+
+export function frontendOutput(
+    path: string,
+    entries: readonly FrontendPageEntry[],
+): { file: string; page: FrontendPageEntry | undefined } {
+    const file = path.replace(/^\.\//, "");
+    const page = entries.find(
+        ({ name }) => file.startsWith(`${name}-`) && file.endsWith(".html"),
+    );
+    return { file, page };
+}
+
 export async function createFrontend() {
     const pages: Record<string, string> = {};
     const assets = new Map<string, Blob>();
@@ -188,28 +214,13 @@ export async function createFrontend() {
         await Bun.$`bun scripts/gen_modules.ts`.quiet();
         await Bun.$`bun scripts/gen_pages.ts`.quiet();
         const entries = frontendPageEntries();
-        const result = await Bun.build({
-            entrypoints: entries.map((entry) => entry.path),
-            target: "browser",
-            minify: true,
-            splitting: true,
-            publicPath: "/assets/",
-            naming: {
-                asset: "[name]-[hash].[ext]",
-                chunk: "[name]-[hash].[ext]",
-                entry: "[name]-[hash].[ext]",
-            },
-        });
+        const result = await buildFrontend(entries);
         if (!result.success) {
             for (const log of result.logs) console.error(log);
             throw new Error("Failed to bundle the web UI");
         }
         for (const out of result.outputs) {
-            const file = out.path.replace(/^\.\//, "");
-            const page = entries.find(
-                ({ name }) =>
-                    file.startsWith(`${name}-`) && file.endsWith(".html"),
-            );
+            const { file, page } = frontendOutput(out.path, entries);
             if (page) pages[page.name] = await out.text();
             else assets.set(file, out);
         }

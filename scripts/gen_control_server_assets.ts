@@ -2,7 +2,12 @@
 import { Buffer } from "node:buffer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { frontendPageEntries, vendorAssets } from "../shared/frontend";
+import {
+	buildFrontend,
+	frontendOutput,
+	frontendPageEntries,
+	vendorAssets,
+} from "../shared/frontend";
 
 const outputFile = fileURLToPath(
     new URL("../generated/frontend-assets.ts", import.meta.url),
@@ -13,18 +18,7 @@ await Bun.$`bun scripts/gen_modules.ts`.quiet();
 await Bun.$`bun scripts/gen_pages.ts`.quiet();
 const pagesToBuild = frontendPageEntries();
 
-const result = await Bun.build({
-    entrypoints: pagesToBuild.map((entry) => entry.path),
-    target: "browser",
-    minify: true,
-    splitting: true,
-    publicPath: "/assets/",
-    naming: {
-        asset: "[name]-[hash].[ext]",
-        chunk: "[name]-[hash].[ext]",
-        entry: "[name]-[hash].[ext]",
-    },
-});
+const result = await buildFrontend(pagesToBuild);
 if (!result.success) {
     for (const log of result.logs) console.error(log);
     throw new Error("Failed to bundle the control-server web UI");
@@ -33,10 +27,7 @@ if (!result.success) {
 const pages: Record<string, string> = {};
 const assets: Record<string, { type: string; base64: string }> = {};
 for (const output of result.outputs) {
-    const file = output.path.replace(/^\.\//, "");
-    const page = pagesToBuild.find(
-        ({ name }) => file.startsWith(`${name}-`) && file.endsWith(".html"),
-    );
+    const { file, page } = frontendOutput(output.path, pagesToBuild);
     if (page) {
         pages[page.name] = await output.text();
     } else {
