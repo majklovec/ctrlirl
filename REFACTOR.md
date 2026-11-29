@@ -203,6 +203,8 @@ in the same cascade order as before (only the paths changed). Module CSS
   for its status snapshot.
 - `client/modules/ctrlink_relay/sysfs.ts` owns the carrier, netdev-existence,
   and link-speed probes; backend exports preserve the existing test seam.
+- `client/modules/ctrlink_relay/interfaces.ts` owns uplink filtering and address
+  resolution; the backend keeps the direct-link state and stable public API.
 - `client/modules/modems/modes.ts` owns RAT aliases, mode parsing, capability
   normalization, and display labels; `modems.ts` retains modem operations.
 - `client/modules/modems/autodial.ts` owns the idempotent reconnect timer and

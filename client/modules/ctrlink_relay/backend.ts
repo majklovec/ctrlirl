@@ -91,6 +91,12 @@ import {
 import log from "./log";
 import { createRelayRateSampler } from "./rate_sampler";
 import {
+    advertisedInterfaces as filterAdvertisedInterfaces,
+    eligibleInterfaces,
+    ifaceAddress as getIfaceAddress,
+    nameEligible,
+} from "./interfaces";
+import {
     carrierUp,
     ifaceNetdevExists,
     linkSpeed,
@@ -115,6 +121,7 @@ import {
     uplinkSlot,
 } from "./udpip";
 export { carrierUp, setSysfsNetForTest } from "./sysfs";
+export { eligibleInterfaces };
 
 // ----------------------------------------------------------------------
 // Config (the `ctx.state.ctrlink` slice)
@@ -231,49 +238,6 @@ function saveConfig(
 }
 
 /**
- * Which interfaces a relay should run on, given the config. Pure and
- * unit-testable: takes the interface list and a config, returns the
- * eligible names (already filtered and sorted).
- */
-/**
- * The address-independent half of the uplink filter: `true` when `name` would
- * be a shareable uplink purely by name — not a LAN bridge / tunnel netdev and
- * matching the allow/ignore config. Extracted from {@link eligibleInterfaces}
- * so the reconcile can tell an interface that is merely flapping (its netdev
- * persists and it is still configured-in, but it momentarily has no IPv4 —
- * which `network.interfaces` hides) from one that is genuinely gone.
- */
-function nameEligible(
-    name: string,
-    allow: RegExp[],
-    ignore: RegExp[],
-): boolean {
-    // LAN bridges are infrastructure, never shareable endpoints — a bridge
-    // on the home-LAN subnet would advertise a duplicate of the pass-through
-    // NIC it extends. Same for the relay leg TUN netdevs `rtltun_*`: they are
-    // the transport itself, and treating one as an uplink makes the reconcile
-    // build `rtltun_rtltun_*` (a second tunnel for the tunnel), colliding
-    // listen ports and cascading the per-index addressing.
-    if (/^br-/.test(name) || /^rtltun_/.test(name)) return false;
-    return allow.length > 0
-        ? allow.some((re) => re.test(name))
-        : !ignore.some((re) => re.test(name));
-}
-
-export function eligibleInterfaces(
-    ifaces: Array<{ name: string; addresses: string[] }>,
-    cfg: ReturnType<typeof config>,
-): string[] {
-    const allow = cfg.interfaceAllow.map((r) => new RegExp(r, "i"));
-    const ignore = cfg.interfaceIgnore.map((r) => new RegExp(r, "i"));
-    return ifaces
-        .filter((i) => i.addresses.length > 0)
-        .filter((i) => nameEligible(i.name, allow, ignore))
-        .map((i) => i.name)
-        .sort();
-}
-
-/**
  * The interfaces this relay advertises: the eligible set minus the
  * directly-connected ones (`directIfaces`). An encoder on the same segment
  * as one of those uses it as a plain direct uplink — tunneling the segment
@@ -284,7 +248,7 @@ export function advertisedInterfaces(
     ifaces: Array<{ name: string; addresses: string[] }>,
     cfg: ReturnType<typeof config>,
 ): string[] {
-    return eligibleInterfaces(ifaces, cfg).filter((n) => !directIfaces.has(n));
+    return filterAdvertisedInterfaces(ifaces, cfg, directIfaces);
 }
 
 /**
@@ -329,9 +293,7 @@ function ifaceAddress(
     ifaces: Array<{ name: string; addresses: string[] }>,
     cfg: ReturnType<typeof config> = config(),
 ): string | undefined {
-    const override = cfg.interfaceNameOverrides[name];
-    if (override) return override;
-    return ifaces.find((i) => i.name === name)?.addresses[0];
+    return getIfaceAddress(name, ifaces, cfg);
 }
 
 // ----------------------------------------------------------------------
