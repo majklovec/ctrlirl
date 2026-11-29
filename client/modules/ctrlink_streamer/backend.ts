@@ -28,7 +28,6 @@
  * stop their vifs (the port mapping survives), re-up paths rebuild them.
  * No key exchange: the relay pins this encoder as a single peer on its side.
  */
-import { unlinkSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { requireCapability } from "../../../shared/capabilities";
 import type {
@@ -80,7 +79,6 @@ import {
 	type CtrlinkLogLevel,
 	type CtrlinkStreamerConfig,
 	type CtrlinkStreamerRuntimeStatus,
-	type CtrlinkStreamerStatusFile,
 	type CtrlinkStreamerTunnelStatus,
 	type CtrlinkStreamerView,
 } from "./types";
@@ -90,9 +88,10 @@ import {
 } from "./ws_server";
 import {
 	configureEncoderTunnels,
+	encoderVifSnapshot,
+	hasEncoderTunnels,
 	reconcileEncoderTunnels,
 	stopEncoderTunnels,
-	encoderTunnelStateForTest,
 	type EncoderTunnelOffer,
 } from "./udpip";
 import type {
@@ -172,55 +171,11 @@ async function save(patch: Partial<CtrlinkStreamerConfig>): Promise<void> {
 }
 
 // ----------------------------------------------------------------------
-// Runtime status file (§9.1) — output only, best-effort.
-// ----------------------------------------------------------------------
-function statusFile(): CtrlinkStreamerStatusFile {
-	const entry = tunnelStatuses();
-	return {
-		connected: entry.some((e) => e.uplinkRegistered),
-		relays: entry,
-	};
-}
-
-/** Warn at most once per process so a persistently unwritable path (e.g. a
- * `/tmp` file owned by a different UID) doesn't spam every reconcile tick. */
-let statusFileWarned = false;
-function writeStatusFile(): void {
-	if (core.config.DRY_RUN) return;
-	const body = JSON.stringify(statusFile(), null, 2);
-	try {
-		writeFileSync(config().runtimeStatusFile, body);
-		statusFileWarned = false;
-		return;
-	} catch (e) {
-		const reason = errorMessage(e);
-		// The path is a fixed shared location; when a previous run (often a
-		// different UID, e.g. dev vs. prod root) left the file in place, a
-		// write over it can fail. Clear it and try once more — that is the
-		// common cross-user /tmp conflict.
-		try {
-			unlinkSync(config().runtimeStatusFile);
-			writeFileSync(config().runtimeStatusFile, body);
-			statusFileWarned = false;
-			return;
-		} catch {
-			// fall through to the (warn-once) message below
-		}
-		if (statusFileWarned) return;
-		statusFileWarned = true;
-		console.warn(
-			`ctrlink_streamer: status file write failed: ${reason}`,
-		);
-	}
-}
-
-// ----------------------------------------------------------------------
 // Runtime status
 // ----------------------------------------------------------------------
 function tunnelStatuses(): CtrlinkStreamerTunnelStatus[] {
-	const { vifs } = encoderTunnelStateForTest();
 	const out: CtrlinkStreamerTunnelStatus[] = [];
-	for (const v of vifs) {
+	for (const v of encoderVifSnapshot()) {
 		// The relay that owns this vif (its WS control-channel host). The
 		// spec — if the relay is still offering it — carries the UDP port.
 		const spec = (tunnelOffers.get(v.relayId) ?? []).find(
@@ -257,9 +212,6 @@ function runtimeStatus(): CtrlinkStreamerRuntimeStatus {
 		lastUdpAnnounceAt: lastEncoderUdpAnnounceAt(),
 	};
 }
-
-const isRunning = (): boolean =>
-	encoderTunnelStateForTest().vifs.length > 0;
 
 // ----------------------------------------------------------------------
 // Encoder tunnel vif sync (one vif per offered uplink)
@@ -336,14 +288,15 @@ function syncEncoderTunnels(): Promise<void> {
 	// Keep the chain alive even if one pass throws, and never surface the
 	// (best-effort) failure to callers.
 	tunnelSyncChain = run.catch(() => {});
-	return run.catch(() => {});
+	return tunnelSyncChain;
 }
 
 /** Register / drop the tunnel vif IPs as SRTLA uplinks. */
 async function syncVifUplinks(autoRegister: boolean): Promise<void> {
 	const live = new Map<string, string>(); // vif IP → uplink id
-	const { vifs } = encoderTunnelStateForTest();
-	for (const v of vifs) live.set(v.localIp, `ctrlink:tun:${v.name}`);
+	for (const v of encoderVifSnapshot()) {
+		live.set(v.localIp, `ctrlink:tun:${v.name}`);
+	}
 	// Drop stale uplink registrations.
 	for (const [ip, id] of [...tunnelUplinkIds]) {
 		if (!live.has(ip)) {
@@ -606,9 +559,9 @@ function setTunnelOffers(
 	host: string,
 	ifaces: CtrlinkRelayIface[],
 ): void {
-	const specs = ifaces
-		.filter((f) => f.tunnel !== undefined)
-		.map((f) => ({ ip: f.ip, spec: f.tunnel! }));
+	const specs = ifaces.flatMap(({ ip, tunnel }) =>
+		tunnel === undefined ? [] : [{ ip, spec: tunnel }],
+	);
 	if (specs.length) tunnelOffers.set(host, specs);
 	else tunnelOffers.delete(host);
 }
@@ -766,7 +719,7 @@ async function setRuntimeConfig(
 
 function view(): CtrlinkStreamerView {
 	return {
-		running: isRunning(),
+		running: hasEncoderTunnels(),
 		state: runtimeStatus().state,
 		config: config(),
 		runtime: runtimeStatus(),
@@ -874,7 +827,7 @@ const registration: BackendModule<ModuleCore> = {
 		ensureDiscovery();
 		syncRegistry(knownRelays());
 		ensureControlPlane();
-		if (!isRunning()) await syncEncoderTunnels();
+		if (!hasEncoderTunnels()) await syncEncoderTunnels();
 		return true;
 	},
 	async dispatch(method: string, p: Params) {

@@ -293,26 +293,25 @@ export async function stopEncoderTunnels(): Promise<void> {
 	await teardownAll();
 }
 
+/** A data-only snapshot; callers never see the transport handles. */
+export function encoderVifSnapshot() {
+	return Array.from(vifs.values(), (v) => ({
+		relayId: v.relayId,
+		uplink: v.uplink,
+		name: v.name,
+		localIp: v.localIp,
+		listenPort: v.listenPort,
+	}));
+}
+
+export function hasEncoderTunnels(): boolean {
+	return vifs.size > 0;
+}
+
 // --- Test seams -------------------------------------------------------------
 
-export function encoderTunnelStateForTest(): {
-	vifs: Array<{
-		relayId: string;
-		uplink: string;
-		name: string;
-		localIp: string;
-		listenPort: number;
-	}>;
-} {
-	return {
-		vifs: [...vifs.values()].map((v) => ({
-			relayId: v.relayId,
-			uplink: v.uplink,
-			name: v.name,
-			localIp: v.localIp,
-			listenPort: v.listenPort,
-		})),
-	};
+export function encoderTunnelStateForTest() {
+	return { vifs: encoderVifSnapshot() };
 }
 
 /** Test reset: clear the reconcile state (vifs / config / in-flight guard).
