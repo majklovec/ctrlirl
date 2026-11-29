@@ -30,7 +30,6 @@
  *      `interface_removed` / `interface_up` / `interface_down` events; after
  *      every reconnect it re-sends a full snapshot.
  */
-import { readFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -91,6 +90,11 @@ import {
 } from "./discovery";
 import log from "./log";
 import { createRelayRateSampler } from "./rate_sampler";
+import {
+    carrierUp,
+    ifaceNetdevExists,
+    linkSpeed,
+} from "./sysfs";
 import type {
     CtrlinkRelayConfig,
     CtrlinkRelayFailure,
@@ -110,6 +114,7 @@ import {
     stopRelayTunnels,
     uplinkSlot,
 } from "./udpip";
+export { carrierUp, setSysfsNetForTest } from "./sysfs";
 
 // ----------------------------------------------------------------------
 // Config (the `ctx.state.ctrlink` slice)
@@ -364,68 +369,6 @@ export function freePort(name: string): void {
     const next = { ...cfg.portMap };
     delete next[name];
     saveConfig({ portMap: next });
-}
-
-/** Root of the per-interface sysfs dir (test seam: point at a fixture). */
-let sysfsNetDir = "/sys/class/net";
-
-/** Test seam: point the operstate read at a fixture directory (null restores the default). */
-export function setSysfsNetForTest(dir: string | null): void {
-    sysfsNetDir = dir ?? "/sys/class/net";
-}
-
-/**
- * Carrier state of a machine interface: `false` only when the OS explicitly
- * reports it down. Read failures (missing sysfs entry, e.g. a test-only
- * interface name) are lenient and report `up` — a relay that cannot bind is
- * surfaced as a failure, not a carrier loss.
- */
-export function carrierUp(name: string): boolean {
-    try {
-        return (
-            readFileSync(
-                join(sysfsNetDir, name, "operstate"),
-                "utf8",
-            ).trim() !== "down"
-        );
-    } catch {
-        return true;
-    }
-}
-
-/**
- * Does the netdev exist at all (independent of its carrier/addresses)? A
- * cellular uplink that is flapping through a CGNAT address change keeps its
- * netdev but briefly has no IPv4 — the `network.interfaces` list (which drops
- * addressless entries) makes it look removed. Reading the operstate file is
- * the existence probe: a present netdev always has one, a gone one does not.
- */
-function ifaceNetdevExists(name: string): boolean {
-    try {
-        // A present netdev always has a readable operstate; a gone one throws.
-        readFileSync(join(sysfsNetDir, name, "operstate"), "utf8");
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-/**
- * Negotiated link speed in Mb/s from sysfs; `undefined` when the kernel
- * reports it unknown (-1 / EINVAL — Wi-Fi, most modems, no carrier). Mirrors
- * the network module's `linkSpeed` so the relay card shows the same value the
- * encoder's interfaces card shows.
- */
-function linkSpeed(name: string): number | undefined {
-    try {
-        const mbps = parseInt(
-            readFileSync(join("/sys/class/net", name, "speed"), "utf8").trim(),
-            10,
-        );
-        return mbps > 0 && mbps < 0xffffffff ? mbps : undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 // ----------------------------------------------------------------------

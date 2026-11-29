@@ -201,6 +201,8 @@ in the same cascade order as before (only the paths changed). Module CSS
 - `client/modules/ctrlink_relay/rate_sampler.ts` owns relay throughput sampling
   and lifecycle; the relay backend supplies the live relay map and reads rates
   for its status snapshot.
+- `client/modules/ctrlink_relay/sysfs.ts` owns the carrier, netdev-existence,
+  and link-speed probes; backend exports preserve the existing test seam.
 - `client/modules/modems/modes.ts` owns RAT aliases, mode parsing, capability
   normalization, and display labels; `modems.ts` retains modem operations.
 - `client/modules/modems/autodial.ts` owns the idempotent reconnect timer and
