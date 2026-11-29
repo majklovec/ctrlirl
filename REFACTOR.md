@@ -85,21 +85,42 @@ binaries after `bun run build:client` and `bun run build:server`.
 | Device home JavaScript | 377,309 B | 254,392 B |
 | Login CSS | 60,945 B | 56,961 B |
 | Compiled frontend manifest | 2,252,526 B | 44,846 B |
-| Duplicate TypeScript/TSX lines | 1,800 (1.81%) | 957 (1.01%) |
+| Duplicate TypeScript/TSX lines | 1,800 (1.81%) | 1,004 (1.02%) |
+| Duplicate blocks | 134 | 97 |
 
 Page sizes sum the distinct uncompressed files referenced directly by each
 built HTML entry. Native file embeds reduced each compiled binary by about
 3.4 MB; they do not reduce browser downloads. Leaflet still loads on first
 render of a live map, and Twitch badge lookup data is used on the server.
-The duplication scan compares `shared/`, `server/`, and `client/` at the
-start of the pass (`d9afc340`) and after the refactors, using jscpd 4.3.0
-with a five-line and 50-token minimum and a 10,000-line file limit.
+The duplication scan uses committed snapshots of `shared/`, `server/`, and
+`client/` at the start of the pass (`d9afc340`) and after the refactors.
+Run jscpd 4.3.0 with `--format typescript,tsx --no-gitignore --min-lines 5
+--min-tokens 50 --max-lines 10000` in each snapshot.
 
 Executable lookup uses `Bun.which` rather than a child `which` process:
 `strace` counted 100 child execs before and zero after for 100 lookups.
-Remote status, relay discovery, and the OBS switcher skip a timer tick
-while the prior sample is still running. These checks do not measure
-idle-device CPU usage.
+Repeated successful `--help` probes of the same executable went from 100
+execs to one in a 100-probe check; replaced executables are re-probed.
+Remote status, relay discovery, and the OBS switcher skip overlapping
+ticks. Relay channels share the serialized interface snapshot on resend.
+
+The idle OBS dry run on a local Linux host (15 seconds after warm-up)
+measured three execs in both revisions, or 12/minute. It caught an
+intermediate regression to 66 execs over the same window, corrected by
+replacing telemetry's `ls` calls with `readdir`. Application CPU time was
+0.09 s before and 0.10 s after. This short run does not establish a CPU
+improvement or measure production hardware.
+
+In a synthetic 1,000-folder asset tree, each redraw now builds the folder
+index once instead of twice per visible row. Median time for depth lookups
+fell from 18.5 ms to 0.03 ms; this is not a browser render benchmark.
+
+The final application checks passed: 914 tests, TypeScript, server and
+both client builds, packaging, install validation, and local smoke checks
+in source and compiled modes. ARM64 was built but not executed. All 53 new
+TypeScript files pass Biome. Its whole-tree check still fails (2,446 errors
+at the start, 2,438 after the pass); unrelated formatting and lint issues
+were left alone.
 
 ## File mapping (old → new)
 
@@ -248,3 +269,12 @@ in the same cascade order as before (only the paths changed). Module CSS
   gates dialing to modems in a usable registration state.
 - `client/backend/remote.ts` skips a status poll while the previous asynchronous
   status generation is still running.
+- `client/modules/encoder/pipeline_rpc.ts` owns pipeline file and repository
+  RPCs; the encoder backend retains stream and process lifecycle.
+- `client/modules/obs/switcher_settings.ts` merges validated switcher fields
+  without mutating the previous config.
+- `client/modules/ctrlink_streamer/udpip.ts` exposes a data-only tunnel snapshot
+  and a count check; the backend retains registration with the uplink capability.
+- `server/pages/projects/frontend/project_join.tsx` owns invite preview and
+  acceptance. `server/pages/assets/frontend/assets_tree.ts` owns tree depth
+  and drop checks.
