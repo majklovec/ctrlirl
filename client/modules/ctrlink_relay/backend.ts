@@ -90,6 +90,7 @@ import {
     sweepEncoders,
 } from "./discovery";
 import log from "./log";
+import { createRelayRateSampler } from "./rate_sampler";
 import type {
     CtrlinkRelayConfig,
     CtrlinkRelayFailure,
@@ -153,67 +154,7 @@ let lastWsAdvertiseAt: number | undefined;
 
 /** The running per-interface relays, keyed by interface name. */
 const relays = new Map<string, UdpRelay>();
-
-/**
- * Live per-interface RELAYED throughput (the real bytes/sec this relay is
- * forwarding, not the negotiated PHY link speed). Sampled on an interval from
- * the `encRxBytes` / `encTxBytes` counters each `createUdpRelay()` accumulates.
- * `lastSample` holds the previous reading; `liveRates` the derived rate.
- */
-const RATE_SAMPLE_MS = 1_000;
-const lastSample = new Map<string, { rx: number; tx: number; at: number }>();
-const liveRates = new Map<
-    string,
-    { rxBytesPerSec: number; txBytesPerSec: number }
->();
-let rateTimer: ReturnType<typeof setInterval> | undefined;
-
-/** One throughput sample: rate vs the previous reading, per live relay. */
-function sampleRates(): void {
-    const now = Date.now();
-    for (const [name, relay] of relays) {
-        const st = relay.stats();
-        const prev = lastSample.get(name);
-        if (prev) {
-            const dt = (now - prev.at) / 1000;
-            if (dt > 0) {
-                liveRates.set(name, {
-                    // Counters are monotonic; clamp against a mid-sample
-                    // restart (a fresh relay's counters start at 0).
-                    rxBytesPerSec: Math.max(0, (st.encRxBytes - prev.rx) / dt),
-                    txBytesPerSec: Math.max(0, (st.encTxBytes - prev.tx) / dt),
-                });
-            }
-        }
-        lastSample.set(name, {
-            rx: st.encRxBytes,
-            tx: st.encTxBytes,
-            at: now,
-        });
-    }
-    for (const name of [...lastSample.keys()])
-        if (!relays.has(name)) {
-            lastSample.delete(name);
-            liveRates.delete(name);
-        }
-}
-
-/** Start the sampler (idempotent); run it for the module's lifetime. */
-function startRateSampler(): void {
-    if (rateTimer) return;
-    rateTimer = setInterval(sampleRates, RATE_SAMPLE_MS);
-    rateTimer.unref?.();
-}
-
-/** Stop the sampler and drop all samples/rates. */
-function stopRateSampler(): void {
-    if (rateTimer) {
-        clearInterval(rateTimer);
-        rateTimer = undefined;
-    }
-    lastSample.clear();
-    liveRates.clear();
-}
+const rateSampler = createRelayRateSampler(relays);
 
 /**
  * Interfaces marked DOWN (present in the mapping, no live relay): their port
@@ -647,7 +588,7 @@ function buildStatus(): CtrlinkRuntimeStatus {
     const ifaces = netIfaces?.list() ?? [];
     const availableInterfaces = advertisedInterfaces(ifaces, cfg).map(
         (name) => {
-            const rate = liveRates.get(name);
+            const rate = rateSampler.get(name);
             return {
                 name,
                 address: ifaceAddress(name, ifaces, cfg) ?? "",
@@ -846,7 +787,7 @@ async function stopRelay(name: string): Promise<void> {
     if (!relay) return;
     await relay.stop();
     relays.delete(name);
-    liveRates.delete(name);
+    rateSampler.remove(name);
     lastIfaceAddr.delete(name);
     failures.delete(name);
     downIfaces.delete(name);
@@ -1797,7 +1738,7 @@ const registration: BackendModule<ModuleCore> = {
         reconcileTunnelsNow();
         // Sample each relay's live forwarded throughput (bytes/sec) for the
         // card's "real speed" — the negotiated link speed is not what matters.
-        startRateSampler();
+        rateSampler.start();
         // Interface history: an interface that got a port mapping before this
         // process started must not be re-announced as `interface_added` — it
         // goes out in the WS snapshot (protocol.md §4).
@@ -1830,7 +1771,7 @@ const registration: BackendModule<ModuleCore> = {
         netUnsub?.();
         netUnsub = undefined;
         runtimeSync = false;
-        stopRateSampler();
+        rateSampler.stop();
         stopAdvertiseAll();
         stopDiscovery();
         void stopRelayTunnels();

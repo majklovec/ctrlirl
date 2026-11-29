@@ -195,3 +195,11 @@ in the same cascade order as before (only the paths changed). Module CSS
   `registry_store.ts` and `registry_map_history.ts`.
 - `shared/event_frame.ts` provides the common serialized WebSocket event
   envelope used by the server runtime and dashboard chat/stats modules.
+
+## Runtime helper splits
+
+- `client/modules/ctrlink_relay/rate_sampler.ts` owns relay throughput sampling
+  and lifecycle; the relay backend supplies the live relay map and reads rates
+  for its status snapshot.
+- `client/backend/remote.ts` skips a status poll while the previous asynchronous
+  status generation is still running.
