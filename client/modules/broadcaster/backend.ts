@@ -2,15 +2,9 @@
  * SRTLA → RTMP module: receives bonded SRTLA, exposes an SRT listener for
  * ffmpeg, and publishes to the configured RTMP destinations.
  */
-import {
-    existsSync,
-    mkdirSync,
-    readdirSync,
-    readFileSync,
-    writeFileSync,
-} from "node:fs";
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import type {
     BackendModule,
     ModuleStartContext,
@@ -23,10 +17,6 @@ import {
 } from "../../../shared/process";
 import { errorMessage, sleep } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
-import audioOnlyProfile from "./defaults/profiles/audio-only.json";
-import copyProfile from "./defaults/profiles/copy.json";
-import reencodeH264Profile from "./defaults/profiles/reencode-h264.json";
-import reencodeH265Profile from "./defaults/profiles/reencode-h265.json";
 import logWording from "./log";
 import {
     configuredOutputs,
@@ -35,6 +25,7 @@ import {
     type OutputSecret,
     outputMetadata,
 } from "./persistence";
+import { COPY_ARGS, type Profile, readProfiles, seedProfiles } from "./profiles";
 import {
     SRTLA_CUSTOM_SERVICE,
     srtlaService,
@@ -44,13 +35,6 @@ import type { SrtlaKeepalive } from "./types";
 
 type StreamState = "idle" | "starting" | "running" | "stopping";
 type LogLevel = "info" | "warn" | "error";
-
-interface Profile {
-    id: string;
-    name: string;
-    desc: string;
-    args: string[];
-}
 
 interface RuntimeConfig {
     srtlaPort: number;
@@ -88,8 +72,6 @@ const HEALTH_CHECK_INTERVAL_MS = 5_000;
 const HEALTH_CHECK_THRESHOLD = 3;
 const STREAM_RESTART_STABLE_MS = 60_000;
 const KEEPALIVE_PUSH_INTERVAL_MS = 2_000;
-const PROFILE_ID_RE = /^[\w.-]{1,64}$/;
-const COPY_ARGS = ["-c", "copy"];
 const KEEPALIVE_RE =
     /Per-connection keepalive:\s*ID=(\d+),\s*BW:\s*([\d.]+)\s*kbits\/s,\s*Window=(\d+),\s*In-flight=(\d+),\s*RTT=(\d+)\s*ms,\s*NAKs=(\d+)/;
 
@@ -332,91 +314,28 @@ function readConfig(): RuntimeConfig {
     };
 }
 
-interface ProfileFile {
-    name?: unknown;
-    desc?: unknown;
-    args?: unknown;
-}
-
-const DEFAULT_PROFILES: Record<string, ProfileFile> = {
-    "audio-only.json": audioOnlyProfile,
-    "copy.json": copyProfile,
-    "reencode-h264.json": reencodeH264Profile,
-    "reencode-h265.json": reencodeH265Profile,
-};
-
 function listProfiles(): Profile[] {
     const configuredDirectory = moduleSlice().profilesDir;
-    const directory = resolve(
+    return readProfiles(
         runtime?.profilesDir ??
             (typeof configuredDirectory === "string"
                 ? configuredDirectory
                 : DEFAULTS.profilesDir),
+        (message) => log("warn", message),
     );
-    let entries: string[];
-    try {
-        entries = readdirSync(directory);
-    } catch {
-        return [];
-    }
-    const profiles: Profile[] = [];
-    for (const filename of entries) {
-        if (
-            filename.startsWith(".") ||
-            !filename.endsWith(".json") ||
-            !PROFILE_ID_RE.test(filename.slice(0, -5))
-        )
-            continue;
-        try {
-            const raw: unknown = JSON.parse(
-                readFileSync(join(directory, filename), "utf8"),
-            );
-            if (!isRecord(raw)) {
-                log(
-                    "warn",
-                    `profile file ${filename} must be an object — skipped`,
-                );
-                continue;
-            }
-            const profile = raw as ProfileFile;
-            const args = Array.isArray(profile.args)
-                ? profile.args.filter(
-                      (item): item is string => typeof item === "string",
-                  )
-                : [];
-            profiles.push({
-                id: filename.slice(0, -5),
-                name:
-                    typeof profile.name === "string"
-                        ? profile.name
-                        : filename.slice(0, -5),
-                desc: typeof profile.desc === "string" ? profile.desc : "",
-                args: args.length > 0 ? args : COPY_ARGS,
-            });
-        } catch (error: unknown) {
-            log("warn", `profile file ${filename} is invalid JSON — skipped`);
-        }
-    }
-    return profiles.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 function findProfile(id: string): Profile | undefined {
     return listProfiles().find((profile) => profile.id === id);
 }
 
-function seedDefaultProfiles(): void {
-    const destination = resolve(runtime?.profilesDir ?? DEFAULTS.profilesDir);
-    mkdirSync(destination, { recursive: true });
-    for (const [filename, profile] of Object.entries(DEFAULT_PROFILES)) {
-        const target = join(destination, filename);
-        if (!existsSync(target))
-            writeFileSync(target, `${JSON.stringify(profile, null, 2)}\n`);
-    }
+function profileSummaries(): { id: string; name: string }[] {
+    return listProfiles().map(({ id, name }) => ({ id, name }));
 }
 
 function syncPublicSlice(): void {
     if (!runtime) return;
-    const profiles = listProfiles().map(({ id, name }) => ({ id, name }));
+    const profiles = profileSummaries();
     const current = moduleSlice();
     const patch = {
         outputs: outputMetadata(runtime.outputs),
@@ -453,7 +372,7 @@ function statusFields(): Record<string, unknown> {
         inputFormat:
             current?.inputFormat ?? asString(data().inputFormat) ?? "ts",
         profile,
-        profiles: listProfiles().map(({ id, name }) => ({ id, name })),
+        profiles: profileSummaries(),
         profilesDir,
         srtlaPort:
             current?.srtlaPort ??
@@ -899,7 +818,7 @@ function configure(configValue: Params, slice: Record<string, unknown>): void {
     if (profile !== undefined) {
         slice.profile = profile;
     }
-    slice.profiles = listProfiles().map(({ id, name }) => ({ id, name }));
+    slice.profiles = profileSummaries();
     slice.profilesDir =
         typeof slice.profilesDir === "string"
             ? slice.profilesDir
@@ -928,7 +847,7 @@ const broadcasterModule: BackendModule<ModuleCore> = {
         emit = ctx.emit;
         contextLog = ctx.log;
         runtime = readConfig();
-        seedDefaultProfiles();
+        seedProfiles(runtime?.profilesDir ?? DEFAULTS.profilesDir);
         syncPublicSlice();
         await core.saveState();
         startHealthMonitor();

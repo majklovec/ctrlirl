@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ModuleCore } from "../client/backend/module_core";
 import type { ModuleStartContext } from "../shared/contracts/backend_module";
 import broadcaster from "../client/modules/broadcaster/backend";
@@ -7,6 +10,42 @@ import {
 	effectiveOutputUrl,
 	outputMetadata,
 } from "../client/modules/broadcaster/persistence";
+import {
+	readProfiles,
+	seedProfiles,
+} from "../client/modules/broadcaster/profiles";
+
+test("broadcaster seeds missing profiles without replacing operator edits", () => {
+	const dir = mkdtempSync(join(tmpdir(), "ctrlirl-profiles-"));
+	try {
+		writeFileSync(
+			join(dir, "copy.json"),
+			'{"name":"Local copy","args":[false]}',
+		);
+		writeFileSync(join(dir, "broken.json"), "{");
+		seedProfiles(dir);
+
+		const warnings: string[] = [];
+		const profiles = readProfiles(dir, (message) => warnings.push(message));
+		expect(profiles.map(({ id }) => id)).toEqual([
+			"audio-only",
+			"copy",
+			"reencode-h264",
+			"reencode-h265",
+		]);
+		expect(profiles.find(({ id }) => id === "copy")).toEqual({
+			id: "copy",
+			name: "Local copy",
+			desc: "",
+			args: ["-c", "copy"],
+		});
+		expect(warnings).toEqual([
+			"profile file broken.json is invalid JSON — skipped",
+		]);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
 
 describe("broadcaster persistence", () => {
 	test("masks keys and retains a blank key at its submitted row", () => {
@@ -25,9 +64,9 @@ describe("broadcaster persistence", () => {
 			"existing-key",
 			"new-key",
 		]);
-		expect(
-			effectiveOutputUrl(outputs[0].url, outputs[0].key, true),
-		).toBe("rtmp://ingest.example/live/***");
+		expect(effectiveOutputUrl(outputs[0].url, outputs[0].key, true)).toBe(
+			"rtmp://ingest.example/live/***",
+		);
 		expect(JSON.stringify(outputMetadata(outputs))).not.toContain(
 			"existing-key",
 		);
@@ -40,10 +79,7 @@ describe("broadcaster module lifecycle", () => {
 		const coreState: {
 			settings: {
 				role: string;
-				modules: Record<
-					string,
-					Record<string, unknown> & { enabled: boolean }
-				>;
+				modules: Record<string, Record<string, unknown> & { enabled: boolean }>;
 			};
 			autostart: boolean;
 			data: Record<string, unknown>;
@@ -117,9 +153,7 @@ describe("broadcaster module lifecycle", () => {
 		expect(
 			(coreState.data.broadcaster as Record<string, unknown>).outputKeys,
 		).toEqual(["private-stream-key"]);
-		expect(
-			coreState.settings.modules.broadcaster.outputs,
-		).toEqual([
+		expect(coreState.settings.modules.broadcaster.outputs).toEqual([
 			{
 				service: "custom",
 				url: "rtmp://ingest.example/live",
@@ -127,10 +161,9 @@ describe("broadcaster module lifecycle", () => {
 			},
 		]);
 
-		const started = (await broadcaster.dispatch(
-			"broadcaster.start",
-			{},
-		)) as { state: string };
+		const started = (await broadcaster.dispatch("broadcaster.start", {})) as {
+			state: string;
+		};
 		expect(started.state).toBe("running");
 		const running = await broadcaster.status?.();
 		expect(running?.state).toMatchObject({
@@ -173,10 +206,9 @@ describe("broadcaster module lifecycle", () => {
 			},
 		]);
 
-		const stopped = (await broadcaster.dispatch(
-			"broadcaster.stop",
-			{},
-		)) as { state: string };
+		const stopped = (await broadcaster.dispatch("broadcaster.stop", {})) as {
+			state: string;
+		};
 		expect(stopped.state).toBe("idle");
 		expect((await broadcaster.status?.())?.state).toMatchObject({
 			stream: "idle",
