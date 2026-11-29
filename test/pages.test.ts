@@ -8,6 +8,11 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+	buildFrontend,
+	frontendOutput,
+	frontendPageEntries,
+} from "../shared/frontend";
 import { CLIENT_PAGES, SERVER_PAGES } from "../shared/frontend_pages";
 import { PAGE_DIRS } from "../shared/paths";
 
@@ -82,5 +87,34 @@ describe("entity pages", () => {
 				served.add(m[1]);
 		const unserved = SERVER_PAGES.filter((name) => !served.has(name));
 		expect(unserved).toEqual([]);
+	});
+
+	test("only grid dashboard pages load the GridStack stylesheet", async () => {
+		const entries = frontendPageEntries();
+		const { outputs } = await buildFrontend(entries);
+		const files = new Map(
+			outputs.map((output) => [
+				frontendOutput(output.path, entries).file,
+				output,
+			]),
+		);
+		const gridPages = new Set([
+			"dashboard_add",
+			"dashboard_update",
+			"dashboard_view",
+		]);
+		const pagesWithGridStack = new Set<string>();
+		for (const [file, output] of files) {
+			const { page } = frontendOutput(file, entries);
+			if (!page) continue;
+			const html = await output.text();
+			for (const [, href] of html.matchAll(/href="\/assets\/([^"]+\.css)"/g)) {
+				const css = files.get(href);
+				if ((await css?.text())?.includes(".grid-stack>.grid-stack-item{")) {
+					pagesWithGridStack.add(page.name);
+				}
+			}
+		}
+		expect(pagesWithGridStack).toEqual(gridPages);
 	});
 });
