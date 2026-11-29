@@ -11,6 +11,7 @@ import type {
     VariableValue,
 } from "../overlay";
 import { overlayElementSchema } from "../overlay_elements";
+import { type HistEntry, recordSnapshot, stepHistory } from "./overlay_history";
 import type { ElementContext } from "./overlay_render";
 import { resolveElement } from "./overlay_render";
 import { elementDef } from "./registry";
@@ -23,10 +24,7 @@ export interface OverlaySummary {
     updatedAt: number;
 }
 
-export interface HistEntry {
-    overlayId: string;
-    elements: OverlayElement[];
-}
+export type { HistEntry } from "./overlay_history";
 
 export interface Drag {
     elementId: string;
@@ -95,7 +93,6 @@ export const overlayIdFromLocation = (): string | null => {
     return m ? decodeURIComponent(m[1]) : null;
 };
 
-export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 export const clamp = (v: number, a: number, b: number) =>
     Math.min(b, Math.max(a, v));
@@ -332,12 +329,7 @@ export async function load(overlayId: string | null = null): Promise<void> {
 export function snapshot(): void {
     const o = state.overlay;
     if (!o || !state.selectedOverlayId) return;
-    state.past.push({
-        overlayId: state.selectedOverlayId,
-        elements: clone(o.elements),
-    });
-    if (state.past.length > 100) state.past.shift();
-    state.future = [];
+    recordSnapshot(state, state.selectedOverlayId, o.elements);
 }
 
 export function applyElements(elements: OverlayElement[]): void {
@@ -349,27 +341,18 @@ export function applyElements(elements: OverlayElement[]): void {
 }
 
 export function undo(): void {
-    const o = state.overlay;
-    if (!o || !state.past.length) return;
-    state.future.push({
-        overlayId: state.selectedOverlayId ?? "",
-        elements: clone(o.elements),
-    });
-    const entry = state.past.pop()!;
-    if (entry.overlayId === state.selectedOverlayId)
-        applyElements(entry.elements);
+    navigateHistory(state.past, state.future);
 }
 
 export function redo(): void {
+    navigateHistory(state.future, state.past);
+}
+
+function navigateHistory(from: HistEntry[], to: HistEntry[]): void {
     const o = state.overlay;
-    if (!o || !state.future.length) return;
-    state.past.push({
-        overlayId: state.selectedOverlayId ?? "",
-        elements: clone(o.elements),
-    });
-    const entry = state.future.pop()!;
-    if (entry.overlayId === state.selectedOverlayId)
-        applyElements(entry.elements);
+    if (!o) return;
+    const elements = stepHistory(from, to, state.selectedOverlayId, o.elements);
+    if (elements) applyElements(elements);
 }
 
 /** Create a fresh overlay and open it in the editor. */
