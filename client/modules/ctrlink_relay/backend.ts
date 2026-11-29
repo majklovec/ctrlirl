@@ -1094,9 +1094,6 @@ interface EncoderChannel {
      * built asynchronously AFTER the first snapshot, so an encoder that got
      * a bare / pre-tunnel snapshot would otherwise have no tunnel. */
     announcedSig?: string;
-    /** The encoder snapshot the channel was started with (needed to rebuild
-     * a per-encoder `hello` on re-send). */
-    encoder: CtrlinkDiscoveredEncoder;
 }
 /** The live relay → encoder channels, keyed by `encoder_id` (announces are
  * re-sent periodically, so the key is stable). */
@@ -1108,9 +1105,8 @@ const pendingConnects = new Set<string>();
  * IP, and whether it carries a tunnel offer. Two snapshots with the same
  * signature are equivalent as far as the encoder's vif reconcile is
  * concerned. */
-function announcedSig(ifaces?: CtrlinkRelayIface[]): string {
-    const list = ifaces ?? relayIfaceList();
-    return list
+function announcedSig(ifaces: CtrlinkRelayIface[]): string {
+    return ifaces
         .map((i) => `${i.iface_name}:${i.ip}:tunnel=${i.tunnel ? 1 : 0}`)
         .sort()
         .join("|");
@@ -1127,40 +1123,36 @@ function announcedSig(ifaces?: CtrlinkRelayIface[]): string {
  * only when the signature moved.
  */
 function resnapshotStaleChannels(): void {
-    const liveSig = announcedSig();
-    for (const [, st] of encoderChannels) {
+    if (encoderChannels.size === 0) return;
+    const ifaces = relayIfaceList();
+    const liveSig = announcedSig(ifaces);
+    let frame: string | undefined;
+    for (const [encoderId, st] of encoderChannels) {
         if (st.ws.readyState !== WebSocket.OPEN) continue;
         if (st.announcedSig === liveSig) continue;
-        // Fresh registry entry (the channel-start snapshot may be stale —
-        // `wsPort` in particular); fall back to the stored one.
-        const enc =
-            knownEncoders().find((x) => x.encoderId === st.encoder.encoderId) ??
-            st.encoder;
-        const hello = helloMessage(enc);
-        let sent: CtrlinkRelayIface[] = [];
-        if (hello.type === "hello") sent = hello.interfaces;
-        st.announcedSig = announcedSig(sent);
+        frame ??= helloFrame(ifaces);
+        st.announcedSig = liveSig;
         try {
-            st.ws.send(JSON.stringify(hello));
+            st.ws.send(frame);
             console.log(
-                `ctrlink_relay: re-sent full snapshot to encoder ${enc.encoderId} (${sent.length} iface(s)) — startup snapshot was stale`,
+                `ctrlink_relay: re-sent full snapshot to encoder ${encoderId} (${ifaces.length} iface(s)) — startup snapshot was stale`,
             );
         } catch (e) {
             console.warn(
-                `ctrlink_relay: snapshot re-send to ${enc.encoderId} failed: ${errorMessage(e)}`,
+                `ctrlink_relay: snapshot re-send to ${encoderId} failed: ${errorMessage(e)}`,
             );
         }
     }
 }
 
 /** The full snapshot message (protocol.md §3/§4: sent on every (re)connect). */
-function helloMessage(_e?: CtrlinkDiscoveredEncoder): CtrlinkRelayWsMessage {
-    return {
+function helloFrame(ifaces: CtrlinkRelayIface[]): string {
+    return JSON.stringify({
         type: "hello",
         relay_id: RELAY_ID,
         proto: CTRLINK_RELAY_WS_PROTOCOL,
-        interfaces: relayIfaceList(),
-    };
+        interfaces: ifaces,
+    } satisfies CtrlinkRelayWsMessage);
 }
 
 function closeEncoderChannel(key: string, gen: number): void {
@@ -1213,7 +1205,7 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
         pendingConnects.delete(e.encoderId);
         return;
     }
-    const st: EncoderChannel = { ws, gen, encoder: e };
+    const st: EncoderChannel = { ws, gen };
     encoderChannels.set(e.encoderId, st);
     ws.onopen = (): void => {
         pendingConnects.delete(e.encoderId);
@@ -1222,8 +1214,9 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
         // NOW — `e` is a snapshot from channel start and goes stale.
         noteEncoder({ ...e, lastSeen: Date.now() });
         // Full snapshot on (re)connect — the encoder has a consistent view.
-        st.ws.send(JSON.stringify(helloMessage(e)));
-        st.announcedSig = announcedSig();
+        const ifaces = relayIfaceList();
+        st.ws.send(helloFrame(ifaces));
+        st.announcedSig = announcedSig(ifaces);
         lastWsAdvertiseAt = Date.now();
         // Keepalive: the encoder replies `pong`; every frame in both
         // directions refreshes the registry TTL (protocol.md §3).
@@ -1237,7 +1230,7 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
         }, CTRLINK_ANNOUNCE_INTERVAL_MS);
         st.hbeat.unref?.();
         console.log(
-            `ctrlink_relay: WS connected to encoder ${e.encoderId} — snapshot sent (${relayIfaceList().length} iface(s))`,
+            `ctrlink_relay: WS connected to encoder ${e.encoderId} — snapshot sent (${ifaces.length} iface(s))`,
         );
         // The link state surfaced on the card changed — refresh it now
         // (don't wait for the next announce tick).
@@ -1294,10 +1287,14 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
  * dead peer closes itself (the `fail` handler then owns the cleanup).
  */
 function reconcileEncoderChannels(): void {
-    for (const enc of knownEncoders()) startEncoderChannel(enc);
+    const knownIds = new Set<string>();
+    for (const enc of knownEncoders()) {
+        knownIds.add(enc.encoderId);
+        startEncoderChannel(enc);
+    }
     for (const [key, st] of [...encoderChannels]) {
         if (
-            !knownEncoders().some((e) => e.encoderId === key) &&
+            !knownIds.has(key) &&
             st.ws.readyState !== WebSocket.OPEN &&
             st.ws.readyState !== WebSocket.CONNECTING
         )
