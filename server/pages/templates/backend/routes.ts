@@ -13,6 +13,7 @@
  */
 import { Elysia } from "elysia";
 import { ApiError } from "../../../../shared/params";
+import { jsonRoute as run } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import type { PageServices } from "../../../core/contracts";
 import type {
@@ -22,28 +23,6 @@ import type {
 } from "./registry";
 
 const TEMPLATE_ID_RE = /^\/api\/templates\/([a-z0-9_]{1,64})$/;
-
-/** Run `fn` and map its outcome: ApiError → `{ok:false, error, code}`. */
-async function run(
-	fn: () =>
-		| { status?: number; body: Record<string, unknown> }
-		| Promise<{ status?: number; body: Record<string, unknown> }>,
-): Promise<Response> {
-	try {
-		const result = await fn();
-		return Response.json(result.body, { status: result.status ?? 200 });
-	} catch (err: unknown) {
-		const code = err instanceof ApiError ? err.code : 500;
-		return Response.json(
-			{
-				ok: false,
-				error: err instanceof Error ? err.message : "Internal error",
-				code,
-			},
-			{ status: code },
-		);
-	}
-}
 
 export function mountTemplateRoutes(
 	routes: Elysia,
