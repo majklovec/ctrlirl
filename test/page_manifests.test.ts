@@ -19,6 +19,10 @@ for (const separator of ["/", "\\"]) {
                 join(projectRoot, "shared/paths.ts"),
                 join(tree, "shared/paths.ts"),
             );
+            copyFileSync(
+                join(projectRoot, "shared/util.ts"),
+                join(tree, "shared/util.ts"),
+            );
             for (const page of ["templates", "assets"]) {
                 const dir = join(tree, "server/pages", page);
                 mkdirSync(join(dir, "frontend"), { recursive: true });

@@ -1,5 +1,5 @@
-/* The canonical provider order for dry-run rendering (matches the install
- * step order in handoff §11). Providers not listed are appended alphabetically. */
+/* Canonical provider order for dry-run rendering. Unlisted providers are
+ * appended alphabetically. */
 export const DRY_ORDER: readonly string[] = [
     "packages",
     "overlay",

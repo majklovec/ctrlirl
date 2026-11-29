@@ -11,7 +11,7 @@ import type {
     PageModule,
     PageServices,
     ProjectAccess,
-} from "../../../core/contracts";
+} from "../../core/contracts";
 import { LOCAL_PROJECT_ID } from "../../core/runtime";
 import { createProjects } from "./backend/registry";
 import { mountProjectRoutes } from "./backend/routes";
@@ -28,10 +28,8 @@ export default {
             const projects = createProjects(s.db);
             // The authorization surface every project-scoped page pulls from
             // this capability (contract: core/contracts.ts `ProjectAccess`).
-            // Params annotated explicitly: the `PageServices`/`ProjectAccess`
-            // types come from core/contracts, which the page-level tsc quirk
-            // (TS2307) leaves as `any` — unannotated params would be implicit
-            // any and add new diagnostics to the baseline.
+            // Params are explicit so the capability contract remains clear at
+            // the point where it is registered.
             // No-auth mode has a single local actor: the guard is a no-op and
             // everything lives in the local project (no membership tables).
             const access: ProjectAccess = s.db

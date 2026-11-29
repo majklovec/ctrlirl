@@ -143,6 +143,10 @@ describe("device RPC surface", () => {
                 "ssh.reset_password",
                 "ssh.set_password",
                 "systeminfo.get",
+                "wifi.connect",
+                "wifi.disconnect",
+                "wifi.scan",
+                "wifi.status",
             ].sort(),
         );
     });

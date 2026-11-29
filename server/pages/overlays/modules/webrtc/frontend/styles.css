@@ -8,8 +8,8 @@ html,
 body {
     margin: 0;
     min-height: 100%;
-    background: #0b0d12;
-    color: #e6e8ee;
+    background: var(--bg);
+    color: var(--text);
     font:
         16px/1.5 system-ui,
         -apple-system,
@@ -27,7 +27,7 @@ h1 {
     margin: 0 0 4px;
 }
 .sub {
-    color: #9aa3b2;
+    color: var(--muted);
     margin: 0 0 20px;
     font-size: 14px;
 }
@@ -46,10 +46,10 @@ button {
     padding: 14px 16px;
     font: inherit;
     font-weight: 600;
-    color: #0b0d12;
-    background: #e6e8ee;
+    color: var(--bg);
+    background: var(--text);
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--radius);
     cursor: pointer;
 }
 .src-icon {
@@ -67,29 +67,29 @@ button:disabled {
     cursor: default;
 }
 button.secondary {
-    background: #2a3140;
-    color: #e6e8ee;
+    background: var(--border);
+    color: var(--text);
 }
 .status {
     margin: 0 0 16px;
     padding: 12px 14px;
     border-radius: 10px;
-    background: #161b26;
+    background: var(--card-solid);
     font-size: 14px;
     min-height: 24px;
 }
 .status.is-live {
-    background: #12251b;
-    color: #7be0a9;
+    background: color-mix(in srgb, var(--ok) 10%, var(--bg));
+    color: var(--ok);
 }
 .status.is-error {
-    background: #2a1518;
-    color: #f0a0a8;
+    background: color-mix(in srgb, var(--bad) 10%, var(--bg));
+    color: var(--bad);
 }
 video.preview {
     width: 100%;
     max-width: 100%;
-    border-radius: 12px;
-    background: #000;
+    border-radius: var(--radius);
+    background: var(--base);
     display: block;
 }

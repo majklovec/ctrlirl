@@ -1,3 +1,6 @@
 [jsx]
 pragma = "m"
 pragmaFrag = "'['"
+
+[test]
+preload = ["./test/setup.ts"]

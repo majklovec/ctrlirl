@@ -8,7 +8,7 @@
         "gen:pages": "bun scripts/gen_pages.ts",
         "i18n": "bun scripts/i18n.ts",
         "predev": "bun scripts/gen_modules.ts && bun scripts/gen_pages.ts",
-        "pretest": "bun scripts/gen_pages.ts && bun scripts/gen_control_server_assets.ts",
+        "pretest": "bun scripts/gen_modules.ts && bun scripts/gen_pages.ts && bun scripts/gen_control_server_assets.ts",
         "dev:server": "bun server/main.ts",
         "dev:client": "bun client/backend/client.ts",
         "test": "bun test --parallel=8",

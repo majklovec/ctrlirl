@@ -49,14 +49,14 @@ export const argFail = (
 };
 
 /** The yargs value for `--name` (kebab or camel key), undefined when absent. */
-const valueOf = (name: string): unknown =>
+const parsedValue = (name: string): unknown =>
     parsed[name.startsWith("--") ? name.slice(2) : name];
 
 /** Reads `--name value` or `--name=value`; the overload guarantees a string when a fallback is given. */
 export function arg(name: string): string | undefined;
 export function arg(name: string, fallback: string): string;
 export function arg(name: string, fallback?: string): string | undefined {
-    const value = valueOf(name);
+    const value = parsedValue(name);
     return typeof value === "string" ? value : fallback;
 }
 
@@ -142,4 +142,10 @@ export const enumArgEnv = <T extends string>(
     allowed: readonly T[],
     envName: string,
     fallback: T,
-): T => enumArg(name, allowed, process.env[envName] ?? fallback);
+): T => {
+    const raw = arg(name) ?? process.env[envName];
+    if (raw === undefined) return fallback;
+    return (allowed as readonly string[]).includes(raw)
+        ? (raw as T)
+        : argFail(name, raw, allowed.join(" | "));
+};

@@ -5,7 +5,7 @@
  * in `dependencies` so it inits first).
  */
 import { Elysia } from "elysia";
-import type { PageModule, PageServices } from "../../../core/contracts";
+import type { PageModule, PageServices } from "../../core/contracts";
 import type { Assets } from "../assets/backend/registry";
 import { createOverlays } from "./backend/registry";
 import { mountOverlayRoutes } from "./backend/routes";

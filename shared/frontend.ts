@@ -219,8 +219,11 @@ export async function createFrontend() {
         // Vendored browser files (shared/assets/vendor) are not bundler
         // outputs: the compiled binary gets them from the embedded assets
         // instead, the source run reads them from disk here.
-        for (const v of vendorAssets())
-            assets.set(v.path, new Blob([v.bytes], { type: v.type }));
+        for (const v of vendorAssets()) {
+            const bytes = new Uint8Array(v.bytes.byteLength);
+            bytes.set(v.bytes);
+            assets.set(v.path, new Blob([bytes], { type: v.type }));
+        }
     }
 
     const htmlResponse = (page: string) => {

@@ -374,7 +374,7 @@ function editForm({ element: e, mutate, variables, variableUrl }: ElementProps):
 						el.props.latitude = lat;
 						el.props.longitude = lon;
 					}),
-			}) as Vnode,
+			}) as unknown as Vnode,
 			[
 				{
 					path: "props.place",

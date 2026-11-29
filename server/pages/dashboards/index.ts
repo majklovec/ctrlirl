@@ -4,7 +4,7 @@
  * deviceExists / deviceStatus), reached through the "devices" capability.
  */
 import { Elysia } from "elysia";
-import type { PageModule, PageServices } from "../../../core/contracts";
+import type { PageModule, PageServices } from "../../core/contracts";
 import type { createDevices } from "../devices/backend/registry";
 import { createDashboards } from "./backend/registry";
 import { mountDashboardRoutes } from "./backend/routes";

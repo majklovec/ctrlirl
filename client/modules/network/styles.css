@@ -114,7 +114,7 @@ tr.iface-group-header th .muted {
     height: 0.6em;
     margin-right: 0.4rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--muted, #888) 55%, transparent);
+    background: color-mix(in srgb, var(--muted) 55%, transparent);
     vertical-align: 0.02em;
 }
 .ws-dot.is-on {

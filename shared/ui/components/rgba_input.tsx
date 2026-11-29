@@ -1,50 +1,44 @@
 import m from "mithril";
 
-// Pomocná funkce pro parsování "rgba(r, g, b, a)" na { hex, alpha }
-function parseRgba(rgbaString) {
-	const defaultResult = { hex: "#000000", alpha: 1.0 };
-	if (!rgbaString || typeof rgbaString !== "string") return defaultResult;
-
-	// Regulární výraz pro zachycení čísel uvnitř rgba() nebo rgb()
-	const match = rgbaString.match(
-		/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/,
-	);
-	if (!match) return defaultResult;
-
-	const r = parseInt(match[1], 10);
-	const g = parseInt(match[2], 10);
-	const b = parseInt(match[3], 10);
-	const alpha = match[4] !== undefined ? parseFloat(match[4]) : 1.0;
-
-	// Převod RGB na HEX formát #rrggbb
-	const toHex = (c) => c.toString(16).padStart(2, "0");
-	const hex = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-
-	return { hex, alpha };
+interface RgbaInputAttrs {
+	value?: string;
+	name?: string;
+	showText?: boolean;
+	oninput?: (event: { target: { name?: string; value: string } }) => void;
 }
 
-const RgbaInput = {
-	view(vnode) {
-		// Získání aktuální hodnoty z atributů rodiče (fallback na průhlednou černou)
-		const currentValue = vnode.attrs.value || "rgba(0, 0, 0, 1)";
+function parseRgba(value: string | undefined): { hex: string; alpha: number } {
+	const fallback = { hex: "#000000", alpha: 1 };
+	if (!value) return fallback;
 
-		// Rozklad rgba řetězce na hodnoty pro interní inputs
-		const { hex, alpha } = parseRgba(currentValue);
+	const match = value.match(
+		/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/,
+	);
+	if (!match) return fallback;
 
-		// Pomocná funkce, která sestaví nové RGBA a vyvolá oninput
-		const handleInput = (newHex, newAlpha) => {
-			if (!vnode.attrs.oninput) return;
+	const [red, green, blue] = match.slice(1, 4).map(Number);
+	const alpha = match[4] === undefined ? 1 : Number(match[4]);
+	const hex = [red, green, blue]
+		.map((channel) => channel.toString(16).padStart(2, "0"))
+		.join("");
+	return { hex: `#${hex}`, alpha };
+}
 
-			const r = parseInt(newHex.substring(1, 3), 16);
-			const g = parseInt(newHex.substring(3, 5), 16);
-			const b = parseInt(newHex.substring(5, 7), 16);
-			const newValue = `rgba(${r}, ${g}, ${b}, ${newAlpha})`;
+const RgbaInput: m.Component<RgbaInputAttrs> = {
+	view({ attrs }) {
+		const { hex, alpha } = parseRgba(attrs.value || "rgba(0, 0, 0, 1)");
 
-			// Simulace standardní HTML event struktury pro perfektní kompatibilitu
-			vnode.attrs.oninput({
+		const handleInput = (newHex: string, newAlpha: number) => {
+			const oninput = attrs.oninput;
+			if (!oninput) return;
+
+			const red = Number.parseInt(newHex.slice(1, 3), 16);
+			const green = Number.parseInt(newHex.slice(3, 5), 16);
+			const blue = Number.parseInt(newHex.slice(5, 7), 16);
+			oninput({
 				target: {
-					name: vnode.attrs.name,
-					value: newValue,
+					name: attrs.name,
+					value: `rgba(${red}, ${green}, ${blue}, ${newAlpha})`,
 				},
 			});
 		};
@@ -53,25 +47,25 @@ const RgbaInput = {
 			".rgba-input-container",
 			{ style: { display: "inline-flex", alignItems: "center", gap: "8px" } },
 			[
-				// Slepý input picker pro barvu
 				m("input[type=color]", {
 					value: hex,
 					style: { cursor: "pointer" },
-					oninput: (e) => handleInput(e.target.value, alpha),
+					oninput: (event: Event) =>
+						handleInput((event.currentTarget as HTMLInputElement).value, alpha),
 				}),
-
-				// Posuvník pro Alfu
 				m("input[type=range]", {
 					min: 0,
 					max: 1,
 					step: 0.01,
 					value: alpha,
 					style: { width: "80px" },
-					oninput: (e) => handleInput(hex, parseFloat(e.target.value)),
+					oninput: (event: Event) =>
+						handleInput(
+							hex,
+							Number((event.currentTarget as HTMLInputElement).value),
+						),
 				}),
-
-				// Volitelné textové zobrazení (přesně jako u běžného inputu)
-				vnode.attrs.showText !== false &&
+				attrs.showText !== false &&
 					m(
 						"span",
 						{ style: { fontSize: "12px", fontFamily: "monospace" } },

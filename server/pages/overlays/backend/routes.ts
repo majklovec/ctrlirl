@@ -51,7 +51,7 @@ import type { createFrontend } from "../../../../shared/frontend";
 import { upgradeRequired } from "../../../../shared/http";
 import { socketMessage } from "../../../../shared/socket_message";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
-import type { Assets } from "../../assets/server/registry";
+import type { Assets } from "../../assets/backend/registry";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import { apiGuard, scopedProject } from "../../../core/project_scope";
 import { event } from "../../../core/runtime";

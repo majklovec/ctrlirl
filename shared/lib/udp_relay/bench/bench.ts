@@ -78,7 +78,7 @@ async function buildRelay(tun: ReturnType<typeof makeMockTunDevice>) {
  * so a firehose drops everything). Measures sustainable throughput, not a burst.
  */
 async function pacedSend(
-    encoder: Bun.UDPSocket,
+    encoder: Bun.udp.Socket<"uint8array">,
     frame: Uint8Array,
     total: number,
     chunk = 2_000,
@@ -112,14 +112,14 @@ async function measureForwardPps(): Promise<{
     await sleep(150);
     tun.written.length = 0;
 
-    const heapBefore = performance.memory?.usedHeap ?? 0;
+    const heapBefore = process.memoryUsage().heapUsed;
     const cpuBefore = process.cpuUsage();
     const t0 = performance.now();
     await pacedSend(encoder, frame, TOTAL_PACKETS);
     // Final yield so the last in-flight frames are processed before we stop the clock.
     await yieldLoop();
     const t1 = performance.now();
-    const heapAfter = performance.memory?.usedHeap ?? 0;
+    const heapAfter = process.memoryUsage().heapUsed;
     const cpuAfter = process.cpuUsage();
 
     const received = tun.written.length;

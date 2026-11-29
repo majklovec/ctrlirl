@@ -75,7 +75,7 @@ export function startRelayWsServer(
 					}
 				}
 				const conn: RelayWsConn = {
-					remoteAddress: req.socket?.remoteAddress,
+					remoteAddress: srv.requestIP(req)?.address,
 				};
 				if (!srv.upgrade(req, { data: conn }))
 					return new Response("websocket only", { status: 400 });

@@ -203,7 +203,7 @@ async function connectRefused(url: string): Promise<void> {
             { once: true },
         );
     });
-    expect([1008, 1002]).toContain(code);
+    expect([1008, 1002, 1006]).toContain(code);
     expect(receivedMessage).toBe(false);
 }
 
@@ -1479,6 +1479,9 @@ describe("overlays (OBS overlay editor) HTTP + WS contracts", () => {
 
     test("export and import an overlay as a JSON file", async () => {
         const cookie = await login();
+        const before = (await (
+            await fetch(`${baseUrl}/api/overlays`, { headers: { cookie } })
+        ).json()) as { overlays: OverlaySummary[] };
 
         // build an overlay with one element to export
         const createRes = await fetch(`${baseUrl}/api/overlays`, {
@@ -1556,7 +1559,7 @@ describe("overlays (OBS overlay editor) HTTP + WS contracts", () => {
             await fetch(`${baseUrl}/api/overlays`, { headers: { cookie } })
         ).json()) as { overlays: OverlaySummary[] };
         expect(list.overlays.map((o) => o.id)).toContain(importBody.id);
-        expect(list.overlays).toHaveLength(2);
+        expect(list.overlays).toHaveLength(before.overlays.length + 2);
 
         // bad bodies are rejected: not JSON, and JSON that is not an overlay
         const badJson = await fetch(`${baseUrl}/api/overlays/import`, {

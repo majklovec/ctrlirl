@@ -6,7 +6,7 @@
  * the live server and so runs after listen.
  */
 import { Elysia } from "elysia";
-import type { PageModule, PageServices } from "../../../core/contracts";
+import type { PageModule, PageServices } from "../../core/contracts";
 import { createDevices } from "./backend/registry";
 import { mountDeviceRoutes } from "./backend/routes";
 import menu from "./frontend/menu";

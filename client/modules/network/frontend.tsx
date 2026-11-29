@@ -18,8 +18,8 @@ import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 import type {
 	CtrlinkStreamerTunnelStatus,
-	CtrlinkStreamerView,
-} from "../ctrlink_streamer/types";
+	CtrlinkStreamerRuntimeStatus,
+} from "../../../shared/contracts/ctrlink_streamer";
 import log from "./log";
 import { defaultRouteRowIndex } from "./route_view";
 import type { Iface, NetworkStatus, SrtlaLinkStats } from "./types";
@@ -313,7 +313,12 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 	// streamer isn't reporting them live yet; `tunnelIfaceNames` additionally
 	// hides whatever the streamer currently reports, by exact name.
 	const streamer = host.st.status?.state?.ctrlinkStreamer as
-		| CtrlinkStreamerView
+		| {
+				runtime?: Pick<
+					CtrlinkStreamerRuntimeStatus,
+					"tunnels" | "lastMdnsAnnounceAt" | "lastUdpAnnounceAt"
+				>;
+		  }
 		| undefined;
 	const tunnelIfaceNames = new Set(
 		(streamer?.runtime?.tunnels ?? []).map((t) => t.interfaceName),

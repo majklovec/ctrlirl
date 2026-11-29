@@ -45,7 +45,7 @@ let getRoot: () => HTMLElement;
 // with no live server.
 const publicTemplatesDir = appPath("assets/overlay_templates");
 const servedTemplateFiles: Record<string, string> = {};
-for (const id of ["lower_third_bar", "header", "brb"]) {
+for (const id of ["lower_third_bar", "starting_soon", "brb"]) {
   servedTemplateFiles[id] = readFileSync(
     `${publicTemplatesDir}/${id}.html`,
     "utf-8",
@@ -201,17 +201,17 @@ describe("html_template: switching templates restyles without a page refresh", (
 
 		// Switch to a template whose style was never added. No page refresh —
 		// just a prop change + redraw, the way the editor updates the element.
-		element = makeElement("header");
+		element = makeElement("starting_soon");
 		mithril.redraw();
 		await FLUSH();
 
 		// The new template's scoped style must now be present in <head>.
-		expect(injectedStyleFor("ov-tpl-header")).toBeDefined();
+		expect(injectedStyleFor("ov-tpl-starting_soon")).toBeDefined();
 		// …and the previous template's <style> is removed (not piled on).
 		expect(injectedStyleFor("ov-tpl-lower_third_bar")).toBeUndefined();
 
 		// And the host renders the new template's wrapper markup.
-		expect(root.querySelector(".ov-tpl-header")).not.toBeNull();
+		expect(root.querySelector(".ov-tpl-starting_soon")).not.toBeNull();
 
 		// A third template: switching again keeps injecting the right style
 		// and sheds the previous one.
@@ -219,7 +219,7 @@ describe("html_template: switching templates restyles without a page refresh", (
 		mithril.redraw();
 		await FLUSH();
 		expect(injectedStyleFor("ov-tpl-brb")).toBeDefined();
-		expect(injectedStyleFor("ov-tpl-header")).toBeUndefined();
+		expect(injectedStyleFor("ov-tpl-starting_soon")).toBeUndefined();
 		expect(root.querySelector(".ov-tpl-brb")).not.toBeNull();
 	});
 });

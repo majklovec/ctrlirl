@@ -5,7 +5,7 @@
  * files).
  */
 import { Elysia } from "elysia";
-import type { PageModule, PageServices } from "../../../core/contracts";
+import type { PageModule, PageServices } from "../../core/contracts";
 import { createAssets } from "./backend/registry";
 import { mountAssetRoutes } from "./backend/routes";
 import menu from "./frontend/menu";

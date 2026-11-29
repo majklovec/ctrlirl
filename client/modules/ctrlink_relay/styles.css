@@ -18,13 +18,13 @@
 	width: 1em;
 	vertical-align: -0.2em;
 	fill: none;
-	stroke: var(--ok, #4caf50);
+	stroke: var(--ok);
 	stroke-width: 2;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 .uplink-mark-down {
-	stroke: var(--muted, #888);
+	stroke: var(--muted);
 }
 /* Read-only advertise-IP line (was an input; the relay auto-detects it). */
 .ctrlink-relay .announce-host {
@@ -62,7 +62,7 @@
 	width: 0.6em;
 	height: 0.6em;
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--muted, #888) 55%, transparent);
+	background: color-mix(in srgb, var(--muted) 55%, transparent);
 }
 .ctrlink-relay .encoder-link.is-on .ws-dot {
 	background: var(--ok);

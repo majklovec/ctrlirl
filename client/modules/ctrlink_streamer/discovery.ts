@@ -370,7 +370,7 @@ export function startEncoderAnnouncing(
 					if (e && !broadcastDenied) {
 						broadcastDenied = true;
 						console.warn(
-							`ctrlink_streamer: encoder announce broadcast denied (${e.code ?? e.message}); unicasting to known relays instead`,
+							`ctrlink_streamer: encoder announce broadcast denied (${("code" in e && e.code) || e.message}); unicasting to known relays instead`,
 						);
 					}
 				});

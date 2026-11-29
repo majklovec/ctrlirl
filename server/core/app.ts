@@ -56,7 +56,7 @@ export async function createControlServer(options: ControlServerOptions) {
     const services = await createServices({
         hostname: options.hostname,
         port: options.port,
-        noAuth: options.noAuth,
+        noAuth: options.noAuth ?? false,
         databaseFile: options.databaseFile,
         storageDir: options.storageDir,
     });

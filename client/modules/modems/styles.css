@@ -69,10 +69,10 @@
     color: var(--muted);
 }
 .mod-modems-card .modem .net .scan-status.error {
-    color: var(--danger, #c0392b);
+    color: var(--danger);
 }
 .mod-modems-card .modem .net .scan-status.warn {
-    color: var(--warn, #b07d10);
+    color: var(--warn);
 }
 /* Boolean switches (roaming / auto-config) sit inline in the .net row. */
 .mod-modems-card .modem .net label.check {

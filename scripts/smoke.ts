@@ -13,24 +13,23 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PAGES } from "../shared/frontend_pages";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SERVER_ENTRY = "server/main.ts";
 const CLIENT_ENTRY = "client/backend/client.ts";
 
 /** Control-server routes per page (login/register redirect when no-auth). */
-const SERVER_ROUTES: Partial<Record<(typeof PAGES)[number], string>> = {
-	device_list: "/",
-	profile: "/profile/",
-	dashboard_list: "/dashboards/",
-	dashboard_add: "/dashboards/add/smoke/",
-	dashboard_view: "/dashboards/view/smoke/",
-	dashboard_update: "/dashboards/edit/smoke/",
-	overlay_list: "/overlays/",
-	overlay_update: "/overlays/edit/smoke/",
-	overlay_view: "/overlay/smoke",
-};
+const SERVER_ROUTES = [
+	"/",
+	"/profile/",
+	"/dashboards/",
+	"/dashboards/add/smoke/",
+	"/dashboards/view/smoke/",
+	"/dashboards/edit/smoke/",
+	"/overlays/",
+	"/overlays/edit/smoke/",
+	"/overlay/smoke",
+];
 const SERVER_EXTRA = [
 	"/healthz",
 	"/api/whoami",

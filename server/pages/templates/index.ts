@@ -9,7 +9,7 @@
 
 import { join } from "node:path";
 import { Elysia } from "elysia";
-import type { PageModule, PageServices } from "../../../core/contracts";
+import type { PageModule, PageServices } from "../../core/contracts";
 import { createTemplateStore } from "./backend/registry";
 import { mountTemplateRoutes } from "./backend/routes";
 import menu from "./frontend/menu";

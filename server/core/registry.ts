@@ -35,13 +35,13 @@ import type {
 export function createCapabilities(): CapabilityRegistry {
     const map = new Map<string, unknown>();
     return {
-        provide(name, value) {
+        provide(name: string, value: unknown) {
             if (map.has(name))
                 throw new Error(`capability ${name} provided twice`);
             map.set(name, value);
         },
-        has: (name) => map.has(name),
-        require<T>(name): T {
+        has: (name: string) => map.has(name),
+        require<T>(name: string): T {
             if (!map.has(name))
                 throw new Error(`missing capability ${name} — is the providing page in dependencies?`);
             return map.get(name) as T;
@@ -54,32 +54,36 @@ const isStringArray = (v: unknown): v is string[] =>
 
 /** Validate a PageModule the way the module registry validates modules: strict, with the page id in every message. */
 export function assertPageModule(page: unknown, id: string): asserts page is PageModule {
-    const m = page as Partial<PageModule> | null;
     const fail = (what: string): never => {
         throw new Error(`page ${id}: ${what}`);
     };
-    if (!m || typeof m !== "object") fail("missing PageModule default export");
-    if (m.id !== id) fail(`id "${m.id ?? ""}" must match the directory name`);
-    if (!m.menu || typeof m.menu !== "object") fail("missing menu contribution");
+    if (!page || typeof page !== "object")
+        return fail("missing PageModule default export");
+    const m = page as Partial<PageModule>;
+    if (m.id !== id) return fail(`id "${m.id ?? ""}" must match the directory name`);
+    if (!m.menu || typeof m.menu !== "object")
+        return fail("missing menu contribution");
     const menu = m.menu as Partial<MenuContribution>;
-    if (menu.id !== id) fail(`menu.id "${menu.id ?? ""}" must match the directory name`);
+    if (menu.id !== id)
+        return fail(`menu.id "${menu.id ?? ""}" must match the directory name`);
     if (typeof menu.labelKey !== "string" || menu.labelKey === "")
-        fail("menu.labelKey must be a non-empty i18n key");
+        return fail("menu.labelKey must be a non-empty i18n key");
     if (typeof menu.path !== "string" || !menu.path.startsWith("/"))
-        fail("menu.path must be an absolute path");
+        return fail("menu.path must be an absolute path");
     if (menu.order !== undefined && !Number.isFinite(menu.order))
-        fail("menu.order must be a finite number");
+        return fail("menu.order must be a finite number");
     if (m.dependencies !== undefined && !isStringArray(m.dependencies))
-        fail("dependencies must be a string array of page ids");
-    if (!m.backend || typeof m.backend !== "object") fail("missing backend half");
+        return fail("dependencies must be a string array of page ids");
+    if (!m.backend || typeof m.backend !== "object")
+        return fail("missing backend half");
     if (!(m.backend.routes instanceof Elysia))
-        fail("backend.routes must be an Elysia plugin");
+        return fail("backend.routes must be an Elysia plugin");
     if (m.backend.init !== undefined && typeof m.backend.init !== "function")
-        fail("backend.init must be a function");
+        return fail("backend.init must be a function");
     if (!m.frontend || typeof m.frontend !== "object")
-        fail("missing frontend half");
+        return fail("missing frontend half");
     if (!isStringArray(m.frontend.pages))
-        fail("frontend.pages must be a string array of HTML entry names");
+        return fail("frontend.pages must be a string array of HTML entry names");
 }
 
 /**

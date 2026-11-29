@@ -250,6 +250,7 @@ describe("setup wizard optional-module selection", () => {
         expect(encoderMods.map((m) => m.id).sort()).toEqual([
             "obs",
             "streamdeck",
+            "wifi",
         ]);
         for (const mod of encoderMods) {
             expect(mod.optional).toBe(true);
