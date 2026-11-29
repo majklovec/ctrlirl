@@ -31,11 +31,13 @@ import {
     optionalStringList,
     requireString,
 } from "../../../shared/params";
+import { isPlainObject } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import { type AudioSource, AudioSourceTracker } from "./audio_sources";
 import { SceneTracker } from "./scenes";
 import { collectSrtSample, type SrtBaseline } from "./srt_metrics";
 import { type ObsSnapshot, SwitcherEngine } from "./switcher_engine";
+import { mergeSwitcherSettings, SWITCHER_DEFAULTS } from "./switcher_settings";
 import type { Emit, ObsSlice, SwitcherConfig, SwitcherMetrics } from "./types";
 
 const SECTION = "LowBitrateSwitcher";
@@ -65,26 +67,6 @@ let core: ModuleCore;
 /** This module's settings slice (created by the core from `configDefaults`). */
 const slice = (): ObsSlice | undefined =>
     core.state.settings.modules?.[MODULE_ID] as ObsSlice | undefined;
-
-/**
- * Switcher defaults — the same values the card form carries, so the slice
- * seeded on first run is complete and the engine can start before the form
- * has ever saved. The switcher rides on the OBS module (`switcherEnabled`
- * defaults to on).
- */
-const SWITCHER_DEFAULTS = {
-    obsSourceName: "",
-    failBehaviour: "pause" as const,
-    autoSwitch: true,
-    onlySwitchWhenStreaming: false,
-    instantlySwitchOnRecover: true,
-    retryAttempts: 5,
-    pollIntervalMs: 1000,
-    triggers: { low: 500, offline: 400, rtt: 1500 },
-    scenes: { normal: "", low: "", offline: "" },
-    optionalScenes: { starting: "", ending: "", privacy: "" },
-    logToFile: true,
-};
 
 // op5 events forwarded to the UI; the ones an operator dashboard reacts to.
 // OBS v5 output events carry no "Current" prefix — they are StreamStateChanged /
@@ -154,9 +136,7 @@ const subscriptionMask = (names: string[]): number =>
     );
 
 const record = (v: unknown): Record<string, unknown> | undefined =>
-    v && typeof v === "object" && !Array.isArray(v)
-        ? (v as Record<string, unknown>)
-        : undefined;
+    isPlainObject(v) ? v : undefined;
 
 const requestId = (v: unknown): string =>
     typeof v === "string" && v ? v : randomUUID();
@@ -413,69 +393,7 @@ function stopEngine(): void {
 function applyConfig(raw: Record<string, unknown>): SwitcherConfig {
     const stored = slice() ?? ({} as ObsSlice);
     const base: SwitcherConfig = cfg ?? (stored as unknown as SwitcherConfig);
-    const out: SwitcherConfig = structuredClone(base);
-    if (typeof raw.obsSourceName === "string")
-        out.obsSourceName = raw.obsSourceName;
-    if (raw.failBehaviour === "pause" || raw.failBehaviour === "ignore")
-        out.failBehaviour = raw.failBehaviour;
-    if (raw.autoSwitch === true) out.autoSwitch = true;
-    else if (raw.autoSwitch === false) out.autoSwitch = false;
-    for (const key of [
-        "onlySwitchWhenStreaming",
-        "instantlySwitchOnRecover",
-        "logToFile",
-    ] as const) {
-        if (raw[key] === true) out[key] = true;
-        else if (raw[key] === false) out[key] = false;
-    }
-    if (
-        typeof raw.retryAttempts === "number" &&
-        Number.isInteger(raw.retryAttempts) &&
-        raw.retryAttempts >= 1 &&
-        raw.retryAttempts <= 100
-    ) {
-        out.retryAttempts = raw.retryAttempts;
-    }
-    if (
-        typeof raw.pollIntervalMs === "number" &&
-        Number.isInteger(raw.pollIntervalMs) &&
-        raw.pollIntervalMs >= 200 &&
-        raw.pollIntervalMs <= 3_600_000
-    ) {
-        out.pollIntervalMs = raw.pollIntervalMs;
-    }
-    if (raw.triggers && typeof raw.triggers === "object") {
-        const t = raw.triggers as Record<string, unknown>;
-        for (const key of ["low", "offline", "rtt"] as const) {
-            if (
-                typeof t[key] === "number" &&
-                Number.isFinite(t[key]) &&
-                (t[key] as number) >= 0
-            )
-                out.triggers[key] = t[key];
-        }
-    }
-    for (const key of ["normal", "low", "offline"] as const) {
-        if (
-            raw.scenes &&
-            typeof raw.scenes === "object" &&
-            typeof (raw.scenes as Record<string, unknown>)[key] === "string"
-        )
-            out.scenes[key] = (raw.scenes as Record<string, unknown>)[
-                key
-            ] as string;
-    }
-    for (const key of ["starting", "ending", "privacy"] as const) {
-        if (
-            raw.optionalScenes &&
-            typeof raw.optionalScenes === "object" &&
-            typeof (raw.optionalScenes as Record<string, unknown>)[key] ===
-                "string"
-        )
-            out.optionalScenes[key] = (
-                raw.optionalScenes as Record<string, unknown>
-            )[key] as string;
-    }
+    const out = mergeSwitcherSettings(base, raw);
     // Persist the applied values (the whole switcher lives in the obs slice).
     Object.assign(stored, out);
     (core.state.settings.modules ??= {})[MODULE_ID] = stored;
