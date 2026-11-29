@@ -2,16 +2,25 @@ import { describe, expect, test } from "bun:test";
 import type { ModuleCore } from "../client/backend/module_core";
 import wifi from "../client/modules/wifi/backend";
 
-/** A box with a disconnected wireless device; records every nmcli call. */
-function fakeCore(slice: Record<string, unknown>) {
+const WLAN = "eno2:ethernet:connected\nwlan0:wifi:disconnected";
+
+/** A box whose `nmcli -t -f DEVICE,TYPE,STATE device status` prints
+ * `devices` (null = nmcli not installed); records every nmcli call. Like
+ * real nmcli, any other `device status` field list is rejected (the
+ * error-swallowing wrapper then sees empty output). */
+function fakeCore(
+	slice: Record<string, unknown>,
+	devices: string | null = WLAN,
+) {
 	const calls: string[] = [];
 	const core = {
 		state: { settings: { modules: { wifi: slice } } },
 		run: async (cmd: string, args: string[]) => {
+			if (cmd === "which") return devices === null ? "" : "/usr/bin/nmcli";
 			if (cmd !== "nmcli") return "";
 			calls.push(args.join(" "));
-			return args.includes("GENERAL.DEVICE,GENERAL.TYPE,GENERAL.STATE")
-				? "wlan0:wifi (wireless):disconnected"
+			return args.join(" ") === "-t -f DEVICE,TYPE,STATE device status"
+				? (devices ?? "")
 				: "";
 		},
 		logEvent: () => {},
@@ -70,5 +79,56 @@ describe("wifi module lifecycle", () => {
 		slice.enabled = false;
 		await wifi.stop();
 		expect(downs(calls)).toHaveLength(1);
+	});
+});
+
+describe("wifi dependency check", () => {
+	const check = async (devices: string | null) => {
+		wifi.bind?.(fakeCore({}, devices).core);
+		return wifi.checkDependencies?.();
+	};
+
+	test("passes with nmcli and a wireless device", async () => {
+		expect(await check(WLAN)).toEqual({ ok: true });
+	});
+
+	test("fails without nmcli", async () => {
+		expect(await check(null)).toEqual({
+			ok: false,
+			messageKey: "wifi.no_nmcli",
+		});
+	});
+
+	test("fails when nmcli has no wireless device (wired-only box)", async () => {
+		const wired = "eno2:ethernet:connected\nwg0:wireguard:connected";
+		expect(await check(wired)).toEqual({
+			ok: false,
+			messageKey: "wifi.no_device",
+		});
+		// Wi-Fi Direct is not a client interface.
+		expect(await check("p2p-dev-wlan0:wifi-p2p:disconnected")).toEqual({
+			ok: false,
+			messageKey: "wifi.no_device",
+		});
+	});
+
+	test("fails when the wireless device is unavailable", async () => {
+		expect(await check("wlan0:wifi:unavailable")).toEqual({
+			ok: false,
+			messageKey: "wifi.no_device",
+		});
+	});
+
+	test("agrees with the status the Edit dialog shows", async () => {
+		wifi.bind?.(fakeCore({}, "eno2:ethernet:connected").core);
+		const status = (await wifi.dispatch?.("wifi.status", {})) as {
+			available: boolean;
+		};
+		expect(status.available).toBe(false);
+		wifi.bind?.(fakeCore({}).core);
+		const ok = (await wifi.dispatch?.("wifi.status", {})) as {
+			available: boolean;
+		};
+		expect(ok.available).toBe(true);
 	});
 });

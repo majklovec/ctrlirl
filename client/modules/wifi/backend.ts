@@ -4,8 +4,9 @@
  * parameters (SSID, password, band, channel) on the device.
  *
  * Self-contained: the only core edge is the `core` bag handed in at start.
- * Boxes without a wireless device report `available: false` (the module
- * stays harmless there); a missing `nmcli` fails the dependency preflight.
+ * Boxes without a usable wireless device report `available: false` (the
+ * module stays harmless there); both that and a missing `nmcli` fail the
+ * dependency preflight.
  */
 import type { BackendModule } from "../../../shared/contracts/backend_module";
 import { t } from "../../../shared/i18n";
@@ -41,25 +42,25 @@ const nmcli = (...args: string[]) => core.run("nmcli", args, true);
 const nmcliStrict = (...args: string[]) => core.run("nmcli", args, false);
 
 /** The wireless device as NetworkManager sees it (null when there is none).
- * `device status` (with the GENERAL.* fields) is supported by every nmcli
- * version, unlike `device wifi -f STATE`. */
+ * `device status` only accepts the plain DEVICE/TYPE/STATE fields (GENERAL.*
+ * belong to `device show`). The type is `wifi` (`802-11-wireless` on old
+ * releases); `wifi-p2p` is Wi-Fi Direct, not a client interface. */
 async function wirelessDevice(): Promise<{
 	device: string;
 	state: string;
 } | null> {
-	const out = await nmcli(
-		"-t",
-		"-f",
-		"GENERAL.DEVICE,GENERAL.TYPE,GENERAL.STATE",
-		"device",
-		"status",
-	);
+	const out = await nmcli("-t", "-f", "DEVICE,TYPE,STATE", "device", "status");
 	for (const line of out.split("\n")) {
 		const [device, type, state = ""] = line.split(":");
-		if (device && type?.includes("wireless")) return { device, state };
+		if (device && (type === "wifi" || type === "802-11-wireless"))
+			return { device, state };
 	}
 	return null;
 }
+
+/** A device NetworkManager can drive ("unavailable" = radio/driver down). */
+const usable = (dev: { state: string } | null): boolean =>
+	dev !== null && dev.state !== "unavailable";
 
 /**
  * The scanned networks, cached briefly (a full scan blocks for a second or
@@ -116,7 +117,7 @@ async function wifiStatus(): Promise<WifiStatus> {
 	const dev = await wirelessDevice();
 	if (!dev) return { available: false, client: null, networks: [] };
 	return {
-		available: dev.state !== "unavailable",
+		available: usable(dev),
 		client: await client(),
 		networks: await scan(),
 	};
@@ -324,10 +325,13 @@ const registration: BackendModule<ModuleCore> = {
 		await nmcli("connection", "down", PROFILE);
 		core.logEvent("info", "wifi", t("mlog.done.wifi_disconnected"));
 	},
-	/** `nmcli` (NetworkManager) is the only hard dependency. */
+	/** Needs `nmcli` (NetworkManager) and a usable wireless device — the
+	 * same test the Edit dialog's "no wireless device" status uses. */
 	async checkDependencies() {
 		const out = await core.run("which", ["nmcli"], true);
 		if (!out.trim()) return { ok: false, messageKey: "wifi.no_nmcli" };
+		if (!usable(await wirelessDevice()))
+			return { ok: false, messageKey: "wifi.no_device" };
 		return { ok: true };
 	},
 	async dispatch(method, params) {

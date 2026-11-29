@@ -1,8 +1,8 @@
 /*
  * The web UI's Modules panel — the post-setup enable/disable/edit path (the
  * rev. 2 deliverable). A single Card listing every module the active role
- * serves (required + optional), each with a leading enable toggle, a dependency
- * preflight dot, and an Edit button that opens a schema-driven config form
+ * serves (required + optional), each with a leading enable toggle (coloured by
+ * the dependency preflight), and an Edit button that opens a schema-driven config form
  * built from the module's `configFields` (via `modules.info`).
  *
  * Secrets are write-only: the stored secret never comes back (the device
@@ -239,11 +239,12 @@ function row(info: ModuleInfoView): m.Vnode {
 	const st = depsState(info);
 	return (
 		<div class="mp-row" key={info.id}>
-			<label class="mp-toggle">
+			<label class={`mp-toggle mp-deps-${st}`} title={depsTitle(info)}>
 				<input
 					type="checkbox"
 					checked={info.enabled}
 					disabled={panelState.saving || info.required}
+					title={depsTitle(info)}
 					onchange={() => void toggle(info)}
 				/>
 				<span class="mp-toggle-label">
@@ -257,17 +258,15 @@ function row(info: ModuleInfoView): m.Vnode {
 					kind={info.required ? "on" : ""}
 				/>
 			</div>
-			<span
-				class={`mp-dot mp-dot-${st}`}
-				title={depsTitle(info)}
-				role="img"
-				aria-label={depsTitle(info)}
-			/>
 			{info.fields.length > 0 ? (
 				// Mithril binds events only for lowercase `on*` attributes (a
 				// capitalised `onClick` is spread onto the <button> as an inert
 				// DOM property, so the click never fires) — keep it lowercase.
-				<Button label={t("set.mod_edit")} onclick={() => openEdit(info)} />
+				<Button
+					class="mp-edit"
+					label={t("set.mod_edit")}
+					onclick={() => openEdit(info)}
+				/>
 			) : (
 				<span />
 			)}
