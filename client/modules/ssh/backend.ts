@@ -10,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import type { BackendModule } from "../../../shared/contracts/backend_module";
 import { t } from "../../../shared/i18n";
+import { captureCommand } from "../../../shared/process";
 import type { ModuleCore } from "../../backend/module_core";
 import log from "./log";
 import type { SshHostStatus, SshModuleConfig, SshPasswordReset } from "./types";
@@ -178,20 +179,13 @@ async function setAccountPassword(
     password: string,
 ): Promise<void> {
     if (core.config.DRY_RUN) return;
-    const proc = Bun.spawn(["chpasswd"], {
-        stdin: "pipe",
-        stdout: "pipe",
-        stderr: "pipe",
+    const result = await captureCommand("chpasswd", [], {
+        input: `${user}:${password}\n`,
     });
-    const stdin = proc.stdin;
-    if (stdin) {
-        stdin.write(`${user}:${password}\n`);
-        stdin.end();
-    }
-    const code = await proc.exited;
-    if (code !== 0) {
-        const err = (await new Response(proc.stderr).text()).trim();
-        throw new Error(`chpasswd failed (${code}): ${err}`);
+    if (result.exitCode !== 0) {
+        throw new Error(
+            `chpasswd failed (${result.exitCode}): ${result.stderr.trim()}`,
+        );
     }
 }
 

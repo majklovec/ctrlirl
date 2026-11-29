@@ -115,11 +115,11 @@ In a synthetic 1,000-folder asset tree, each redraw now builds the folder
 index once instead of twice per visible row. Median time for depth lookups
 fell from 18.5 ms to 0.03 ms; this is not a browser render benchmark.
 
-The final application checks passed: 914 tests, TypeScript, server and
+The final application checks passed: 917 tests, TypeScript, server and
 both client builds, packaging, install validation, and local smoke checks
 in source and compiled modes. ARM64 was built but not executed. All 53 new
 TypeScript files pass Biome. Its whole-tree check still fails (2,446 errors
-at the start, 2,438 after the pass); unrelated formatting and lint issues
+at the start, 2,435 after the pass); unrelated formatting and lint issues
 were left alone.
 
 ## File mapping (old → new)
@@ -278,3 +278,40 @@ in the same cascade order as before (only the paths changed). Module CSS
 - `server/pages/projects/frontend/project_join.tsx` owns invite preview and
   acceptance. `server/pages/assets/frontend/assets_tree.ts` owns tree depth
   and drop checks.
+
+## Final completion audit
+
+The follow-up audit consolidated the remaining local HTML attribute escaping
+and encoder record checks into shared helpers. The WebRTC TURN refresh now
+skips a tick while a previous credential mint is still running. Modem discovery
+also reuses each `mmcli -m … --output-keyvalue` response to obtain the bearer
+gateway, eliminating one redundant `mmcli` process per modem scan.
+
+One-shot child processes that only need captured output use
+`shared/process.ts`; its input option also covers password delivery to
+`chpasswd`. The speed-test tar extraction and SSH password update now use that
+layer. Remaining direct spawns are intentionally streaming or supervised
+processes (`srtla_send`, encoder, broadcaster, speed-test, and `ip monitor`),
+or belong to the separate Rust UDP relay. Install-host test interception and
+client dry-run behavior remain in their context-specific wrappers so their
+safety semantics are preserved. The shared capture helper does not impose a
+generic timeout on commands with different lifecycle requirements.
+
+The remaining five Leaflet PNGs were checked with a pixel-identical lossless
+re-encode; each candidate was larger, so all were left unchanged. Earlier logo
+and PWA icon optimizations remain in place. The English and Czech manuals and
+overlay documentation now reference the current `server/main.ts` and page
+slice paths. `AGENTS.md` already describes the current module boundaries.
+
+The named large files were reviewed after their cohesive helper extractions.
+The remaining large files are single module coordinators or single views; no
+additional split was made where it would fragment shared lifecycle state or
+one UI surface without an independent seam. Relay coordination remains the
+largest stateful unit. `ip` route lookups remain per-destination; modem detail
+polling is single-flight, and the duplicate detail query identified in this
+audit is removed. No device/server frame cadence was changed.
+
+The whole-repository Biome backlog remains intentionally outside this pass:
+formatting every legacy file would create a broad unrelated rewrite. The
+baseline and final counts above are retained as the measured scope; changed
+files were type-checked and the affected tests were rerun.

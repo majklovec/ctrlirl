@@ -8,6 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import {
     bindModemManager,
+    detectModems,
     parseModeCombo,
     parseScanNetworkEntry,
     pruneOrphanGsmConns,
@@ -119,6 +120,35 @@ describe("parseScanNetworkEntry", () => {
     test("rejects garbage", () => {
         expect(parseScanNetworkEntry("")).toBeNull();
         expect(parseScanNetworkEntry("status: current")).toBeNull();
+    });
+});
+
+describe("detectModems", () => {
+    test("reuses modem details to resolve its bearer gateway", async () => {
+        const { core, calls } = coreStub(async (cmd, args) => {
+            if (cmd !== "mmcli") return "";
+            if (args[0] === "-L") {
+                return "/org/freedesktop/ModemManager1/Modem/2 [Generic] Test modem";
+            }
+            if (args[0] === "-m") {
+                return [
+                    "modem.generic.state: connected",
+                    "modem.generic.power-state: on",
+                    "modem.generic.model: Test modem",
+                    "modem.generic.manufacturer: Example",
+                    "modem.generic.bearers.value[1]: /org/freedesktop/ModemManager1/Bearer/7",
+                ].join("\n");
+            }
+            if (args[0] === "-b") return "gateway: 10.0.0.1";
+            return "";
+        });
+        bindModemManager(core);
+
+        const [modem] = await detectModems();
+
+        expect(modem.gateway).toBe("10.0.0.1");
+        expect(calls.filter((call) => call.includes("-m 2"))).toHaveLength(1);
+        expect(calls.filter((call) => call.includes("-b 7"))).toHaveLength(1);
     });
 });
 

@@ -65,7 +65,7 @@ encoder ──SRTLA (bonded)──▶ SRTLA receiver
 | Část                | Vstupní bod                | Co to je                                                                                                                                                                                                                                                        |
 | ------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Klient zařízení** | `client/backend/client.ts` | Běží ve všech rolích zařízení. Zpřístupňuje místní webové rozhraní a API na portu **8085**, spouští příslušné moduly a případně se připojuje k ovládacímu serveru.                                                                                              |
-| **Ovládací server** | `server/backend/server.ts` | Centrální server pro správu na portu **8090**: spravuje uživatelské účty, seznam zařízení a dashboardy jednotlivých uživatelů. Se zařízeními komunikuje přes jejich _odchozí_ spojení WebSocket, takže lze spravovat i zařízení za NAT nebo v mobilních sítích. |
+| **Ovládací server** | `server/main.ts` | Centrální server pro správu na portu **8090**: spravuje uživatelské účty, seznam zařízení a dashboardy jednotlivých uživatelů. Se zařízeními komunikuje přes jejich _odchozí_ spojení WebSocket, takže lze spravovat i zařízení za NAT nebo v mobilních sítích. |
 
 ---
 
@@ -120,7 +120,7 @@ Pro lokální checkout s přibalovanými binárkami explicitně přepište jejic
 
 ```sh
 # ovládací server — první účet se vytvoří na /register
-bun server/backend/server.ts --port 8090
+bun server/main.ts --port 8090
 ```
 
 Poté v prohlížeči otevřete `http://<server>:8090/` — přesměruje na `/login`.
@@ -510,7 +510,7 @@ mapování **klíč → událost** a živý záznam stisků.
 
 ## 12. Obsluha ovládacího serveru
 
-Spusťte server příkazem `bun server/backend/server.ts --port 8090`, přihlaste se a můžete spravovat připojená zařízení.
+Spusťte server příkazem `bun server/main.ts --port 8090`, přihlaste se a můžete spravovat připojená zařízení.
 
 ### 11.1 Seznam zařízení
 
@@ -618,7 +618,7 @@ Každá volba má ekvivalent v podobě proměnné prostředí. Řešení: **CLI 
 | `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | Interval odesílání statistik spojení `srtla_send` v sekundách.                                                                                                                                                                                         |
 | `--dry-run`               | `DRY_RUN`                       | —                                | Vypíše příkazy `ip` a akce s procesy, ale neprovede je (bezpečné testování).                                                                                                                                                                           |
 
-### 13.2 Ovládací server (`server/backend/server.ts`)
+### 13.2 Ovládací server (`server/main.ts`)
 
 | Volba              | Proměnná                     | Výchozí           | Co dělá                                                                                                                                                 |
 | ------------------ | ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |

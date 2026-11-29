@@ -28,12 +28,9 @@ import type {
 	DeviceDashboardWidget,
 	FrontendModule,
 } from "../../../shared/contracts/frontend_module";
-import type {
-	DeviceSummary,
-	Role,
-	Status,
-} from "../../../shared/contracts/wire";
+import type { DeviceSummary, Role } from "../../../shared/contracts/wire";
 import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
+import { isPlainObject } from "../../../shared/util";
 import log from "./log";
 import type {
 	CeraBalancer,
@@ -90,12 +87,9 @@ const encoderStates = new WeakMap<DeviceCard, EncoderCardState>();
 const currentStatus = (host: DeviceCard): EncoderStatus | null =>
 	host.st.status as EncoderStatus | null;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-	typeof value === "object" && value !== null;
-
 function isSrtlaStats(value: unknown): value is SrtlaStats {
 	return (
-		isRecord(value) &&
+		isPlainObject(value) &&
 		typeof value.active_links === "number" &&
 		typeof value.total_links === "number" &&
 		typeof value.total_in_flight === "number" &&
@@ -106,7 +100,7 @@ function isSrtlaStats(value: unknown): value is SrtlaStats {
 
 function isSrtlaStatsEvent(value: unknown): value is SrtlaStatsEvent {
 	return (
-		isRecord(value) &&
+		isPlainObject(value) &&
 		typeof value.at === "number" &&
 		(value.stats === null || isSrtlaStats(value.stats))
 	);
@@ -292,8 +286,7 @@ const encoderSummaryColumns = [
 	{
 		id: "encoder",
 		order: 30,
-		available: (device: DeviceSummary) =>
-			roleServes(device.role, "encoder"),
+		available: (device: DeviceSummary) => roleServes(device.role, "encoder"),
 		header: () => [encoderIcon(), ` ${t("wtype.encoder")}`],
 		cell: (device: DeviceSummary) => {
 			const { encoder } = device as EncoderDeviceSummary;

@@ -65,7 +65,7 @@ The encoder bonds the stream out over all uplinks with `srtla_send` and sends it
 | Part               | Entry point                | What it is                                                                                                                                                                                                  |
 | ------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Device client**  | `client/backend/client.ts` | Runs every device role. Serves the local web UI + API on port **8085**, starts role modules, and (optionally) dials the control server.                                                                     |
-| **Control server** | `server/backend/server.ts` | Central management server on port **8090**: user accounts, device list, per-user dashboards. Reaches devices over their _outbound_ WebSocket, so devices behind NAT / mobile networks are fully manageable. |
+| **Control server** | `server/main.ts` | Central management server on port **8090**: user accounts, device list, per-user dashboards. Reaches devices over their _outbound_ WebSocket, so devices behind NAT / mobile networks are fully manageable. |
 
 ---
 
@@ -119,7 +119,7 @@ For a local checkout with the bundled binaries, override their paths explicitly 
 
 ```sh
 # control server — the first account is created at /register
-bun server/backend/server.ts --port 8090
+bun server/main.ts --port 8090
 ```
 
 Then open `http://<server>:8090/` in a browser — it redirects to `/login`.
@@ -511,7 +511,7 @@ current **key → event** mapping, and a live log of presses.
 
 ## 12. Control server operation
 
-Start it (`bun server/backend/server.ts --port 8090`), sign in, and manage the fleet.
+Start it (`bun server/main.ts --port 8090`), sign in, and manage the fleet.
 
 ### 11.1 Device list
 
@@ -619,7 +619,7 @@ Every flag has an environment-variable counterpart. Resolution order: **CLI flag
 | `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | `srtla_send` link-stats push interval in seconds.                                                                                                                                                                      |
 | `--dry-run`               | `DRY_RUN`                       | —                                | Print `ip`/process actions instead of running them (safe testing).                                                                                                                                                     |
 
-### 13.2 Control server (`server/backend/server.ts`)
+### 13.2 Control server (`server/main.ts`)
 
 | Option             | Env                          | Default           | What it does                                                                                                                  |
 | ------------------ | ---------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |

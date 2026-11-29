@@ -20,6 +20,20 @@ describe("shared process helpers", () => {
 		});
 	});
 
+	it("writes optional input to the child process stdin", async () => {
+		const result = await captureCommand(
+			process.execPath,
+			["-e", "process.stdin.pipe(process.stdout)"],
+			{ input: "user:password\n" },
+		);
+
+		expect(result).toEqual({
+			exitCode: 0,
+			stdout: "user:password\n",
+			stderr: "",
+		});
+	});
+
 	it("captures synchronous commands and resolves executables", () => {
 		const result = captureCommandSync(process.execPath, [
 			"-e",

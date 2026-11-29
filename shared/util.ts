@@ -71,6 +71,11 @@ export function escapeHtml(text: string): string {
     return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** Escape text for insertion into a quoted HTML attribute. */
+export function escapeHtmlAttribute(text: string): string {
+    return escapeHtml(text).replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
 /** Wait for the given number of milliseconds. */
 export const sleep = (ms: number): Promise<void> =>
     new Promise((resolve) => setTimeout(resolve, ms));

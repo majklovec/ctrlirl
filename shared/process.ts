@@ -9,6 +9,7 @@ export interface CommandResult {
 
 export interface CommandOptions {
 	env?: typeof process.env;
+	input?: string;
 	stdin?: "ignore";
 }
 
@@ -22,9 +23,19 @@ export async function captureCommand(
 		const proc = Bun.spawn([cmd, ...args], {
 			stdout: "pipe",
 			stderr: "pipe",
-			...(options.stdin ? { stdin: options.stdin } : {}),
+			...(options.input !== undefined
+				? { stdin: "pipe" as const }
+				: options.stdin
+					? { stdin: options.stdin }
+					: {}),
 			...(options.env ? { env: options.env } : {}),
 		});
+		if (options.input !== undefined) {
+			const stdin = proc.stdin;
+			if (!stdin) throw new Error("stdin pipe was not created");
+			stdin.write(options.input);
+			stdin.end();
+		}
 		const [exitCode, stdout, stderr] = await Promise.all([
 			proc.exited,
 			new Response(proc.stdout).text(),

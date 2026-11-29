@@ -9,9 +9,9 @@ import { type AnyElysia, Elysia } from "elysia";
 import type { ControlRouteContext } from "../../../../../shared/contracts/backend_module";
 import { text } from "../../../../../shared/http";
 import {
-	WEBRTC_STREAM_ID_RE,
-	mintTurnCredential,
 	type IceServers,
+	mintTurnCredential,
+	WEBRTC_STREAM_ID_RE,
 } from "./webrtc_protocol";
 import { WebrtcRoomManager, webrtcSignalingRoutes } from "./webrtc_signaling";
 
@@ -33,22 +33,29 @@ const TURN_TTL_SECONDS = 7200; // credentials stay valid for two hours
 const TURN_REFRESH_MS = 30 * 60 * 1000; // rotate every 30 minutes (well inside TTL)
 
 let turnServers: IceServers | undefined;
+let refreshingTurnServers = false;
 
 async function refreshTurnServers(): Promise<void> {
-	const domain = process.env.DOMAIN;
-	const host =
-		process.env.TURN_HOST ?? (domain ? `turn.${domain}` : undefined);
-	const secret = process.env.TURN_SECRET;
-	if (!host || !secret) {
-		turnServers = undefined;
-		return;
-	}
+	if (refreshingTurnServers) return;
+	refreshingTurnServers = true;
 	try {
-		const turn = await mintTurnCredential(host, secret, TURN_TTL_SECONDS);
-		turnServers = [STUN_SERVER, turn];
-	} catch (err) {
-		// Keep the previous (still-valid) set on a minting failure.
-		console.error("[webrtc] failed to mint TURN credential", err);
+		const domain = process.env.DOMAIN;
+		const host =
+			process.env.TURN_HOST ?? (domain ? `turn.${domain}` : undefined);
+		const secret = process.env.TURN_SECRET;
+		if (!host || !secret) {
+			turnServers = undefined;
+			return;
+		}
+		try {
+			const turn = await mintTurnCredential(host, secret, TURN_TTL_SECONDS);
+			turnServers = [STUN_SERVER, turn];
+		} catch (err) {
+			// Keep the previous (still-valid) set on a minting failure.
+			console.error("[webrtc] failed to mint TURN credential", err);
+		}
+	} finally {
+		refreshingTurnServers = false;
 	}
 }
 

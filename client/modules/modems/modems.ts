@@ -114,17 +114,14 @@ async function modemDetails(
     info.currentModes = parseCurrentModes(detail);
     info.supportedModes = supportedModes(detail);
     info.supportedCombinations = supportedCombinations(detail);
+    info.gateway = await bearerGateway(detail);
     return info;
 }
 
-/** The active bearer's IPv4 gateway (carrier route). Cellular gateways never
- * appear in the main routing table, so the network module reads this to build
- * a working per-uplink default route. The bearer index comes from the modem
- * detail (MM 1.20's `mmcli -m N -b` needs an explicit index). */
-async function bearerGateway(index: number): Promise<string | undefined> {
-    const detail = parseKeyvalue(
-        await mmcli("-m", String(index), "--output-keyvalue"),
-    );
+/** The active bearer's IPv4 gateway; reuse the modem detail already fetched. */
+async function bearerGateway(
+    detail: Record<string, string>,
+): Promise<string | undefined> {
     const bearer = pickField(detail, "modem.generic.bearers.value[1]")?.match(
         /Bearer\/(\d+)\s*$/,
     )?.[1];
@@ -135,11 +132,9 @@ async function bearerGateway(index: number): Promise<string | undefined> {
 async function scanModems(): Promise<ModemInfo[]> {
     const list = [...(await mmcli("-L")).matchAll(/Modem\/(\d+)\s+(.*)$/gm)];
     const modems = await Promise.all(
-        list.map(async ([, index, label]) => {
-            const info = await modemDetails(Number(index), label.trim());
-            info.gateway = await bearerGateway(Number(index));
-            return info;
-        }),
+        list.map(([, index, label]) =>
+            modemDetails(Number(index), label.trim()),
+        ),
     );
     // `mmcli -L` order is not guaranteed (10 sorts before 2 as text) — keep a
     // stable numeric index order for the panels and the auto-dial loop.

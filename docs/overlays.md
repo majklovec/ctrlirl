@@ -23,7 +23,7 @@ project-scoped file endpoint.
 - Built-in elements: [`server/pages/overlays/modules/overlay_elements/`](../server/pages/overlays/modules/overlay_elements/);
   the chat element lives in the chat module
   ([`server/pages/dashboards/modules/chat/overlay_elements.tsx`](../server/pages/dashboards/modules/chat/overlay_elements.tsx))
-- Server: [`server/backend/overlays/`](../server/backend/overlays/)
+- Server: [`server/pages/overlays/backend/`](../server/pages/overlays/backend/)
 
 ## OBS setup
 
@@ -194,7 +194,7 @@ persisted).
 ## Events
 
 Every mutation goes over REST and is fanned out to two WebSocket topics
-(see `feed`/`runtime` in [`server/backend/overlays/overlay_store.ts`](../server/backend/overlays/overlay_store.ts)):
+(see `feed`/`runtime` in [`server/pages/overlays/backend/registry.ts`](../server/pages/overlays/backend/registry.ts)):
 
 1. **Editor feed** — topic `dashboards:<user>` on the shared `WS /dashboards/ws`
    (cookie session). Delivered to every open editor tab, so multiple editors

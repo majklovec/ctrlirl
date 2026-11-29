@@ -1,20 +1,10 @@
+import { escapeHtmlAttribute } from "./util";
+
 /** A message starting with @username is a DM — render it muted. */
 export const DM_RE = /^\s*@[A-Za-z0-9_-]+/;
 
 /** Escape and decorate chat text with links, mentions, and DM styling. */
 export function decorateText(text: string): string {
-	const escapeHtml = (value: string): string =>
-		value.replace(/[&<>"']/g, (char) => {
-			const entities: Record<string, string> = {
-				"&": "&amp;",
-				"<": "&lt;",
-				">": "&gt;",
-				'"': "&quot;",
-				"'": "&#039;",
-			};
-			return entities[char];
-		});
-
 	const urlRegex = /((?:https?:\/\/|www\.)[^\s]+)/gi;
 	const mentionRegex = /(^|\s)@([A-Za-z0-9_-]+)/g;
 	const isDm = DM_RE.test(text);
@@ -23,7 +13,10 @@ export function decorateText(text: string): string {
 		.split(urlRegex)
 		.map((part: string, index: number): string => {
 			if (!/^(?:https?:\/\/|www\.)/i.test(part)) {
-				const escaped = escapeHtml(part).replace(mentionRegex, "$1<b>@$2</b>");
+				const escaped = escapeHtmlAttribute(part).replace(
+					mentionRegex,
+					"$1<b>@$2</b>",
+				);
 				return isDm && index === 0 && escaped
 					? `<span class="dm">${escaped}</span>`
 					: escaped;
@@ -38,7 +31,7 @@ export function decorateText(text: string): string {
 			}
 
 			const href = /^www\./i.test(url) ? `http://${url}` : url;
-			return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>${escapeHtml(trailing)}`;
+			return `<a href="${escapeHtmlAttribute(href)}" target="_blank" rel="noopener noreferrer">${escapeHtmlAttribute(url)}</a>${escapeHtmlAttribute(trailing)}`;
 		})
 		.join("");
 }

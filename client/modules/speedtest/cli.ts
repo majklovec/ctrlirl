@@ -6,6 +6,7 @@
 import { chmod, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+	captureCommand,
 	captureCommandSync,
 	commandHelp,
 	findExecutable,
@@ -153,12 +154,17 @@ export class CliResolver {
                 const extractDir = join(this.opts.dir, ".extract");
                 await rm(extractDir, { recursive: true, force: true });
                 await mkdir(extractDir, { recursive: true });
-                const tar = Bun.spawn(
-                    ["tar", "-xzf", tarPath, "-C", extractDir],
+                const extraction = await captureCommand(
+                    "tar",
+                    ["-xzf", tarPath, "-C", extractDir],
+                    { stdin: "ignore" },
                 );
-                const code = await tar.exited;
-                if (code !== 0)
-                    throw new Error(`tar extraction failed (exit ${code})`);
+                if (extraction.exitCode !== 0) {
+                    const detail = extraction.stderr.trim();
+                    throw new Error(
+                        `tar extraction failed (exit ${extraction.exitCode})${detail ? `: ${detail}` : ""}`,
+                    );
+                }
                 const glob = new Bun.Glob("**/*");
                 const paths = [...glob.scanSync({ cwd: extractDir, absolute: true })];
                 const files = (
