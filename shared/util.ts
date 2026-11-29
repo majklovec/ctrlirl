@@ -71,6 +71,10 @@ export function escapeHtml(text: string): string {
     return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** Wait for the given number of milliseconds. */
+export const sleep = (ms: number): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Recursively merge `patch` over `base` (plain objects only; arrays and
  * scalars are replaced). Returns a new object; neither input is mutated.

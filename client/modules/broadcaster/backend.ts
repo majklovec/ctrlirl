@@ -17,7 +17,7 @@ import type {
     Params,
 } from "../../../shared/contracts/backend_module";
 import { ApiError } from "../../../shared/params";
-import { errorMessage } from "../../../shared/util";
+import { errorMessage, sleep } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import audioOnlyProfile from "./defaults/profiles/audio-only.json";
 import copyProfile from "./defaults/profiles/copy.json";
@@ -109,9 +109,6 @@ let healthFails = 0;
 let dryRunRunning = false;
 let lastKeepalivePushAt = 0;
 const keepalives = new Map<number, SrtlaKeepalive>();
-
-const sleep = (ms: number) =>
-    new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 
 function log(level: LogLevel, message: string, section = "broadcaster"): void {
     let safeMessage = message;

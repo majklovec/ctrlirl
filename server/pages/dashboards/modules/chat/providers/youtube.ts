@@ -25,6 +25,7 @@ import type {
     GetLiveChatResponse,
 } from "youtube-chat-next/dist/types/yt-response";
 import type { ChatLive, PublishFn } from "../types";
+import { sleep } from "../../../../../../shared/util";
 import { ChatProvider } from "./base";
 import { badgesByItemId, parseYtBadges } from "./youtube_badges";
 
@@ -33,9 +34,6 @@ const POLL_INTERVAL_MS = 1_000;
 /** Shared failure budget for live-page fetches and polls: give up the loop
  * and reconnect after this many consecutive failures. */
 const MAX_FAILURES = 5;
-
-const sleep = (ms: number): Promise<void> =>
-    new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Curated palette of distinct, readable chat colors. YouTube's live-chat API
  * sends no per-user color, so we derive one deterministically from the
