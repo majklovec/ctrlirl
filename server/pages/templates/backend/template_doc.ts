@@ -17,12 +17,18 @@
  *     comes back `valid: false` with its error, so the editor can open it
  *     and the author can fix it.
  *
- * PURE by contract (no fs, no DOM): the browser preview reuses the same
- * parsing rules (the frontend keeps its own copy in frontend/preview.ts).
+ * PURE by contract (no fs, no DOM): the browser preview reuses shared
+ * parsing primitives from shared/ui/overlay/template_vars.ts.
  */
 
-/** One declared `:root` custom property: `--name` + its fallback value. */
-export type RootVar = [name: string, value: string];
+import {
+	parseBinds,
+	parseRootVars,
+	type RootVar,
+} from "@ui/overlay/template_vars";
+
+export { parseBinds, parseRootVars };
+export type { RootVar };
 
 /** A parsed template document. */
 export interface TemplateDoc {
@@ -48,39 +54,6 @@ export const TEMPLATE_ID_RE = /^[a-z0-9][a-z0-9_]*$/;
 const NAME_META_RE = /<meta\s+name="name"\s+content="([^"]*)"\s*\/?>/;
 const STYLE_RE = /<style>([\s\S]*?)<\/style>/;
 const SECTION_RE = /<section\b[\s\S]*?<\/section>/g;
-const BIND_RE = /\bdata-bind="([^"]+)"/g;
-const ROOT_RE = /:root\s*\{([\s\S]*?)\}/;
-const VAR_NAME_RE = /^--[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
-
-/** Parse one template's CSS `:root` block into ordered [name, value] pairs.
- * Comments are stripped first; a malformed entry is skipped. */
-export function parseRootVars(css: string): RootVar[] {
-	const block = ROOT_RE.exec(css.replace(/\/\*[\s\S]*?\*\//g, ""))?.[1];
-	if (block === undefined) return [];
-	const out: RootVar[] = [];
-	for (const part of block.split(";")) {
-		const idx = part.indexOf(":");
-		if (idx < 0) continue;
-		const name = part.slice(0, idx).trim();
-		const value = part.slice(idx + 1).trim();
-		if (VAR_NAME_RE.test(name) && value !== "") out.push([name, value]);
-	}
-	return out;
-}
-
-/** The `data-bind` slot names in a body (first-seen order, deduplicated). */
-export function parseBinds(body: string): string[] {
-	const out: string[] = [];
-	const seen = new Set<string>();
-	for (const m of body.matchAll(BIND_RE)) {
-		if (!seen.has(m[1])) {
-			seen.add(m[1]);
-			out.push(m[1]);
-		}
-	}
-	return out;
-}
-
 /**
  * The strict parse (create/save gate): throws a descriptive Error on a
  * contract breach (script tag, missing/duplicated parts, empty meta).

@@ -14,16 +14,17 @@
  */
 
 import { escapeHtml } from "../../../../shared/util";
+import {
+	parseBinds,
+	parseRootVars,
+} from "@ui/overlay/template_vars";
 
-export { escapeHtml };
+export { escapeHtml, parseBinds };
 
 const STYLE_RE = /<style>([\s\S]*?)<\/style>/;
 const SECTION_RE = /<section\b[\s\S]*?<\/section>/;
 const SECTION_ALL_RE = /<section\b[\s\S]*?<\/section>/g;
 const NAME_META_RE = /<meta\s+name="name"\s+content="([^"]*)"\s*\/?>/;
-const BIND_RE = /\bdata-bind="([^"]+)"/g;
-const ROOT_RE = /:root\s*\{([\s\S]*?)\}/;
-const VAR_NAME_RE = /^--[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
 
 /** The text-node unescape (reading a slot's default back out of markup). */
 export function unescapeHtml(s: string): string {
@@ -112,30 +113,7 @@ export function templateNameKey(html: string): string {
 /** The template's `:root` custom properties (name + current value), in
  * document order — the mirror of the backend's parseRootVars. */
 export function parseVars(html: string): [string, string][] {
-	const block = ROOT_RE.exec(html)?.[1];
-	if (block === undefined) return [];
-	const out: [string, string][] = [];
-	for (const part of block.split(";")) {
-		const idx = part.indexOf(":");
-		if (idx < 0) continue;
-		const name = part.slice(0, idx).trim();
-		const value = part.slice(idx + 1).trim();
-		if (VAR_NAME_RE.test(name) && value !== "") out.push([name, value]);
-	}
-	return out;
-}
-
-/** The `data-bind` slot names (first-seen, deduplicated). */
-export function parseBinds(html: string): string[] {
-	const out: string[] = [];
-	const seen = new Set<string>();
-	for (const m of html.matchAll(BIND_RE)) {
-		if (!seen.has(m[1])) {
-			seen.add(m[1]);
-			out.push(m[1]);
-		}
-	}
-	return out;
+	return parseRootVars(html);
 }
 
 /**

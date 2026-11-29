@@ -17,7 +17,10 @@
  * server-side (render_doc.ts). Pure — no DOM, no Bun, testable anywhere.
  */
 
-import { parseRootVars } from "./root_vars";
+import {
+	parseBinds,
+	parseRootVars,
+} from "@ui/overlay/template_vars";
 import type { TemplateMeta } from "./template_meta";
 
 /** A parsed template document. */
@@ -95,17 +98,7 @@ export function parseTemplateDoc(
  * targetIso — it is the edit-form field order + the doc-cache key order.
  */
 function deriveUses(css: string, body: string): string[] {
-	const uses: string[] = [];
-	// every `data-bind="<name>"` slot is a text param, first-seen order,
-	// deduplicated (a slot used twice binds once)
-	const seen = new Set<string>();
-	for (const m of body.matchAll(/\bdata-bind="([^"]+)"/g)) {
-		const slot = m[1];
-		if (!seen.has(slot)) {
-			seen.add(slot);
-			uses.push(slot);
-		}
-	}
+	const uses = parseBinds(body);
 	if (parseRootVars(css).length > 0) uses.push("vars");
 	if (/\bdata-asset="logo"/.test(body)) uses.push("logoAssetId");
 	if (/\bdata-countdown\b/.test(body)) {
