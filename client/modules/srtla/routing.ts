@@ -25,8 +25,10 @@ import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 import { ipQuery } from "../../../shared/ip";
 import { errorMessage } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
+import { leaselessGateway, networkCidr } from "./route_addresses";
 import type { Iface, NetworkInterfaces, ReconfigureResult } from "./types";
 export { setIpQueryForTest } from "../../../shared/ip";
+export { leaselessGateway } from "./route_addresses";
 
 export const UPLINKS_FILE = argEnv(
     "--uplinks",
@@ -79,16 +81,6 @@ const withUplinksLock = serialLock();
 const ip = (args: string[], ignoreError = false): Promise<string> =>
     core.run("ip", args, ignoreError);
 
-function getNetwork(ipAddr: string, prefix: number): string {
-    const ipNum =
-        ipAddr
-            .split(".")
-            .reduce((acc, o) => (acc << 8) + parseInt(o, 10), 0) >>> 0;
-    const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0;
-    const net = (ipNum & mask) >>> 0;
-    return `${[net >>> 24, (net >>> 16) & 0xff, (net >>> 8) & 0xff, net & 0xff].join(".")}/${prefix}`;
-}
-
 async function getGateway(iface: string): Promise<string | null> {
     const out = await ip(["route", "show", "default", "dev", iface], true);
     return out.match(/via\s+(\S+)/)?.[1] ?? null;
@@ -121,37 +113,6 @@ async function dhcpLeaseGateway(
     return routers;
 }
 
-/** Last-resort gateway for an interface that publishes no gateway anywhere
- * (no ModemManager bearer, main table, or DHCP lease): the subnet's first
- * host — e.g. 192.168.8.153/24 -> 192.168.8.1. `null` when the interface has
- * a /32 (its only on-link address is its own — e.g. a CtrLink TUN, whose
- * source table gets a plain `default dev <tun>` route) or no other usable
- * host in the subnet (/31): any `via` there would be off-link and the kernel
- * rejects it with "Nexthop has invalid gateway". */
-export function leaselessGateway(addr: string, prefix: number): string | null {
-    if (prefix > 30) return null;
-    const first = subnetFirstHost(addr, prefix);
-    return first && first !== addr ? first : null;
-}
-
-/** First usable host of the interface's subnet (network + 1). The gateway for
- * RNDIS/NDIS CPE/modem uplinks that publish no gateway anywhere (not in the
- * main table, no ModemManager bearer, no DHCP lease file) — e.g.
- * 192.168.8.153/24 -> 192.168.8.1. `null` for a malformed IPv4. */
-function subnetFirstHost(ip: string, prefix: number): string | null {
-    const octets = ip.split(".").map((o) => parseInt(o, 10));
-    if (octets.length !== 4 || octets.some((o) => Number.isNaN(o))) return null;
-    const ipNum = octets.reduce((acc, o) => (acc << 8) + o, 0) >>> 0;
-    const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0;
-    const first = ((ipNum & mask) >>> 0) + 1;
-    return [
-        first >>> 24,
-        (first >>> 16) & 0xff,
-        (first >>> 8) & 0xff,
-        first & 0xff,
-    ].join(".");
-}
-
 // ----------------------------------------------------------------------
 // Routing tables
 // ----------------------------------------------------------------------
@@ -180,7 +141,7 @@ async function setupSourceRouting({
     table,
 }: RoutePlanEntry): Promise<void> {
     const tableStr = String(table);
-    const network = getNetwork(addr, prefix);
+    const network = networkCidr(addr, prefix);
     // High priority so this source's table is consulted before NetworkManager's
     // per-interface rules (near 32760) would otherwise bypass it.
     await ip([
