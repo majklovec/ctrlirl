@@ -53,6 +53,7 @@ import {
 	uploadFiles,
 	visibleTree,
 } from "./assets_store";
+import { type FolderTreeIndex, folderTreeIndex } from "./assets_tree";
 
 /** DnD mime types for the in-app moves (browser files use the "Files" type). */
 const DND_FOLDER = "application/x-asset-folder";
@@ -73,7 +74,7 @@ function focusNode(id: string): void {
 	el?.scrollIntoView({ block: "nearest" });
 }
 
-function treeNode(folder: FolderNode): m.Vnode {
+function treeNode(folder: FolderNode, index: FolderTreeIndex): m.Vnode {
 	const isExpanded = state.expanded.has(folder.id);
 	const isSelected = state.selectedId === folder.id;
 	const isFocus = state.focusId === folder.id;
@@ -83,13 +84,8 @@ function treeNode(folder: FolderNode): m.Vnode {
 	// ancestor, a sibling, …) is fine; it is blocked only onto itself, its
 	// direct parent (a no-op) and onto a folder inside its own subtree
 	// (that would create a cycle).
-	const dragNode = drag?.kind === "folder" ? findFolder(drag.id) : undefined;
-	const dropBlocked =
-		!!drag &&
-		drag.kind === "folder" &&
-		(drag.id === folder.id ||
-			folder.id === dragNode?.parentId ||
-			(dragNode !== undefined && descendantIds(dragNode).has(folder.id)));
+	const dropBlocked = index.dropBlocked(folder.id);
+	const level = index.level(folder.id);
 
 	const keyNav = (ev: KeyboardEvent): void => {
 		const nodes = visibleTree();
@@ -164,9 +160,9 @@ function treeNode(folder: FolderNode): m.Vnode {
 				.join(" ")}
 			data-asset-node={folder.id}
 			role="treeitem"
-			aria-level={String(treeLevel(folder.id))}
+			aria-level={String(level)}
 			style={{
-				paddingLeft: `${0.4 + (treeLevel(folder.id) - 1) * 0.9}rem`,
+				paddingLeft: `${0.4 + (level - 1) * 0.9}rem`,
 			}}
 			aria-selected={isSelected}
 			aria-expanded={folder.hasChildren ? isExpanded : undefined}
@@ -297,40 +293,24 @@ function treeNode(folder: FolderNode): m.Vnode {
 	);
 }
 
-/** The 1-based level of a node in the visible tree. The invisible root is
- * not counted, so its children are level 1. */
-function treeLevel(id: string): number {
-	const byId = new Map<string, FolderNode>();
-	for (const c of state.children.values())
-		if (Array.isArray(c)) for (const f of c) byId.set(f.id, f);
-	let level = 0;
-	let cursor: FolderNode | undefined = byId.get(id);
-	let guard = 0;
-	while (cursor && cursor.parentId !== null && guard++ < 64) {
-		level++;
-		cursor = byId.get(cursor.parentId);
-	}
-	return Math.max(1, level);
-}
-
-function treeNodes(folder: FolderNode): m.Vnode[] {
-	const out: m.Vnode[] = [treeNode(folder)];
+function treeNodes(folder: FolderNode, index: FolderTreeIndex): m.Vnode[] {
+	const out: m.Vnode[] = [treeNode(folder, index)];
 	if (state.expanded.has(folder.id))
-		out.push(...treeChildren(folder));
+		out.push(...treeChildren(folder, index));
 	return out;
 }
 
 /** A folder's expanded sub-tree: its children (or a loading placeholder). */
-function treeChildren(folder: FolderNode): m.Vnode[] {
+function treeChildren(folder: FolderNode, index: FolderTreeIndex): m.Vnode[] {
 	const kids = state.children.get(folder.id);
-	if (Array.isArray(kids)) return kids.flatMap((kid) => treeNodes(kid));
+	if (Array.isArray(kids)) return kids.flatMap((kid) => treeNodes(kid, index));
 	// No `key` here: the surrounding tree nodes are unkeyed and Mithril
 	// forbids mixing keyed and unkeyed vnodes in a fragment.
 	return [
 		<div
 			class="asset-tree-kids"
 			style={{
-				paddingLeft: `${1.3 + (treeLevel(folder.id) - 1) * 0.9}rem`,
+				paddingLeft: `${1.3 + (index.level(folder.id) - 1) * 0.9}rem`,
 			}}
 		>
 			<span class="muted">{t("mgmt.loading")}</span>
@@ -343,12 +323,17 @@ function folderTree(): m.Vnode {
 	const roots = state.children.get("");
 	const root = Array.isArray(roots) ? (roots[0] ?? null) : null;
 	const kids = root ? state.children.get(root.id) : undefined;
+	const drag = state.dragging;
+	const index = folderTreeIndex(
+		state.children,
+		drag?.kind === "folder" ? drag.id : undefined,
+	);
 	return (
 		<div role="tree" aria-label={t("assets.title")} class="asset-tree">
 			{root ? (
 				Array.isArray(kids) ? (
 					kids.length ? (
-						kids.map((folder) => treeNodes(folder))
+						kids.map((folder) => treeNodes(folder, index))
 					) : (
 						<p class="muted">{t("assets.tree_empty")}</p>
 					)
@@ -608,23 +593,6 @@ function findFolder(id: string): FolderNode | undefined {
 			if (found) return found;
 		}
 	return undefined;
-}
-
-/** Loaded descendant ids of `folder` (DnD cycle guard). */
-function descendantIds(folder: FolderNode): Set<string> {
-	const out = new Set<string>();
-	const queue: FolderNode[] = [folder];
-	let guard = 0;
-	while (queue.length && guard++ < 512) {
-		const node = queue.shift()!;
-		const kids = state.children.get(node.id);
-		if (Array.isArray(kids))
-			for (const k of kids) {
-				out.add(k.id);
-				queue.push(k);
-			}
-	}
-	return out;
 }
 
 /** Drop a dragged folder/file on the trash: confirm, then delete. */
