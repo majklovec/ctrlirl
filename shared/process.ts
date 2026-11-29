@@ -1,0 +1,48 @@
+import { errorMessage } from "./util";
+
+export interface CommandResult {
+	exitCode: number;
+	stdout: string;
+	stderr: string;
+}
+
+export interface CommandOptions {
+	env?: typeof process.env;
+}
+
+/** Spawn a command without a shell and capture both output streams. */
+export async function captureCommand(
+	cmd: string,
+	args: string[],
+	options: CommandOptions = {},
+): Promise<CommandResult> {
+	try {
+		const proc = Bun.spawn([cmd, ...args], {
+			stdout: "pipe",
+			stderr: "pipe",
+			...(options.env ? { env: options.env } : {}),
+		});
+		const [exitCode, stdout, stderr] = await Promise.all([
+			proc.exited,
+			new Response(proc.stdout).text(),
+			new Response(proc.stderr).text(),
+		]);
+		return { exitCode, stdout, stderr };
+	} catch (error: unknown) {
+		return { exitCode: 1, stdout: "", stderr: errorMessage(error) };
+	}
+}
+
+/** Run a command and return trimmed stdout, throwing with stderr on failure. */
+export async function commandText(
+	cmd: string,
+	args: string[],
+): Promise<string> {
+	const result = await captureCommand(cmd, args);
+	if (result.exitCode !== 0) {
+		throw new Error(
+			`${cmd} ${args.join(" ")} failed: ${result.stderr || `exit code ${result.exitCode}`}`,
+		);
+	}
+	return result.stdout.trim();
+}

@@ -3,7 +3,7 @@
 // from `vcgencmd`, which no other board exposes.
 
 import * as os from "node:os";
-import { $ } from "bun";
+import { commandText } from "../../../../shared/process";
 import { LinuxSystemInfoProvider } from "../base";
 import { CPU_PART_MAP, parseCpuinfo } from "../helpers";
 import type {
@@ -14,10 +14,10 @@ import type {
 } from "../types";
 
 export class RaspberryPiSystemInfo extends LinuxSystemInfoProvider {
-    /** Run `vcgencmd <args>` via Bun's shell; returns trimmed stdout or null. */
+    /** Run `vcgencmd <args>`; return trimmed stdout or null. */
     private async vcgencmd(args: string[]): Promise<string | null> {
         try {
-            return (await $`vcgencmd ${args}`.quiet().text()).trim();
+            return await commandText("vcgencmd", args);
         } catch {
             return null;
         }

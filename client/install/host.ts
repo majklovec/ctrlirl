@@ -3,17 +3,15 @@
  * resolved against `opts.root` (default `/`, overridden in tests); every
  * external command goes through `run` so it can be faked in tests.
  */
-import { spawn } from "bun";
 import {
-    chmod,
     mkdir,
     readFile,
-    rename,
     rm,
     stat,
     writeFile,
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { captureCommand, type CommandResult } from "../../shared/process";
 
 /** Resolve a `/`-prefixed host path against the destination root. */
 export const resolvePath = (root: string, hostRel: string): string =>
@@ -52,11 +50,7 @@ export const removeHostFile = (root: string, hostRel: string): Promise<void> =>
  * result without executing — the command is still recorded in `opts.log` when
  * provided, so tests can assert the exact invocation.
  */
-export interface RunResult {
-    exitCode: number;
-    stdout: string;
-    stderr: string;
-}
+export type RunResult = CommandResult;
 export interface RunOpts {
     /** Test seam: intercept invocations (no real process) and return a result. */
     fake?: (cmd: string, args: string[]) => RunResult | Promise<RunResult>;
@@ -79,25 +73,9 @@ export async function run(
         throw new Error(
             `host.run: refusing to execute real command in a test: ${cmd} ${args.join(" ")}`,
         );
-    try {
-        const proc = spawn([cmd, ...args], {
-            stdout: "pipe",
-            stderr: "pipe",
-            env: opts.env ? { ...process.env, ...opts.env } : process.env,
-        });
-        const [exitCode, stdout, stderr] = await Promise.all([
-            proc.exited,
-            new Response(proc.stdout).text(),
-            new Response(proc.stderr).text(),
-        ]);
-        return { exitCode, stdout, stderr };
-    } catch (err) {
-        return {
-            exitCode: 1,
-            stdout: "",
-            stderr: err instanceof Error ? err.message : String(err),
-        };
-    }
+    return captureCommand(cmd, args, {
+        env: opts.env ? { ...process.env, ...opts.env } : process.env,
+    });
 }
 
 /** True only when we are effectively root (needed for real host mutation). */

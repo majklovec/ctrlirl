@@ -3,7 +3,7 @@
 // testable; the sysfs/proc readers live in base.ts and the board-specific
 // parsing in the providers.
 
-import { $ } from "bun";
+import { captureCommand } from "../../../shared/process";
 import type { PhysicalDiskInfo } from "./types";
 
 /** Read a text file via `Bun.file` — returns null instead of throwing. */
@@ -17,12 +17,8 @@ export async function readFileSafe(p: string): Promise<string | null> {
 
 /** List directory entries via Bun's shell (`ls -1`); [] on any failure. */
 export async function listDir(p: string): Promise<string[]> {
-    try {
-        const out = await $`ls -1 ${p}`.quiet().text();
-        return out.split("\n").filter(Boolean);
-    } catch {
-        return [];
-    }
+    const { exitCode, stdout } = await captureCommand("ls", ["-1", p]);
+    return exitCode === 0 ? stdout.split("\n").filter(Boolean) : [];
 }
 
 // ARM implementer IDs → vendor name.

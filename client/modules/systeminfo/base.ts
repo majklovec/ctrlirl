@@ -7,7 +7,7 @@
 // here so the providers stay tiny.
 
 import * as os from "node:os";
-import { $ } from "bun";
+import { commandText } from "../../../shared/process";
 import {
     type CpuStatSample,
     computeCpuLoad,
@@ -221,7 +221,7 @@ export abstract class LinuxSystemInfoProvider {
     protected async getFilesystems(): Promise<FilesystemInfo[]> {
         let output: string;
         try {
-            output = await $`df -B1 -T`.quiet().text();
+            output = await commandText("df", ["-B1", "-T"]);
         } catch {
             return [];
         }

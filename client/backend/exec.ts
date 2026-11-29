@@ -1,24 +1,8 @@
-import { $ } from "bun";
-import { errorMessage } from "../../shared/util";
+import { commandText } from "../../shared/process";
 import { DRY_RUN } from "./config";
 
 /** Run a command and return its trimmed stdout; throws with stderr on failure. */
-export async function query(cmd: string, args: string[]): Promise<string> {
-    try {
-        return (await $`${cmd} ${args}`.quiet().text()).trim();
-    } catch (err: unknown) {
-        const stderr =
-            err &&
-            typeof err === "object" &&
-            "stderr" in err &&
-            err.stderr instanceof Uint8Array
-                ? new TextDecoder().decode(err.stderr)
-                : "";
-        throw new Error(
-            `${cmd} ${args.join(" ")} failed: ${stderr || errorMessage(err)}`,
-        );
-    }
-}
+export const query = commandText;
 
 /** Like query(), but only printed under --dry-run (ModemManager / NetworkManager calls still run). */
 export async function run(
