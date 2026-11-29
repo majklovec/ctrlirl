@@ -1,5 +1,5 @@
 #!/bin/sh
 set -eu
 
-# These packages may be shared or pre-existing and are not tracked by the packages provider.
-echo "encoder: leaving the srtla Debian package installed, along with ctrlirl-coder"
+# ctrlirl-coder may be shared or pre-existing and is not tracked by the packages provider.
+echo "encoder: leaving ctrlirl-coder installed"

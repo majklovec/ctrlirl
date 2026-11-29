@@ -2,7 +2,7 @@
 	"dev.card.ctrlink_streamer": "Relay tunnels",
 	"dev.mstream.announce_token": "广播令牌（可选）",
 	"dev.mstream.autoup": "自动注册上游",
-	"dev.mstream.autoup_off_warn": "手动模式——在你手动添加前，srtla_send 不会看到此路径。",
+	"dev.mstream.autoup_off_warn": "手动模式——在你手动添加前，SRTLA 不会看到此路径。",
 	"dev.mstream.col_iface": "Interface",
 	"dev.mstream.col_ip": "IP address",
 	"dev.mstream.col_port": "Port",

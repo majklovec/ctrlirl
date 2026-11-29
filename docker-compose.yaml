@@ -105,9 +105,9 @@ services:
         environment:
             - CONTROL_SERVER_URL=${CONTROL_SERVER_URL}
             - CONTROL_SERVER_TOKEN=${CONTROL_SERVER_TOKEN}
-            # Outbound SRTLA leg: the encoder feeds a local srtla_send, which
-            # bonds the SRTLA stream across the uplinks to the destination
-            # host the encoder is pointed at (set ENCODER_DESTINATION_*).
+            # Outbound SRTLA leg: ctrlirl-coder's built-in SRTLA sender bonds
+            # the stream across the uplinks to the destination host the
+            # encoder is pointed at (set ENCODER_DESTINATION_*).
             - ENCODER_DESTINATION_HOST=relay
             - ENCODER_DESTINATION_PORT=6000
         depends_on:

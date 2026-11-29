@@ -6,7 +6,7 @@
  * board.*.json, udev/…) from disk at runtime, at
  * `<binaryDir>/client/modules/<id>/install/` (see shared/paths.ts `APP_ROOT`
  * and shared/install/load.ts). A bare `scp dist/client-arm <host>` therefore
- * ships a binary whose installer finds no specs — dependencies like srtla_send
+ * ships a binary whose installer finds no specs — dependencies like ctrlirl-coder
  * are never installed. This script fixes that by copying the built binary and
  * every module's install/ tree into one self-contained bundle:
  *

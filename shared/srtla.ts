@@ -1,45 +1,24 @@
 /*
- * SRTLA transport primitives for the encoder's outbound leg (10-SRTLA).
+ * SRTLA shapes of the encoder's outbound leg (10-SRTLA).
  *
- * `srtla_send` is the SRT→SRTLA bridge: it listens for a plain SRT stream on a
- * `sendPort` and re-emits it as an SRTLA stream to `remoteHost:remotePort`
- * across a bond of uplink interfaces. It takes plain `ip port` pairs plus an
- * uplinks file — not an `srt://` URL — and only a handful of optional flags,
- * which differ by build (the BELABOX C binary understands none of them).
- *
- * Beyond the arg/flag helpers this module supervises the process itself
- * (`SrtlaSend`) and speaks the JSON-RPC 2.0 control-socket protocol
- * (`SrtlaControlSocket`): the 1 Hz per-link `stats` pushes and the
- * scheduler mode / quality-scoring switches.
- * https://github.com/irlserver/srtla_send/blob/main/docs/CONTROL_PROTOCOL.md
- *
- * Backend only: this module probes binaries, spawns processes and shells out
- * to `ip`, so it must not be imported from browser code.
+ * ctrlirl-coder bonds the SRT stream itself (`sink = "srtla"`): it opens one
+ * UDP socket per uplink source IP and sends the SRTLA stream to the receiver
+ * (`srtla_rec` on the relay, or a compatible endpoint). Its HTTP API serves
+ * the aggregator state at `GET /srtla`; `coderSrtlaStats` maps that snapshot
+ * onto the per-link stats the UI shows.
  */
-import { rmSync } from "node:fs";
-import type { Socket } from "bun";
-import type { Supervisor } from "../client/backend/supervisor";
-import { t } from "./i18n";
-import {
-    type SrtlaMode,
-    type SrtlaOptions,
-    srtlaSendCapabilities,
-    srtlaSendFlags,
-} from "./srtla_cli";
-import { errorMessage, textOf } from "./util";
-export { defaultSourceIp } from "./ip";
-export {
-    SRTLA_MODES,
-    type SrtlaMode,
-    type SrtlaOptions,
-    type SrtlaSendCapabilities,
-    srtlaSendCapabilities,
-    srtlaSendFlags,
-} from "./srtla_cli";
 
 // ----------------------------------------------------------------------
 // Types
 // ----------------------------------------------------------------------
+
+export type SrtlaMode = "classic" | "enhanced";
+export const SRTLA_MODES: readonly SrtlaMode[] = ["classic", "enhanced"];
+
+/** Scheduler options of the SRTLA sink. */
+export interface SrtlaOptions {
+    mode?: SrtlaMode;
+}
 
 /** The result of the `*.options` RPC: the effective options + live application. */
 export interface SrtlaOptionsResult {
@@ -47,30 +26,21 @@ export interface SrtlaOptionsResult {
     applied: boolean;
 }
 
-/** The control socket (`srtlaControl` status fragment). */
+/** The encoder's SRTLA telemetry endpoint (`srtlaControl` status fragment). */
 export interface SrtlaControlState {
     supported: boolean;
     connected: boolean;
 }
 
-/**
- * The SRTLA target a leg sends to. `listenPort` is the local SRT input port
- * `srtla_send` listens on; the destination is what `srtla_send` sends to.
- */
+/** The SRTLA receiver the encoder sends to. */
 export interface SrtlaTarget {
-    listenPort: string;
     remoteHost: string;
     remotePort: string;
 }
 
-/** The running (or last) srtla_send leg: target, pid, reload counters. */
+/** The running (or last) SRTLA leg: target, reload counters. */
 export interface SrtlaState {
     running: boolean;
-    pid?: number;
-    /** The local SRT input port `srtla_send` listens on. */
-    listenPort?: string;
-    /** The plain-SRT port `srtla_send` listens on. */
-    sendPort?: string;
     remoteHost?: string;
     remotePort?: string;
     startedAt?: number;
@@ -78,19 +48,14 @@ export interface SrtlaState {
     reloadCount?: number;
 }
 
-/**
- * The persisted config section of a leg: receiver target plus scheduler
- * options (the encoder stores it under `stream`).
- */
+/** The persisted config section of the leg (the encoder stores it under `stream`). */
 export interface SrtlaConfig {
-    listenPort: string;
     mode: SrtlaMode;
-    quality: boolean;
     remoteHost: string;
     remotePort: string;
 }
 
-/** Per-link subset of srtla_send's `StatsSnapshot.links[]` that the UI shows. */
+/** Per-link stats the UI shows (one bonded uplink). */
 export interface SrtlaLinkStats {
     ip: string;
     label?: string;
@@ -102,7 +67,7 @@ export interface SrtlaLinkStats {
     window: number;
     in_flight: number;
     nak_count: number;
-    cc_loss_permille: number;
+    cc_loss_permille?: number;
     cc_state?: string;
     cc_target_bps?: number;
     quality_multiplier?: number;
@@ -113,15 +78,13 @@ export interface SrtlaLinkStats {
     sole_carrier?: boolean;
 }
 
-/** The trimmed per-second stats snapshot pushed over the control socket. */
+/** The per-second stats snapshot pushed to the UI. */
 export interface SrtlaStats {
     mode?: SrtlaMode;
-    quality_enabled?: boolean;
     active_links: number;
     total_links: number;
     total_in_flight: number;
     total_window: number;
-    negotiated_latency_ms?: number;
     links: SrtlaLinkStats[];
 }
 
@@ -131,522 +94,56 @@ export interface SrtlaStatsEvent {
     stats: SrtlaStats | null;
 }
 
-/** Everything a supervised leg needs to (re)spawn one `srtla_send`. */
-export interface SrtlaSendLaunch {
-    /** Positional arg 1: the SRT port the SRT stream arrives on. */
-    sendPort: string;
-    remoteHost: string;
-    remotePort: string;
-    /** Positional arg 4: the bonded uplinks file. */
-    uplinksFile: string;
-    /** Scheduler options applied as flags on (re)spawn. */
-    options?: SrtlaOptions;
-}
-
 // ----------------------------------------------------------------------
-// Control socket client (JSON-RPC 2.0 over `--control-socket`)
+// ctrlirl-coder `GET /srtla` → UI stats
 // ----------------------------------------------------------------------
-const CONTROL_RETRY_MS = 500;
-const RPC_TIMEOUT_MS = 5_000;
 
-const LINK_KEYS: readonly (keyof SrtlaLinkStats)[] = [
-    "ip",
-    "label",
-    "connected",
-    "timed_out",
-    "bitrate_bytes_per_sec",
-    "rtt_ms",
-    "rtt_min_ms",
-    "window",
-    "in_flight",
-    "nak_count",
-    "cc_loss_permille",
-    "cc_state",
-    "cc_target_bps",
-    "quality_multiplier",
-    "base_score",
-    "weak",
-    "weak_reason",
-    "stall_gated",
-    "sole_carrier",
-];
-const STATS_KEYS: readonly (keyof SrtlaStats)[] = [
-    "mode",
-    "quality_enabled",
-    "active_links",
-    "total_links",
-    "total_in_flight",
-    "total_window",
-    "negotiated_latency_ms",
-];
+const num = (v: unknown): number =>
+    typeof v === "number" && Number.isFinite(v) ? v : 0;
 
-const pick = <T>(src: Record<string, unknown>, keys: readonly (keyof T)[]): T =>
-    Object.fromEntries(
-        keys
-            .filter((k) => src[k as string] !== undefined)
-            .map((k) => [k, src[k as string]]),
-    ) as T;
-
-/** Keep the pushed snapshot small: it is forwarded to browsers and the control server every second. */
-function trimStats(raw: unknown): SrtlaStats | null {
+/**
+ * Map one ctrlirl-coder `/srtla` snapshot onto the UI stats. `rttMin` keeps
+ * the lowest RTT seen per uplink IP across calls (the snapshot only carries
+ * the last measurement); pass the same map for the life of the stream.
+ */
+export function coderSrtlaStats(
+    raw: unknown,
+    rttMin: Map<string, number> = new Map(),
+): SrtlaStats | null {
     if (!raw || typeof raw !== "object") return null;
     const r = raw as Record<string, unknown>;
-    const links = Array.isArray(r.links) ? r.links : [];
+    if (!Array.isArray(r.uplinks)) return null;
+    const links = r.uplinks
+        .filter(
+            (u): u is Record<string, unknown> =>
+                !!u && typeof u === "object" && typeof u.ip === "string",
+        )
+        .map((u): SrtlaLinkStats => {
+            const ip = u.ip as string;
+            const rtt = num(u.rtt_ms);
+            if (rtt > 0) rttMin.set(ip, Math.min(rttMin.get(ip) ?? rtt, rtt));
+            return {
+                ip,
+                connected: u.established === true,
+                timed_out: u.timed_out === true,
+                bitrate_bytes_per_sec: num(u.bitrate_bps),
+                rtt_ms: rtt,
+                rtt_min_ms: rttMin.get(ip) ?? rtt,
+                window: num(u.window),
+                in_flight: num(u.in_flight),
+                nak_count: num(u.nak_burst),
+            };
+        });
     return {
-        ...pick<SrtlaStats>(r, STATS_KEYS),
-        links: links
-            .filter(
-                (l): l is Record<string, unknown> =>
-                    !!l && typeof l === "object",
-            )
-            .map((l) => pick<SrtlaLinkStats>(l, LINK_KEYS)),
+        ...(r.mode === "classic" || r.mode === "enhanced"
+            ? { mode: r.mode }
+            : {}),
+        active_links: num(r.active_conns),
+        total_links: links.length,
+        total_in_flight: links.reduce((sum, l) => sum + l.in_flight, 0),
+        total_window: links.reduce((sum, l) => sum + l.window, 0),
+        links,
     };
-}
-
-type StatsListener = (ev: SrtlaStatsEvent) => void;
-type ChangeListener = () => void;
-
-/**
- * JSON-RPC 2.0 client for one `srtla_send --control-socket` endpoint:
- * subscribes to the 1 Hz per-link `stats` topic and switches the scheduler
- * mode / quality scoring without a restart. Reconnects while the leg is
- * wanted; stale pending RPCs fail on every disconnect.
- */
-export class SrtlaControlSocket {
-    private socketPath: string | null = null; // non-null while srtla_send should be reachable
-    private sock: Socket<undefined> | null = null;
-    private retryTimer: ReturnType<typeof setTimeout> | null = null;
-    private buffer = "";
-    private nextId = 1;
-    private supported = false;
-    private lastStats: SrtlaStatsEvent = { at: 0, stats: null };
-    private pending = new Map<
-        number,
-        {
-            resolve: (v: unknown) => void;
-            reject: (e: Error) => void;
-            timer: ReturnType<typeof setTimeout>;
-        }
-    >();
-    private statListeners = new Set<StatsListener>();
-    private changeListeners = new Set<ChangeListener>();
-
-    /** The `srtlaControl` status fragment. */
-    state(): SrtlaControlState {
-        return { supported: this.supported, connected: this.sock !== null };
-    }
-
-    /** The last stats push (`{ at: 0, stats: null }` before the first one). */
-    latest(): SrtlaStatsEvent {
-        return this.lastStats;
-    }
-
-    /** Subscribe to stats pushes; returns an unsubscribe function. */
-    onStats(listener: StatsListener): () => void {
-        this.statListeners.add(listener);
-        return () => this.statListeners.delete(listener);
-    }
-
-    /** Subscribe to control connection up/down; returns an unsubscribe function. */
-    onChange(listener: ChangeListener): () => void {
-        this.changeListeners.add(listener);
-        return () => this.changeListeners.delete(listener);
-    }
-
-    /**
-     * Remove a stale socket left by a crashed srtla_send so we never talk to a
-     * dead one, and record whether this build speaks the protocol at all.
-     */
-    prepare(path: string, isSupported: boolean): void {
-        this.supported = isSupported;
-        if (!isSupported) return;
-        try {
-            rmSync(path, { force: true });
-        } catch {}
-    }
-
-    /** Start (re)connecting; call right after spawning srtla_send. */
-    start(path: string): void {
-        this.stop();
-        this.supported = true;
-        this.socketPath = path;
-        void this.connect();
-    }
-
-    stop(): void {
-        this.socketPath = null;
-        if (this.retryTimer) clearTimeout(this.retryTimer);
-        this.retryTimer = null;
-        const s = this.sock;
-        this.sock = null;
-        this.failPending("srtla_send control stopped");
-        s?.end();
-        if (this.lastStats.stats) this.publishStats(null);
-        if (s) this.notifyChange();
-    }
-
-    /** Send a JSON-RPC request and wait for its result. */
-    rpc<T = unknown>(
-        method: string,
-        params?: Record<string, unknown>,
-    ): Promise<T> {
-        return new Promise((resolve, reject) => {
-            if (!this.sock) {
-                reject(new Error("srtla_send control socket not connected"));
-                return;
-            }
-            const id = this.nextId++;
-            const timer = setTimeout(() => {
-                this.pending.delete(id);
-                reject(new Error(`srtla_send ${method} timed out`));
-            }, RPC_TIMEOUT_MS);
-            this.pending.set(id, {
-                resolve: (v) => resolve(v as T),
-                reject,
-                timer,
-            });
-            this.sock.write(
-                `${JSON.stringify({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) })}\n`,
-            );
-        });
-    }
-
-    private publishStats(stats: SrtlaStats | null): void {
-        this.lastStats = { at: Date.now(), stats };
-        for (const l of this.statListeners) l(this.lastStats);
-    }
-
-    private notifyChange(): void {
-        for (const l of this.changeListeners) l();
-    }
-
-    private failPending(reason: string): void {
-        for (const p of this.pending.values()) {
-            clearTimeout(p.timer);
-            p.reject(new Error(reason));
-        }
-        this.pending.clear();
-    }
-
-    private handleLine(line: string): void {
-        let msg: {
-            id?: unknown;
-            method?: unknown;
-            params?: { data?: unknown };
-            result?: unknown;
-            error?: { message?: string };
-        };
-        try {
-            msg = JSON.parse(line);
-        } catch {
-            return;
-        }
-        if (typeof msg.id === "number" && this.pending.has(msg.id)) {
-            const p = this.pending.get(msg.id);
-            this.pending.delete(msg.id);
-            if (!p) return;
-            clearTimeout(p.timer);
-            if (msg.error)
-                p.reject(new Error(msg.error.message ?? "srtla_send error"));
-            else p.resolve(msg.result);
-            return;
-        }
-        if (msg.method === "stats.update")
-            this.publishStats(trimStats(msg.params?.data));
-    }
-
-    private scheduleConnect(): void {
-        if (!this.socketPath || this.retryTimer) return;
-        this.retryTimer = setTimeout(() => {
-            this.retryTimer = null;
-            void this.connect();
-        }, CONTROL_RETRY_MS);
-    }
-
-    private async connect(): Promise<void> {
-        const path = this.socketPath;
-        if (!path || this.sock) return;
-        // The socket handlers are contextually typed with their own `this`;
-        // reach the instance through a captured alias instead.
-        const self = this;
-        try {
-            await Bun.connect({
-                unix: path,
-                socket: {
-                    open(s: Socket<undefined>) {
-                        if (self.socketPath !== path) {
-                            s.end();
-                            return;
-                        }
-                        self.sock = s;
-                        self.buffer = "";
-                        console.log(
-                            `srtla_send control socket connected (${path})`,
-                        );
-                        self.notifyChange();
-                        self.rpc("subscribe", { topic: "stats" }).catch(
-                            (err: unknown) =>
-                                console.warn(
-                                    `srtla_send stats subscribe failed: ${errorMessage(err)}`,
-                                ),
-                        );
-                    },
-                    data(_s, chunk: unknown) {
-                        self.buffer += textOf(chunk);
-                        let nl: number;
-                        while ((nl = self.buffer.indexOf("\n")) >= 0) {
-                            const line = self.buffer.slice(0, nl).trim();
-                            self.buffer = self.buffer.slice(nl + 1);
-                            if (line) self.handleLine(line);
-                        }
-                    },
-                    close(s: Socket<undefined>) {
-                        if (self.sock !== s) return;
-                        self.sock = null;
-                        self.failPending("srtla_send control socket closed");
-                        self.notifyChange();
-                        if (self.socketPath) {
-                            self.publishStats(null);
-                            self.scheduleConnect();
-                        }
-                    },
-                    error() {
-                        // `close` follows and handles the reconnect
-                    },
-                },
-            });
-        } catch {
-            // Socket not there yet (srtla_send still starting) or refused: keep trying while wanted
-            this.scheduleConnect();
-        }
-    }
-}
-
-// ----------------------------------------------------------------------
-// Supervised srtla_send leg
-// ----------------------------------------------------------------------
-
-/** The process services a supervised leg borrows from the module core bag. */
-export interface SrtlaSendServices {
-    /** The core Supervisor constructor (shared/ must not import core at runtime). */
-    Supervisor: typeof Supervisor;
-    /** `--dry-run`: track state without spawning. */
-    dryRun: boolean;
-    logEvent: (
-        level: "info" | "warn" | "error",
-        section: string,
-        message: string,
-    ) => void;
-    notifyStateChange: () => void;
-}
-
-/** Per-role configuration of one supervised leg. */
-export interface SrtlaSendConfig {
-    /** Log section: "SRTLA_SEND". */
-    section: string;
-    /** The control-socket path ("" disables it). */
-    controlSocket: string;
-    /** Delay before an unexpected exit is retried. */
-    restartDelayMs: number;
-    /** How a reload reaches srtla_send: SIGHUP, or a full restart. */
-    reloadMode: "signal" | "restart";
-}
-
-/**
- * One supervised `srtla_send` process: spawn, restart-on-exit, reload
- * (SIGHUP or respawn) and the scheduler options over the control socket.
- * The encoder's single `srtla_send` leg uses it.
- */
-export class SrtlaSend {
-    /** The control-socket client (stats pushes + mode/quality RPC). */
-    readonly control = new SrtlaControlSocket();
-
-    private sup: Supervisor | undefined;
-    private live: SrtlaState = { running: false };
-    private dryRunActive = false; // --dry-run has no process to track
-    private lastLaunch: { bin: string; launch: SrtlaSendLaunch } | undefined;
-
-    constructor(
-        private readonly services: SrtlaSendServices,
-        private readonly cfg: SrtlaSendConfig,
-    ) {}
-
-    /** The supervisor (created lazily so a role that never streams keeps none). */
-    private supervisor(): Supervisor {
-        return (this.sup ??= new this.services.Supervisor(
-            this.cfg.section,
-            this.cfg.restartDelayMs,
-            (code) => this.onExit(code),
-        ));
-    }
-
-    get running(): boolean {
-        return this.services.dryRun
-            ? this.dryRunActive
-            : this.sup?.running ?? false;
-    }
-
-    /** The running (or last) leg state. */
-    state(): SrtlaState {
-        return this.running
-            ? this.live
-            : { ...this.live, running: false, pid: undefined };
-    }
-
-    /**
-     * Spawn (or track, in dry run) the srtla_send for `launch`. The starter
-     * re-runs on every supervisor restart, so the launch — flags inclusive —
-     * is the single source of truth for respawns.
-     */
-    async start(
-        bin: string,
-        launch: SrtlaSendLaunch,
-        extra?: { listenPort?: string },
-    ): Promise<SrtlaState> {
-        const { sendPort, remoteHost, remotePort, uplinksFile } = launch;
-        const caps = this.services.dryRun
-            ? null
-            : await srtlaSendCapabilities(bin);
-        const flags = srtlaSendFlags(
-            caps ?? { controlSocket: true, mode: true, quality: true },
-            launch.options ?? {},
-            this.cfg.controlSocket,
-        );
-        const withControl = !!this.cfg.controlSocket && !!caps?.controlSocket;
-        const args = [...flags, sendPort, remoteHost, remotePort, uplinksFile];
-        console.log(`Starting ${bin} ${args.join(" ")}`);
-
-        const started = (pid?: number): SrtlaState => ({
-            running: true,
-            listenPort: extra?.listenPort,
-            sendPort,
-            remoteHost,
-            remotePort,
-            startedAt: Date.now(),
-            ...(pid === undefined
-                ? {}
-                : { pid, reloadCount: this.live.reloadCount ?? 0 }),
-        });
-
-        this.lastLaunch = { bin, launch };
-        if (caps) {
-            await this.supervisor().start(() => {
-                // The starter re-runs on restarts: drop the stale socket and
-                // (re)connect the control client on every (re)spawn.
-                this.control.prepare(this.cfg.controlSocket, withControl);
-                if (withControl) this.control.start(this.cfg.controlSocket);
-                const proc = Bun.spawn([bin, ...args], {
-                    stdout: "inherit",
-                    stderr: "inherit",
-                    stdin: "inherit",
-                });
-                this.live = started(proc.pid);
-                return proc;
-            });
-        } else {
-            this.dryRunActive = true;
-            this.live = started();
-        }
-        this.services.notifyStateChange();
-        return this.live;
-    }
-
-    async stop(): Promise<void> {
-        if (!this.sup && !this.dryRunActive) return; // never started — nothing to stop
-        await this.sup?.stop();
-        this.control.stop();
-        this.dryRunActive = false;
-        this.live = { ...this.live, running: false, pid: undefined };
-        this.services.notifyStateChange();
-    }
-
-    /** Send SIGHUP to srtla_send (ask it to re-read the uplinks file); true when delivered. */
-    signalReload(): boolean {
-        if (this.services.dryRun) {
-            console.log("[DRY-RUN] SIGHUP srtla_send");
-            return true;
-        }
-        const pid = this.running ? this.sup?.pid : undefined;
-        if (!pid) return false;
-        try {
-            process.kill(pid, "SIGHUP");
-            console.log(`Sent SIGHUP to srtla_send (pid ${pid})`);
-            return true;
-        } catch (err: unknown) {
-            console.warn(`Failed to signal srtla_send: ${errorMessage(err)}`);
-            return false;
-        }
-    }
-
-    /** Reload after an uplinks-file change: SIGHUP by default, restart as fallback / on request. */
-    async reload(): Promise<void> {
-        if (!this.running) return;
-
-        if (this.cfg.reloadMode === "signal") {
-            if (this.signalReload()) {
-                this.live = {
-                    ...this.live,
-                    lastReloadAt: Date.now(),
-                    reloadCount: (this.live.reloadCount ?? 0) + 1,
-                };
-                this.services.notifyStateChange();
-                return;
-            }
-            console.warn("SIGHUP failed — falling back to restart");
-        }
-
-        const { sendPort, remoteHost, remotePort } = this.live;
-        if (!sendPort || !remoteHost || !remotePort) {
-            console.warn("No srtla_send args cached — cannot restart");
-            return;
-        }
-        const launch = this.lastLaunch;
-        if (!launch) {
-            console.warn("No srtla_send launch cached — cannot restart");
-            return;
-        }
-        console.log("Restarting srtla_send to pick up new uplinks file...");
-        await this.stop();
-        await Bun.sleep(200);
-        await this.start(launch.bin, launch.launch, {
-            listenPort: this.live.listenPort,
-        });
-    }
-
-    /**
-     * Apply scheduler options to a running srtla_send over its control
-     * socket. Returns false when they only take effect on the next start.
-     * (Persistence is the caller's job.)
-     */
-    async applyOptions(opts: SrtlaOptions): Promise<boolean> {
-        if (this.services.dryRun) {
-            console.log(`[DRY-RUN] srtla_send options ${JSON.stringify(opts)}`);
-            return this.running;
-        }
-        if (!this.running || !this.control.state().connected) return false;
-        if (opts.mode) await this.control.rpc("set_mode", { mode: opts.mode });
-        if (opts.quality !== undefined)
-            await this.control.rpc("set_quality", { enabled: opts.quality });
-        return true;
-    }
-
-    /** srtla_send died on its own (e.g. all uplinks lost): keep retrying. */
-    private onExit(code: number | null): void {
-        console.log(`srtla_send exited with code ${code}`);
-        this.control.stop();
-        this.live = { ...this.live, running: false, pid: undefined };
-        this.services.notifyStateChange();
-        if (!this.sup?.wanted) return;
-        this.services.logEvent(
-            "warn",
-            this.cfg.section,
-            t("log.srtla_exited", {
-                code,
-                delay: this.cfg.restartDelayMs / 1000,
-            }),
-        );
-        this.sup?.scheduleRestart();
-    }
 }
 
 /**

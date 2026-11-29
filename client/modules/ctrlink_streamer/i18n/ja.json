@@ -2,7 +2,7 @@
 	"dev.card.ctrlink_streamer": "Relay tunnels",
 	"dev.mstream.announce_token": "アナウンストークン（任意）",
 	"dev.mstream.autoup": "アップストリームを自動登録",
-	"dev.mstream.autoup_off_warn": "手動モード — 手动追加するまで srtla_send はこの経路を見ません。",
+	"dev.mstream.autoup_off_warn": "手動モード — 手动追加するまで SRTLA はこの経路を見ません。",
 	"dev.mstream.col_iface": "Interface",
 	"dev.mstream.col_ip": "IP address",
 	"dev.mstream.col_port": "Port",

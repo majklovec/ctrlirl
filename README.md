@@ -33,7 +33,7 @@ A role is a directory under `client/roles/<role>/` with a `role.json` that lists
 
 | Role              | What it does                                             | Key modules                           | Capabilities it provides / consumes                                  |
 | ----------------- | -------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
-| `encoder` (default) | Runs ctrlirl-coder and its local `srtla_send`         | `encoder`, `network`, `srtla`, `modems`, `obs` | provides `stream.encoder`; consumes `network.uplinks`, `modems.source` |
+| `encoder` (default) | Runs ctrlirl-coder with its built-in SRTLA sender     | `encoder`, `network`, `srtla`, `modems`, `obs` | provides `stream.encoder`; consumes `network.uplinks`, `modems.source` |
 | `obs`             | Connects to OBS Studio and exposes a scene switcher      | `obs`                                 | provides `obs.events`                                                |
 | `broadcaster`     | SRTLA ingress + RTMP output via ffmpeg                   | `broadcaster`                         | provides `broadcast.outputs`                                         |
 | `ctrlink_relay`   | Extends the relay's LAN uplinks to the encoder over WireGuard     | `ctrlink_relay`                       | provides `ctrlink.lan` (per-uplink WireGuard tunnels)                |
@@ -59,9 +59,9 @@ These run on the box, under `client/modules/`.
 
 | Module             | Description                                                                                                                                          |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `encoder`          | Starts and supervises `ctrlirl-coder` and its local `srtla_send`. Pipeline discovery, automatic restart, live bitrate. |
+| `encoder`          | Starts and supervises `ctrlirl-coder`, which bonds the uplinks with its built-in SRTLA sender. Pipeline discovery, automatic restart, live bitrate. |
 | `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                 |
-| `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the `srtla_send` uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`. |
+| `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the SRTLA uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`. |
 | `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions. Provides `modems.source`.                                    |
 | `obs`              | Native obs-websocket v5 connection; forwards events into the device event stream.                                                                    |
 | `broadcaster`      | SRTLA ingress + RTMP publishing via ffmpeg.                                                                                                          |
@@ -111,7 +111,7 @@ The tunnels are negotiated over the same control channel that carries SRTLA disc
 -   [Bun](https://bun.sh) — runtime for both the device client and the control server
 -   Linux with `iproute2` and `iptables`/`nftables` for bonding and policy routing
 -   `ModemManager` (`mmcli`) for the `modems` module
--   [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) and `srtla_send`/`srtla_rec` for the streaming modules
+-   [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) (encoder, with its built-in SRTLA sender) and `srtla_rec` (broadcaster)
 -   `ffmpeg` for the `broadcaster` module
 -   `sshd` for the `ssh` module
 

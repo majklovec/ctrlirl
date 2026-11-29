@@ -2,7 +2,7 @@
  * Per-source egress routing for ENCODER-side vifs (the `relay<X>_<iface>` TUNs
  * carrying `10.{90+x}.{y}.1`).
  *
- * Why the kernel needs this: `srtla_send` binds its sources to the vif IPs
+ * Why the kernel needs this: the SRTLA sender binds its sources to the vif IPs
  * (the uplinks file), and a `sendto()` from a strictly-bound source fails the
  * FIB lookup unless an `ip rule from <vifIp>` steers egress onto the TUN -
  * the main-table default (LAN gateway) carries a different preferred source,

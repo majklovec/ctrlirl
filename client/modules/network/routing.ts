@@ -2,7 +2,7 @@
  * Interface detection, bonding selection and the live netlink interface
  * monitor.
  *
- * The SRTLA half (per-source routing tables, the srtla_send uplinks file, the
+ * The SRTLA half (per-source routing tables, the SRTLA uplinks file, the
  * default-route failover) lives in the `srtla` module — it runs only on the
  * SRTLA leg owner (the encoder); a relay-side box needs none of it. This
  * module exposes the bond to the srtla module (and to per-interface consumers
@@ -325,7 +325,7 @@ async function runReconcile(reason: string): Promise<void> {
             // the IPs; the srtla reconcile already ran the uplinks-changed
             // handlers.
             console.log(
-                `[monitor] ${reason}: uplinks changed — srtla_send reloaded`,
+                `[monitor] ${reason}: uplinks changed — SRTLA reloaded`,
             );
         } else if (process.env.NETWORK_VERBOSE) {
             // No-ops are routine (any route event fires a reconcile); log them

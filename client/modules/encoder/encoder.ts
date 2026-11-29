@@ -1,12 +1,15 @@
 /*
- * Supervise ctrlirl-coder and use SIGHUP to apply live bitrate changes.
+ * Supervise ctrlirl-coder, which encodes and sends the SRTLA stream over the
+ * bonded uplinks itself; SIGHUP applies live bitrate, uplink and scheduler
+ * changes.
  * The last used config is persisted (`data().encoder`); the live process
  * state (running flag, pid, restarts, last error) is module-local.
  */
 import { basename } from "node:path";
 import { t } from "../../../shared/i18n";
+import type { SrtlaMode } from "../../../shared/srtla";
 import { errorMessage, readLines } from "../../../shared/util";
-import { ENCODER_BIN, ENCODER_CONF } from "./config";
+import { CODER_API, ENCODER_BIN, ENCODER_CONF } from "./config";
 import { core, data } from "./core";
 import { preparePipeline, resolvePipeline } from "./sources";
 import {
@@ -22,6 +25,12 @@ const STOP_TIMEOUT_MS = 5_000;
 // The encoder logs a lot; keep the last line that looks like a problem for the UI
 const ERROR_LINE = /error|fail|stall|unable|cannot|could not/i;
 
+/** The SRTLA sink settings that change while streaming (uplinks file, scheduler). */
+export interface CoderSrtla {
+    uplinkIps: string[];
+    mode: SrtlaMode;
+}
+
 /** Live process state; the config half of `EncoderState` comes from `data().encoder`. */
 let live: Omit<EncoderState, "config"> = { running: false };
 
@@ -33,6 +42,8 @@ class Encoder {
         (code) => this.onExit(code),
     );
 
+    private srtla: CoderSrtla = { uplinkIps: [], mode: "enhanced" };
+
     constructor(protected readonly bin: string) {
         this.name = basename(bin);
     }
@@ -43,16 +54,17 @@ class Encoder {
         } else {
             await core.writeFileAtomic(
                 ENCODER_CONF,
-                coderConfigText(cfg, tuning),
+                coderConfigText(cfg, tuning, this.srtla),
                 0o600,
             );
         }
     }
 
-    /** Make a running encoder re-read its bitrate settings. */
-    private reload(): void {
+    /** Make a running encoder re-read its config; false when no process got the signal. */
+    private reload(): boolean {
         const pid = this.supervisor.running ? this.supervisor.pid : undefined;
         if (pid) process.kill(pid, "SIGHUP");
+        return !!pid;
     }
 
     status(): EncoderState {
@@ -66,9 +78,14 @@ class Encoder {
         await preparePipeline(await resolvePipeline(cfg.pipeline), cfg, false);
     }
 
-    async start(cfg: EncoderConfig): Promise<EncoderState> {
+    async start(cfg: EncoderConfig, srtla: CoderSrtla): Promise<EncoderState> {
         if (this.supervisor.wanted)
             throw new Error("encoder is already running");
+        if (!srtla.uplinkIps.length)
+            throw new Error(
+                "no SRTLA uplinks: select at least one network interface for bonding",
+            );
+        this.srtla = srtla;
         // Keep the complete draft configuration even when validation or process
         // startup fails, so the UI can restore it on the next attempt.
         data().encoder = cfg;
@@ -91,6 +108,7 @@ class Encoder {
             "--av-delay-ms",
             String(cfg.delay ?? 0),
             ...(pipeline.managesBitrate ? [] : ["--unmanaged-bitrate"]),
+            ...(CODER_API ? ["--api-addr", CODER_API] : []),
         ];
 
         live = { running: true, startedAt: Date.now(), restarts: 0 };
@@ -119,6 +137,19 @@ class Encoder {
         await this.supervisor.stop(STOP_TIMEOUT_MS);
         live = { running: false };
         await core.saveState();
+    }
+
+    /**
+     * Apply new uplinks / scheduler mode to the running sink (SIGHUP). An
+     * empty uplink list is rejected by ctrlirl-coder's reload, which keeps the
+     * previous uplinks. Returns false when the encoder is not running.
+     */
+    async reconfigure(srtla: CoderSrtla): Promise<boolean> {
+        this.srtla = srtla;
+        const cfg = data().encoder;
+        if (!this.supervisor.wanted || !cfg) return false;
+        await this.writeConfig(cfg);
+        return this.reload();
     }
 
     /** Change the min / max bitrate; the encoder re-reads its settings on SIGHUP. */
@@ -304,11 +335,15 @@ function mergeCeraConfig(current: CeraConfig, partial: unknown): CeraConfig {
     return merged;
 }
 
-/** ctrlirl-coder sends SRT to the existing local srtla_send leg. */
-function coderConfigText(stream: EncoderConfig, cfg: CeraConfig): string {
+/** ctrlirl-coder bonds the stream to the SRTLA receiver at `stream.host:port`. */
+function coderConfigText(
+    stream: EncoderConfig,
+    cfg: CeraConfig,
+    srtla: CoderSrtla,
+): string {
     const section = (
         name: string,
-        values: Record<string, number | string | boolean>,
+        values: Record<string, number | string | boolean | string[]>,
     ) => [
         `[${name}]`,
         ...Object.entries(values).map(([k, v]) =>
@@ -324,12 +359,9 @@ function coderConfigText(stream: EncoderConfig, cfg: CeraConfig): string {
                 (cfg[group] as unknown as Record<string, number>)[k],
             ]),
         );
-    const host = stream.host.includes(":") && !stream.host.startsWith("[")
-        ? `[${stream.host}]`
-        : stream.host;
     return [
         "# Generated by ctrlirl — do not hand-edit (use the control UI)",
-        'sink = "srt"',
+        'sink = "srtla"',
         "",
         ...section("general", {
             min_bitrate: stream.minBitrate ?? cfg.minBitrate,
@@ -337,9 +369,14 @@ function coderConfigText(stream: EncoderConfig, cfg: CeraConfig): string {
             balancer: cfg.balancer,
         }),
         ...section("srt", {
-            uri: `srt://${host}:${stream.port}`,
             latency: stream.latency,
             ...(stream.streamid ? { streamid: stream.streamid } : {}),
+        }),
+        ...section("srtla", {
+            receiver_host: stream.host,
+            receiver_port: Number(stream.port),
+            uplink_ips: srtla.uplinkIps,
+            mode: srtla.mode,
         }),
         ...section("overlay", { enabled: stream.bitrateOverlay ?? false }),
         ...section("adaptive", tuning("adaptive")),

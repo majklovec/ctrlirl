@@ -230,7 +230,7 @@ describe("uplinks file follows the bond selection", () => {
 
 describe("uplinks file lines", () => {
     test("carries programmatic uplink sources as IPs, never their ids", async () => {
-        // The file is consumed by srtla_send, which dials these as addresses.
+        // The file is consumed by the SRTLA sender (ctrlirl-coder), which dials these as addresses.
         bindSrtlaCore(
             {
                 config: { DRY_RUN: true },

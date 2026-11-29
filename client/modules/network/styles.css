@@ -1,4 +1,4 @@
-/* Network card: the interfaces table with the live srtla_send link stats. */
+/* Network card: the interfaces table with the live SRTLA link stats. */
 
 /* Responsive interfaces table: when the dashboard cell is narrow, drop the
  * lower-priority link columns one tier at a time (bond checkbox, interface,
@@ -47,7 +47,7 @@
     }
 }
 
-/* srtla_send link telemetry */
+/* SRTLA link telemetry */
 .iface-sub {
     display: block;
     font-size: 0.8rem;

@@ -2,7 +2,8 @@
 #
 # Unlike the control image (Dockerfile), this bundles the device runtime:
 #   - client/ + shared/ (the module-driven device client and its modules),
-#   - the native streaming binaries (srtla_send, srtla_rec, ctrlirl-coder),
+#   - the native streaming binaries (ctrlirl-coder with its SRTLA sender,
+#     and srtla_rec from the irlserver srtla package for the broadcaster),
 #   - the GStreamer pipeline definitions (pipeline/),
 #   - GStreamer itself, since ctrlirl-coder drives the encode pipeline,
 #     plus ffmpeg for the broadcaster module.
@@ -65,7 +66,7 @@ RUN --mount=type=bind,target=/src \
     && case "$arch" in \
         amd64) sha=4887ed9081152a12304565ded81fa25005f80323270f712a4be06136624bfc64 ;; \
         arm64) sha=17f7915e6b76a73510c4387238effb3c8955b16796e79d59b0e5119fa3283a72 ;; \
-        *) echo "Unsupported srtla_send architecture: $arch" >&2; exit 1 ;; \
+        *) echo "Unsupported srtla architecture: $arch" >&2; exit 1 ;; \
     esac \
     && curl -fsSL "https://github.com/irlserver/srtla_send/releases/download/v4.1.0/srtla_4.1.0_${arch}.deb" -o /tmp/srtla.deb \
     && echo "$sha  /tmp/srtla.deb" | sha256sum --check \

@@ -25,7 +25,7 @@ export interface CtrlinkStreamerConfig {
 	prefixLength: number;
 	mtu: number;
 	keepaliveIntervalMs: number;
-	/** Register each TUN IP as a network uplink so srtla_send picks it up. */
+	/** Register each TUN IP as a network uplink so the SRTLA sender picks it up. */
 	autoRegisterUplink: boolean;
 	/**
 	 * Build plain-UDP↔TUN virtual uplinks from the relay's `tunnel` offers —

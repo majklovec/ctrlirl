@@ -4,7 +4,7 @@
  * plain-UDP↔TUN vif (udpip.ts, `R` = the relay's stable index on this
  * encoder), and, with `autoRegisterUplink` on, registers
  * each vif IP as a `network.uplinks` entry via `syncVifUplinks` so
- * `srtla_send` picks the extra paths up without user intervention (spec
+ * the SRTLA sender picks the extra paths up without user intervention (spec
  * 100-ctrlink §6, §7.2, §8.3). The tunnel vifs ARE the transport — there is
  * no GRETAP L2/TUN path.
  *

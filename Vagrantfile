@@ -133,7 +133,6 @@ Wants=network-online.target
 
 [Service]
 WorkingDirectory=/vagrant
-Environment=SRTLA_SEND_BIN=/usr/bin/srtla_send
 ExecStart=/usr/local/bin/bun client/backend/client.ts --host 0.0.0.0 --port 8085 --role encoder --pipelines /vagrant/pipeline
 Restart=on-failure
 RestartSec=5

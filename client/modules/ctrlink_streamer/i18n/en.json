@@ -2,7 +2,7 @@
 	"dev.card.ctrlink_streamer": "Relay tunnels",
 	"dev.mstream.announce_token": "Announce token (optional)",
 	"dev.mstream.autoup": "Auto-register uplink",
-	"dev.mstream.autoup_off_warn": "Manual mode — srtla_send will not see this path until you add it by hand.",
+	"dev.mstream.autoup_off_warn": "Manual mode — SRTLA will not see this path until you add it by hand.",
 	"dev.mstream.col_iface": "Interface",
 	"dev.mstream.col_ip": "IP address",
 	"dev.mstream.col_port": "Port",

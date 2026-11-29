@@ -1,11 +1,11 @@
 /*
  * SRTLA engine: the per-source routing tables (`ip rule`/`ip route`), the
- * srtla_send uplinks file (the bond source IPs it dials) and the main-table
+ * SRTLA uplinks file (the bond source IPs it dials) and the main-table
  * default-route failover.
  *
  * Runs only on the SRTLA leg owner (the encoder): the source tables exist so
- * each bonded uplink carries its own share of the srtla_send traffic, and the
- * uplinks file tells srtla_send which source IPs to dial from. A relay-side
+ * each bonded uplink carries its own share of the SRTLA traffic, and the
+ * uplinks file tells the SRTLA sender which source IPs to dial from. A relay-side
  * box needs none of this (its network module stays at interface detection +
  * the bond selection).
  *
@@ -665,7 +665,7 @@ export async function ensureUplinksFile(): Promise<void> {
 type UplinksChangedHandler = () => Promise<void>;
 
 // One handler per SRTLA leg owner (the encoder) — it reloads its own
-// srtla_send. Registered over the `network.uplinks` capability.
+// the SRTLA sender. Registered over the `network.uplinks` capability.
 const uplinksChangedHandlers = new Set<UplinksChangedHandler>();
 
 /** Register an uplinks-changed handler (`network.uplinks.onChanged`); returns the unsubscribe. */
@@ -695,7 +695,7 @@ type UplinkExtra = { source: string; label?: string };
 const extraUplinks = new Map<string, UplinkExtra>();
 
 /** The uplinks file line set = selected bond IPs + programmatic extras.
- * The file carries the extras' *source* IPs (srtla_send dials them), never
+ * The file carries the extras' *source* IPs (the SRTLA sender dials them), never
  * their ids; a source that is also a bonded IP is written once. An extra
  * whose source sits on an interface the user took out of the bond
  * (`unselectedIps`) is left out: the selection wins over a registration

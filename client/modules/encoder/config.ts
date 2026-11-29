@@ -15,3 +15,9 @@ export const PIPELINES_DIR = argEnv(
 export const ENCODER_CONF =
     argEnv("--encoder-conf", "ENCODER_CONF") ||
     join(TMP, "ctrlirl-coder.toml");
+/** ctrlirl-coder's HTTP API (SRTLA telemetry at `/srtla`); "" disables it. */
+export const CODER_API = argEnv(
+    "--coder-api",
+    "CTRLIRL_CODER_API",
+    "127.0.0.1:8899",
+);

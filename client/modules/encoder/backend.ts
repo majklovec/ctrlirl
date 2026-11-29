@@ -2,57 +2,50 @@
  * Encoder module: ctrlirl-coder management — the encoder process
  * (./encoder), pipeline and audio-source discovery (./sources), pipeline files
  * and GitHub pipeline repositories (./pipelines, ./pipeline-repos), and SRTLA
- * streaming: a local srtla_send fed by the encoder, sending the SRTLA stream
- * to the relay (or a direct destination).
+ * streaming: ctrlirl-coder bonds the stream over the network module's uplinks
+ * and sends it to the relay (or a direct destination).
  *
  * Persisted sections: `encoder` (last used config), `ceracoder`,
  * `pipelineRepositories`. Live process state is module-local.
  */
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { ModuleCore } from "../../backend/module_core";
+
+import { argEnv, intArgEnv } from "../../../shared/args";
 import type {
     BackendModule,
     Emit,
     ModuleStartContext,
     Params,
 } from "../../../shared/contracts/backend_module";
+import type { Uplinks } from "../../../shared/contracts/module_capabilities";
+import { t } from "../../../shared/i18n";
 import {
     ApiError,
-    optionalInt,
     oneOf,
-    requireBoolean,
+    optionalInt,
     requireHost,
 } from "../../../shared/params";
-import {
-    argEnv,
-    enumArgEnv,
-    intArgEnv,
-} from "../../../shared/args";
-import {
-    SRTLA_MODES,
-    SrtlaSend,
-    srtlaStatsSummary,
-} from "../../../shared/srtla";
-import { t } from "../../../shared/i18n";
+import { SRTLA_MODES, srtlaStatsSummary } from "../../../shared/srtla";
 import { errorMessage } from "../../../shared/util";
 import type { Role } from "../../../shared/validate";
+import type { ModuleCore } from "../../backend/module_core";
+import { CODER_API } from "./config";
 import { bindCore, core, data } from "./core";
-import { coderConfig, encoder } from "./encoder";
+import { type CoderSrtla, coderConfig, encoder } from "./encoder";
 import log from "./log";
 import { parseBitrates, parseEncoderConfig } from "./params";
 import { pipelineMethod, repositories } from "./pipeline_rpc";
 import { listAudioSources, listPipelines } from "./sources";
+import { SrtlaStatsPoller } from "./srtla_stats";
 import {
     BITRATE_KBPS,
     type EncoderConfig,
     type SrtlaConfig,
+    type SrtlaMode,
     type SrtlaOptions,
     type SrtlaOptionsResult,
     type SrtlaState,
     type SrtlaTarget,
 } from "./types";
-import type { Uplinks } from "../../../shared/contracts/module_capabilities";
 
 /** Map a start failure to a status code: conflicts 409, bad pipeline / audio 400, else 500. */
 async function startChecked<T>(start: () => Promise<T>): Promise<T> {
@@ -102,24 +95,9 @@ function encoderDestination(p: Params): {
 }
 
 // ----------------------------------------------------------------------
-// SRTLA streaming: the local srtla_send + the encoder pointed at it
+// SRTLA streaming: ctrlirl-coder's own SRTLA sink over the bonded uplinks
 // ----------------------------------------------------------------------
 
-const SRTLA_RESTART_DELAY_MS = 2_000;
-const srtlaSendBin = () => process.env.SRTLA_SEND_BIN ?? "srtla_send";
-/** How an uplinks change reaches srtla_send: SIGHUP (re-read) or a respawn. */
-const RELOAD_MODE = enumArgEnv(
-    "--srtla-reload",
-    ["signal", "restart"] as const,
-    "SRTLA_RELOAD_MODE",
-    "signal",
-);
-/** srtla_send JSON-RPC control socket (link stats, mode / quality switching); "" disables it. */
-const SRTLA_SOCKET = argEnv(
-    "--srtla-socket",
-    "SRTLA_CONTROL_SOCKET",
-    join(tmpdir(), "srtla_send.sock"),
-);
 /**
  * The network module's bonded uplinks file + change hook. Resolved lazily —
  * `stream.start` must work even when the module's `start` never ran (disabled
@@ -130,73 +108,54 @@ const uplinksImpl = (): Uplinks =>
     (uplinks ??= core.requireCapability<Uplinks>("network.uplinks"));
 /** Unregister the uplinks-change handler on stop. */
 let uplinksUnsub: (() => void) | undefined;
+/** Unregister the stats listeners on stop. */
+let statsUnsub: (() => void)[] = [];
 /** Push channel, available from start on. */
 let emit: Emit | undefined;
 
-let send: InstanceType<typeof SrtlaSend> | undefined;
-/** The supervised srtla_send leg (the encoder's outbound SRTLA hop). */
-const sendLeg = (): SrtlaSend =>
-    (send ??= new SrtlaSend(
-        {
-            Supervisor: core.Supervisor,
-            dryRun: core.config.DRY_RUN,
-            logEvent: core.logEvent,
-            notifyStateChange: () => core.notifyStateChange(),
-        },
-        {
-            section: "SRTLA_SEND",
-            controlSocket: SRTLA_SOCKET,
-            restartDelayMs: SRTLA_RESTART_DELAY_MS,
-            reloadMode: RELOAD_MODE,
-        },
-    ));
+/** ctrlirl-coder's per-link SRTLA telemetry. */
+const stats = new SrtlaStatsPoller();
+/** Live leg state: target, start time, SIGHUP reloads. */
+let leg: SrtlaState = { running: false };
 
 /** The leg's persisted section (`state.data.stream`). */
 const streamConfig = (): SrtlaConfig | undefined => data().stream;
-/** Scheduler options of the persisted stream config (the leg's spawn flags). */
-const streamOptions = (): SrtlaOptions | undefined => {
-    const s = streamConfig();
-    return s ? { mode: s.mode, quality: s.quality } : undefined;
-};
+const streamMode = (): SrtlaMode => streamConfig()?.mode ?? "enhanced";
+/** Scheduler options of the persisted stream config. */
+const streamOptions = (): SrtlaOptions | undefined =>
+    streamConfig() ? { mode: streamMode() } : undefined;
 
-const srtlaRunning = (): boolean => sendLeg().running;
-const srtlaState = (): SrtlaState => sendLeg().state();
+const srtlaState = (): SrtlaState =>
+    encoder().status().running ? leg : { running: false };
 
-/**
- * Spawn (or reuse) srtla_send aimed at `target`. The scheduler options come
- * from the persisted stream config; the control socket is on by default so
- * the leg is monitored via live per-link stats.
- */
-async function startSrtlaSend(target: SrtlaTarget): Promise<void> {
-    if (sendLeg().running) {
-        const s = sendLeg().state();
-        if (
-            s.listenPort === target.listenPort &&
-            s.remoteHost === target.remoteHost &&
-            s.remotePort === target.remotePort
-        )
-            return; // already aimed at the same target
-        await stopSrtlaSend();
+/** The bonded source IPs (one per line of the network module's uplinks file). */
+async function uplinkIps(): Promise<string[]> {
+    const text = await Bun.file(uplinksImpl().file())
+        .text()
+        .catch(() => "");
+    return text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith("#"));
+}
+
+const sinkSettings = async (): Promise<CoderSrtla> => ({
+    uplinkIps: await uplinkIps(),
+    mode: streamMode(),
+});
+
+/** Re-read uplinks + scheduler into the running encoder (SIGHUP); false when not streaming. */
+async function reloadSrtla(): Promise<boolean> {
+    const applied = await encoder().reconfigure(await sinkSettings());
+    if (applied) {
+        leg = {
+            ...leg,
+            lastReloadAt: Date.now(),
+            reloadCount: (leg.reloadCount ?? 0) + 1,
+        };
+        core.notifyStateChange();
     }
-
-    // The bonded uplinks file from the network module.
-    await uplinksImpl().ensure();
-    await sendLeg().start(srtlaSendBin(), {
-        sendPort: target.listenPort,
-        remoteHost: target.remoteHost,
-        remotePort: target.remotePort,
-        uplinksFile: uplinksImpl().file(),
-        options: streamOptions(),
-    });
-}
-
-async function stopSrtlaSend(): Promise<void> {
-    await sendLeg().stop();
-}
-
-/** Reload srtla_send after an uplinks-file change: SIGHUP, restart as fallback. */
-async function reloadSrtlaSend(): Promise<void> {
-    await sendLeg().reload();
+    return applied;
 }
 
 /** Persist + apply scheduler options; `applied` is false when they only take effect on the next start. */
@@ -205,53 +164,48 @@ async function setStreamOptions(
 ): Promise<SrtlaOptionsResult> {
     const s = streamConfig();
     if (s) {
-        data().stream = {
-            ...s,
-            mode: opts.mode ?? s.mode,
-            quality: opts.quality ?? s.quality,
-        };
+        data().stream = { ...s, mode: opts.mode ?? s.mode };
         await core.saveState();
     }
-    const applied = await sendLeg().applyOptions(opts);
+    const applied = await reloadSrtla();
     return { options: streamOptions() ?? {}, applied };
 }
 
-/** Bring up srtla_send (reusing it if already aimed at the same target), then the encoder into it. */
+/** Start ctrlirl-coder sending the SRTLA stream to `target` over the bonded uplinks. */
 async function startStream(
     target: SrtlaTarget,
     cfg: EncoderConfig,
 ): Promise<void> {
     if (encoder().status().running) throw new Error("already streaming");
+    // Legacy configs point at the old local srtla_send (127.0.0.1:9000).
+    cfg = { ...cfg, host: target.remoteHost, port: target.remotePort };
     // Keep the requested config even when validation fails, so the UI can restore it.
     data().encoder = cfg;
     data().stream = {
-        listenPort: target.listenPort,
-        mode: streamConfig()?.mode ?? "enhanced",
-        quality: streamConfig()?.quality ?? false,
+        mode: streamMode(),
         remoteHost: target.remoteHost,
         remotePort: target.remotePort,
     };
     delete data().streamTarget;
     await core.saveState();
-    await encoder().validate(cfg); // fail before touching srtla_send
+    await encoder().validate(cfg);
 
-    const { listenPort } = target;
-    try {
-        await startSrtlaSend(target);
-    } catch (e: unknown) {
-        throw new ApiError(errorMessage(e), 409);
-    }
-    try {
-        await encoder().start({ ...cfg, host: "127.0.0.1", port: listenPort });
-    } catch (e: unknown) {
-        await stopSrtlaSend();
-        throw e;
-    }
+    await uplinksImpl().ensure();
+    await encoder().start(cfg, await sinkSettings());
+    leg = {
+        running: true,
+        remoteHost: target.remoteHost,
+        remotePort: target.remotePort,
+        startedAt: Date.now(),
+        reloadCount: 0,
+    };
+    stats.start(CODER_API);
 }
 
 async function stopStream(): Promise<void> {
+    stats.stop();
     await encoder().stop();
-    await stopSrtlaSend();
+    leg = { running: false };
 }
 
 const streamView = () => ({
@@ -289,18 +243,9 @@ async function dispatch(method: string, p: Params): Promise<unknown> {
         case "stream.start": {
             core.cancelAutostart();
             const { remoteHost, remotePort } = encoderDestination(p);
-            const listenPort = String(
-                optionalInt(
-                    p,
-                    "listenPort",
-                    Number(data().stream?.listenPort ?? 9000),
-                    1,
-                    65535,
-                ),
-            );
-            const cfg = parseEncoderConfig(p, "127.0.0.1", listenPort);
+            const cfg = parseEncoderConfig(p, remoteHost, remotePort);
             await startChecked(() =>
-                startStream({ listenPort, remoteHost, remotePort }, cfg),
+                startStream({ remoteHost, remotePort }, cfg),
             );
             return streamView();
         }
@@ -311,19 +256,16 @@ async function dispatch(method: string, p: Params): Promise<unknown> {
         case "stream.stats": {
             // Latest retained frame, if any (the live source is the pushed
             // `stream.stats` event; see `events`).
-            return sendLeg().control.latest() ?? null;
+            return stats.latest();
         }
         case "stream.options": {
             const opts: SrtlaOptions = {};
             if (p.mode !== undefined)
                 opts.mode = oneOf(p.mode, "mode", SRTLA_MODES);
-            if (p.quality !== undefined)
-                opts.quality = requireBoolean(p, "quality");
             return setStreamOptions(opts);
         }
         case "stream.reload":
-            await reloadSrtlaSend();
-            return { reloaded: true };
+            return { reloaded: await reloadSrtla() };
         default:
             return pipelineMethod(method, p);
     }
@@ -338,7 +280,7 @@ const encoderModule: BackendModule<ModuleCore> = {
     id: "encoder",
     title: "Encoder",
     secretFields: [],
-    /** srtla_send points at the network module's bonded uplinks file. */
+    /** ctrlirl-coder bonds over the network module's uplinks file. */
     dependencies: ["network"],
     methods: [
         "encoder.status",
@@ -380,38 +322,44 @@ const encoderModule: BackendModule<ModuleCore> = {
             section.encoder.minBitrate = savedMinimum;
         }
         if (section.streamTarget && !section.stream) {
-            core.logEvent("info", "SRTLA_SEND", t("log.legacy_target", {
-                listenPort: section.streamTarget.listenPort,
-                remoteHost: section.streamTarget.remoteHost,
-                remotePort: section.streamTarget.remotePort,
-            }));
+            core.logEvent(
+                "info",
+                "SRTLA",
+                t("log.legacy_target", {
+                    remoteHost: section.streamTarget.remoteHost,
+                    remotePort: section.streamTarget.remotePort,
+                }),
+            );
             section.stream = {
-                listenPort: section.streamTarget.listenPort,
                 mode: "enhanced",
-                quality: false,
                 remoteHost: section.streamTarget.remoteHost,
                 remotePort: section.streamTarget.remotePort,
             };
         }
-        // 1 Hz per-link stats → client; control-state changes invalidate status.
-        sendLeg().control.onStats(
-            (ev) =>
+        // 1 Hz per-link stats → client; telemetry reachability invalidates status.
+        for (const unsub of statsUnsub) unsub();
+        statsUnsub = [
+            stats.onStats((ev) =>
                 emit?.("stream.stats", ev, {
                     throttle: true,
                     retain: !!ev.stats,
                     summary: srtlaStatsSummary(ev),
                 }),
-        );
-        sendLeg().control.onChange(() => core.notifyStateChange());
-        // Reload srtla_send whenever the network module rewrites the uplinks file.
+            ),
+            stats.onChange(() => core.notifyStateChange()),
+        ];
+        // Reload the encoder's SRTLA sink whenever the network module rewrites the uplinks file.
+        uplinksUnsub?.();
         uplinksUnsub = uplinksImpl().onChanged(async () => {
-            console.log("Uplinks changed — reloading srtla_send");
-            await reloadSrtlaSend();
+            if (await reloadSrtla())
+                console.log("Uplinks changed — SRTLA uplinks reloaded");
         });
     },
     stop: async () => {
         uplinksUnsub?.();
         uplinksUnsub = undefined;
+        for (const unsub of statsUnsub) unsub();
+        statsUnsub = [];
         await stopStream();
     },
     dispatch,
@@ -424,7 +372,6 @@ const encoderModule: BackendModule<ModuleCore> = {
         if (!encoder().status().running)
             await startStream(
                 {
-                    listenPort: stream.listenPort,
                     remoteHost: stream.remoteHost,
                     remotePort: stream.remotePort,
                 },
@@ -441,9 +388,8 @@ const encoderModule: BackendModule<ModuleCore> = {
                 srtla: srtlaState(),
                 stream: data().stream,
                 streamOptions: streamOptions() ?? {},
-                srtlaMonitor: { reloadMode: RELOAD_MODE },
             },
-            srtlaControl: sendLeg().control.state(),
+            srtlaControl: stats.state(),
             audioSources: await listAudioSources(),
             encoderName: "ctrlirl-coder",
             ceracoder: coderConfig(),
@@ -457,19 +403,16 @@ const encoderModule: BackendModule<ModuleCore> = {
             audioSources: await listAudioSources(),
         };
     },
-    /** Setup wizard (encoder): the SRTLA destination and the local listen port.
+    /** Setup wizard (encoder): the SRTLA destination.
      * The core only invokes `setup` for a role that runs this module. */
     async setup(p: Params, role: Role) {
-        const listenPort = String(optionalInt(p, "listenPort", 9000, 1, 65535));
-        const cfg = parseEncoderConfig(p, "127.0.0.1", listenPort);
         const { remoteHost, remotePort } = encoderDestination(p);
+        const cfg = parseEncoderConfig(p, remoteHost, remotePort);
         return () => {
             data().encoder = cfg;
             data().stream = {
-                listenPort,
                 // The wizard predates scheduler options; keep any configured values.
                 mode: data().stream?.mode ?? "enhanced",
-                quality: data().stream?.quality ?? false,
                 remoteHost,
                 remotePort,
             };
@@ -503,7 +446,7 @@ const encoderModule: BackendModule<ModuleCore> = {
             method: "encoder.bitrate",
             params: { maxBitrate: 6000 },
         },
-        // The SRTLA start: encoder → srtla_send → relay (or direct destination).
+        // The SRTLA start: encoder (bonded SRTLA sink) → relay (or direct destination).
         // Destination defaults to relay:6000 (ENCODER_DESTINATION_* env).
         {
             id: "start",
@@ -511,7 +454,7 @@ const encoderModule: BackendModule<ModuleCore> = {
             icon: "▶",
             method: "stream.start",
         },
-        // Stop the bonded stream (encoder + srtla_send) in one go.
+        // Stop the bonded stream (encoder + its SRTLA sink) in one go.
         {
             id: "stream-stop",
             label: "act.encoder.stream_stop",

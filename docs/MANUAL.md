@@ -27,7 +27,7 @@ All screenshots in this manual were captured from a real running instance and ar
 
 ## 1. Overview
 
-Ctrl-IRL captures a livestream on an **encoder** box and bonds it out over several network uplinks (multiple modems / Wi-Fi / Ethernet) with [`srtla_send`](https://github.com/irlserver/srtla_send) so that no single weak link can kill the stream. An optional **control server** ties everything together in a browser.
+Ctrl-IRL captures a livestream on an **encoder** box and bonds it out over several network uplinks (multiple modems / Wi-Fi / Ethernet) with the SRTLA sender built into [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) so that no single weak link can kill the stream. An optional **control server** ties everything together in a browser.
 
 ```mermaid
 flowchart LR
@@ -58,7 +58,7 @@ encoder ──SRTLA (bonded)──▶ SRTLA receiver
                 └── control server (optional, WebSocket) ──┘
 ```
 
-The encoder bonds the stream out over all uplinks with `srtla_send` and sends it as SRTLA to the receiver (default `relay:6000`).
+The encoder bonds the stream out over all uplinks with ctrlirl-coder's built-in SRTLA sender and sends it as SRTLA to the receiver (default `relay:6000`).
 
 ### Main parts of the program
 
@@ -79,7 +79,7 @@ wizard / settings page. **The UI only shows what applies to the active role.**
 
 | Role            | Default? | What it does                                                                                                                                                                                                                                                                                                             | Needs root?             |
 | --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| `encoder`       | **yes**  | Runs [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) with a GStreamer pipeline and bonds the stream out over all uplinks to the SRTLA receiver (default `relay:6000`) through `srtla_send`. Manages source routing, the uplinks file, and modems (ModemManager). | yes (bonding / routing) |
+| `encoder`       | **yes**  | Runs [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) with a GStreamer pipeline and bonds the stream out over all uplinks to the SRTLA receiver (default `relay:6000`) through its built-in SRTLA sender. Manages source routing, the uplinks file, and modems (ModemManager). | yes (bonding / routing) |
 | `obs`           | no       | The `obs` module connects to OBS Studio, forwards events, and runs the low-bitrate scene switcher.                                                                                                                                                                                                                       | no                      |
 | `broadcaster`   | no       | The `broadcaster` module receives SRTLA with `srtla_rec` and publishes RTMP outputs through ffmpeg.                                                                                                                                                                                                                      | no                      |
 | `ctrlink_relay` | no       | The `ctrlink_relay` module bridges the shared LAN interfaces' L3 traffic transparently to the encoder (per-interface UDP relays); the SRTLA destination lives on the encoder.                                                                                                                                            | no                      |
@@ -101,7 +101,6 @@ Devices are _owned_ by the user whose **device token** was present when the devi
 | Component                             | Needed for                                                                                  |
 | ------------------------------------- | ------------------------------------------------------------------------------------------- |
 | [Bun](https://bun.sh) 1.x             | Everything (runtime)                                                                        |
-| `srtla_send` binary                   | `encoder` (bonded SRTLA output)                                                             |
 | `srtla_rec` binary                    | `broadcaster` (SRTLA reception)                                                             |
 | `ctrlirl-coder` + GStreamer            | `encoder`                                                                                   |
 | `iproute2` + ModemManager (`mmcli`)   | bonding & modem management (`encoder`)                                                      |
@@ -139,7 +138,7 @@ After that, create **device tokens** on the [profile page](#114-profile-password
 ### 4.2 The device
 
 ```sh
-# Encoder: local web UI + API on :8085, watches interfaces, reloads srtla_send
+# Encoder: local web UI + API on :8085, watches interfaces, reloads the SRTLA uplinks
 sudo bun client/backend/client.ts --role encoder --host 0.0.0.0
 
 # Encoder: pick a pipeline and the SRTLA destination (default relay:6000) in the UI
@@ -189,14 +188,14 @@ docker compose up -d --build
 
 -   **server** — the control server (`Dockerfile`, image `majkl/ctrlirl-control`), UI on `:8090`.
 -   **obs-client** — `client.ts --role obs`, using the `obs` module to connect to host OBS (`ws://host.docker.internal:4455`).
--   **encoder** — `client.ts --role encoder`, runs `ctrlirl-coder`/GStreamer and bonds SRTLA out over the uplinks via `srtla_send` (`Dockerfile.device`, image `majkl/ctrlirl-device`).
+-   **encoder** — `client.ts --role encoder`, runs `ctrlirl-coder`/GStreamer and bonds SRTLA out over the uplinks via ctrlirl-coder's SRTLA sender (`Dockerfile.device`, image `majkl/ctrlirl-device`).
 -   **broadcaster** — `client.ts --role broadcaster`, runs the `client/modules/broadcaster` receiver/publisher; configure RTMP destinations in device settings and expose its SRTLA receiver on UDP `5001`.
 
 All device roles use `Dockerfile.device`, which includes the module runtime and required streaming tools. The **encoder** container grants the `NET_ADMIN` capability because at startup it builds per-uplink policy routing (`ip rule add` + route tables) and watches interfaces with `ip monitor`; without it the encoder logs `ip rule add … Operation not permitted` and exits. The OBS role does not need the capability. On the default bridge network the encoder's routing changes act on the container's own namespace; for real bonded uplinks on the host's raw interfaces run the encoder with `network_mode: host`.
 
 #### Armbian image (Orange Pi 5 Plus)
 
-Older Armbian images bundle ceracoder. For this app version, install a compatible `ctrlirl-coder` package and remove any `ENCODER_BIN` override for the old binary. Keep the image's Rockchip GStreamer plugins and `srtla_send`.
+Older Armbian images bundle ceracoder. For this app version, install a compatible `ctrlirl-coder` package and remove any `ENCODER_BIN` override for the old binary. Keep the image's Rockchip GStreamer plugins; `srtla_send` is no longer needed.
 
 ---
 
@@ -299,7 +298,7 @@ _Encoder device: Encoder, Interfaces, Modems and Log cards (SSH lives on the [se
 
 ### 6.3 Interfaces card
 
-Per network interface: **Bond checkbox** ("Include in bond" — the uplinks that `srtla_send` will bond), **Interface** name + speed (e.g. `eth0 · 10 Gb/s`) and CIDR, **Signal** (for modem interfaces), **Network** (the policy-routing table it maps to). The **Reconfigure** button reapplies routing after changes.
+Per network interface: **Bond checkbox** ("Include in bond" — the uplinks the encoder will bond), **Interface** name + speed (e.g. `eth0 · 10 Gb/s`) and CIDR, **Signal** (for modem interfaces), **Network** (the policy-routing table it maps to). The **Reconfigure** button reapplies routing after changes.
 
 ### 6.4 Modems card
 
@@ -407,13 +406,11 @@ Every option an encoder exposes (wizard step, encoder card, settings):
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **SRTLA Remote host**     | The SRTLA receiver's host name/IP (the bonded uplink target).                                                                                                                                                                      |
 | **SRTLA Remote port**     | The receiver's port (default 5000).                                                                                                                                                                                                |
-| **Scheduler**             | `Enhanced` (default) — the improved SRTLA link-scheduling algorithm; `Classic` — the original scheduler. Applied live over the control socket.                                                                                     |
-| **Quality scoring**       | Enables SRTLA scoring for best-link selection — links are rated (share of total throughput, min RTT, quality markers like `up` / `weak` / `stalled` / `timed out`) and the scheduler uses the score to weight data per link.       |
+| **Scheduler**             | `Enhanced` (default) — the improved SRTLA link-scheduling algorithm; `Classic` — the original scheduler. Applied live by reloading ctrlirl-coder (SIGHUP).                                                                                     |
 | **Bond (per interface)**  | Which interfaces participate in the bonded send. On startup the encoder builds per-uplink policy routing (`ip rule` + route tables) so each uplink leaves through its intended interface; the **Reconfigure** button reapplies it. |
-| **Reload mode**           | `signal` (SIGHUP — fast, re-reads uplinks file) vs `restart` (full process restart) after `--srtla-reload` / the UI Reload button.                                                                                                 |
-| **Uplinks file**          | `--uplinks` file consumed by `srtla_send` (one IP per participating uplink).                                                                                                                                                       |
-| **Control socket**        | `--srtla-socket` used for live link stats and mode/quality changes; `""` disables it.                                                                                                                                              |
-| **Start / Stop / Reload** | Lifecycle of the `srtla_send` bonded-send process.                                                                                                                                                                                 |
+| **Uplinks file**          | `--uplinks` file consumed by ctrlirl-coder's SRTLA sender (one IP per participating uplink).                                                                                                                                                       |
+| **Coder API**             | `--coder-api` address where ctrlirl-coder serves live per-link stats (`/srtla`).                                                                                                                                              |
+| **Start / Stop / Reload** | Lifecycle of the bonded stream; Reload re-reads uplinks and mode (SIGHUP).                                                                                                                                                                                 |
 
 > [!IMPORTANT]
 > The encoder needs root (or the `NET_ADMIN` capability in Docker) to create the policy routes; without it it logs `ip rule add … Operation not permitted` and exits.
@@ -603,19 +600,17 @@ Every flag has an environment-variable counterpart. Resolution order: **CLI flag
 | `--allow-origin`          | `ALLOWED_ORIGINS`               | —                                | Extra browser origins for `/ws` (comma-separated, `*` = any).                                                                                                                                                          |
 | `--config`                | `CONFIG_FILE`                   | `$TMPDIR/config.json`            | Device config — persistent identity and setup (username/password, hostname, role, remote control link, …) plus module config slices. **Use a persistent path in production** (autostart needs it to survive a reboot). |
 | `--state-file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json`    | Device state — the per-module data sections (modems, SRTLA target, …). The directory must be writable by the device process.                                                                                           |
-| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`          | Uplinks file for `srtla_send`.                                                                                                                                                                                         |
-| `--srtla-reload`          | `SRTLA_RELOAD_MODE`             | `signal`                         | How to reload `srtla_send`: `signal` (SIGHUP) or `restart`.                                                                                                                                                            |
-| `--srtla-socket`          | `SRTLA_CONTROL_SOCKET`          | `$TMPDIR/srtla_send.sock`        | `srtla_send` control socket (link stats, mode/quality); `""` disables it.                                                                                                                                              |
+| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`          | Uplinks file for the SRTLA sender.                                                                                                                                                                                         |
 | `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                           | Interface-event debounce in ms.                                                                                                                                                                                        |
 | `--pipelines`             | `PIPELINES_DIR`                 | `./pipeline`                     | Pipeline files, including subdirectories. |
 | `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                  | Compatible `ctrlirl-coder` executable. |
-| —                         | `SRTLA_SEND_BIN`                | `srtla_send`                     | Path to the `srtla_send` binary.                                                                                                                                                                                       |
 | `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`     | Generated TOML, re-read by the encoder on SIGHUP. |
+| `--coder-api` | `CTRLIRL_CODER_API` | `127.0.0.1:8899` | ctrlirl-coder API address (`/srtla` link stats). |
 | `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`         | Persistent event log shown in the web UI.                                                                                                                                                                              |
 | `--remote`                | `CONTROL_SERVER_URL`            | —                                | Control server, e.g. `wss://ctl.example.com/device`.                                                                                                                                                                   |
 | `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                                | Device token. **Prefer the env var** (keeps it out of `ps`).                                                                                                                                                           |
 | `--remote-interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                             | Periodic status push in seconds (`0` = only on change).                                                                                                                                                                |
-| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | `srtla_send` link-stats push interval in seconds.                                                                                                                                                                      |
+| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | SRTLA link-stats push interval in seconds.                                                                                                                                                                      |
 | `--dry-run`               | `DRY_RUN`                       | —                                | Print `ip`/process actions instead of running them (safe testing).                                                                                                                                                     |
 
 ### 13.2 Control server (`server/main.ts`)
@@ -641,7 +636,6 @@ OBS connection fields are owned by `obs` and can be supplied through `OBS_URL` /
 | **"Pipeline is empty"**                                    | The selected pipeline file is empty or whitespace-only. Select another pipeline in the Encoder card or restore/create the file in Settings → Pipelines.                                     |
 | **Pipeline won't start**                                   | Pipeline/hardware mismatch (e.g. Rockchip `mpph265enc` on x86) or missing GStreamer plugins. Pick a pipeline from a group matching your hardware.                                           |
 | **Encoder exits: `ip rule add … Operation not permitted`** | Missing root / `NET_ADMIN`. Run as root (systemd) or add the capability in Docker.                                                                                                          |
-| **`srtla_send down` badge**                                | The send process died — check the Log card, fix the uplink target, press Start (or Reload).                                                                                                 |
 | **Encoder `restarting` forever**                           | Watch Restarts + Log card; usually a dead capture device or pipeline crash.                                                                                                                 |
 | **Device shows `offline` on the control server**           | Device not running, or URL/token wrong — the last push is shown with _last seen_. Fix `--remote` / `--remote-token` (or Settings → Control server URL / Remote token).                      |
 | **"stale, …"**                                             | Device connected but not reporting — network problem between device and server, or `--remote-interval`/`--remote-stats-interval` too long.                                                  |

@@ -68,7 +68,7 @@ sudo iptables -A FORWARD -i eth0 -o eth1 -m conntrack --ctstate RELATED,ESTABLIS
 
 ## Runtime requirements
 
-Bun, Linux with `iproute2` + `iptables`/`nftables`, ModemManager (`mmcli`), `belacoder`/`ceracoder`, `srtla_send`/`srtla_rec`, `ffmpeg`, `sshd`. Modules check their own deps at startup and log what's missing.
+Bun, Linux with `iproute2` + `iptables`/`nftables`, ModemManager (`mmcli`), `ctrlirl-coder` (with its built-in SRTLA sender), `srtla_rec`, `ffmpeg`, `sshd`. Modules check their own deps at startup and log what's missing.
 
 ## More
 

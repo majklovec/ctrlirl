@@ -5,9 +5,11 @@ import type {
     SetupInfo,
     Status,
 } from "../../../shared/contracts/wire";
+
 export type {
     SrtlaConfig,
     SrtlaControlState,
+    SrtlaMode,
     SrtlaOptions,
     SrtlaOptionsResult,
     SrtlaState,
@@ -35,8 +37,8 @@ export interface AudioSource {
 /** Complete encoder start / restart configuration (`encoder.start` params; the last used one is kept in state). */
 export interface EncoderConfig {
     pipeline: string;
-    host: string; // SRT destination (127.0.0.1 — the local srtla_send)
-    port: string;
+    host: string; // SRTLA receiver host
+    port: string; // SRTLA receiver port
     minBitrate: number; // kbps
     maxBitrate: number; // kbps
     latency: number; // SRT latency, ms
@@ -96,11 +98,10 @@ import type {
 export type EncoderStatus = Status & {
     state: {
         encoder: EncoderState;
-        /** The supervised srtla_send leg (running, pid, reloads). */
+        /** The encoder's SRTLA leg (running, target, reloads). */
         srtla: SrtlaState;
         stream?: SrtlaConfig;
-        streamOptions?: { mode?: string; quality?: boolean };
-        srtlaMonitor: { reloadMode: string };
+        streamOptions?: { mode?: string };
     };
     srtlaControl: SrtlaControlState;
     audioSources: AudioSource[];
@@ -124,7 +125,7 @@ export type EncoderDeviceSummary = DeviceSummary & {
     encoder?: EncoderState;
     /** Configured encoder maximum (kbps), available even without SRTLA telemetry. */
     maxBitrate?: number;
-    /** Live srtla_send total, bytes/s across all links (the srtla module's summary). */
+    /** Live SRTLA total, bytes/s across all links (the stats push summary). */
     bitrate?: number;
     activeLinks?: number;
     totalLinks?: number;

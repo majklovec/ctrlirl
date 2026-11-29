@@ -1,7 +1,7 @@
 /*
  * SRTLA module: the source-routing half of the SRTLA leg — one
  * per-source routing table per bonded interface (`ip rule`/`ip route`), the
- * srtla_send uplinks file the encoder points its `srtla_send` at, and the
+ * SRTLA uplinks file the encoder bonds over, and the
  * main-table default-route failover over the bond.
  *
  * Runs only on roles that carry an SRTLA leg (the encoder): the relay-side

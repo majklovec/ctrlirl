@@ -191,18 +191,13 @@ the latest matching [ctrlirl-coder release](https://github.com/majklovec/ctrlirl
 The package must support `--av-delay-ms` and `--unmanaged-bitrate`.
 `CTRLIRL_CODER_DEB` can supply a compatible local Debian package.
 
-The hook also uses an existing `SRTLA_SEND_BIN` or `srtla_send` on
-`PATH` when available. Otherwise it detects the Debian architecture (`amd64`
-or `arm64`), downloads the latest matching `srtla` package from
-[irlserver/srtla_send releases](https://github.com/irlserver/srtla_send/releases),
-verifies its SHA-256 checksum, and installs it using `apt-get`. A hook argument
-can explicitly select `amd64` or `arm64`; it must match the host architecture.
-Installing this release package is part of the hook even without
-`--install-deps` (which controls the separately declared dependencies such as
-`curl`). It refuses to install a system package with a non-default destination
-root. The package is not tracked by the packages provider and is left in place
-on uninstall, including with `--purge`; remove it with
-`sudo apt-get remove srtla` if it is no longer needed.
+ctrlirl-coder bonds the uplinks itself through its built-in SRTLA sender, so
+the encoder no longer installs `srtla_send`. The optional hook argument (`amd64`
+or `arm64`) is validated but otherwise unused. Installing ctrlirl-coder is part
+of the hook even without `--install-deps` (which controls the separately
+declared dependencies such as `curl`). It refuses to install with a non-default
+destination root. ctrlirl-coder is not tracked by the packages provider and is
+left in place on uninstall, including with `--purge`.
 
 ## Testing without root
 

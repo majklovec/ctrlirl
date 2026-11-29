@@ -27,7 +27,7 @@ Všechny snímky obrazovky v této příručce byly pořízeny ze skutečně bě
 
 ## 1. Přehled
 
-Ctrl-IRL zachycuje živý přenos na zařízení s rolí **encoder** a pomocí [`srtla_send`](https://github.com/irlserver/srtla_send) jej odesílá přes několik síťových připojení (modemy, Wi‑Fi nebo Ethernet). Díky tomu výpadek jednoho slabého připojení nemusí přenos přerušit. Volitelný **ovládací server** propojuje a spravuje zařízení z webového prohlížeče.
+Ctrl-IRL zachycuje živý přenos na zařízení s rolí **encoder** a pomocí SRTLA odesílače vestavěného v [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) jej odesílá přes několik síťových připojení (modemy, Wi‑Fi nebo Ethernet). Díky tomu výpadek jednoho slabého připojení nemusí přenos přerušit. Volitelný **ovládací server** propojuje a spravuje zařízení z webového prohlížeče.
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,7 @@ flowchart LR
     C --- D
 ```
 
-Encodér stream agreguje přes všechna dostupná připojení pomocí `srtla_send` a odesílá ho jako SRTLA na přijímač (výchozí `relay:6000`).
+Encodér stream agreguje přes všechna dostupná připojení pomocí vestavěného SRTLA odesílače ctrlirl-coder a odesílá ho jako SRTLA na přijímač (výchozí `relay:6000`).
 
 Typická topologie:
 
@@ -80,7 +80,7 @@ se týká aktivní role.**
 
 | Role            | Výchozí? | Co dělá                                                                                                                                                                                                                                                                                                                                 | Vyžaduje root?                     |
 | --------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `encoder`       | **ano**  | Spouští [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) s pipeline GStreamer a stream agreguje přes všechna dostupná uplinky na přijímač SRTLA (výchozí `relay:6000`) pomocí `srtla_send`. Spravuje směrování podle zdrojových adres, soubor uplinků a modemy (ModemManager). | ano (agregace spojení / směrování) |
+| `encoder`       | **ano**  | Spouští [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) s pipeline GStreamer a stream agreguje přes všechna dostupná uplinky na přijímač SRTLA (výchozí `relay:6000`) pomocí vestavěného SRTLA odesílače. Spravuje směrování podle zdrojových adres, soubor uplinků a modemy (ModemManager). | ano (agregace spojení / směrování) |
 | `obs`           | ne       | Modul `obs` se připojí k OBS Studio, předává jeho události a spouští přepínač scén podle datového toku.                                                                                                                                                                                                                                 | ne                                 |
 | `broadcaster`   | ne       | Modul `broadcaster` přijímá SRTLA přes `srtla_rec` a publikuje RTMP výstupy pomocí ffmpeg.                                                                                                                                                                                                                                              | ne                                 |
 | `ctrlink_relay` | ne       | Modul `ctrlink_relay` průzračně mostuje L3 provoz sdílených LAN rozhraní k enkodéru (per-rozhraní UDP relé); cíl SRTLA je na enkodéru.                                                                                                                                                                                                  | ne                                 |
@@ -102,7 +102,6 @@ Zařízení _patří_ uživateli, jehož **device token** byl použit, když se 
 | Komponenta                            | Potřebná pro                                                                        |
 | ------------------------------------- | ----------------------------------------------------------------------------------- |
 | [Bun](https://bun.sh) 1.x             | Vše (běhové prostředí)                                                              |
-| binárka `srtla_send`                  | `encoder` (agregace SRTLA ven)                                                      |
 | binárka `srtla_rec`                   | `broadcaster` (přijímání SRTLA)                                                     |
 | `ctrlirl-coder` + GStreamer            | `encoder` |
 | `iproute2` + ModemManager (`mmcli`)   | bonding a správa modemů (`encoder`)                                                 |
@@ -140,7 +139,7 @@ Poté na [profilové stránce](#113-profil--heslo-tokeny-pozvánky) vytvořte **
 ### 4.2 Zařízení
 
 ```sh
-# Encoder: místní webové rozhraní a API na :8085, sleduje rozhraní a znovu načítá srtla_send
+# Encoder: místní webové rozhraní a API na :8085, sleduje rozhraní a znovu načítá SRTLA uplinky
 sudo bun client/backend/client.ts --role encoder --host 0.0.0.0
 
 # Encoder: v rozhraní vyberte pipeline a cíl SRTLA (výchozí relay:6000)
@@ -190,7 +189,7 @@ docker compose up -d --build
 
 -   **server** — ovládací server (`Dockerfile`, image `majkl/ctrlirl-control`), UI na `:8090`.
 -   **obs-client** — `client.ts --role obs`, modul `obs` se připojuje k OBS na hostiteli (`ws://host.docker.internal:4455`).
--   **encoder** — `client.ts --role encoder`, běží `ctrlirl-coder`/GStreamer a agreguje SRTLA ven přes uplinky pomocí `srtla_send` (`Dockerfile.device`, image `majkl/ctrlirl-device`).
+-   **encoder** — `client.ts --role encoder`, běží `ctrlirl-coder`/GStreamer a agreguje SRTLA ven přes uplinky pomocí SRTLA odesílače ctrlirl-coder (`Dockerfile.device`, image `majkl/ctrlirl-device`).
 -   **broadcaster** — `client.ts --role broadcaster` spouští přijímač a publikační modul `client/modules/broadcaster`; cíle RTMP se konfigurují v nastavení zařízení a SRTLA přijímač naslouchá na UDP portu `5001`.
 
 Všechny role zařízení používají `Dockerfile.device`, který obsahuje běhové prostředí modulů a potřebné streamovací nástroje. Kontejner **encoder** potřebuje oprávnění `NET_ADMIN`, protože při startu nastavuje směrování podle jednotlivých uplinků (`ip rule add` a tabulky tras) a sleduje rozhraní pomocí `ip monitor`. Bez tohoto oprávnění vypíše `ip rule add … Operation not permitted` a skončí. Role OBS je nepotřebuje. Ve výchozí síti bridge se změny směrování enkodéru projeví pouze v síťovém prostoru kontejneru. Má-li enkodér používat skutečná síťová rozhraní hostitele pro agregaci připojení, spusťte jej s `network_mode: host`.
@@ -300,7 +299,7 @@ _Role encoder: karty Encoder, Interfaces, Modems a Log (SSH je na [stránce nast
 
 ### 6.3 Karta Interfaces
 
-U každého síťového rozhraní se zobrazuje **zaškrtávací políčko Bond** („Include in bond“ — určuje, zda `srtla_send` bude rozhraní používat), **název rozhraní**, jeho rychlost (např. `eth0 · 10 Gb/s`) a adresa CIDR, **Signal** (u modemových rozhraní) a **Network** (tabulka směrování, do které je rozhraní přiřazeno). Tlačítko **Reconfigure** znovu použije změněné nastavení směrování.
+U každého síťového rozhraní se zobrazuje **zaškrtávací políčko Bond** („Include in bond“ — určuje, zda encodér bude rozhraní používat), **název rozhraní**, jeho rychlost (např. `eth0 · 10 Gb/s`) a adresa CIDR, **Signal** (u modemových rozhraní) a **Network** (tabulka směrování, do které je rozhraní přiřazeno). Tlačítko **Reconfigure** znovu použije změněné nastavení směrování.
 
 ### 6.4 Karta Modems
 
@@ -409,12 +408,10 @@ Každá volba, kterou enkodér nabízí (krok průvodce, karta encoder, nastaven
 | **SRTLA vzdálený host**   | Název hostitele nebo IP adresa přijímače SRTLA (cíl bondovaných uplinků).                                                                                                                                                                        |
 | **SRTLA vzdálený port**   | Port SRTLA přijímače (výchozí hodnota 5000).                                                                                                                                                                                                     |
 | **Scheduler**             | `Enhanced` (výchozí) používá vylepšený algoritmus rozdělování dat mezi spojení; `Classic` používá původní algoritmus. Změna se použije ihned přes řídicí socket.                                                                                 |
-| **Hodnocení kvality**     | Zapne hodnocení spojení pro výběr nejvhodnější trasy SRTLA. Zohledňuje podíl na celkové propustnosti, minimální RTT a ukazatele kvality (`up`, `weak`, `stalled`, `timed out`); plánovač pak podle výsledného skóre rozděluje data mezi spojení. |
 | **Bond (podle rozhraní)** | Určuje, která rozhraní se zapojí do agregace spojení. Při startu enkodér nastaví směrování pro jednotlivé uplinky (`ip rule` a tabulky tras), aby každý uplink používal určené rozhraní. Tlačítko **Reconfigure** nastavení znovu použije.       |
-| **Reload režim**          | Určuje postup po změně nastavení přes `--srtla-reload` nebo tlačítko Reload: `signal` odešle SIGHUP a znovu načte soubor uplinků; `restart` celý proces restartuje.                                                                              |
-| **Uplinks soubor**        | Soubor zadaný přepínačem `--uplinks`, který používá `srtla_send` (jedna IP adresa pro každý zahrnutý uplink).                                                                                                                                    |
-| **Kontrolní socket**      | `--srtla-socket` umožňuje získávat aktuální statistiky spojení a měnit režim či hodnocení kvality. Hodnota `""` jej vypne.                                                                                                                       |
-| **Start / Stop / Reload** | Spouští, zastavuje nebo znovu načítá proces bondovaného odposlu `srtla_send`.                                                                                                                                                                    |
+| **Uplinks soubor**        | Soubor zadaný přepínačem `--uplinks`, který používá SRTLA odesílač ctrlirl-coder (jedna IP adresa pro každý zahrnutý uplink).                                                                                                                                    |
+| **Coder API**            | Adresa `--coder-api`, na které ctrlirl-coder poskytuje aktuální statistiky spojení (`/srtla`).                                                                                                                       |
+| **Start / Stop / Reload** | Spouští, zastavuje nebo znovu načítá bondovaný stream; Reload znovu načte uplinky a režim (SIGHUP).                                                                                                                                                                    |
 
 > [!IMPORTANT]
 > Encoder potřebuje oprávnění uživatele root (v Dockeru oprávnění `NET_ADMIN`), aby mohl nastavit směrovací pravidla. Bez nich vypíše `ip rule add … Operation not permitted` a skončí.
@@ -602,19 +599,17 @@ Každá volba má ekvivalent v podobě proměnné prostředí. Řešení: **CLI 
 | `--allow-origin`          | `ALLOWED_ORIGINS`               | —                                | Další povolené zdroje požadavků prohlížeče pro `/ws` (oddělené čárkami, `*` = libovolný zdroj).                                                                                                                                                        |
 | `--config`                | `CONFIG_FILE`                   | `$TMPDIR/config.json`            | Konfigurační soubor zařízení: trvalá identita a nastavení (uživatelské jméno/heslo, hostname, role, ovládací odkaz) a konfigurace jednotlivých modulů. **V produkci použijte trvalou cestu**, protože ji automatické spuštění potřebuje i po restartu. |
 | `--state-file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json`    | Stavový soubor zařízení — datové sekce jednotlivých modulů (modemy, cíl SRTLA…). Proces zařízení musí mít právo zápisu do adresáře.                                                                                                                    |
-| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`          | Soubor se seznamem uplinků pro `srtla_send`.                                                                                                                                                                                                           |
-| `--srtla-reload`          | `SRTLA_RELOAD_MODE`             | `signal`                         | Určuje, jak znovu načíst `srtla_send`: pomocí signálu `SIGHUP` (`signal`) nebo restartováním procesu (`restart`).                                                                                                                                      |
-| `--srtla-socket`          | `SRTLA_CONTROL_SOCKET`          | `$TMPDIR/srtla_send.sock`        | Řídicí socket `srtla_send` (statistiky spojení, režim a kvalita); hodnotou `""` jej vypnete.                                                                                                                                                           |
+| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`          | Soubor se seznamem uplinků pro SRTLA odesílač.                                                                                                                                                                                                           |
 | `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                           | Doba odložení zpracování událostí síťového rozhraní v milisekundách.                                                                                                                                                                                   |
 | `--pipelines`             | `PIPELINES_DIR`                 | `./pipeline`                     | Adresář se soubory pipeline včetně podadresářů. |
 | `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                  | Cesta ke kompatibilnímu programu `ctrlirl-coder`. |
-| —                         | `SRTLA_SEND_BIN`                | `srtla_send`                     | Cesta k binárce `srtla_send`.                                                                                                                                                                                                                          |
 | `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`     | Generovaná konfigurace TOML; znovu se načítá při SIGHUP. |
+| `--coder-api` | `CTRLIRL_CODER_API` | `127.0.0.1:8899` | Adresa API ctrlirl-coder (statistiky spojení `/srtla`). |
 | `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`         | Soubor pro trvalý protokol událostí zobrazovaný ve webovém rozhraní.                                                                                                                                                                                   |
 | `--remote`                | `CONTROL_SERVER_URL`            | —                                | Adresa ovládacího serveru, např. `wss://ctl.example.com/device`.                                                                                                                                                                                       |
 | `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                                | Token zařízení. **Přednostně použijte proměnnou prostředí**, aby se token neobjevil ve výpisu procesů (`ps`).                                                                                                                                          |
 | `--remote-interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                             | Interval odesílání stavu na server v sekundách (`0` = pouze při změně).                                                                                                                                                                                |
-| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | Interval odesílání statistik spojení `srtla_send` v sekundách.                                                                                                                                                                                         |
+| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | Interval odesílání statistik spojení SRTLA v sekundách.                                                                                                                                                                                         |
 | `--dry-run`               | `DRY_RUN`                       | —                                | Vypíše příkazy `ip` a akce s procesy, ale neprovede je (bezpečné testování).                                                                                                                                                                           |
 
 ### 13.2 Ovládací server (`server/main.ts`)
@@ -639,7 +634,6 @@ Připojení k OBS spravuje modul `obs`; hodnoty lze zadat přes `OBS_URL` / `OBS
 | **„Pipeline is empty“**                                     | Vybraný soubor pipeline je prázdný nebo obsahuje pouze bílé znaky. Vyberte jinou pipeline na kartě Encoder nebo soubor obnovte či vytvořte v **Settings → Pipelines**.                                                                       |
 | **Pipeline se nespustí**                                    | Pipeline nemusí odpovídat hardwaru (např. `mpph265enc` na x86) nebo mohou chybět zásuvné moduly GStreamer. Vyberte pipeline ze skupiny určené pro váš hardware.                                                                              |
 | **Encoder skončí: `ip rule add … Operation not permitted`** | Chybí oprávnění root nebo `NET_ADMIN`. Spusťte službu jako root (systemd) nebo přidejte příslušné oprávnění v Dockeru.                                                                                                                       |
-| **Odznak `srtla_send down`**                                | Proces `srtla_send` skončil. Zkontrolujte kartu Log, opravte cílovou adresu SRTLA přijímače a stiskněte Start (nebo Reload).                                                                                                                 |
 | **Encoder se stále zobrazuje jako `restarting`**            | Zkontrolujte počet restartů a kartu Log. Příčinou bývá nedostupné snímací zařízení nebo chyba pipeline.                                                                                                                                      |
 | **Zařízení je na ovládacím serveru `offline`**              | Zařízení neběží nebo má nesprávnou adresu či token. U poslední stavové zprávy je uveden čas _last seen_. Zkontrolujte `--remote` a `--remote-token` (nebo **Settings → Control server URL / Remote token**).                                 |
 | **Stav „stale, …“**                                         | Zařízení je připojené, ale neodesílá stavové zprávy. Příčinou může být problém se sítí mezi zařízením a serverem nebo příliš dlouhý interval `--remote-interval` či `--remote-stats-interval`.                                               |

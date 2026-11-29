@@ -120,15 +120,11 @@ const liveStats = (host: DeviceCard) =>
 		? (statsFrame(host)?.value.stats ?? null)
 		: null;
 
-/** Scheduler options: the saved settings, else what the running srtla_send reports, else its defaults. */
+/** Scheduler options: the saved settings, else what the running SRTLA sink reports, else its defaults. */
 const modeValue = (host: DeviceCard): string =>
 	currentStatus(host)?.state.streamOptions?.mode ??
 	liveStats(host)?.mode ??
 	"enhanced";
-const qualityValue = (host: DeviceCard): boolean =>
-	currentStatus(host)?.state.streamOptions?.quality ??
-	liveStats(host)?.quality_enabled ??
-	false;
 
 async function setOption(
 	host: DeviceCard,
@@ -655,7 +651,6 @@ function statusRows(
 				? t("dev.reloads_detail", {
 						reloads: srtla.reloadCount ?? 0,
 						last: since(srtla.lastReloadAt),
-						mode: status.state.srtlaMonitor?.reloadMode ?? "signal",
 					})
 				: null,
 		],
@@ -852,26 +847,6 @@ export function encoderCardBody(
 									]}
 								/>
 							</select>
-						}
-					/>
-					<CheckField
-						label={t("dev.quality_scoring")}
-						title={t("dev.quality_scoring_title")}
-						control={
-							<input
-								type="checkbox"
-								checked={qualityValue(host)}
-								disabled={
-									host.pending("srtla-quality") || modeValue(host) === "classic"
-								}
-								onchange={(e: Event) =>
-									void setOption(
-										host,
-										"quality",
-										(e.target as HTMLInputElement).checked,
-									)
-								}
-							/>
 						}
 					/>
 				</FieldGroup>

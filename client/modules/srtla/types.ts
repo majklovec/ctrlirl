@@ -1,4 +1,4 @@
-/* Types for the srtla module's source-routing domain: the srtla_send uplinks
+/* Types for the srtla module's source-routing domain: the SRTLA uplinks
  * file and the reconfigure result. The cross-module capability contracts
  * (network.interfaces, network.uplinks) live in shared/ — re-exported so
  * module-internal imports can stay on `./types`. */
@@ -27,7 +27,7 @@ export interface ReconfigureResult {
 
 /** The srtla module's status fragment (deep-merged into the device status). */
 export interface SrtlaStatus {
-    /** The srtla_send uplinks file (the bond source IPs it dials). */
+    /** The SRTLA uplinks file (the bond source IPs it dials). */
     uplinksFile: string;
     /** Main-table default-route failover state. */
     failover: { running: boolean };

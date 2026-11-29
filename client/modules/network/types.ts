@@ -37,7 +37,7 @@ export interface ModemConfig {
 }
 
 /**
- * One srtla_send link of the SRTLA stats push (`stream.stats`)
+ * One SRTLA link of the SRTLA stats push (`stream.stats`)
  * — the fields the interfaces card renders (structural: the SRTLA module
  * owns the full event type).
  */
@@ -81,5 +81,5 @@ export interface NetworkStatus {
  * Capability note: the `network.uplinks` contract is the `Uplinks` type
  * (shared/contracts/module_capabilities.ts, re-exported above) — the bonded
  * uplinks file plus a change hook; the consumer (encoder) reloads
- * its `srtla_send` (SIGHUP first, restart as fallback) when it fires.
+ * its SRTLA sender (ctrlirl-coder SIGHUP) when it fires.
  */

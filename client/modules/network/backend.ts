@@ -3,7 +3,7 @@
  * bond selection (exclusion model) and the live netlink monitor that keeps
  * consumers in sync with the machine's interfaces.
  *
- * The SRTLA leg (per-source routing tables, the srtla_send uplinks file, the
+ * The SRTLA leg (per-source routing tables, the SRTLA uplinks file, the
  * default-route failover) is the `srtla` module's job — it runs only on the
  * encoder; a relay-side box needs none of it. The srtla module (and the
  * per-interface ctrlink-relay consumer) pull the `network.interfaces`

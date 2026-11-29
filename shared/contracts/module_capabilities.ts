@@ -168,7 +168,7 @@ export interface UplinkEntry {
 }
 
 /** The `network.uplinks` capability (srtla module): the bond source-IP
- * file the bonding consumer (encoder) points `srtla_send` at, plus
+ * file the bonding consumer (encoder) bonds its SRTLA sink over, plus
  * change notification so it can reload when the bond changes.
  *
  * `add`/`remove`/`list` expose programmatic uplinks: an entry is merged into
@@ -178,7 +178,7 @@ export interface UplinkEntry {
  * the bond stays out of the file. `source` must be a valid IPv4 literal —
  * `add` rejects anything else. */
 export interface Uplinks {
-	/** The uplinks file path the consumers point their `srtla_send` at. */
+	/** The uplinks file path the consumers bond their SRTLA sender over. */
 	file(): string;
 	/** Bring the uplinks file in line with the bond selection (creating it when missing). */
 	ensure(): Promise<void>;

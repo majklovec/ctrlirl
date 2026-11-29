@@ -79,7 +79,7 @@ const log: LogWording = {
         encoder: "Encoder",
         stream: "Stream",
         pipelines: "Pipelines",
-        SRTLA_SEND: "SRTLA",
+        SRTLA: "SRTLA",
     },
     labels: {
         Encoder: "wtype.encoder",

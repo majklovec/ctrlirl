@@ -86,7 +86,7 @@ const vif = await createVirtualInterface({
     // tunDevice?,        // test seam: makeMockTunDevice().device
 });
 await vif.start();
-// ... srtla_send targets 10.3.3.1 ...
+// ... the SRTLA sender targets 10.3.3.1 ...
 await vif.stop(); // idempotent: close fd → ip link del → close socket
 
 // ---- Relay side: one socket + one TUN; the kernel is the bridge ----
