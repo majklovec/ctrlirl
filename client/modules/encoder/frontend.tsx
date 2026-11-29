@@ -22,26 +22,22 @@ import { OutlineIcon } from "@ui/components/icons";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
-import { formatBitrate, inRange, optionalNumber, since } from "@ui/util";
+import { formatBitrate, optionalNumber, since } from "@ui/util";
 import m from "mithril";
 import type {
 	DeviceDashboardWidget,
 	FrontendModule,
-	ModuleSetupStep,
 } from "../../../shared/contracts/frontend_module";
 import type {
 	DeviceSummary,
 	Role,
-	SetupInfo,
 	Status,
 } from "../../../shared/contracts/wire";
-import { attemptedSteps } from "../../../shared/setup_progress";
 import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
 import log from "./log";
 import type {
 	CeraBalancer,
 	EncoderDeviceSummary,
-	EncoderSetupInfo,
 	EncoderState,
 	EncoderStatus,
 	Pipeline,
@@ -221,187 +217,6 @@ const EncoderIssueBadge = {
 function hasEncoderIssue(encoder: EncoderState): boolean {
 	return !encoder.running || (!encoder.pid && !!encoder.restarts);
 }
-
-const setupFields = {
-	pipeline: "",
-	minBitrate: String(BITRATE_KBPS.min),
-	maxBitrate: "5000",
-	audioSource: "",
-	audioCodec: "aac",
-	delay: "0",
-	encoderHost: "",
-	encoderPort: "6000",
-	latency: "2000",
-	streamid: "",
-	bitrateOverlay: false,
-};
-const setupPort = numberAttrs(1, 65535);
-const setupBitrate = {
-	...numberAttrs(BITRATE_KBPS.min, BITRATE_KBPS.max, undefined, 100),
-	required: true,
-};
-const setupBitrateValid = (value: string) =>
-	inRange(value, BITRATE_KBPS.min, BITRATE_KBPS.max);
-
-const encoderSetupStep: ModuleSetupStep = {
-	id: "encoder",
-	title: "wtype.encoder",
-	subtitle: "setup.step.encoder_sub",
-	isValid(_role: Status["role"]) {
-		return (
-			!!setupFields.pipeline &&
-			!!setupFields.audioSource &&
-			setupBitrateValid(setupFields.minBitrate) &&
-			setupBitrateValid(setupFields.maxBitrate) &&
-			Number(setupFields.minBitrate) <= Number(setupFields.maxBitrate) &&
-			inRange(setupFields.latency, 100, 10000) &&
-			!!setupFields.encoderHost &&
-			inRange(setupFields.encoderPort, 1, 65535)
-		);
-	},
-	render(_role: Status["role"], setupInfo: SetupInfo) {
-		const info = setupInfo as EncoderSetupInfo;
-		// Red highlighting only after the user has tried to leave this step.
-		const attempted = attemptedSteps.has("encoder");
-		const bitratesValid =
-			setupBitrateValid(setupFields.minBitrate) &&
-			setupBitrateValid(setupFields.maxBitrate) &&
-			Number(setupFields.minBitrate) <= Number(setupFields.maxBitrate);
-		return (
-			<>
-				<Field
-					label={t("dev.row.pipeline")}
-					required={true}
-					invalid={attempted && !setupFields.pipeline}
-					control={
-						<Select target={setupFields} prop="pipeline" required={true}>
-							<Options
-								pairs={(info.pipelines ?? []).map((p) => [p.id, p.id])}
-							/>
-						</Select>
-					}
-				/>
-				<Field
-					label={t("dev.field.min_bitrate")}
-					required={true}
-					invalid={attempted && !bitratesValid}
-					control={
-						<Input target={setupFields} prop="minBitrate" {...setupBitrate} />
-					}
-				/>
-				<Field
-					label={t("dev.field.max_bitrate")}
-					required={true}
-					invalid={attempted && !bitratesValid}
-					control={
-						<Input target={setupFields} prop="maxBitrate" {...setupBitrate} />
-					}
-				/>
-				<Field
-					label={t("dev.field.audio_source")}
-					required={true}
-					invalid={attempted && !setupFields.audioSource}
-					control={
-						<Select target={setupFields} prop="audioSource" required={true}>
-							<Options
-								pairs={(info.audioSources ?? []).map((a) => [a.id, a.name])}
-							/>
-						</Select>
-					}
-				/>
-				<Field
-					label={t("dev.field.audio_codec")}
-					control={
-						<Select target={setupFields} prop="audioCodec">
-							<Options
-								pairs={[
-									["aac", "AAC"],
-									["opus", "Opus"],
-								]}
-							/>
-						</Select>
-					}
-				/>
-				<Field
-					label={t("dev.field.audio_delay")}
-					control={
-						<Input
-							target={setupFields}
-							prop="delay"
-							{...numberAttrs(-2000, 2000)}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.stream_host")}
-					required={true}
-					invalid={attempted && !setupFields.encoderHost}
-					control={
-						<Input
-							target={setupFields}
-							prop="encoderHost"
-							placeholder="relay"
-							required={true}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.stream_srtla_port")}
-					required={true}
-					invalid={attempted && !inRange(setupFields.encoderPort, 1, 65535)}
-					control={
-						<Input
-							target={setupFields}
-							prop="encoderPort"
-							{...setupPort}
-							required={true}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.srt_latency")}
-					required={true}
-					invalid={attempted && !inRange(setupFields.latency, 100, 10000)}
-					control={
-						<Input
-							target={setupFields}
-							prop="latency"
-							{...numberAttrs(100, 10000, undefined, 100)}
-							required={true}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.stream_id")}
-					control={
-						<Input
-							target={setupFields}
-							prop="streamid"
-							placeholder={t("ui.optional")}
-						/>
-					}
-				/>
-				<CheckField
-					label={t("dev.field.bitrate_overlay")}
-					control={<Checkbox target={setupFields} prop="bitrateOverlay" />}
-				/>
-			</>
-		);
-	},
-	config() {
-		return {
-			...setupFields,
-			minBitrate: Number(setupFields.minBitrate),
-			maxBitrate: Number(setupFields.maxBitrate),
-			delay: Number(setupFields.delay),
-			encoderPort: Number(setupFields.encoderPort),
-			latency: Number(setupFields.latency),
-			// The SRTLA destination the backend stores as the stream target
-			remoteHost: setupFields.encoderHost,
-			remotePort: Number(setupFields.encoderPort),
-		};
-	},
-};
 
 const encoderDashboardWidgets: DeviceDashboardWidget[] = [
 	{
@@ -1078,7 +893,6 @@ const encoderModule: FrontendModule = {
 	order: 10,
 	available: (status) => roleServes(status.role, "encoder"),
 	dashboardWidgets: encoderDashboardWidgets,
-	setupSteps: [encoderSetupStep],
 	deviceSummaryColumns: encoderSummaryColumns,
 	log,
 	defaultSize: { w: 6, h: 5 },

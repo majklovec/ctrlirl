@@ -33,10 +33,7 @@ import type {
 	DeviceDashboardContext,
 	DeviceDashboardWidget,
 	FrontendModule,
-	ModuleSetupStep,
 } from "../../../shared/contracts/frontend_module";
-import type { Role, SetupInfo } from "../../../shared/contracts/wire";
-import { attemptedSteps } from "../../../shared/setup_progress";
 import { roleServesOrLegacy } from "../../../shared/ui/role_view";
 import {
 	loadForm,
@@ -1008,72 +1005,6 @@ function dashboardPanel(context: DeviceDashboardContext): DashboardPanel {
 	return entry;
 }
 
-const setupFields = {
-	obsUrl: "ws://127.0.0.1:4455",
-	obsPassword: "",
-};
-let setupFieldsInitialized = false;
-
-function isObsUrl(value: string): boolean {
-	try {
-		const url = new URL(value.trim());
-		return (
-			(url.protocol === "ws:" || url.protocol === "wss:") && url.hostname !== ""
-		);
-	} catch {
-		return false;
-	}
-}
-
-const obsSetupStep: ModuleSetupStep = {
-	id: "obs",
-	title: "set.obs",
-	subtitle: "set.obs_desc",
-	isValid: () => isObsUrl(setupFields.obsUrl),
-	render(_role: Role, info: SetupInfo) {
-		if (!setupFieldsInitialized) {
-			if (typeof info.obsUrl === "string") setupFields.obsUrl = info.obsUrl;
-			setupFieldsInitialized = true;
-		}
-		return (
-			<>
-				<Field
-					label={t("set.obs_url")}
-					required={true}
-					invalid={attemptedSteps.has("obs") && !isObsUrl(setupFields.obsUrl)}
-					control={
-						<Input
-							target={setupFields}
-							prop="obsUrl"
-							placeholder="ws://127.0.0.1:4455"
-							required={true}
-						/>
-					}
-				/>
-				<Field
-					label={t("set.obs_password")}
-					control={
-						<Input
-							target={setupFields}
-							prop="obsPassword"
-							type="password"
-							autocomplete="off"
-						/>
-					}
-				/>
-			</>
-		);
-	},
-	config() {
-		return {
-			obsUrl: setupFields.obsUrl.trim(),
-			...(setupFields.obsPassword
-				? { obsPassword: setupFields.obsPassword }
-				: {}),
-		};
-	},
-};
-
 const obsDashboardWidgets: DeviceDashboardWidget[] = [
 	{
 		type: "obs",
@@ -1118,7 +1049,6 @@ const obsControllerModule: FrontendModule = (() => {
 		kind: "device-card",
 		title: "OBS",
 		order: 30,
-		setupSteps: [obsSetupStep],
 		available: (status) => status.modules["obs"]?.enabled === true,
 		dashboardWidgets: obsDashboardWidgets,
 		defaultSize: { w: 6, h: 13 },

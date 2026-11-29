@@ -1,5 +1,5 @@
 /**
- * Device frontend registry for cards, setup steps, and device events.
+ * Device frontend registry for cards, summary columns, and device events.
  *
  * Modules are discovered through a build-time generated manifest
  * (`generated/modules.frontend.ts`, emitted by `scripts/gen_modules.ts`): one
@@ -15,21 +15,13 @@
  */
 import m from "mithril";
 import MANIFEST from "../../generated/modules.frontend";
-import ROLES from "../../generated/roles";
-import type { RoleDefinition } from "../contracts/roles";
 import { registerLogWording } from "../log_messages";
-import { roleEnablesModule } from "../roles";
-import type {
-    DeviceSummary,
-    Role,
-    Status,
-} from "../contracts/wire";
+import type { DeviceSummary, Status } from "../contracts/wire";
 import { type DeviceCard, setFrontendEventSink } from "./device/store";
 import type {
     DeviceSummaryColumn,
     FrontendModule,
     FrontendRegistration,
-    ModuleSetupStep,
 } from "../contracts/frontend_module";
 
 const isRegistration = (mod: unknown): mod is FrontendRegistration =>
@@ -57,16 +49,6 @@ export const FRONTEND_MODULES: FrontendModule[] = FRONTS.filter(
 
 export function frontendModulesForStatus(status: Status): FrontendModule[] {
     return FRONTEND_MODULES.filter((mod) => mod.available?.(status) ?? true);
-}
-
-/** The setup steps of the modules that a role runs (enabled by default) — the
- * steps never name a role; the role's own module list decides. */
-export function setupStepsForRole(role: Role): ModuleSetupStep[] {
-    return FRONTEND_MODULES.flatMap((module) =>
-        roleEnablesModule(ROLES as readonly RoleDefinition[], role, module.id)
-            ? (module.setupSteps ?? [])
-            : [],
-    );
 }
 
 export function deviceSummaryColumnsFor(

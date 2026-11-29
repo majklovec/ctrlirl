@@ -16,7 +16,6 @@ import {
 	Select,
 } from "@ui/components/";
 import { languageOptions, setLanguage, t } from "@ui/i18n";
-import { setupStepsForRole } from "@ui/module_registry";
 import { roleIcon } from "@ui/role_icon";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
@@ -38,6 +37,7 @@ import {
 	PASSWORD_MIN,
 	USERNAME_RE,
 } from "../../shared/validate";
+import { setupStepsForRole } from "./setup_steps";
 
 interface WizardStep {
 	id: string;

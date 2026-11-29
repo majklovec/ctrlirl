@@ -38,9 +38,8 @@ registry) and `frontend/` (browser components). The `PageModule` contract
 mirrors this: the `server`/`client` fields were renamed to `backend`/
 `frontend` (see `core/contracts.ts`).
 
-`shared/ui/` stays the UI atom layer; the module system
-(`shared/registry.ts`, `scripts/gen_modules.ts`, `client/modules/`,
-`server/modules/`) is untouched.
+`shared/ui/` stays the UI atom layer, and `shared/registry.ts` continues to
+discover backend modules from both sides.
 
 ## Cross-page wiring
 
@@ -63,6 +62,12 @@ mirrors this: the `server`/`client` fields were renamed to `backend`/
 `predev`/`pretest`/`prebuild:*`; dev bootstrapping and `createFrontend`
 re-run it. Both are gitignored (root `generated/`, the same sanctioned
 door as the module manifests).
+
+`scripts/gen_modules.ts` emits separate browser manifests for device cards,
+server widgets, and device setup steps. Only dashboard pages that compose
+widgets load the server widget registry and GridStack stylesheet. The device
+setup page uses the role definitions and each module's optional `setup.tsx`,
+without importing card registrations.
 
 `scripts/gen_control_server_assets.ts` uses the same browser build as source
 mode. For compiled builds it emits `generated/frontend-assets.ts` and

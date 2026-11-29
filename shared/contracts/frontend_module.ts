@@ -90,7 +90,6 @@ export interface FrontendModuleContributions {
     order?: number;
     available?(status: Status): boolean;
     dashboardWidgets?: readonly DeviceDashboardWidget[];
-    setupSteps?: readonly ModuleSetupStep[];
     deviceSummaryColumns?: readonly DeviceSummaryColumn[];
     handleEvent?(event: string, data: unknown, host?: DeviceCard): void;
     /** Log wording for the module's methods (browser-side failure messages, labels). */

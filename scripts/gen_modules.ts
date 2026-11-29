@@ -11,6 +11,7 @@
 //
 //   generated/modules.frontend.ts — device frontend registrations.
 //   generated/widgets.frontend.ts — server widget frontend registrations.
+//   generated/modules.setup.ts — setup steps keyed by device module directory.
 //   generated/modules.settings.ts — one import per <root>/<id>/settings.tsx;
 //   the settings framework (client/frontend/modules.tsx) registers each module's
 //   settings card from this manifest.
@@ -47,7 +48,7 @@
 // file when the output actually changes so watch loops don't churn it.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { sep } from "node:path";
+import { basename, dirname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     CORE_I18N_DIR,
@@ -69,6 +70,7 @@ interface ManifestSpec {
     variable: string; // import base name, e.g. m / b
     purpose: string; // header line describing the manifest
     roots?: readonly string[];
+    keyByModule?: boolean;
 }
 
 async function buildManifest(spec: ManifestSpec): Promise<void> {
@@ -87,17 +89,21 @@ async function buildManifest(spec: ManifestSpec): Promise<void> {
         "",
     ];
 
-    matches.forEach((path, i) => {
+    const registrations = matches.map((path, i) => {
         // Generated files live in generated/, so imports step back to the app dir.
         const specifier = path.replace(/\.(tsx?|js)$/, "");
-        lines.push(`import ${spec.variable}${i} from "../${specifier}";`);
+        const name = `${spec.variable}${i}`;
+        lines.push(`import ${name} from "../${specifier}";`);
+        return spec.keyByModule
+            ? `[${JSON.stringify(basename(dirname(path)))}]: ${name}`
+            : name;
     });
 
-    lines.push("");
     lines.push(
-        matches.length
-            ? `export default [${[...Array(matches.length)].map((_, i) => `${spec.variable}${i}`).join(", ")}] as unknown[];`
-            : "export default [] as unknown[];",
+        "",
+        spec.keyByModule
+            ? `export default {${registrations.join(", ")}};`
+            : `export default [${registrations.join(", ")}] as unknown[];`,
         "",
     );
 
@@ -331,6 +337,16 @@ await Promise.all([
         variable: "w",
         roots: MODULE_ROOTS.filter((root) => root !== DEVICE_MODULE_ROOT),
         purpose: "browser registrations loaded by dashboards only",
+    }),
+    buildManifest({
+        outFile: fileURLToPath(
+            new URL("../generated/modules.setup.ts", import.meta.url),
+        ),
+        file: "setup.tsx",
+        variable: "s",
+        roots: [DEVICE_MODULE_ROOT],
+        keyByModule: true,
+        purpose: "setup contributions without importing device cards",
     }),
     buildManifest({
         outFile: fileURLToPath(

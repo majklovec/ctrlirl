@@ -338,6 +338,7 @@ describe("module registries", () => {
         expect(setup).not.toMatch(
             /encoderHost|srtlaRemoteHost|setup\.step\.encoder/,
         );
+        expect(setup).not.toContain("module_registry");
         expect(devices).not.toMatch(/hasEncoder|\.encoder\b/);
     });
 
@@ -350,12 +351,15 @@ describe("module registries", () => {
         for (const source of [encoder]) {
             expect(source).toContain("available:");
             expect(source).toContain("dashboardWidgets:");
-            expect(source).toContain("setupSteps:");
             expect(source).toContain("deviceSummaryColumns:");
         }
         expect(obs).toContain("available:");
         expect(obs).toContain("dashboardWidgets:");
         expect(obs).not.toContain("st.obs");
+        const setup = readFileSync(join(appDir, "generated", "modules.setup.ts"), "utf8");
+        for (const id of ["encoder", "obs"])
+            expect(setup).toContain(`../client/modules/${id}/setup`);
+        expect(setup).not.toContain("/frontend");
     });
 
     // "frontend modules do not import one another" is covered by
