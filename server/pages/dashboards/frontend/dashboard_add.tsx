@@ -11,7 +11,7 @@ import { ApiError, apiJson, apiTry } from "@ui/api_client";
 import { Button, Field, Input, Page } from "@ui/components/";
 import { ServerNav } from "../../../shell/nav";
 import { t } from "@ui/i18n";
-import { widgetModule } from "@ui/module_registry";
+import { widgetModule } from "./widget_registry";
 import { mountPage, setHeaderColor, uuid } from "@ui/util";
 import m from "mithril";
 import type {

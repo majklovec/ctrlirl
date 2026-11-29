@@ -52,8 +52,9 @@ export const installModuleRoot = (): string => appBasePath("client/modules");
  * under `server/pages/overlays/modules`. A page that ships its own module adds
  * its `server/pages/<id>/modules` directory here.
  */
+export const DEVICE_MODULE_ROOT = "client/modules";
 export const MODULE_ROOTS = [
-    "client/modules",
+    DEVICE_MODULE_ROOT,
     "server/pages/dashboards/modules",
     "server/pages/overlays/modules",
 ] as const;

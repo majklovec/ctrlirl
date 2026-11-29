@@ -7,25 +7,13 @@ import { apiTry } from "@ui/api_client";
 import { Badge, Button } from "@ui/components/";
 import { createCardHost, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
-import {
-	destroyDeviceWidget,
-	deviceWidgetForType,
-	deviceWidgetsForType,
-	deviceWidgetTypesFor,
-	dispatchWidgetFrame,
-	fleetWidgetForType,
-	fleetWidgetTypes,
-	type WidgetContext,
-	widgetConfigFieldsForType,
-	widgetModuleForType,
-	widgetModuleTypes,
-} from "@ui/module_registry";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import m from "mithril";
 import type {
 	DeviceDashboardContext,
 	DeviceLink,
 	FleetDashboardContext,
+	WidgetContext,
 } from "../../../../shared/contracts/frontend_module";
 import type {
 	DeviceInfo,
@@ -42,6 +30,18 @@ import {
 } from "../../../../shared/contracts/wire";
 import { serverLive } from "../../../shell/live";
 import { configSelectField } from "./widget_config_select";
+import {
+	destroyDeviceWidget,
+	deviceWidgetForType,
+	deviceWidgetsForType,
+	deviceWidgetTypesFor,
+	dispatchWidgetFrame,
+	fleetWidgetForType,
+	fleetWidgetTypes,
+	widgetConfigFieldsForType,
+	widgetModuleForType,
+	widgetModuleTypes,
+} from "./widget_registry";
 
 /** Device-independent widget types — offered once, with no device of their
  * own: the channel widgets (their data is fetched by the control server) and

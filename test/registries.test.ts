@@ -249,6 +249,16 @@ describe("module registries", () => {
         expect(readFileSync(manifest, "utf8")).toMatch(/AUTO-GENERATED/i);
     });
 
+    test("server widget frontends stay out of the device manifest", () => {
+        const generated = join(appDir, "generated");
+        const devices = readFileSync(join(generated, "modules.frontend.ts"), "utf8");
+        const widgets = readFileSync(join(generated, "widgets.frontend.ts"), "utf8");
+        expect(devices).toContain("../client/modules/");
+        expect(devices).not.toContain("../server/");
+        expect(widgets).toContain("../server/pages/dashboards/modules/");
+        expect(widgets).not.toContain("../client/");
+    });
+
     test("settings framework discovers via the generated manifest (no per-module imports)", () => {
         const settings = readFileSync(
             join(appDir, "client", "frontend", "settings.tsx"),

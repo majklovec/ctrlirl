@@ -1,16 +1,16 @@
 // Build-time generated module manifests.
 //
-// Emits three manifests, one static import per module (sorted for
+// Emits manifests, one static import per module (sorted for
 // deterministic output), default-exporting the registrations as an array.
 // Each file lists paths only — it never imports a module — so a broken module
 // cannot break the generator:
 //
 // Modules live under the roots listed in shared/paths.ts (MODULE_ROOTS:
 // client/modules plus the page slices' server/pages/<page>/modules); every
-// manifest spans all of them.
+// manifest spans them unless it specifies narrower roots.
 //
-//   generated/modules.frontend.ts — one import per <root>/<id>/frontend.tsx;
-//   the browser bundle statically resolves every import (no runtime Glob).
+//   generated/modules.frontend.ts — device frontend registrations.
+//   generated/widgets.frontend.ts — server widget frontend registrations.
 //   generated/modules.settings.ts — one import per <root>/<id>/settings.tsx;
 //   the settings framework (client/frontend/modules.tsx) registers each module's
 //   settings card from this manifest.
@@ -51,6 +51,7 @@ import { sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     CORE_I18N_DIR,
+    DEVICE_MODULE_ROOT,
     MIGRATIONS_DIR,
     MODULE_ROOTS,
     ROLE_ROOT,
@@ -67,11 +68,12 @@ interface ManifestSpec {
     file: string; // the per-module file to collect, e.g. frontend.tsx
     variable: string; // import base name, e.g. m / b
     purpose: string; // header line describing the manifest
+    roots?: readonly string[];
 }
 
 async function buildManifest(spec: ManifestSpec): Promise<void> {
     const matches: string[] = [];
-    for (const root of MODULE_ROOTS)
+    for (const root of spec.roots ?? MODULE_ROOTS)
         for await (const p of new Bun.Glob(`${root}/*/${spec.file}`).scan({
             cwd: baseDir,
         }))
@@ -318,8 +320,17 @@ await Promise.all([
         ),
         file: "frontend.tsx",
         variable: "m",
-        purpose:
-            "one static import per <root>/<id>/frontend.tsx; the browser bundle never uses Glob",
+        roots: [DEVICE_MODULE_ROOT],
+        purpose: "browser registrations from device modules",
+    }),
+    buildManifest({
+        outFile: fileURLToPath(
+            new URL("../generated/widgets.frontend.ts", import.meta.url),
+        ),
+        file: "frontend.tsx",
+        variable: "w",
+        roots: MODULE_ROOTS.filter((root) => root !== DEVICE_MODULE_ROOT),
+        purpose: "browser registrations loaded by dashboards only",
     }),
     buildManifest({
         outFile: fileURLToPath(

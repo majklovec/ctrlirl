@@ -16,7 +16,8 @@ import {
 	Select,
 } from "@ui/components/";
 import { languageOptions, setLanguage, t } from "@ui/i18n";
-import { roleIcon, setupStepsForRole } from "@ui/module_registry";
+import { setupStepsForRole } from "@ui/module_registry";
+import { roleIcon } from "@ui/role_icon";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
 import m from "mithril";

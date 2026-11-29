@@ -1,12 +1,11 @@
 /** @jsx m */
 /* Generic role marker with the translated role as tooltip; the pictogram is
- * owned by the role itself (client/roles/<id>/icon.svg, via the role icon map
- * in the module registry), so no role id is drawn in core code. */
+ * owned by the role itself (client/roles/<id>/icon.svg). */
 import m from "mithril";
 import type { Role } from "../../contracts/roles";
 import { t } from "../i18n";
 import type { MithrilJSXComponent } from "../jsx";
-import { roleIcon } from "../module_registry";
+import { roleIcon } from "../role_icon";
 
 export const RoleTag = {
 	view: ({ attrs: { role } }) => (
