@@ -145,6 +145,30 @@ describe("determineState", () => {
 });
 
 describe("SwitcherEngine", () => {
+    test("skips a tick while OBS metrics are still pending", async () => {
+        const { deps, updated } = makeDeps();
+        const sample = Promise.withResolvers<SwitcherMetrics>();
+        let polls = 0;
+        deps.metrics = () => {
+            polls++;
+            return sample.promise;
+        };
+        await withEngine(cfg({ retryAttempts: 2 }), deps, async (engine) => {
+            const first = engine.tick();
+            const overlap = engine.tick();
+            const concurrentPolls = polls;
+            sample.resolve(low);
+            await Promise.all([first, overlap]);
+
+            expect(concurrentPolls).toBe(1);
+            expect(engine.status().retryCount).toBe(1);
+            expect(updated.count).toBe(1);
+            await engine.tick();
+            expect(engine.status().state).toBe("LOW");
+            expect(polls).toBe(2);
+        });
+    });
+
     test("switches to LOW after retryAttempts consecutive polls", async () => {
         const { deps, scenes } = makeDeps({ metrics: low });
         await withEngine(cfg({ retryAttempts: 5 }), deps, async (engine) => {

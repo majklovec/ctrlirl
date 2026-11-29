@@ -77,6 +77,7 @@ export class SwitcherEngine {
     private retryCount = 0;
     private timer: ReturnType<typeof setInterval> | null = null;
     private running = false;
+    private polling = false;
     private active = false;
     private scene: string | null = null;
     private streaming = false;
@@ -134,9 +135,14 @@ export class SwitcherEngine {
 
     /** One poll cycle (also called directly in tests). */
     async tick(): Promise<void> {
-        if (!this.running) return;
-        await this.runPoll();
-        this.deps.onUpdate?.();
+        if (!this.running || this.polling) return;
+        this.polling = true;
+        try {
+            await this.runPoll();
+            this.deps.onUpdate?.();
+        } finally {
+            this.polling = false;
+        }
     }
 
     private async runPoll(): Promise<void> {
