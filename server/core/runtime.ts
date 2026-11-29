@@ -1,3 +1,4 @@
+import { serializeEventFrame } from "../../shared/event_frame";
 import type { Role } from "../../shared/validate";
 
 export const LOCAL_USER = "local";
@@ -38,5 +39,4 @@ export const overlayRuntimeTopic = (overlayId: string) =>
     `overlay-runtime:${overlayId}`;
 export const WIDGET_HUB_TOPIC = "widgets:hub";
 
-export const event = (name: string, data: unknown) =>
-    JSON.stringify({ type: "event", event: name, data });
+export const event = serializeEventFrame;

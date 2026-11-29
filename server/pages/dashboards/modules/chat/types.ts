@@ -12,6 +12,8 @@
  * `kick.chat`) so the dashboard websocket carries the frames unchanged.
  */
 
+import { serializeEventFrame } from "../../../../../shared/event_frame";
+
 /** A sender badge (e.g. Kick subscriber / level / verified / channel badge).
  * Rendered as an image in the feed. `type` is the platform's identifier, `text`
  * a human label (used for the image's alt/tooltip), `count` an optional number
@@ -73,8 +75,7 @@ export type ChannelSpecs = Set<string>;
 export type PublishFn = (msg: string) => void;
 
 /** Serialize an event frame for the module websockets. */
-export const eventFrame = (event: string, data: unknown): string =>
-    JSON.stringify({ type: "event", event, data });
+export const eventFrame = serializeEventFrame;
 
 /** A config parameter: a bare string (free text) or a `{name, type:"select",
  * options}` fixed-choice field rendered as a dropdown. */

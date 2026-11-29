@@ -4,6 +4,7 @@
  * hub/manager contract it implements.
  */
 
+import { serializeEventFrame } from "../../../../../shared/event_frame";
 import type { StatsPlatform } from "./config";
 
 /** One viewer-count sample for the line chart (oldest first). */
@@ -38,8 +39,7 @@ export type ChannelSpecs = Set<string>;
 export type PublishFn = (msg: string) => void;
 
 /** Serialize an event frame for the module websockets. */
-export const eventFrame = (event: string, data: unknown): string =>
-    JSON.stringify({ type: "event", event, data });
+export const eventFrame = serializeEventFrame;
 
 /** A config parameter: free text or a fixed-choice dropdown. */
 export type WidgetConfigField =
