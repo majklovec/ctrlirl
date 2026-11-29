@@ -146,6 +146,7 @@ let netIfaces: NetworkInterfaces;
 let netUnsub: (() => void) | undefined;
 /** TTL sweeper for the encoder registry (drops encoders we stopped hearing). */
 let encoderSweep: ReturnType<typeof setInterval> | undefined;
+let encoderSweepBusy = false;
 /** Timestamp of the last control-server encoder lookup. */
 let lastControlServerCheck = 0;
 /** mDNS advertiser (relay service) / browser (encoder service) stop handles. */
@@ -1498,6 +1499,26 @@ function onMdnsEncoder(f: MdnsFound): void {
     onEncoderAnnounced(enc);
 }
 
+async function runEncoderSweep(): Promise<void> {
+    if (encoderSweepBusy) return;
+    encoderSweepBusy = true;
+    try {
+        sweepEncoders();
+        // Self-heal the direct set: a sweep may have dropped encoders,
+        // releasing interfaces that were filtered out for them. Await it so
+        // the tunnel reconcile below sees a fresh transport-link exclusion.
+        await refreshDirectIfaces();
+        reconcileEncoderChannels();
+        reconcileTunnelsNow();
+        // A channel opened before the network list was populated can have a
+        // bare hello. Resend once the uplink set is known.
+        resnapshotStaleChannels();
+        void ensureControlServerEncoders();
+    } finally {
+        encoderSweepBusy = false;
+    }
+}
+
 /**
  * Start encoder discovery (protocol.md §2/§3): the UDP-announce listener on
  * the well-known port, the mDNS encoder-service browser, and the TTL sweep /
@@ -1515,21 +1536,13 @@ function startDiscovery(): void {
         onFound: onMdnsEncoder,
     });
     if (!encoderSweep) {
-        encoderSweep = setInterval(async () => {
-            sweepEncoders();
-            // Self-heal the direct set: a sweep may have dropped encoders,
-            // releasing interfaces that were filtered out for them. Await it
-            // so the tunnel reconcile below sees a fresh transport-link
-            // exclusion.
-            await refreshDirectIfaces();
-            reconcileEncoderChannels();
-            reconcileTunnelsNow();
-            // A channel that opened before the network list was populated got
-            // a bare `hello` (0 tunnel offers). Re-send the full snapshot now
-            // that the uplink set is known — this is the guaranteed catch-up
-            // for the startup race (runs every announce tick, idempotent).
-            resnapshotStaleChannels();
-            void ensureControlServerEncoders();
+        encoderSweep = setInterval(() => {
+            void runEncoderSweep().catch((err: unknown) =>
+                console.warn(
+                    "[ctrlink_relay] encoder discovery sweep failed:",
+                    errorMessage(err),
+                ),
+            );
         }, CTRLINK_ANNOUNCE_INTERVAL_MS);
         encoderSweep.unref?.();
     }
