@@ -5,6 +5,11 @@
  */
 import { chmod, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import {
+	captureCommand,
+	captureCommandSync,
+	findExecutable,
+} from "../../../shared/process";
 import { linuxArchAsset } from "./arch";
 
 export const CLI_NAME = "librespeed-cli";
@@ -13,29 +18,16 @@ const RELEASE_API =
 
 /** Find `name` on PATH; null when absent. */
 export function which(name: string): string | null {
-    try {
-        const res = Bun.spawnSync(["which", name]);
-        if (res.exitCode === 0) {
-            const path = res.stdout.toString().trim();
-            if (path) return path;
-        }
-    } catch {
-        // which is unavailable — the download path below still works
-    }
-    return null;
+    return findExecutable(name);
 }
 
 /** A `uname -m` probe (injectable for tests). */
 export type Uname = () => Promise<string>;
 
 export const defaultUname: Uname = async () => {
-    try {
-        const res = Bun.spawnSync(["uname", "-m"]);
-        const out = res.stdout.toString().trim();
-        if (out) return out;
-    } catch {
-        // fall through
-    }
+    const result = captureCommandSync("uname", ["-m"]);
+    const out = result.stdout.trim();
+    if (out) return out;
     throw new Error("unable to detect the machine architecture (uname -m)");
 };
 
@@ -63,22 +55,10 @@ export function pickAsset(
  * `flag provided but not defined` error, so we check up front.
  */
 export async function probeJsonStreamSupport(bin: string): Promise<boolean> {
-    try {
-        // Some builds print help to stderr; read both.
-        const proc = Bun.spawn([bin, "--help"], {
-            stdout: "pipe",
-            stderr: "pipe",
-            stdin: "ignore",
-        });
-        const [out, err] = await Promise.all([
-            new Response(proc.stdout).text(),
-            new Response(proc.stderr).text(),
-        ]);
-        await proc.exited;
-        return (out + "\n" + err).includes("--json-stream");
-    } catch {
-        return false;
-    }
+    const { stdout, stderr } = await captureCommand(bin, ["--help"], {
+        stdin: "ignore",
+    });
+    return (stdout + "\n" + stderr).includes("--json-stream");
 }
 
 export interface CliResolverOptions {

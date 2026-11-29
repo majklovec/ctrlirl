@@ -18,6 +18,7 @@
  */
 import { rmSync } from "node:fs";
 import type { Socket } from "bun";
+import { captureCommand, captureCommandSync } from "./process";
 import type { Supervisor } from "../client/backend/supervisor";
 import { t } from "./i18n";
 import { errorMessage, textOf } from "./util";
@@ -177,22 +178,10 @@ export function srtlaSendFlags(
 export async function srtlaSendCapabilities(
     bin: string,
 ): Promise<SrtlaSendCapabilities> {
-    let help = "";
-    try {
-        const proc = Bun.spawn([bin, "--help"], {
-            stdout: "pipe",
-            stderr: "pipe",
-            stdin: "ignore",
-        });
-        const [out, err] = await Promise.all([
-            new Response(proc.stdout).text(),
-            new Response(proc.stderr).text(),
-        ]);
-        await proc.exited;
-        help = out + err;
-    } catch {
-        help = "";
-    }
+    const { stdout, stderr } = await captureCommand(bin, ["--help"], {
+        stdin: "ignore",
+    });
+    const help = stdout + stderr;
     return {
         controlSocket: help.includes("--control-socket"),
         mode: help.includes("--mode"),
@@ -205,12 +194,8 @@ export async function srtlaSendCapabilities(
  * null when it cannot be determined (e.g. `ip` is unavailable).
  */
 export function defaultSourceIp(): string | null {
-    try {
-        const r = Bun.spawnSync(["ip", "route", "get", "1.1.0.1"]);
-        return /\bsrc (\S+)/.exec(r.stdout?.toString() ?? "")?.[1] ?? null;
-    } catch {
-        return null;
-    }
+    const result = captureCommandSync("ip", ["route", "get", "1.1.0.1"]);
+    return /\bsrc (\S+)/.exec(result.stdout)?.[1] ?? null;
 }
 
 // ----------------------------------------------------------------------

@@ -8,6 +8,7 @@ export interface CommandResult {
 
 export interface CommandOptions {
 	env?: typeof process.env;
+	stdin?: "ignore";
 }
 
 /** Spawn a command without a shell and capture both output streams. */
@@ -20,6 +21,7 @@ export async function captureCommand(
 		const proc = Bun.spawn([cmd, ...args], {
 			stdout: "pipe",
 			stderr: "pipe",
+			...(options.stdin ? { stdin: options.stdin } : {}),
 			...(options.env ? { env: options.env } : {}),
 		});
 		const [exitCode, stdout, stderr] = await Promise.all([
@@ -31,6 +33,34 @@ export async function captureCommand(
 	} catch (error: unknown) {
 		return { exitCode: 1, stdout: "", stderr: errorMessage(error) };
 	}
+}
+
+export function captureCommandSync(
+	cmd: string,
+	args: string[],
+	options: CommandOptions = {},
+): CommandResult {
+	try {
+		const result = Bun.spawnSync([cmd, ...args], {
+			stdout: "pipe",
+			stderr: "pipe",
+			...(options.stdin ? { stdin: options.stdin } : {}),
+			...(options.env ? { env: options.env } : {}),
+		});
+		return {
+			exitCode: result.exitCode,
+			stdout: result.stdout.toString(),
+			stderr: result.stderr.toString(),
+		};
+	} catch (error: unknown) {
+		return { exitCode: 1, stdout: "", stderr: errorMessage(error) };
+	}
+}
+
+export function findExecutable(name: string): string | null {
+	const result = captureCommandSync("which", [name]);
+	if (result.exitCode !== 0) return null;
+	return result.stdout.trim() || null;
 }
 
 /** Run a command and return trimmed stdout, throwing with stderr on failure. */

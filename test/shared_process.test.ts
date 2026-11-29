@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { captureCommand, commandText } from "../shared/process";
+import {
+	captureCommand,
+	captureCommandSync,
+	commandText,
+	findExecutable,
+} from "../shared/process";
 
 describe("shared process helpers", () => {
 	it("captures stdout, stderr, and exit status", async () => {
@@ -13,6 +18,20 @@ describe("shared process helpers", () => {
 			stdout: "output",
 			stderr: "diagnostic",
 		});
+	});
+
+	it("captures synchronous commands and resolves executables", () => {
+		const result = captureCommandSync(process.execPath, [
+			"-e",
+			"process.stdout.write('output'); process.stderr.write('diagnostic'); process.exitCode = 3;",
+		]);
+
+		expect(result).toEqual({
+			exitCode: 3,
+			stdout: "output",
+			stderr: "diagnostic",
+		});
+		expect(findExecutable("ctrlirl-command-that-does-not-exist")).toBeNull();
 	});
 
 	it("trims successful output and includes stderr in failures", async () => {

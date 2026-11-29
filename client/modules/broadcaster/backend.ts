@@ -17,6 +17,10 @@ import type {
     Params,
 } from "../../../shared/contracts/backend_module";
 import { ApiError } from "../../../shared/params";
+import {
+	captureCommandSync,
+	findExecutable,
+} from "../../../shared/process";
 import { errorMessage, sleep } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import audioOnlyProfile from "./defaults/profiles/audio-only.json";
@@ -578,16 +582,7 @@ function spawnProc(
 }
 
 function which(binary: string): string | null {
-    try {
-        const result = Bun.spawnSync(["which", binary]);
-        if (result.exitCode === 0) {
-            const path = result.stdout.toString().trim();
-            return path || null;
-        }
-    } catch {
-        // Report missing optional executables together below.
-    }
-    return null;
+    return findExecutable(binary);
 }
 
 function preflight(): void {
@@ -627,14 +622,10 @@ function buildPipeline(config: RuntimeConfig): string[] {
 }
 
 function isUdpPortOpen(port: number): boolean {
-    try {
-        const result = Bun.spawnSync(["ss", "-uln"]);
-        if (result.exitCode !== 0) return false;
-        const matcher = new RegExp(`(^|[\\s:])${port}(?=[\\s])`, "m");
-        return matcher.test(result.stdout.toString());
-    } catch {
-        return false;
-    }
+    const result = captureCommandSync("ss", ["-uln"]);
+    if (result.exitCode !== 0) return false;
+    const matcher = new RegExp(`(^|[\\s:])${port}(?=[\\s])`, "m");
+    return matcher.test(result.stdout);
 }
 
 async function waitForUdpPort(
