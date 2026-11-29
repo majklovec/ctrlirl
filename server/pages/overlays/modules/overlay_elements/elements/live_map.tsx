@@ -52,41 +52,28 @@ import { parseTemplate } from "@ui/overlay/template_tokens";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
-import { cleanBool, cleanHex, cleanNum, cleanStr } from "./schema_utils";
+import {
+	COLOR_ICONS,
+	DEFAULT_LIVE_MAP_PROPS,
+	DEFAULT_MARKER_COLOR,
+	DEFAULT_MARKER_ICON,
+	SINGLE_COLOR_ICONS,
+	type LiveMapProps,
+	type LiveMapProvider,
+	iconOf,
+	markerColorAt,
+	markerIconAt,
+	safeProps,
+} from "./live_map_props";
 
-/* ── Constants ────────────────────────────────────────────────────── */
+export {
+	DEFAULT_LIVE_MAP_PROPS,
+	LIVE_MAP_ICONS,
+	type LiveMapProps,
+	type LiveMapProvider,
+} from "./live_map_props";
 
-export type LiveMapProvider = "osm" | "arcgis" | "mapy";
-
-/** Single-colour text glyphs — they inherit the marker's `color` prop. */
-const SINGLE_COLOR_ICONS: readonly string[] = [
-	"●",
-	"▲",
-	"■",
-	"◆",
-	"★",
-	"⚑",
-	"✚",
-	"♥",
-	"☀",
-	"⚡",
-];
-
-/** Full-colour emoji — rendered in their own colours regardless of `color`. */
-const COLOR_ICONS: readonly string[] = ["📍", "🏁", "🏠", "🚗"];
-
-/** Marker glyphs offered in the icon selects (both markers share the set).
- * The flat union of the two presentational groups; `LIVE_MAP_ICONS` is the
- * single source of truth for validation, the group split is for the selects. */
-export const LIVE_MAP_ICONS: readonly string[] = [
-	...SINGLE_COLOR_ICONS,
-	...COLOR_ICONS,
-];
-
-/** Built-in fallback for a marker slot left without its own glyph/colour in
- * `markerIcons`/`markerColors` (there is no shared "default marker" prop). */
-const DEFAULT_MARKER_ICON = "▶";
-const DEFAULT_MARKER_COLOR = "#d6007f";
+/* ── Runtime configuration ────────────────────────────────────────── */
 
 /** CSS class of the info box — the map container uses it to find its
  * companion info node in `oncreate`. */
@@ -119,153 +106,6 @@ const PROVIDER_INFO: Record<
 };
 
 const PROVIDER_ORDER: LiveMapProvider[] = ["osm", "arcgis", "mapy"];
-
-/* ── Props ────────────────────────────────────────────────────────── */
-
-export interface LiveMapProps {
-	provider: LiveMapProvider;
-	zoom: number;
-	/** Centre map position as a `"lon,lat"` string (e.g. `"12.4034,50.1635"`)
-	 * — a single bindable prop a GPS variable can update. */
-	centerPosition: string;
-	mapyKey: string;
-	/** UTF-8 glyph of the centre marker (one of `LIVE_MAP_ICONS`). */
-	centerIcon: string;
-	/** Colour of the centre marker. */
-	centerColor: string;
-	/** Centre marker glyph size, in pixels. */
-	centerSize: number;
-	/** Extra markers as `"lon,lat"` pairs joined with `";"` (e.g. the route
-	 * start point); empty = no markers. One bindable string, so a variable
-	 * can push a whole multi-marker set. */
-	markerPositions: string;
-	/** Per-marker UTF-8 glyphs joined with `";"`, index-aligned with
-	 * `markerPositions` (a missing/empty slot falls back to the built-in
-	 * default glyph). */
-	markerIcons: string;
-	/** Per-marker hex colours joined with `";"`, index-aligned with
-	 * `markerPositions` (a missing/empty slot falls back to the built-in
-	 * default colour). */
-	markerColors: string;
-	/** Extra-marker glyph size, in pixels. */
-	markerSize: number;
-	/** Draw the templated info box below the map. */
-	showInfo: boolean;
-	/** Info-box `{token}` template. */
-	infoTemplate: string;
-	/** Info-box font size, in pixels. */
-	infoFontSize: number;
-	/** Info-box padding, in pixels. */
-	infoPadding: number;
-	/** Info-box text colour. */
-	infoColor: string;
-	/** Info-box background colour. */
-	infoBackground: string;
-	/** `{status}` texts as `idle,live,stale` (comma-separated, in that
-	 * order); missing parts fall back to the built-in translations.
-	 * Empty = idle/live/stale are the built-in translations. */
-	status: string;
-	/** Seconds the computed status stays "live" after the centre last moved. */
-	liveThreshold: number;
-	/** Record the route in the server database and draw the live `default`
-	 * path (bound to the centre variable; a `path.end/{name}` event renames
-	 * it, archiving the segment); the runtime page polls and renders it. */
-	keepHistory: boolean;
-	/** Colour of the recorded live `default` path on the map. */
-	historyColor: string;
-}
-
-export const DEFAULT_LIVE_MAP_PROPS: Required<LiveMapProps> = {
-	provider: "osm",
-	zoom: 15,
-	centerPosition: "12.4034,50.1635",
-	mapyKey: "",
-	centerIcon: "●",
-	centerColor: "#3a7afe",
-	centerSize: 26,
-	markerPositions: "",
-	markerIcons: "",
-	markerColors: "",
-	markerSize: 22,
-	showInfo: false,
-	infoTemplate: "{distance} · {status}",
-	infoFontSize: 14,
-	infoPadding: 8,
-	infoColor: "#ffffff",
-	infoBackground: "#000000",
-	status: "🟢,🟠,🟤",
-	liveThreshold: 20,
-	keepHistory: false,
-	historyColor: "#d6007f",
-};
-
-/* ── Prop coercion ────────────────────────────────────────────────── */
-
-/** A marker glyph from `LIVE_MAP_ICONS` (free-typed or stale values fall
- * back to the default, so the select always has a matching option). */
-function iconOf(value: unknown, fallback: string): string {
-	const s = cleanStr(value, 8);
-	return LIVE_MAP_ICONS.includes(s) ? s : fallback;
-}
-
-/** The glyph for marker `index` (one of `LIVE_MAP_ICONS`); the slot is
- * index-aligned with `markerPositions`, and a missing/empty/unknown one
- * falls back to `fallback` (the built-in default glyph). */
-function markerIconAt(icons: string, index: number, fallback: string): string {
-	const entry = icons.split(";")[index] ?? "";
-	return LIVE_MAP_ICONS.includes(entry) ? entry : fallback;
-}
-
-/** The hex colour for marker `index`; the slot is index-aligned with
- * `markerPositions`, and a missing/empty/invalid one falls back to
- * `fallback` (the built-in default colour). */
-function markerColorAt(
-	colors: string,
-	index: number,
-	fallback: string,
-): string {
-	return cleanHex(colors.split(";")[index] ?? "", fallback);
-}
-
-function safeProps(rawInput: unknown): LiveMapProps {
-	const d = DEFAULT_LIVE_MAP_PROPS;
-	const raw: Record<string, unknown> =
-		rawInput && typeof rawInput === "object"
-			? (rawInput as Record<string, unknown>)
-			: {};
-	const provider = raw.provider as LiveMapProvider;
-	return {
-		provider:
-			provider === "osm" || provider === "arcgis" || provider === "mapy"
-				? provider
-				: d.provider,
-		zoom: cleanNum(raw.zoom, d.zoom, 0, 25),
-		// The raw string is kept verbatim (in-flight edits, in-progress
-		// variable updates) — parsing happens at render time; an unparseable
-		// value leaves the view where it is (initMap falls back to the
-		// default position, syncMap keeps the current one). An empty
-		// `markerPositions` means "no markers" — never the default marker.
-		centerPosition: cleanStr(raw.centerPosition, 50) || d.centerPosition,
-		mapyKey: cleanStr(raw.mapyKey, 200),
-		centerIcon: iconOf(raw.centerIcon, d.centerIcon),
-		centerColor: cleanHex(raw.centerColor, d.centerColor),
-		centerSize: cleanNum(raw.centerSize, d.centerSize, 8, 96),
-		markerPositions: cleanStr(raw.markerPositions, 1000),
-		markerIcons: cleanStr(raw.markerIcons, 1000),
-		markerColors: cleanStr(raw.markerColors, 1000),
-		markerSize: cleanNum(raw.markerSize, d.markerSize, 8, 96),
-		showInfo: cleanBool(raw.showInfo),
-		infoTemplate: cleanStr(raw.infoTemplate, 400) || d.infoTemplate,
-		infoFontSize: cleanNum(raw.infoFontSize, d.infoFontSize, 8, 96),
-		infoPadding: cleanNum(raw.infoPadding, d.infoPadding, 0, 48),
-		infoColor: cleanHex(raw.infoColor, d.infoColor),
-		infoBackground: cleanHex(raw.infoBackground, d.infoBackground),
-		status: cleanStr(raw.status, 100),
-		liveThreshold: cleanNum(raw.liveThreshold, d.liveThreshold, 0, 3600),
-		keepHistory: cleanBool(raw.keepHistory),
-		historyColor: cleanHex(raw.historyColor, d.historyColor),
-	};
-}
 
 /* ── Lazy-load Leaflet ─────────────────────────────────────────────── */
 
