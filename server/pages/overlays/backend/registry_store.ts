@@ -1,9 +1,13 @@
-import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { isPlainObject as isRecord } from "../../../../shared/util";
 import type { AppDatabase } from "../../../core/db";
-import { mapPaths, mapPoints, overlays as overlaysTable } from "../../../core/schema";
 import { LOCAL_PROJECT_ID } from "../../../core/runtime";
+import {
+	mapPaths,
+	mapPoints,
+	overlays as overlaysTable,
+} from "../../../core/schema";
 import {
 	migrateOverlayBlob,
 	normalizeOverlay,

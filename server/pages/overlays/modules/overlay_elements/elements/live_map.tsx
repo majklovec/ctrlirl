@@ -52,6 +52,7 @@ import type { OverlayElementSchema } from "../../../../../core/overlay_element";
 import { editForm, validate } from "./live_map_form";
 import {
 	fetchHistory,
+	type LiveMapHistoryState,
 	stopHistoryTimer,
 	syncHistory,
 } from "./live_map_history";
@@ -214,7 +215,7 @@ interface MapState {
 	markerPos: Position[];
 	markerPositions: string;
 	// Keep-history routes (open + closed) as polylines, under the markers.
-	historyLayer: any;
+	historyLayer: LiveMapHistoryState["historyLayer"];
 	// 5 s `map-history` poll while `keepHistory` is on; 0 while off.
 	historyTimer: 0 | ReturnType<typeof setInterval>;
 	// Last `centerPosition` strings applied (change detection; an unparseable

@@ -1,7 +1,16 @@
 import type { ElementContext } from "@ui/overlay/element";
 import type { LiveMapProps } from "./live_map_props";
 
-declare const L: any;
+interface HistoryLayer {
+	clearLayers(): void;
+}
+
+declare const L: {
+	polyline(
+		points: [number, number][],
+		style: Record<string, string | number | boolean>,
+	): { addTo(layer: HistoryLayer): void };
+};
 
 const HISTORY_POLL_MS = 5000;
 
@@ -14,7 +23,7 @@ interface MapHistoryPath {
 }
 
 export interface LiveMapHistoryState {
-	historyLayer: any;
+	historyLayer: HistoryLayer;
 	historyTimer: 0 | ReturnType<typeof setInterval>;
 	ctx: ElementContext;
 	lastProps: LiveMapProps;
@@ -40,10 +49,9 @@ function drawHistory(
 	layer.clearLayers();
 	const path = paths.find((p) => p.name === "default" && p.endedAt === null);
 	if (!path || path.points.length < 2) return;
-	const latLngs = path.points.map((point) => [
-		point.lat,
-		point.lon,
-	] as [number, number]);
+	const latLngs = path.points.map(
+		(point) => [point.lat, point.lon] as [number, number],
+	);
 	const color = state.lastProps.historyColor;
 	L.polyline(latLngs, {
 		color: "#fff",

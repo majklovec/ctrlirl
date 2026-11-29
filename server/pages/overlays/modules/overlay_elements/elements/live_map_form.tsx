@@ -10,8 +10,8 @@ import m from "mithril";
 import {
 	COLOR_ICONS,
 	DEFAULT_MARKER_COLOR,
-	SINGLE_COLOR_ICONS,
 	type LiveMapProps,
+	SINGLE_COLOR_ICONS,
 	safeProps,
 } from "./live_map_props";
 

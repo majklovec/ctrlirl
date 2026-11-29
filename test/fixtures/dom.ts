@@ -18,7 +18,9 @@ export function installDom(): { window: TestWindow; restore: () => void } {
 		requestAnimationFrame: window.requestAnimationFrame.bind(window),
 		cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
 	};
-	const previous = Object.keys(overrides).map((key) => [key, globals[key]] as const);
+	const previous = Object.keys(overrides).map(
+		(key) => [key, globals[key]] as const,
+	);
 	Object.assign(globals, overrides);
 	return {
 		window,

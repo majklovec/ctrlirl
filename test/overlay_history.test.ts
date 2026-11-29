@@ -30,7 +30,12 @@ test("undo and redo exchange independent copies of scene elements", () => {
 	expect(undone).toBeDefined();
 	expect(undone?.[0].props.text).toBe("before");
 
-	const redone = stepHistory(history.future, history.past, "overlay", undone ?? []);
+	const redone = stepHistory(
+		history.future,
+		history.past,
+		"overlay",
+		undone ?? [],
+	);
 	expect(redone?.[0].props.text).toBe("after");
 	expect(history.future).toHaveLength(0);
 });
@@ -42,5 +47,7 @@ test("new edits clear redo and keep no more than 100 undo entries", () => {
 	expect(history.future).toHaveLength(0);
 	expect(history.past).toHaveLength(100);
 	expect(history.past[0].overlayId).toBe("1");
-	expect(stepHistory(history.past, history.future, "other", [])).toBeUndefined();
+	expect(
+		stepHistory(history.past, history.future, "other", []),
+	).toBeUndefined();
 });
