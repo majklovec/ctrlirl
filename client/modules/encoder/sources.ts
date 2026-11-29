@@ -18,7 +18,7 @@ import { PIPELINES_DIR } from "./config";
 import { core } from "./core";
 import type { AudioSource, EncoderConfig, Pipeline } from "./types";
 
-const PIPELINE_TMP = join(tmpdir(), "srtla_belacoder_pipeline");
+const PIPELINE_TMP = join(tmpdir(), "ctrlirl-coder.pipeline");
 const pipelinesRoot = (): string => resolve(PIPELINES_DIR);
 
 // Same patterns belaUI uses to recognise the tweakable parts of a pipeline
@@ -144,7 +144,7 @@ export async function preparePipeline(
     file: string,
     cfg: EncoderConfig,
     write = true,
-): Promise<string> {
+): Promise<{ path: string; managesBitrate: boolean }> {
     let text = await readFile(file, "utf8");
     if (!text.trim())
         throw new Error(
@@ -176,5 +176,10 @@ export async function preparePipeline(
 
     if (write && !core.config.DRY_RUN)
         await core.writeFileAtomic(PIPELINE_TMP, text);
-    return PIPELINE_TMP;
+    return {
+        path: PIPELINE_TMP,
+        managesBitrate: /(?:^|\s)name\s*=\s*(?:"venc_(?:bps|kbps)"|'venc_(?:bps|kbps)'|venc_(?:bps|kbps))(?=\s|!|$)/.test(
+            text.replace(/^\s*#[^\n]*/gm, ""),
+        ),
+    };
 }

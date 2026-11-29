@@ -1,5 +1,5 @@
 /*
- * Encoder module: belacoder / ceracoder management — the encoder process
+ * Encoder module: ctrlirl-coder management — the encoder process
  * (./encoder), pipeline and audio-source discovery (./sources), pipeline files
  * and GitHub pipeline repositories (./pipelines, ./pipeline-repos), and SRTLA
  * streaming: a local srtla_send fed by the encoder, sending the SRTLA stream
@@ -38,18 +38,19 @@ import { t } from "../../../shared/i18n";
 import { errorMessage } from "../../../shared/util";
 import type { Role } from "../../../shared/validate";
 import { bindCore, core, data } from "./core";
-import { ceracoder, ceracoderConfig, encoder } from "./encoder";
+import { coderConfig, encoder } from "./encoder";
 import log from "./log";
 import { parseBitrates, parseEncoderConfig } from "./params";
 import { pipelineMethod, repositories } from "./pipeline_rpc";
 import { listAudioSources, listPipelines } from "./sources";
-import type {
-    EncoderConfig,
-    SrtlaConfig,
-    SrtlaOptions,
-    SrtlaOptionsResult,
-    SrtlaState,
-    SrtlaTarget,
+import {
+    BITRATE_KBPS,
+    type EncoderConfig,
+    type SrtlaConfig,
+    type SrtlaOptions,
+    type SrtlaOptionsResult,
+    type SrtlaState,
+    type SrtlaTarget,
 } from "./types";
 import type { Uplinks } from "../../../shared/contracts/module_capabilities";
 
@@ -279,11 +280,8 @@ async function dispatch(method: string, p: Params): Promise<unknown> {
             };
         }
         case "ceracoder.set": {
-            const cera = ceracoder();
-            if (!cera)
-                throw new ApiError("The device encoder is not ceracoder");
             try {
-                return { ceracoder: await cera.update(p) };
+                return { ceracoder: await encoder().update(p) };
             } catch (e: unknown) {
                 throw new ApiError(errorMessage(e));
             }
@@ -370,6 +368,17 @@ const encoderModule: BackendModule<ModuleCore> = {
         emit = ctx.emit;
         // One-shot legacy `streamTarget` adoption; options default like the relay.
         const section = data();
+        // The legacy encoder read its minimum from the tuning section, not the stream.
+        const savedMinimum = section.ceracoder?.minBitrate;
+        if (
+            section.encoder &&
+            savedMinimum !== undefined &&
+            Number.isInteger(savedMinimum) &&
+            savedMinimum >= BITRATE_KBPS.min &&
+            savedMinimum <= (section.encoder.maxBitrate ?? BITRATE_KBPS.max)
+        ) {
+            section.encoder.minBitrate = savedMinimum;
+        }
         if (section.streamTarget && !section.stream) {
             core.logEvent("info", "SRTLA_SEND", t("log.legacy_target", {
                 listenPort: section.streamTarget.listenPort,
@@ -436,8 +445,8 @@ const encoderModule: BackendModule<ModuleCore> = {
             },
             srtlaControl: sendLeg().control.state(),
             audioSources: await listAudioSources(),
-            // null when the encoder binary is not ceracoder; the UI hides its settings then
-            ceracoder: ceracoderConfig(),
+            encoderName: "ctrlirl-coder",
+            ceracoder: coderConfig(),
             summary: { encoder: state, maxBitrate: state.config?.maxBitrate },
         };
     },

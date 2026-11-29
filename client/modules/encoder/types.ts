@@ -59,7 +59,7 @@ export interface EncoderState {
 
 export type CeraBalancer = "adaptive" | "fixed" | "aimd";
 
-/** Tuning of the adaptive (default) ceracoder balancer. */
+/** Tuning of the adaptive (default) ctrlirl-coder balancer. */
 export interface AdaptiveTuning {
     incrStep: number; // Kbps
     decrStep: number; // Kbps
@@ -67,7 +67,7 @@ export interface AdaptiveTuning {
     decrInterval: number; // ms
 }
 
-/** Tuning of the AIMD ceracoder balancer. */
+/** Tuning of the AIMD ctrlirl-coder balancer. */
 export interface AimdTuning {
     incrStep: number; // Kbps
     decrMult: number; // fraction of the bitrate kept on congestion (0-1)
@@ -75,7 +75,7 @@ export interface AimdTuning {
     decrInterval: number; // ms
 }
 
-/** ceracoder bitrate-control settings (the persisted `ceracoder` section). */
+/** Bitrate-control settings (persisted under the legacy `ceracoder` key). */
 export interface CeraConfig {
     balancer: CeraBalancer;
     minBitrate: number; // Kbps
@@ -104,6 +104,7 @@ export type EncoderStatus = Status & {
     };
     srtlaControl: SrtlaControlState;
     audioSources: AudioSource[];
+    encoderName?: string;
     ceracoder: CeraConfig | null;
 };
 

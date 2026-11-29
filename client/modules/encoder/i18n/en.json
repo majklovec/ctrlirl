@@ -9,7 +9,7 @@
     "dev.balancer.aimd": "AIMD (TCP-style)",
     "dev.balancer.fixed": "Fixed bitrate",
     "wtype.encoder": "Encoder",
-    "dev.cera_section": "Ceracoder bitrate control",
+    "dev.cera_section": "Encoder bitrate control",
     "dev.field.audio_codec": "Audio codec",
     "dev.field.audio_delay": "Audio delay (ms)",
     "dev.field.audio_source": "Audio source",

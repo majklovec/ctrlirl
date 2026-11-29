@@ -32,7 +32,7 @@ Ctrl-IRL captures a livestream on an **encoder** box and bonds it out over sever
 ```mermaid
 flowchart LR
     subgraph encoder box
-        E[Encoder<br/>belacoder / ceracoder<br/>+ GStreamer]
+        E[Encoder<br/>ctrlirl-coder<br/>+ GStreamer]
         M[Modems / interfaces]
     end
     E -- "SRTLA (bonded uplinks)" --> SRTLA[SRTLA receiver]
@@ -79,7 +79,7 @@ wizard / settings page. **The UI only shows what applies to the active role.**
 
 | Role            | Default? | What it does                                                                                                                                                                                                                                                                                                             | Needs root?             |
 | --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| `encoder`       | **yes**  | Runs [belacoder](https://github.com/BELABOX/belacoder) or [ceracoder](https://github.com/CERALIVE/ceracoder) with a GStreamer pipeline and bonds the stream out over all uplinks to the SRTLA receiver (default `relay:6000`) through `srtla_send`. Manages source routing, the uplinks file, and modems (ModemManager). | yes (bonding / routing) |
+| `encoder`       | **yes**  | Runs [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) with a GStreamer pipeline and bonds the stream out over all uplinks to the SRTLA receiver (default `relay:6000`) through `srtla_send`. Manages source routing, the uplinks file, and modems (ModemManager). | yes (bonding / routing) |
 | `obs`           | no       | The `obs` module connects to OBS Studio, forwards events, and runs the low-bitrate scene switcher.                                                                                                                                                                                                                       | no                      |
 | `broadcaster`   | no       | The `broadcaster` module receives SRTLA with `srtla_rec` and publishes RTMP outputs through ffmpeg.                                                                                                                                                                                                                      | no                      |
 | `ctrlink_relay` | no       | The `ctrlink_relay` module bridges the shared LAN interfaces' L3 traffic transparently to the encoder (per-interface UDP relays); the SRTLA destination lives on the encoder.                                                                                                                                            | no                      |
@@ -103,13 +103,13 @@ Devices are _owned_ by the user whose **device token** was present when the devi
 | [Bun](https://bun.sh) 1.x             | Everything (runtime)                                                                        |
 | `srtla_send` binary                   | `encoder` (bonded SRTLA output)                                                             |
 | `srtla_rec` binary                    | `broadcaster` (SRTLA reception)                                                             |
-| `belacoder` / `ceracoder` + GStreamer | `encoder`                                                                                   |
+| `ctrlirl-coder` + GStreamer            | `encoder`                                                                                   |
 | `iproute2` + ModemManager (`mmcli`)   | bonding & modem management (`encoder`)                                                      |
 | `srtla_rec` + ffmpeg                  | SRTLA-to-RTMP streaming (`broadcaster`)                                                     |
 | OBS Studio with obs-websocket v5      | `obs` role, obs module, stats/chat dashboards                                               |
 | TLS reverse proxy                     | production control server (`wss://` / `https://` are required for tokens + session cookies) |
 
-For a local checkout with the bundled binaries, override their paths explicitly with `ENCODER_BIN` and `SRTLA_SEND_BIN` (see [Command-line reference](#13-command-line-reference)).
+For a local build, override the executable paths with `ENCODER_BIN` and `SRTLA_SEND_BIN` (see [Command-line reference](#13-command-line-reference)).
 
 ---
 
@@ -143,7 +143,7 @@ After that, create **device tokens** on the [profile page](#114-profile-password
 sudo bun client/backend/client.ts --role encoder --host 0.0.0.0
 
 # Encoder: pick a pipeline and the SRTLA destination (default relay:6000) in the UI
-bun client/backend/client.ts --role encoder --pipelines /usr/share/belacoder/pipelines
+bun client/backend/client.ts --role encoder --pipelines ./pipeline
 ```
 
 Open `http://<device>:8085/`. **A fresh device (no config file yet) opens on the setup wizard** — walk through it in [section 5](#5-first-run-setup-wizard). Connecting the device to the control server:
@@ -189,14 +189,14 @@ docker compose up -d --build
 
 -   **server** — the control server (`Dockerfile`, image `majkl/ctrlirl-control`), UI on `:8090`.
 -   **obs-client** — `client.ts --role obs`, using the `obs` module to connect to host OBS (`ws://host.docker.internal:4455`).
--   **encoder** — `client.ts --role encoder`, runs `ceracoder`/GStreamer and bonds SRTLA out over the uplinks via `srtla_send` (`Dockerfile.device`, image `majkl/ctrlirl-device`).
+-   **encoder** — `client.ts --role encoder`, runs `ctrlirl-coder`/GStreamer and bonds SRTLA out over the uplinks via `srtla_send` (`Dockerfile.device`, image `majkl/ctrlirl-device`).
 -   **broadcaster** — `client.ts --role broadcaster`, runs the `client/modules/broadcaster` receiver/publisher; configure RTMP destinations in device settings and expose its SRTLA receiver on UDP `5001`.
 
 All device roles use `Dockerfile.device`, which includes the module runtime and required streaming tools. The **encoder** container grants the `NET_ADMIN` capability because at startup it builds per-uplink policy routing (`ip rule add` + route tables) and watches interfaces with `ip monitor`; without it the encoder logs `ip rule add … Operation not permitted` and exits. The OBS role does not need the capability. On the default bridge network the encoder's routing changes act on the container's own namespace; for real bonded uplinks on the host's raw interfaces run the encoder with `network_mode: host`.
 
 #### Armbian image (Orange Pi 5 Plus)
 
-The [`armbian/`](../armbian/) directory builds a ready-to-stream Armbian image with the whole streaming chain preinstalled (GStreamer incl. Rockchip plugins, CERALIVE's SRT, ceracoder, srtla_send, udev rules) so `client.ts --role encoder` runs out of the box.
+Older Armbian images bundle ceracoder. For this app version, install a compatible `ctrlirl-coder` package and remove any `ENCODER_BIN` override for the old binary. Keep the image's Rockchip GStreamer plugins and `srtla_send`.
 
 ---
 
@@ -287,14 +287,14 @@ _Encoder device: Encoder, Interfaces, Modems and Log cards (SSH lives on the [se
 | Field / group                 | Meaning                                                                                                                                                                                                                                                 |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **State**                     | `stopped`, `running`, `restarting`.                                                                                                                                                                                                                     |
-| **Encoder**                   | Which binary is used — `belacoder` or `ceracoder` (auto-detected by name).                                                                                                                                                                              |
+| **Encoder**                   | `ctrlirl-coder` on current devices. |
 | **Pipeline**                  | Currently selected pipeline, e.g. `generic/h265_v4l_mjpeg_1080p`. Change from the list below.                                                                                                                                                           |
 | **Target**                    | (standalone encoder only) the SRT endpoint the stream is sent to: `host:port / stream ID`.                                                                                                                                                              |
-| **Bitrate**                   | `min 300 / max 5000 kbps` — editable; **Apply bitrate** pushes the change to the running encoder (belacoder re-reads its bitrate file on SIGHUP).                                                                                                       |
+| **Bitrate**                   | `min 300 / max 5000 kbps` — editable; **Apply bitrate** reloads the generated TOML on SIGHUP, without restarting the encoder. |
 | **Latency**                   | `2000 ms (audio delay 0 ms)` — SRT latency + audio delay.                                                                                                                                                                                               |
 | **Audio**                     | Audio source + codec (`AAC`/`Opus`).                                                                                                                                                                                                                    |
 | **Started / Restarts**        | Since when the stream runs; how many times it auto-restarted.                                                                                                                                                                                           |
-| **Ceracoder bitrate control** | _ceracoder only_ — the balancer: **Adaptive (RTT + buffer)**, **AIMD (TCP-style)** or **Fixed bitrate**, with increase/decrease steps (kbps), increase/decrease intervals (ms) and a congestion multiplier (0–1). **Apply settings** applies them live. |
+| **Encoder bitrate control**   | Choose **Adaptive (RTT + buffer)**, **AIMD (TCP-style)** or **Fixed bitrate** and tune the steps, intervals, and congestion multiplier. **Apply settings** applies them live on pipelines with a named bitrate control. |
 | **Start / Stop**              | Starts/stops the encoder process.                                                                                                                                                                                                                       |
 
 ### 6.3 Interfaces card
@@ -384,20 +384,20 @@ Every option an encoder exposes (wizard step, encoder card, settings):
 
 | Option                                                        | What it means                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pipeline**                                                  | The GStreamer launch string belacoder/ceracoder will run. Pipeline ids are paths under `--pipelines`, e.g. `rk3588/h265_hdmi_1440p25`. Before launch the pipeline is adapted the way belaUI does (audio card selection, AAC→Opus switching, …). |
+| **Pipeline**                                                  | The GStreamer launch string `ctrlirl-coder` will run. Pipeline ids are paths under `--pipelines`, e.g. `rk3588/h265_hdmi_1440p25`. Pipelines must end in `appsink name=appsink`; audio-only and fixed hardware pipelines can run without a named video encoder. |
 | **Min bitrate (kbps)**                                        | Lower bound of the live video bitrate window.                                                                                                                                                                                                   |
-| **Max bitrate (kbps)**                                        | Upper bound of the live video bitrate window. For **belacoder** the change is written to the bitrate file and re-read on SIGHUP — no restart needed.                                                                                            |
+| **Max bitrate (kbps)**                                        | Upper bound of the live video bitrate window. The change is written to TOML and reloaded on SIGHUP. |
 | **Audio source**                                              | ALSA audio card to capture. `Pipeline default` keeps whatever the pipeline defines; picking a specific card rewires the audio source element.                                                                                                   |
 | **Audio codec**                                               | `AAC` or `Opus` — the audio encoder used in the outgoing SRT stream.                                                                                                                                                                            |
-| **Audio delay (ms)**                                          | Offset applied to the audio track to align it with the video.                                                                                                                                                                                   |
+| **Audio delay (ms)**                                          | Positive values delay audio at `a_delay`; negative values delay video at `v_delay`. |
 | **SRT latency (ms)**                                          | SRT transmission latency for the encoder→receiver link (default 2000 ms).                                                                                                                                                                       |
 | **Stream ID** (optional)                                      | The SRT stream ID announced to the receiver; leave empty for untagged SRT.                                                                                                                                                                      |
 | **Bitrate overlay**                                           | Draws the current live bitrate onto the video.                                                                                                                                                                                                  |
 | **Stream host / SRT port / Stream ID**                        | The SRTLA destination the encoder sends to (default `relay:6000`).                                                                                                                                                                              |
-| **Bitrate balancer** (ceracoder only)                         | `Adaptive (RTT + buffer)` — adjusts bitrate from RTT and buffer pressure; `AIMD (TCP-style)` — additive-increase/multiplicative-decrease like TCP congestion control; `Fixed bitrate` — constant.                                               |
-| **Increase step (kbps) / Increase interval (ms)** (ceracoder) | How much and how often the balancer may raise the bitrate.                                                                                                                                                                                      |
-| **Decrease step (kbps) / Decrease interval (ms)** (ceracoder) | How much and how often the balancer may lower the bitrate.                                                                                                                                                                                      |
-| **Congestion multiplier (0–1)** (ceracoder)                   | How aggressively the bitrate is multiplied down on congestion (1 = hard, 0 = no cut).                                                                                                                                                           |
+| **Bitrate balancer**                                          | `Adaptive (RTT + buffer)` adjusts bitrate from RTT and buffer pressure; `AIMD (TCP-style)` uses additive increase and multiplicative decrease; `Fixed bitrate` keeps the configured maximum. |
+| **Increase step (kbps) / Increase interval (ms)**             | How much and how often the balancer may raise the bitrate. |
+| **Decrease step (kbps) / Decrease interval (ms)**             | How much and how often the balancer may lower the bitrate. |
+| **Congestion multiplier**                                    | Fraction of the bitrate kept on congestion. |
 
 ---
 
@@ -607,11 +607,10 @@ Every flag has an environment-variable counterpart. Resolution order: **CLI flag
 | `--srtla-reload`          | `SRTLA_RELOAD_MODE`             | `signal`                         | How to reload `srtla_send`: `signal` (SIGHUP) or `restart`.                                                                                                                                                            |
 | `--srtla-socket`          | `SRTLA_CONTROL_SOCKET`          | `$TMPDIR/srtla_send.sock`        | `srtla_send` control socket (link stats, mode/quality); `""` disables it.                                                                                                                                              |
 | `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                           | Interface-event debounce in ms.                                                                                                                                                                                        |
-| `--pipelines`             | `PIPELINES_DIR`                 | `/usr/share/belacoder/pipelines` | Pipeline files, including subdirectories.                                                                                                                                                                              |
-| `--encoder`               | `ENCODER_BIN`                   | `belacoder`                      | Encoder binary; `ceracoder` is detected by name and switches the encoder module to INI-config mode.                                                                                                                    |
+| `--pipelines`             | `PIPELINES_DIR`                 | `./pipeline`                     | Pipeline files, including subdirectories. |
+| `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                  | Compatible `ctrlirl-coder` executable. |
 | —                         | `SRTLA_SEND_BIN`                | `srtla_send`                     | Path to the `srtla_send` binary.                                                                                                                                                                                       |
-| `--bitrate-file`          | `BITRATE_FILE`                  | `$TMPDIR/belacoder_br`           | belacoder bitrate file (re-read on SIGHUP).                                                                                                                                                                            |
-| `--ceracoder-conf`        | `CERACODER_CONF`                | `$TMPDIR/ceracoder.conf`         | ceracoder INI config (balancer + tuning), applied live by the encoder module.                                                                                                                                          |
+| `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`     | Generated TOML, re-read by the encoder on SIGHUP. |
 | `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`         | Persistent event log shown in the web UI.                                                                                                                                                                              |
 | `--remote`                | `CONTROL_SERVER_URL`            | —                                | Control server, e.g. `wss://ctl.example.com/device`.                                                                                                                                                                   |
 | `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                                | Device token. **Prefer the env var** (keeps it out of `ps`).                                                                                                                                                           |

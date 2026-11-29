@@ -2,32 +2,15 @@
 #
 # Unlike the control image (Dockerfile), this bundles the device runtime:
 #   - client/ + shared/ (the module-driven device client and its modules),
-#   - the native streaming binaries (srtla_send, srtla_rec, ceracoder, belacoder),
+#   - the native streaming binaries (srtla_send, srtla_rec, ctrlirl-coder),
 #   - the GStreamer pipeline definitions (pipeline/),
-#   - GStreamer itself, since ceracoder/belacoder drive the encode pipeline,
+#   - GStreamer itself, since ctrlirl-coder drives the encode pipeline,
 #     plus ffmpeg for the broadcaster module.
 #
 # Pick the role per container with `--role` (see docker-compose.yaml):
 #   encoder / obs / broadcaster
 #
-# SRT is built from the CERALIVE fork (Haivision 1.5.7 + BELABOX patches), the
-# same source the Armbian device image uses (armbian/userpatches/
-# customize-image.sh). The committed ceracoder/belacoder binaries link against
-# this fork. It is kept in a separate build stage so the runtime image stays
-# free of the C/C++ toolchain.
-FROM oven/bun:1 AS srt-builder
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential cmake git libssl-dev ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /srt
-RUN git clone --depth=1 https://github.com/CERALIVE/srt.git . \
-    && mkdir -p build && cd build \
-    && cmake .. -DCMAKE_INSTALL_PREFIX=/usr/local \
-    -DENABLE_ENCRYPTION=ON -DCRYPTO=openssl \
-    && make -j"$(nproc)" \
-    && make install
+# ctrlirl-coder's upstream Debian package includes its own CERALIVE SRT library.
 
 # ---- SRTLA receiver build stage (broadcaster role) ----
 FROM oven/bun:1 AS srtla-rec-builder
@@ -58,16 +41,17 @@ COPY . .
 # ---- Runtime stage ----
 FROM oven/bun:1
 
-# GStreamer (ceracoder/belacoder encode pipelines), git (pipeline repos),
+# GStreamer (ctrlirl-coder encode pipelines), git (pipeline repos),
 # iproute2 (the relay detects uplinks via `ip -o -4 addr show` and watches them
 # with `ip monitor`), ca-certificates (TLS for wss:// control servers),
 # openssh-server (the ssh module lets the operator start/stop it and reset the
 # root password).
-# NOTE: SRT is NOT apt-installed here — it is built from the CERALIVE fork in
-# the `srt-builder` stage and copied in below.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+ARG CTRLIRL_CODER_DEB
+RUN --mount=type=bind,target=/src \
+    apt-get update && apt-get install -y --no-install-recommends \
     git \
     ca-certificates \
+    curl jq \
     iproute2 \
     openssh-server \
     gstreamer1.0-tools \
@@ -75,6 +59,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
     gstreamer1.0-libav gstreamer1.0-x \
     ffmpeg \
+    && if [ -n "$CTRLIRL_CODER_DEB" ]; then export CTRLIRL_CODER_DEB="/src/$CTRLIRL_CODER_DEB"; fi \
+    && sh /src/client/modules/encoder/install/install-coder.sh \
+    && arch="$(dpkg --print-architecture)" \
+    && case "$arch" in \
+        amd64) sha=4887ed9081152a12304565ded81fa25005f80323270f712a4be06136624bfc64 ;; \
+        arm64) sha=17f7915e6b76a73510c4387238effb3c8955b16796e79d59b0e5119fa3283a72 ;; \
+        *) echo "Unsupported srtla_send architecture: $arch" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL "https://github.com/irlserver/srtla_send/releases/download/v4.1.0/srtla_4.1.0_${arch}.deb" -o /tmp/srtla.deb \
+    && echo "$sha  /tmp/srtla.deb" | sha256sum --check \
+    && apt-get install -y --no-install-recommends /tmp/srtla.deb \
+    && rm -f /tmp/srtla.deb \
     && rm -rf /var/lib/apt/lists/*
 # ssh in this container runs without a PAM stack (none is installed):
 #  - `UsePAM no` so sshd starts and `chpasswd` (password reset) can set the
@@ -83,15 +79,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN sed -i 's/^#\?UsePAM.*/UsePAM no/' /etc/ssh/sshd_config \
     && mkdir -p /run/sshd
 
-# The CERALIVE SRT fork (v1.5.7) installs as /usr/local/lib/libsrt.so.1.5.7,
-# but the committed ceracoder/belacoder binaries were linked against the
-# libsrt.so.1 soname. Copy the built tree and bridge the soname so the loader
-# resolves libsrt.so.1 to the fork.
-COPY --from=srt-builder /usr/local/lib /usr/local/lib
 COPY --from=srtla-rec-builder /srtla/build/srtla_rec /usr/local/bin/srtla_rec
-RUN ln -s /usr/local/lib/libsrt.so.1.5.7 /usr/lib/x86_64-linux-gnu/libsrt.so.1 \
-    && ldconfig \
-    && chmod +x /usr/local/bin/srtla_rec \
+RUN chmod +x /usr/local/bin/srtla_rec \
     && mkdir -p /home/srtla/.config/broadcaster/profiles \
     && chown -R 1000:1000 /home/srtla
 
@@ -117,11 +106,7 @@ COPY --from=builder /app/tsconfig.json ./tsconfig.json
 # create it writable by the runtime user (1000:1000).
 RUN mkdir -p /app/generated && chown 1000:1000 /app/generated
 
-# Native streaming binaries + GStreamer pipeline definitions (from the build
-# context, committed at the repo root).
-COPY srtla_send ceracoder belacoder ./
 COPY pipeline ./pipeline
-RUN chmod +x ./srtla_send ./ceracoder ./belacoder
 
 # Expose the device's local web UI / WebSocket API port
 EXPOSE 8085

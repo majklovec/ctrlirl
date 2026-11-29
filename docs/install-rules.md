@@ -185,7 +185,13 @@ Each hook may be a script path string or an array containing the path followed
 by arguments, e.g. `["hooks/install.sh", "arm64"]`. Arguments are passed
 literally, not evaluated by a shell.
 
-The encoder install hook uses an existing `SRTLA_SEND_BIN` or `srtla_send` on
+The encoder install hook first checks for a compatible `ENCODER_BIN` or
+`ctrlirl-coder` on `PATH`. Otherwise it checks the package checksum and installs
+the latest matching [ctrlirl-coder release](https://github.com/majklovec/ctrlirl-coder/releases).
+The package must support `--av-delay-ms` and `--unmanaged-bitrate`.
+`CTRLIRL_CODER_DEB` can supply a compatible local Debian package.
+
+The hook also uses an existing `SRTLA_SEND_BIN` or `srtla_send` on
 `PATH` when available. Otherwise it detects the Debian architecture (`amd64`
 or `arm64`), downloads the latest matching `srtla` package from
 [irlserver/srtla_send releases](https://github.com/irlserver/srtla_send/releases),

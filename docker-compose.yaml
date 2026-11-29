@@ -93,8 +93,8 @@ services:
             - "/config/config.json"
             - "--state-file"
             - "/config/state.json"
-            - "--ceracoder-conf"
-            - "/config/ceracoder.conf"
+            - "--encoder-conf"
+            - "/config/ctrlirl-coder.toml"
         volumes:
             - ./config/encoder:/config
             # Bind-mount the pipeline definitions so the app (uid 1000) can
@@ -105,11 +105,9 @@ services:
         environment:
             - CONTROL_SERVER_URL=${CONTROL_SERVER_URL}
             - CONTROL_SERVER_TOKEN=${CONTROL_SERVER_TOKEN}
-            - ENCODER_BIN=/app/ceracoder
             # Outbound SRTLA leg: the encoder feeds a local srtla_send, which
             # bonds the SRTLA stream across the uplinks to the destination
             # host the encoder is pointed at (set ENCODER_DESTINATION_*).
-            - SRTLA_SEND_BIN=/app/srtla_send
             - ENCODER_DESTINATION_HOST=relay
             - ENCODER_DESTINATION_PORT=6000
         depends_on:

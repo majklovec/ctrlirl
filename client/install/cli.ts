@@ -55,6 +55,8 @@ const VALUE_FLAGS = new Set([
     "--board",
     "--remote",
     "--encoder",
+    "--encoder-conf",
+    // Older launchers may still pass these; consume them, but don't use the legacy files.
     "--ceracoder-conf",
     "--pipelines",
     "--bitrate-file",

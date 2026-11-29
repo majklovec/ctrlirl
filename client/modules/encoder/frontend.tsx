@@ -1,4 +1,4 @@
-/* Encoder card: status rows, the stream form and (on ceracoder devices) bitrate control. */
+/* Encoder card: status rows, the stream form and bitrate control. */
 
 import {
 	Actions,
@@ -480,7 +480,7 @@ function streamButtons(host: DeviceCard): m.Children {
 }
 
 // ----------------------------------------------------------------------
-// ceracoder bitrate control
+// Encoder bitrate control
 // ----------------------------------------------------------------------
 type Param = readonly [key: string, labelKey: string, attrs: m.Attributes];
 const BITRATE_ATTRS = (placeholder: string) =>
@@ -616,7 +616,10 @@ function statusRows(
 	)?.name;
 	return [
 		[t("dev.row.state"), stateBadge(status)],
-		[t("dev.row.encoder"), status.ceracoder ? "ceracoder" : "belacoder"],
+		[
+			t("dev.row.encoder"),
+			status.encoderName ?? (status.ceracoder ? "ceracoder" : "belacoder"),
+		],
 		[t("dev.row.pipeline"), cfg?.pipeline],
 		[
 			t("dev.row.target"),

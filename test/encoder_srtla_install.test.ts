@@ -84,13 +84,14 @@ beforeEach(async () => {
     checksums = join(root, "checksums.txt");
     deb = join(root, "fixture.deb");
     await mkdir(bin);
-    for (const utility of ["awk", "chmod", "cp", "cut", "grep", "mktemp", "rm", "rmdir", "sh", "sha256sum"]) {
+    for (const utility of ["awk", "chmod", "cp", "cut", "dirname", "grep", "mktemp", "rm", "rmdir", "sh", "sha256sum"]) {
         const path = Bun.which(utility);
         if (!path) throw new Error(`test requires ${utility}`);
         await symlink(path, join(bin, utility));
     }
     for (const [name, content] of Object.entries(scripts))
         await writeFile(join(bin, name), content, { mode: 0o755 });
+    await writeFile(join(bin, "ctrlirl-coder"), "#!/bin/sh\necho --av-delay-ms --unmanaged-bitrate\n", { mode: 0o755 });
 
     const contents = "fixture Debian package";
     const hash = createHash("sha256").update(contents).digest("hex");
@@ -123,6 +124,7 @@ function fixtureEnv(
         TEST_RELEASE: release,
         TEST_CHECKSUMS: checksums,
         TEST_DEB: deb,
+        ENCODER_BIN: join(bin, "ctrlirl-coder"),
         ...extraEnv,
     };
 }

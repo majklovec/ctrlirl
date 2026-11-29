@@ -22,7 +22,7 @@ export interface EncoderData {
     stream?: SrtlaConfig;
     /** @deprecated Legacy target, adopted into `stream` at start. */
     streamTarget?: SrtlaTarget;
-    /** ceracoder bitrate-control settings (only with the ceracoder encoder). */
+    /** Bitrate-control tuning; legacy key kept for saved device settings. */
     ceracoder?: CeraConfig;
     /** Imported GitHub pipeline repositories ("owner/repo"), sorted. */
     pipelineRepositories?: string[];

@@ -9,7 +9,7 @@
     "dev.balancer.aimd": "AIMD (v duchu TCP)",
     "dev.balancer.fixed": "Fixní bitrate",
     "wtype.encoder": "Encoder",
-    "dev.cera_section": "Ceracoder řízení bitrate",
+    "dev.cera_section": "Řízení datového toku enkodéru",
     "dev.field.audio_codec": "Audio kodek",
     "dev.field.audio_delay": "Zpoždění audio (ms)",
     "dev.field.audio_source": "Zdroj audio",

@@ -33,7 +33,7 @@ A role is a directory under `client/roles/<role>/` with a `role.json` that lists
 
 | Role              | What it does                                             | Key modules                           | Capabilities it provides / consumes                                  |
 | ----------------- | -------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
-| `encoder` (default) | Runs belacoder/ceracoder and its local `srtla_send`    | `encoder`, `network`, `srtla`, `modems`, `obs` | provides `stream.encoder`; consumes `network.uplinks`, `modems.source` |
+| `encoder` (default) | Runs ctrlirl-coder and its local `srtla_send`         | `encoder`, `network`, `srtla`, `modems`, `obs` | provides `stream.encoder`; consumes `network.uplinks`, `modems.source` |
 | `obs`             | Connects to OBS Studio and exposes a scene switcher      | `obs`                                 | provides `obs.events`                                                |
 | `broadcaster`     | SRTLA ingress + RTMP output via ffmpeg                   | `broadcaster`                         | provides `broadcast.outputs`                                         |
 | `ctrlink_relay`   | Extends the relay's LAN uplinks to the encoder over WireGuard     | `ctrlink_relay`                       | provides `ctrlink.lan` (per-uplink WireGuard tunnels)                |
@@ -59,7 +59,7 @@ These run on the box, under `client/modules/`.
 
 | Module             | Description                                                                                                                                          |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `encoder`          | Starts and supervises the encoder process (`belacoder`/`ceracoder`) and its local `srtla_send`. Pipeline discovery, automatic restart, live bitrate. |
+| `encoder`          | Starts and supervises `ctrlirl-coder` and its local `srtla_send`. Pipeline discovery, automatic restart, live bitrate. |
 | `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                 |
 | `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the `srtla_send` uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`. |
 | `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions. Provides `modems.source`.                                    |
@@ -111,7 +111,7 @@ The tunnels are negotiated over the same control channel that carries SRTLA disc
 -   [Bun](https://bun.sh) — runtime for both the device client and the control server
 -   Linux with `iproute2` and `iptables`/`nftables` for bonding and policy routing
 -   `ModemManager` (`mmcli`) for the `modems` module
--   `belacoder`/`ceracoder` and `srtla_send`/`srtla_rec` for the streaming modules
+-   [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) and `srtla_send`/`srtla_rec` for the streaming modules
 -   `ffmpeg` for the `broadcaster` module
 -   `sshd` for the `ssh` module
 
@@ -121,19 +121,36 @@ Modules check for their own dependencies at startup and log what is missing.
 
 ### Install via apt (Linux)
 
-The device client is published as the `ctrlirl-coder` deb package from the project's [signed apt repository](https://majklovec.github.io/ctrlirl/). Add the repo and install:
+The device client is published as the `ctrlirl` deb package from the project's [signed apt repository](https://majklovec.github.io/ctrlirl/). Add the repo and install:
 
 ```sh
 sudo mkdir -p /etc/apt/keyrings
 curl -fsSL https://majklovec.github.io/ctrlirl/deb/ctrlirl.asc -o /etc/apt/keyrings/ctrlirl.asc
-echo "deb [signed-by=/etc/apt/keyrings/ctrlirl.asc] https://majklovec.github.io/ctrlirl/deb ctrlirl main" | sudo tee /etc/apt/sources.list.d/ctrlirl-coder.list
+echo "deb [signed-by=/etc/apt/keyrings/ctrlirl.asc] https://majklovec.github.io/ctrlirl/deb ctrlirl main" | sudo tee /etc/apt/sources.list.d/ctrlirl.list
 sudo apt-get update
-sudo apt-get install ctrlirl-coder
+sudo apt-get install ctrlirl
 ```
 
-The package installs the client to `/opt/ctrlirl`; run a role with `/opt/ctrlirl/ctrlirl --host 0.0.0.0 <role>`. `sudo apt-get upgrade ctrlirl-coder` picks up the newest release once it is published.
+The package installs the client to `/opt/ctrlirl`; run a role with `/opt/ctrlirl/ctrlirl --host 0.0.0.0 <role>`.
 
 ### Device client
+
+On Debian/Ubuntu, install the encoder's dependencies with:
+
+```sh
+sudo bun client/backend/client.ts --role encoder install --install-deps
+```
+
+The installer fetches the latest upstream `ctrlirl-coder` package. It must
+support `--av-delay-ms` and `--unmanaged-bitrate` (v1.3.9 does not). For a local
+build, point `ENCODER_BIN` at the binary with its bundled `libsrt.so.1.5` next to
+it, or set `CTRLIRL_CODER_DEB` to a matching local Debian package when installing.
+For a device image, use `docker compose build --build-arg CTRLIRL_CODER_DEB=ctrlirl-coder.deb`
+with that package in the app build context.
+
+When upgrading, remove any old `ENCODER_BIN` override for belacoder/ceracoder.
+Replace `--ceracoder-conf`/`CERACODER_CONF` with `--encoder-conf`/`ENCODER_CONF`
+if you need a custom path for the generated TOML. Saved bitrate settings are retained.
 
 Run a role directly:
 

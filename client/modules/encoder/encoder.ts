@@ -1,19 +1,12 @@
 /*
- * The encoder process: the `Encoder` base class (start / stop with automatic
- * restart, live bitrate changes) and the concrete encoders:
- *   Belacoder  — bitrate control through a file holding the min and max
- *                bitrate in bit/s (its -b flag)
- *   Ceracoder  — INI config (-c) with balancer tuning
- * Both take the same pipeline / SRT arguments and re-read their bitrate
- * settings on SIGHUP.
- *
+ * Supervise ctrlirl-coder and use SIGHUP to apply live bitrate changes.
  * The last used config is persisted (`data().encoder`); the live process
  * state (running flag, pid, restarts, last error) is module-local.
  */
 import { basename } from "node:path";
 import { t } from "../../../shared/i18n";
 import { errorMessage, readLines } from "../../../shared/util";
-import { BITRATE_FILE, CERACODER_CONF, ENCODER_BIN, IS_CERA } from "./config";
+import { ENCODER_BIN, ENCODER_CONF } from "./config";
 import { core, data } from "./core";
 import { preparePipeline, resolvePipeline } from "./sources";
 import {
@@ -32,7 +25,7 @@ const ERROR_LINE = /error|fail|stall|unable|cannot|could not/i;
 /** Live process state; the config half of `EncoderState` comes from `data().encoder`. */
 let live: Omit<EncoderState, "config"> = { running: false };
 
-abstract class Encoder {
+class Encoder {
     protected readonly name: string;
     private readonly supervisor = new core.Supervisor(
         "Encoder",
@@ -44,28 +37,20 @@ abstract class Encoder {
         this.name = basename(bin);
     }
 
-    /** Arguments that point the encoder at its bitrate control file. */
-    protected abstract bitrateArgs(): string[];
-
-    /** Write the bitrate control file the encoder reads at start and on SIGHUP. */
-    protected abstract writeBitrateControl(
-        minKbps: number,
-        maxKbps: number,
-    ): Promise<void>;
-
-    /** Write a control file (only printed under --dry-run). */
-    protected async writeControlFile(
-        path: string,
-        text: string,
-        preview = `\n${text}`,
-    ): Promise<void> {
-        if (core.config.DRY_RUN)
-            console.log(`[DRY-RUN] write ${path}:${preview}`);
-        else await core.writeFileAtomic(path, text);
+    private async writeConfig(cfg: EncoderConfig, tuning = coderConfig()) {
+        if (core.config.DRY_RUN) {
+            console.log(`[DRY-RUN] write ${ENCODER_CONF}`);
+        } else {
+            await core.writeFileAtomic(
+                ENCODER_CONF,
+                coderConfigText(cfg, tuning),
+                0o600,
+            );
+        }
     }
 
     /** Make a running encoder re-read its bitrate settings. */
-    protected reload(): void {
+    private reload(): void {
         const pid = this.supervisor.running ? this.supervisor.pid : undefined;
         if (pid) process.kill(pid, "SIGHUP");
     }
@@ -87,27 +72,37 @@ abstract class Encoder {
         // Keep the complete draft configuration even when validation or process
         // startup fails, so the UI can restore it on the next attempt.
         data().encoder = cfg;
+        if (cfg.minBitrate !== undefined) {
+            data().ceracoder = { ...coderConfig(), minBitrate: cfg.minBitrate };
+        }
         live = { running: false };
         await core.saveState();
-        const pipelineFile = await preparePipeline(
+        const pipeline = await preparePipeline(
             await resolvePipeline(cfg.pipeline),
             cfg,
         );
-        await this.writeBitrateControl(
-            cfg.minBitrate ?? BITRATE_KBPS.min,
-            cfg.maxBitrate ?? BITRATE_KBPS.max,
-        );
+        await this.writeConfig(cfg);
+
+        const args = [
+            "--config",
+            ENCODER_CONF,
+            "--pipeline",
+            pipeline.path,
+            "--av-delay-ms",
+            String(cfg.delay ?? 0),
+            ...(pipeline.managesBitrate ? [] : ["--unmanaged-bitrate"]),
+        ];
 
         live = { running: true, startedAt: Date.now(), restarts: 0 };
         if (core.config.DRY_RUN) {
             console.log(
-                `[DRY-RUN] ${this.bin} ${pipelineFile} ${cfg.host} ${cfg.port}`,
+                `[DRY-RUN] ${this.bin} ${args.join(" ")}`,
             );
             this.supervisor.markWanted();
         } else {
             try {
                 await this.supervisor.start(() =>
-                    this.spawn(cfg, pipelineFile),
+                    this.spawn(args),
                 );
             } catch (err: unknown) {
                 const msg = `Cannot start ${this.bin}: ${errorMessage(err)}`;
@@ -129,30 +124,36 @@ abstract class Encoder {
     /** Change the min / max bitrate; the encoder re-reads its settings on SIGHUP. */
     async setBitrate(minKbps: number, maxKbps: number): Promise<EncoderState> {
         const cfg = data().encoder;
-        if (cfg)
-            data().encoder = {
-                ...cfg,
-                minBitrate: minKbps,
-                maxBitrate: maxKbps,
-            };
-        await this.writeBitrateControl(minKbps, maxKbps);
+        const tuning = { ...coderConfig(), minBitrate: minKbps };
+        if (cfg) {
+            const next = { ...cfg, minBitrate: minKbps, maxBitrate: maxKbps };
+            await this.writeConfig(next, tuning);
+            data().encoder = next;
+        }
+        data().ceracoder = tuning;
         this.reload();
         await core.saveState();
         return this.status();
     }
 
-    private spawn(cfg: EncoderConfig, pipelineFile: string): Bun.Subprocess {
-        const args = [
-            pipelineFile,
-            cfg.host,
-            cfg.port,
-            "-d",
-            String(cfg.delay),
-            ...this.bitrateArgs(),
-            "-l",
-            String(cfg.latency),
-            ...(cfg.streamid ? ["-s", cfg.streamid] : []),
-        ];
+    async update(partial: unknown): Promise<CeraConfig> {
+        const next = mergeCeraConfig(coderConfig(), partial);
+        const cfg = data().encoder;
+        if (cfg) {
+            if (next.minBitrate > (cfg.maxBitrate ?? BITRATE_KBPS.max)) {
+                throw new Error("minBitrate must not exceed maxBitrate");
+            }
+            const updated = { ...cfg, minBitrate: next.minBitrate };
+            await this.writeConfig(updated, next);
+            data().encoder = updated;
+        }
+        data().ceracoder = next;
+        this.reload();
+        await core.saveState();
+        return next;
+    }
+
+    private spawn(args: string[]): Bun.Subprocess {
         console.log(`Starting ${this.bin} ${args.join(" ")}`);
         const proc = Bun.spawn([this.bin, ...args], {
             stdin: "ignore",
@@ -201,30 +202,8 @@ abstract class Encoder {
 }
 
 // ----------------------------------------------------------------------
-// Concrete encoders
+// Bitrate tuning and config file
 // ----------------------------------------------------------------------
-class Belacoder extends Encoder {
-    protected bitrateArgs(): string[] {
-        return ["-b", BITRATE_FILE];
-    }
-
-    protected writeBitrateControl(
-        minKbps: number,
-        maxKbps: number,
-    ): Promise<void> {
-        const text = `${minKbps * 1000}\n${maxKbps * 1000}\n`;
-        return this.writeControlFile(
-            BITRATE_FILE,
-            text,
-            ` ${text.replace(/\n/g, " ")}`,
-        );
-    }
-}
-
-// ceracoder (https://github.com/CERALIVE/ceracoder) takes its bitrate settings
-// from an INI config (-c) and re-reads it on SIGHUP. Max bitrate and SRT
-// latency live in the encoder config (belacoder uses the same values),
-// everything else in the persisted ceracoder section.
 const CERA_BALANCERS = ["adaptive", "fixed", "aimd"] as const;
 
 const DEFAULT_CERA_CONFIG: CeraConfig = {
@@ -325,15 +304,16 @@ function mergeCeraConfig(current: CeraConfig, partial: unknown): CeraConfig {
     return merged;
 }
 
-/** Render the INI config as ceracoder's -c flag consumes it. */
-function ceraConfText(
-    cfg: CeraConfig,
-    maxBitrate: number,
-    latency: number,
-): string {
-    const section = (name: string, values: Record<string, number | string>) => [
+/** ctrlirl-coder sends SRT to the existing local srtla_send leg. */
+function coderConfigText(stream: EncoderConfig, cfg: CeraConfig): string {
+    const section = (
+        name: string,
+        values: Record<string, number | string | boolean>,
+    ) => [
         `[${name}]`,
-        ...Object.entries(values).map(([k, v]) => `${k} = ${v}`),
+        ...Object.entries(values).map(([k, v]) =>
+            `${k} = ${JSON.stringify(v).replaceAll("\x7f", "\\u007f")}`,
+        ),
         "",
     ];
     // Fixed key order (the persisted config sorts keys alphabetically)
@@ -344,59 +324,35 @@ function ceraConfText(
                 (cfg[group] as unknown as Record<string, number>)[k],
             ]),
         );
+    const host = stream.host.includes(":") && !stream.host.startsWith("[")
+        ? `[${stream.host}]`
+        : stream.host;
     return [
         "# Generated by ctrlirl — do not hand-edit (use the control UI)",
+        'sink = "srt"',
         "",
         ...section("general", {
-            min_bitrate: cfg.minBitrate,
-            max_bitrate: maxBitrate,
+            min_bitrate: stream.minBitrate ?? cfg.minBitrate,
+            max_bitrate: stream.maxBitrate ?? BITRATE_KBPS.max,
             balancer: cfg.balancer,
         }),
-        ...section("srt", { latency }),
+        ...section("srt", {
+            uri: `srt://${host}:${stream.port}`,
+            latency: stream.latency,
+            ...(stream.streamid ? { streamid: stream.streamid } : {}),
+        }),
+        ...section("overlay", { enabled: stream.bitrateOverlay ?? false }),
         ...section("adaptive", tuning("adaptive")),
         ...section("aimd", tuning("aimd")),
     ].join("\n");
 }
 
-/** Persisted ceracoder bitrate-control settings (defaults applied). */
-const ceraConfig = (): CeraConfig => data().ceracoder ?? DEFAULT_CERA_CONFIG;
-
-class Ceracoder extends Encoder {
-    /** Validate and persist a partial settings update, rewrite the INI and reload a running encoder. */
-    async update(partial: unknown): Promise<CeraConfig> {
-        const next = mergeCeraConfig(ceraConfig(), partial);
-        data().ceracoder = next;
-        await this.writeBitrateControl(
-            next.minBitrate,
-            data().encoder?.maxBitrate ?? 5000,
-        );
-        this.reload();
-        await core.saveState();
-        return next;
-    }
-
-    override setBitrate(minKbps: number, maxKbps: number) {
-        // The INI reads the min from the persisted ceracoder section; keep it in sync
-        data().ceracoder = { ...ceraConfig(), minBitrate: minKbps };
-        return super.setBitrate(minKbps, maxKbps);
-    }
-
-    protected bitrateArgs(): string[] {
-        return ["-c", CERACODER_CONF];
-    }
-
-    /** The min comes from the ceracoder section, the latency from the encoder config. */
-    protected writeBitrateControl(
-        _minKbps: number,
-        maxKbps: number,
-    ): Promise<void> {
-        const latency = data().encoder?.latency ?? 2000;
-        return this.writeControlFile(
-            CERACODER_CONF,
-            ceraConfText(ceraConfig(), maxKbps, latency),
-        );
-    }
-}
+/** Keep the legacy state key so existing devices retain their tuning. */
+export const coderConfig = (): CeraConfig =>
+    data().ceracoder ?? {
+        ...DEFAULT_CERA_CONFIG,
+        minBitrate: data().encoder?.minBitrate ?? DEFAULT_CERA_CONFIG.minBitrate,
+    };
 
 // ----------------------------------------------------------------------
 // The device's encoder
@@ -410,22 +366,9 @@ let instance: Encoder | null = null;
  * disabled (it simply reports a stopped state).
  */
 export function encoder(): Encoder {
-    if (!instance)
-        instance = IS_CERA
-            ? new Ceracoder(ENCODER_BIN)
-            : new Belacoder(ENCODER_BIN);
+    if (!instance) instance = new Encoder(ENCODER_BIN);
     return instance;
 }
-
-/** The encoder when it is ceracoder (its bitrate control is configurable), else null. */
-export const ceracoder = (): Ceracoder | null => {
-    const enc = encoder();
-    return enc instanceof Ceracoder ? enc : null;
-};
-
-/** Persisted ceracoder settings, or null when the encoder is not ceracoder. */
-export const ceracoderConfig = (): CeraConfig | null =>
-    IS_CERA ? ceraConfig() : null;
 
 /** Stop the encoder if one was ever created (shutdown path). */
 export async function stopEncoder(): Promise<void> {

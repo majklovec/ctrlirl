@@ -32,7 +32,7 @@ Ctrl-IRL zachycuje živý přenos na zařízení s rolí **encoder** a pomocí [
 ```mermaid
 flowchart LR
     subgraph encoder box
-        E[Kodér<br/>belacoder / ceracoder<br/>+ GStreamer]
+        E[Kodér<br/>ctrlirl-coder<br/>+ GStreamer]
         M[Modemy / rozhraní]
     end
     E -- "SRTLA (bondované uplinky)" --> SRTLA[SRTLA přijímač]
@@ -80,7 +80,7 @@ se týká aktivní role.**
 
 | Role            | Výchozí? | Co dělá                                                                                                                                                                                                                                                                                                                                 | Vyžaduje root?                     |
 | --------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `encoder`       | **ano**  | Spouští [belacoder](https://github.com/BELABOX/belacoder) nebo [ceracoder](https://github.com/CERALIVE/ceracoder) s pipeline GStreamer a stream agreguje přes všechna dostupná uplinky na přijímač SRTLA (výchozí `relay:6000`) pomocí `srtla_send`. Spravuje směrování podle zdrojových adres, soubor uplinků a modemy (ModemManager). | ano (agregace spojení / směrování) |
+| `encoder`       | **ano**  | Spouští [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) s pipeline GStreamer a stream agreguje přes všechna dostupná uplinky na přijímač SRTLA (výchozí `relay:6000`) pomocí `srtla_send`. Spravuje směrování podle zdrojových adres, soubor uplinků a modemy (ModemManager). | ano (agregace spojení / směrování) |
 | `obs`           | ne       | Modul `obs` se připojí k OBS Studio, předává jeho události a spouští přepínač scén podle datového toku.                                                                                                                                                                                                                                 | ne                                 |
 | `broadcaster`   | ne       | Modul `broadcaster` přijímá SRTLA přes `srtla_rec` a publikuje RTMP výstupy pomocí ffmpeg.                                                                                                                                                                                                                                              | ne                                 |
 | `ctrlink_relay` | ne       | Modul `ctrlink_relay` průzračně mostuje L3 provoz sdílených LAN rozhraní k enkodéru (per-rozhraní UDP relé); cíl SRTLA je na enkodéru.                                                                                                                                                                                                  | ne                                 |
@@ -104,7 +104,7 @@ Zařízení _patří_ uživateli, jehož **device token** byl použit, když se 
 | [Bun](https://bun.sh) 1.x             | Vše (běhové prostředí)                                                              |
 | binárka `srtla_send`                  | `encoder` (agregace SRTLA ven)                                                      |
 | binárka `srtla_rec`                   | `broadcaster` (přijímání SRTLA)                                                     |
-| `belacoder` / `ceracoder` + GStreamer | `encoder`                                                                           |
+| `ctrlirl-coder` + GStreamer            | `encoder` |
 | `iproute2` + ModemManager (`mmcli`)   | bonding a správa modemů (`encoder`)                                                 |
 | `srtla_rec` + ffmpeg                  | převod SRTLA na RTMP (`broadcaster`)                                                |
 | OBS Studio s obs-websocket v5         | role `obs`, modul obs, dashboardy se statistikou/chatem                             |
@@ -144,7 +144,7 @@ Poté na [profilové stránce](#113-profil--heslo-tokeny-pozvánky) vytvořte **
 sudo bun client/backend/client.ts --role encoder --host 0.0.0.0
 
 # Encoder: v rozhraní vyberte pipeline a cíl SRTLA (výchozí relay:6000)
-bun client/backend/client.ts --role encoder --pipelines /usr/share/belacoder/pipelines
+bun client/backend/client.ts --role encoder --pipelines ./pipeline
 ```
 
 Otevřete `http://<device>:8085/`. **Čistě nové zařízení (ještě bez konfiguračního souboru) se otevře v průvodci nastavením** — projděte ho v [sekci 5](#5-průvodce-prvním-spuštěním). Připojení zařízení k ovládacímu serveru:
@@ -190,7 +190,7 @@ docker compose up -d --build
 
 -   **server** — ovládací server (`Dockerfile`, image `majkl/ctrlirl-control`), UI na `:8090`.
 -   **obs-client** — `client.ts --role obs`, modul `obs` se připojuje k OBS na hostiteli (`ws://host.docker.internal:4455`).
--   **encoder** — `client.ts --role encoder`, běží `ceracoder`/GStreamer a agreguje SRTLA ven přes uplinky pomocí `srtla_send` (`Dockerfile.device`, image `majkl/ctrlirl-device`).
+-   **encoder** — `client.ts --role encoder`, běží `ctrlirl-coder`/GStreamer a agreguje SRTLA ven přes uplinky pomocí `srtla_send` (`Dockerfile.device`, image `majkl/ctrlirl-device`).
 -   **broadcaster** — `client.ts --role broadcaster` spouští přijímač a publikační modul `client/modules/broadcaster`; cíle RTMP se konfigurují v nastavení zařízení a SRTLA přijímač naslouchá na UDP portu `5001`.
 
 Všechny role zařízení používají `Dockerfile.device`, který obsahuje běhové prostředí modulů a potřebné streamovací nástroje. Kontejner **encoder** potřebuje oprávnění `NET_ADMIN`, protože při startu nastavuje směrování podle jednotlivých uplinků (`ip rule add` a tabulky tras) a sleduje rozhraní pomocí `ip monitor`. Bez tohoto oprávnění vypíše `ip rule add … Operation not permitted` a skončí. Role OBS je nepotřebuje. Ve výchozí síti bridge se změny směrování enkodéru projeví pouze v síťovém prostoru kontejneru. Má-li enkodér používat skutečná síťová rozhraní hostitele pro agregaci připojení, spusťte jej s `network_mode: host`.
@@ -606,11 +606,10 @@ Každá volba má ekvivalent v podobě proměnné prostředí. Řešení: **CLI 
 | `--srtla-reload`          | `SRTLA_RELOAD_MODE`             | `signal`                         | Určuje, jak znovu načíst `srtla_send`: pomocí signálu `SIGHUP` (`signal`) nebo restartováním procesu (`restart`).                                                                                                                                      |
 | `--srtla-socket`          | `SRTLA_CONTROL_SOCKET`          | `$TMPDIR/srtla_send.sock`        | Řídicí socket `srtla_send` (statistiky spojení, režim a kvalita); hodnotou `""` jej vypnete.                                                                                                                                                           |
 | `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                           | Doba odložení zpracování událostí síťového rozhraní v milisekundách.                                                                                                                                                                                   |
-| `--pipelines`             | `PIPELINES_DIR`                 | `/usr/share/belacoder/pipelines` | Adresář se soubory pipeline včetně podadresářů.                                                                                                                                                                                                        |
-| `--encoder`               | `ENCODER_BIN`                   | `belacoder`                      | Cesta k programu enkodéru. `ceracoder` se rozpozná podle názvu a modul enkodéru se přepne do režimu konfigurace INI.                                                                                                                                   |
+| `--pipelines`             | `PIPELINES_DIR`                 | `./pipeline`                     | Adresář se soubory pipeline včetně podadresářů. |
+| `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                  | Cesta ke kompatibilnímu programu `ctrlirl-coder`. |
 | —                         | `SRTLA_SEND_BIN`                | `srtla_send`                     | Cesta k binárce `srtla_send`.                                                                                                                                                                                                                          |
-| `--bitrate-file`          | `BITRATE_FILE`                  | `$TMPDIR/belacoder_br`           | Soubor bitrate pro belacoder (při SIGHUP se znovu načte).                                                                                                                                                                                              |
-| `--ceracoder-conf`        | `CERACODER_CONF`                | `$TMPDIR/ceracoder.conf`         | Konfigurační soubor INI pro ceracoder (regulátor datového toku a další nastavení); změny modul enkodéru použije za běhu.                                                                                                                               |
+| `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`     | Generovaná konfigurace TOML; znovu se načítá při SIGHUP. |
 | `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`         | Soubor pro trvalý protokol událostí zobrazovaný ve webovém rozhraní.                                                                                                                                                                                   |
 | `--remote`                | `CONTROL_SERVER_URL`            | —                                | Adresa ovládacího serveru, např. `wss://ctl.example.com/device`.                                                                                                                                                                                       |
 | `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                                | Token zařízení. **Přednostně použijte proměnnou prostředí**, aby se token neobjevil ve výpisu procesů (`ps`).                                                                                                                                          |

@@ -39,7 +39,7 @@ encoder ──SRTLA (agregovaný stream)──▶ SRTLA přijímač
 
 -   [Bun](https://bun.sh)
 -   `srtla_send` (encoder)
--   `belacoder`/`ceracoder` a GStreamer (encoder)
+-   [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) a GStreamer (encoder)
 -   `iproute2` a ModemManager (`mmcli`) pro agregaci připojení a správu modemů (encoder)
 -   `srtla_rec` a ffmpeg (broadcaster)
 -   OBS Studio s obs-websocket v5 (obs)
@@ -51,7 +51,7 @@ encoder ──SRTLA (agregovaný stream)──▶ SRTLA přijímač
 sudo bun client/backend/client.ts --host 0.0.0.0
 
 # Enkodér: vyberte pipeline a SRTLA cíl (výchozí relay:6000) ve webovém rozhraní
-bun client/backend/client.ts --role encoder --pipelines /usr/share/belacoder/pipelines
+bun client/backend/client.ts --role encoder --pipelines ./pipeline
 ```
 
 Otevřete `http://<device>:8085/`. Rozhraní zobrazuje pouze funkce relevantní pro zvolenou roli.
@@ -60,7 +60,7 @@ Pokud používáte lokální kopii projektu s přibalenými binárními soubory,
 
 ```sh
 sudo CONTROL_SERVER_TOKEN=token \
-  ENCODER_BIN=./belacoder \
+  ENCODER_BIN=../ctrlirl-coder/bin/ctrlirl-coder-linux-amd64 \
   SRTLA_SEND_BIN=./srtla_send \
   bun client/backend/client.ts --port 8085 \
   --remote ws://127.0.0.1:8090/device \
@@ -82,11 +82,10 @@ Každý parametr má protějšek v podobě proměnné prostředí. Řešení: **
 | `‑‑srtla‑reload`          | `SRTLA_RELOAD_MODE`             | `signal`                         | `signal` (SIGHUP) nebo `restart`                                                                                                                                                    |
 | `‑‑srtla‑socket`          | `SRTLA_CONTROL_SOCKET`          | `$TMPDIR/srtla_send.sock`        | Řídicí socket `srtla_send` (statistiky připojení, režim a kvalita); `""` jej deaktivuje                                                                                             |
 | `‑‑debounce‑ms`           | `DEBOUNCE_MS`                   | `1500`                           | Prodleva pro sloučení událostí síťových rozhraní                                                                                                                                    |
-| `‑‑pipelines`             | `PIPELINES_DIR`                 | `/usr/share/belacoder/pipelines` | Soubory pipeline včetně podadresářů                                                                                                                                                 |
-| `‑‑encoder`               | `ENCODER_BIN`                   | `belacoder`                      | Binární soubor enkodéru; pokud název odpovídá `ceracoder`, automaticky se aktivuje režim konfigurace INI                                                                            |
+| `‑‑pipelines`             | `PIPELINES_DIR`                 | `./pipeline`                     | Soubory pipeline včetně podadresářů |
+| `‑‑encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                  | Cesta ke kompatibilnímu binárnímu souboru `ctrlirl-coder` |
 |                           | `SRTLA_SEND_BIN`                | `srtla_send`                     | Cesta k binárnímu souboru `srtla_send`                                                                                                                                              |
-| `‑‑bitrate‑file`          | `BITRATE_FILE`                  | `$TMPDIR/belacoder_br`           | Soubor s datovým tokem belacoder; znovu se načítá při SIGHUP                                                                                                                        |
-| `‑‑ceracoder‑conf`        | `CERACODER_CONF`                | `$TMPDIR/ceracoder.conf`         | Konfigurace INI pro ceracoder (balancer a ladění parametrů), kterou modul enkodéru aplikuje za běhu                                                                                 |
+| `‑‑encoder‑conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`     | Generovaná konfigurace TOML; znovu se načítá při SIGHUP |
 | `‑‑log‑file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`         | Trvalý protokol událostí zobrazovaný ve webovém rozhraní                                                                                                                            |
 | `‑‑remote`                | `CONTROL_SERVER_URL`            |                                  | Řídicí server, např. `wss://ctl.example.com/device`                                                                                                                                 |
 | `‑‑remote‑token`          | `CONTROL_SERVER_TOKEN`          |                                  | Upřednostněte proměnnou prostředí, aby token nebyl viditelný ve výpisu procesů `ps`                                                                                                 |
@@ -213,10 +212,10 @@ docker compose up -d --build
 
 -   **server** — `server/backend/server.ts`, řídicí server (`Dockerfile`, obraz `majkl/ctrlirl-control`), webové rozhraní na portu `8090`.
 -   **obs-client** — běžný `client/backend/client.ts --role obs` s modulem `obs`; připojuje se k OBS na hostiteli přes `ws://host.docker.internal:4455`.
--   **encoder** — `client/backend/client.ts --role encoder`, spouští `ceracoder`/GStreamer a odesílá SRT k cíli (`Dockerfile.device`, obraz `majkl/ctrlirl-device`); proměnná `ENCODER_BIN`.
+-   **encoder** — `client/backend/client.ts --role encoder`, spouští `ctrlirl-coder`/GStreamer a odesílá stream přes `srtla_send` (`Dockerfile.device`, obraz `majkl/ctrlirl-device`).
 -   **broadcaster** — `client/backend/client.ts --role broadcaster` spouští modul `client/modules/broadcaster` s ffmpeg; cíle se konfigurují v nastavení zařízení a SRTLA přijímač používá UDP port `5001`.
 
-Sdílený obraz zařízení obsahuje `client/backend/client.ts`, nativní binární soubory `srtla_send` a `srtla_rec`, `ceracoder` a `belacoder`, definice GStreamer pipeline, GStreamer, ffmpeg a nástroje `iproute2`.
+Sdílený obraz zařízení obsahuje `client/backend/client.ts`, `ctrlirl-coder`, `srtla_send` a `srtla_rec`, definice GStreamer pipeline, GStreamer, ffmpeg a nástroje `iproute2`.
 
 **Enkodér** vyžaduje oprávnění `NET_ADMIN` nastavené pomocí `cap_add`, protože při startu vytváří pravidla směrování podle jednotlivých uplinků (`ip rule add` a směrovací tabulky) a sleduje síťová rozhraní pomocí `ip monitor`. Bez tohoto oprávnění zaznamená chybu `ip rule add … Operation not permitted` a skončí.
 

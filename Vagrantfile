@@ -122,6 +122,9 @@ Vagrant.configure("2") do |config|
 
     enc.vm.provision "encoder-service", type: "shell", privileged: true, inline: <<-SHELL
       set -euo pipefail
+      apt-get update
+      apt-get install -y --no-install-recommends gstreamer1.0-plugins-bad gstreamer1.0-plugins-base
+      sh /vagrant/client/modules/encoder/install/install.sh
       cat > /etc/systemd/system/ctrlirl-encoder.service <<'UNIT'
 [Unit]
 Description=ctrlirl device client (encoder role)
@@ -130,7 +133,6 @@ Wants=network-online.target
 
 [Service]
 WorkingDirectory=/vagrant
-Environment=ENCODER_BIN=/vagrant/ceracoder
 Environment=SRTLA_SEND_BIN=/usr/bin/srtla_send
 ExecStart=/usr/local/bin/bun client/backend/client.ts --host 0.0.0.0 --port 8085 --role encoder --pipelines /vagrant/pipeline
 Restart=on-failure

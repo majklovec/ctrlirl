@@ -16,6 +16,8 @@ if [ "$#" -eq 1 ]; then
 	esac
 fi
 
+sh "$(dirname "$0")/install-coder.sh"
+
 executable_on_path() {
 	resolved=$(command -v "$1" 2>/dev/null) || return 1
 	[ -f "$resolved" ] && [ -x "$resolved" ]

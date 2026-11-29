@@ -21,7 +21,13 @@ export function parseBitrates(
     const parseMax = () =>
         optionalInt(p, "maxBitrate", prev?.maxBitrate ?? 5000, min, max);
     const parseMin = () =>
-        optionalInt(p, "minBitrate", prev?.minBitrate ?? min, min, max);
+        optionalInt(
+            p,
+            "minBitrate",
+            prev?.minBitrate ?? data().ceracoder?.minBitrate ?? min,
+            min,
+            max,
+        );
     let minBitrate: number, maxBitrate: number;
     if (minFirst) {
         minBitrate = parseMin();

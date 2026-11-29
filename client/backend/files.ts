@@ -39,12 +39,13 @@ function installExitHook(): void {
 export async function writeFileAtomic(
     path: string,
     data: string,
+    mode?: number,
 ): Promise<void> {
     installExitHook();
     const tmp = `${path}.${randomBytes(6).toString("hex")}.tmp`;
     activeTmps.add(tmp);
     try {
-        await writeFile(tmp, data, { flag: "wx" });
+        await writeFile(tmp, data, { flag: "wx", mode });
         await rename(tmp, path);
         activeTmps.delete(tmp);
     } catch (err: unknown) {
