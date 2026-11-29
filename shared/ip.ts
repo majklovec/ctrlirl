@@ -5,7 +5,13 @@
  * Always runs (read-only queries work under --dry-run too); writes go
  * through each module's dry-run aware `core.run`.
  */
-import { commandText } from "./process";
+import { captureCommandSync, commandText } from "./process";
+
+/** Source IPv4 selected by the kernel for an ordinary outbound route. */
+export function defaultSourceIp(): string | null {
+	const result = captureCommandSync("ip", ["route", "get", "1.1.0.1"]);
+	return /\bsrc (\S+)/.exec(result.stdout)?.[1] ?? null;
+}
 
 let ipQueryForTest: ((args: string[]) => Promise<string>) | null = null;
 

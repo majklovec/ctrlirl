@@ -59,7 +59,7 @@ import {
 	requireBoolean,
 	requireString,
 } from "../../../shared/params";
-import { defaultSourceIp } from "../../../shared/srtla";
+import { defaultSourceIp } from "../../../shared/ip";
 import { errorMessage } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import {

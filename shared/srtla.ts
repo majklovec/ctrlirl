@@ -18,34 +18,28 @@
  */
 import { rmSync } from "node:fs";
 import type { Socket } from "bun";
-import { captureCommandSync, commandHelp } from "./process";
 import type { Supervisor } from "../client/backend/supervisor";
 import { t } from "./i18n";
+import {
+    type SrtlaMode,
+    type SrtlaOptions,
+    srtlaSendCapabilities,
+    srtlaSendFlags,
+} from "./srtla_cli";
 import { errorMessage, textOf } from "./util";
+export { defaultSourceIp } from "./ip";
+export {
+    SRTLA_MODES,
+    type SrtlaMode,
+    type SrtlaOptions,
+    type SrtlaSendCapabilities,
+    srtlaSendCapabilities,
+    srtlaSendFlags,
+} from "./srtla_cli";
 
 // ----------------------------------------------------------------------
 // Types
 // ----------------------------------------------------------------------
-
-/** The scheduler options that `srtla_send` understands over its control socket. */
-export type SrtlaMode = "classic" | "enhanced";
-export const SRTLA_MODES: readonly SrtlaMode[] = ["classic", "enhanced"];
-
-/**
- * Which optional flags a given `srtla_send` build accepts. Probed from `--help`
- * because the BELABOX C build has none of them.
- */
-export interface SrtlaSendCapabilities {
-    controlSocket: boolean;
-    mode: boolean;
-    quality: boolean;
-}
-
-/** Scheduler options to pass to a flag-aware `srtla_send` build. */
-export interface SrtlaOptions {
-    mode?: SrtlaMode;
-    quality?: boolean;
-}
 
 /** The result of the `*.options` RPC: the effective options + live application. */
 export interface SrtlaOptionsResult {
@@ -147,52 +141,6 @@ export interface SrtlaSendLaunch {
     uplinksFile: string;
     /** Scheduler options applied as flags on (re)spawn. */
     options?: SrtlaOptions;
-}
-
-// ----------------------------------------------------------------------
-// srtla_send / srtla_rec args and host probes
-// ----------------------------------------------------------------------
-
-/**
- * The optional flags for `srtla_send`, filtering out any the binary's build
- * does not understand. The positional `listenPort remoteHost remotePort
- * uplinksFile` arguments are appended by the caller.
- */
-export function srtlaSendFlags(
-    caps: SrtlaSendCapabilities,
-    opts: SrtlaOptions,
-    controlSocket?: string,
-): string[] {
-    const flags: string[] = [];
-    if (controlSocket && caps.controlSocket)
-        flags.push("--control-socket", controlSocket);
-    if (caps.mode && opts.mode) flags.push("--mode", opts.mode);
-    if (caps.quality && opts.quality === false) flags.push("--no-quality");
-    return flags;
-}
-
-/**
- * Probe a `srtla_send` build for the optional flags it understands, from its
- * `--help` output.
- */
-export async function srtlaSendCapabilities(
-    bin: string,
-): Promise<SrtlaSendCapabilities> {
-    const help = await commandHelp(bin);
-    return {
-        controlSocket: help.includes("--control-socket"),
-        mode: help.includes("--mode"),
-        quality: help.includes("--no-quality"),
-    };
-}
-
-/**
- * The host's default-route source IPv4 (for the `srtla_send` uplinks file);
- * null when it cannot be determined (e.g. `ip` is unavailable).
- */
-export function defaultSourceIp(): string | null {
-    const result = captureCommandSync("ip", ["route", "get", "1.1.0.1"]);
-    return /\bsrc (\S+)/.exec(result.stdout)?.[1] ?? null;
 }
 
 // ----------------------------------------------------------------------
