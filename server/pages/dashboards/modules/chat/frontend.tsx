@@ -6,6 +6,7 @@
 import { Badge } from "@ui/components/";
 import { currentLanguage, t } from "@ui/i18n";
 import m from "mithril";
+import { decorateText, upgradeEmoteUrl } from "../../../../../shared/chat";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
@@ -24,7 +25,6 @@ import {
 	historyLengthFromConfig,
 	platformChannel,
 } from "./config";
-import { decorateText } from "./text";
 import {
 	banSpeech,
 	enqueueSpeech,
@@ -299,47 +299,6 @@ function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
 			</span>
 		</span>
 	);
-}
-
-// ── Emote URL upgrader (adapted from robdiesalot main-PJhqqCv3.js) ─────
-
-/**
- * Upgrade an emote image URL to its highest available resolution.
- * Handles 7TV, BetterTTV, FrankerFaceZ, Twitch, Kick, and YouTube CDNs.
- * Non-matching URLs pass through unchanged.
- */
-function upgradeEmoteUrl(raw: string): string {
-	const url = raw;
-
-	// 7TV:  .../emote/{id}/{1-4}x.ext  →  4x.ext
-	if (url.startsWith("https://cdn.7tv.app/")) {
-		return url.replace(/\/[1-4]x(\.\w+)$/, "/4x$1");
-	}
-
-	// BetterTTV:  .../emote/{id}/{1-3}x.ext  →  3x.ext
-	if (url.startsWith("https://cdn.betterttv.net/")) {
-		return url.replace(/\/[1-3]x(\.\w+)?$/, "/3x$1");
-	}
-
-	// FrankerFaceZ:  .../emote/{id}/{1,2,4}  →  4
-	if (url.startsWith("https://cdn.frankerfacez.com/")) {
-		return url.replace(/\/(?:1|2|4)$/, "/4");
-	}
-
-	// Twitch:  .../emoticons/v2/{id}/{type}/{theme}/{1-3}.0  →  3.0
-	if (url.startsWith("https://static-cdn.jtvnw.net/")) {
-		return url.replace(/\/(?:1|2|3)\.0$/, "/3.0");
-	}
-
-	// Google image CDNs (yt3.ggpht.com, lh3.ggpht.com,
-	// lh3.googleusercontent.com — the ggpht hosts carry YouTube channel
-	// emojis) use =s{size} suffixes; =s0 is max.
-	if (/\/\/[a-z0-9.-]+\.(?:ggpht\.com|googleusercontent\.com)\//.test(url)) {
-		return url.replace(/=s\d+(?=-|$)/, "=s0");
-	}
-
-	// Kick already serves fullsize in our constructed URLs; nothing to do.
-	return url;
 }
 
 // ── YouTube global emoji shortcodes → Unicode ─────────────────────────
@@ -756,7 +715,6 @@ export function chatFeed(w: FeedWidget, showEmpty = true): m.Children {
 		showBadges,
 	});
 }
-
 
 const chatModule: ChannelWidgetModule<ServerDashboardWidget> = {
 	id: "chat",

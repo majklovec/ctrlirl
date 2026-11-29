@@ -12,9 +12,11 @@
  */
 
 import { currentLanguage } from "@ui/i18n";
-import type { Children } from "mithril";
 import m from "mithril";
+import { decorateText, upgradeEmoteUrl } from "../../../../../../shared/chat";
 import type { ChatLine } from "./live_chat_feed";
+
+export { decorateText };
 
 /** `msg.type` value marking a message removed by the platform's moderation. */
 export const CHAT_BANNED_TYPE = "banned" as const;
@@ -68,57 +70,6 @@ function formatTimestamp(ts: number): string {
 
 // ── Message decoration (escaped HTML: links, bold @mentions, DM dimming) ──
 
-/** A message starting with @username is a DM — render it muted. */
-const DM_RE = /^\s*@[A-Za-z0-9_-]+/;
-
-export function decorateText(text: string): string {
-	const escapeHtml = (str: string): string =>
-		str.replace(/[&<>"']/g, (ch) => {
-			const map: Record<string, string> = {
-				"&": "&amp;",
-				"<": "&lt;",
-				">": "&gt;",
-				'"': "&quot;",
-				"'": "&#039;",
-			};
-			return map[ch];
-		});
-
-	const urlRegex = /((?:https?:\/\/|www\.)[^\s]+)/gi;
-	// @mentions in bold; only at text start or after whitespace, so
-	// e-mail-style "user@domain" runs are left untouched.
-	const mentionRegex = /(^|\s)@([A-Za-z0-9_-]+)/g;
-
-	// A DM line: the whole leading text run (everything before the first URL)
-	// is wrapped in a span the page can dim.
-	const dm = DM_RE.test(text);
-
-	return text
-		.split(urlRegex)
-		.map((part: string, index: number): string => {
-			if (!/^(?:https?:\/\/|www\.)/i.test(part)) {
-				const out = escapeHtml(part).replace(mentionRegex, "$1<b>@$2</b>");
-				return dm && index === 0 && out
-					? `<span class="dm">${out}</span>`
-					: out;
-			}
-
-			let url = part;
-			let trailing = "";
-
-			const trailingMatch = url.match(/[.,!?;:)\]}'"]+$/);
-			if (trailingMatch) {
-				trailing = trailingMatch[0];
-				url = url.slice(0, -trailing.length);
-			}
-
-			const href = /^www\./i.test(url) ? `http://${url}` : url;
-
-			return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>${escapeHtml(trailing)}`;
-		})
-		.join("");
-}
-
 // ── Emotes (URL upgrader, segment parser, rendering) ─────────────────────
 
 /**
@@ -126,40 +77,6 @@ export function decorateText(text: string): string {
  * Handles 7TV, BetterTTV, FrankerFaceZ, Twitch, Kick, and YouTube CDNs.
  * Non-matching URLs pass through unchanged.
  */
-function upgradeEmoteUrl(raw: string): string {
-	const url = raw;
-
-	// 7TV:  .../emote/{id}/{1-4}x.ext  →  4x.ext
-	if (url.startsWith("https://cdn.7tv.app/")) {
-		return url.replace(/\/[1-4]x(\.\w+)$/, "/4x$1");
-	}
-
-	// BetterTTV:  .../emote/{id}/{1-3}x.ext  →  3x.ext
-	if (url.startsWith("https://cdn.betterttv.net/")) {
-		return url.replace(/\/[1-3]x(\.\w+)?$/, "/3x$1");
-	}
-
-	// FrankerFaceZ:  .../emote/{id}/{1,2,4}  →  4
-	if (url.startsWith("https://cdn.frankerfacez.com/")) {
-		return url.replace(/\/(?:1|2|4)$/, "/4");
-	}
-
-	// Twitch:  .../emoticons/v2/{id}/{type}/{theme}/{1-3}.0  →  3.0
-	if (url.startsWith("https://static-cdn.jtvnw.net/")) {
-		return url.replace(/\/(?:1|2|3)\.0$/, "/3.0");
-	}
-
-	// Google image CDNs (yt3.ggpht.com, lh3.ggpht.com,
-	// lh3.googleusercontent.com — the ggpht hosts carry YouTube channel
-	// emojis) use =s{size} suffixes; =s0 is max.
-	if (/\/\/[a-z0-9.-]+\.(?:ggpht\.com|googleusercontent\.com)\//.test(url)) {
-		return url.replace(/=s\d+(?=-|$)/, "=s0");
-	}
-
-	// Kick already serves fullsize in our constructed URLs; nothing to do.
-	return url;
-}
-
 // ── YouTube global emoji shortcodes → Unicode ─────────────────────────
 // YouTube's live-chat API sometimes surfaces global emojis as `:name:`
 // shortcodes rather than inline images. Map the common ones to their
