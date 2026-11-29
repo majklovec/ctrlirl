@@ -64,6 +64,13 @@ mirrors this: the `server`/`client` fields were renamed to `backend`/
 re-run it. Both are gitignored (root `generated/`, the same sanctioned
 door as the module manifests).
 
+`scripts/gen_control_server_assets.ts` uses the same browser build as source
+mode. For compiled builds it emits `generated/frontend-assets.ts` and
+content-addressed files under `generated/frontend-files/`. Identical asset
+bytes are embedded once through Bun's file loader, while their public URLs
+and content types stay unchanged. `bun run smoke --compiled` checks both
+binaries after `bun run build:client` and `bun run build:server`.
+
 ## File mapping (old → new)
 
 | Old | New |

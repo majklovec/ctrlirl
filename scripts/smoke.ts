@@ -6,7 +6,7 @@
  * anything but HTTP 200. Catches broken page wiring, asset bundling and
  * module discovery after a restructure without any browser.
  *
- *   bun scripts/smoke.ts
+ *   bun scripts/smoke.ts [--compiled]
  */
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -17,6 +17,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SERVER_ENTRY = "server/main.ts";
 const CLIENT_ENTRY = "client/backend/client.ts";
+const compiled = process.argv.includes("--compiled");
+const commandFor = (entry: string, binary: string) =>
+	compiled ? [join(ROOT, "dist", binary)] : [process.execPath, entry];
 
 /** Control-server routes per page (login/register redirect when no-auth). */
 const SERVER_ROUTES = [
@@ -86,6 +89,46 @@ async function check(base: string, paths: string[], failures: string[]) {
 	}
 }
 
+async function checkPageAssets(base: string, page: string, failures: string[]) {
+	const html = await (await fetch(base + page)).text();
+	for (const [extension, mime] of [
+		["js", /javascript/],
+		["css", /^text\/css/],
+	] as const) {
+		const path = [...html.matchAll(/["'](\/assets\/[^"']+)["']/g)]
+			.map((match) => match[1])
+			.find((path) => path.endsWith(`.${extension}`));
+		if (!path) {
+			failures.push(`${page} has no .${extension} asset`);
+			continue;
+		}
+		const res = await fetch(base + path);
+		if (
+			!res.ok ||
+			!mime.test(res.headers.get("content-type") ?? "") ||
+			(await res.arrayBuffer()).byteLength === 0
+		)
+			failures.push(
+				`${path} did not return ${extension} content (${res.status})`,
+			);
+	}
+}
+
+async function checkVendorAsset(base: string, failures: string[]) {
+	const path = "vendor/leaflet/images/marker-icon.png";
+	const expected = Buffer.from(
+		await Bun.file(join(ROOT, "shared/assets", path)).arrayBuffer(),
+	);
+	const res = await fetch(`${base}/assets/${path}`);
+	const actual = Buffer.from(await res.arrayBuffer());
+	if (
+		!res.ok ||
+		res.headers.get("content-type") !== "image/png" ||
+		!actual.equals(expected)
+	)
+		failures.push(`${path} did not match the vendored PNG (${res.status})`);
+}
+
 const tmp = await mkdtemp(join(tmpdir(), "ctrlirl-smoke-"));
 const serverPort = await freePort();
 const clientPort = await freePort();
@@ -96,8 +139,7 @@ try {
 	procs.push(
 		Bun.spawn(
 			[
-				process.execPath,
-				SERVER_ENTRY,
+				...commandFor(SERVER_ENTRY, "server"),
 				"--host",
 				"127.0.0.1",
 				"--port",
@@ -106,12 +148,11 @@ try {
 				"--db",
 				join(tmp, "smoke.db"),
 			],
-			{ cwd: ROOT, stdout: "ignore", stderr: "inherit" },
+			{ cwd: compiled ? tmp : ROOT, stdout: "ignore", stderr: "inherit" },
 		),
 		Bun.spawn(
 			[
-				process.execPath,
-				CLIENT_ENTRY,
+				...commandFor(CLIENT_ENTRY, "client"),
 				"--host",
 				"127.0.0.1",
 				"--port",
@@ -124,7 +165,7 @@ try {
 				"--log-file",
 				join(tmp, "log.json"),
 			],
-			{ cwd: ROOT, stdout: "ignore", stderr: "inherit" },
+			{ cwd: compiled ? tmp : ROOT, stdout: "ignore", stderr: "inherit" },
 		),
 	);
 	const server = `http://127.0.0.1:${serverPort}`;
@@ -139,6 +180,13 @@ try {
 	);
 	console.log(`client ${client}`);
 	await check(client, CLIENT_ROUTES, failures);
+	for (const [base, page] of [
+		[server, "/dashboards/"],
+		[client, "/setup/"],
+	]) {
+		await checkPageAssets(base, page, failures);
+		await checkVendorAsset(base, failures);
+	}
 } finally {
 	for (const proc of procs) proc.kill();
 	await Promise.all(procs.map((proc) => proc.exited));

@@ -14,8 +14,8 @@ export interface FrontendPageEntry {
  * Vendored third-party browser files (`shared/assets/vendor/*`), served
  * under `/assets/vendor/*` alongside the bundle output (e.g. Leaflet for
  * the live-map overlay element). `scripts/gen_control_server_assets.ts`
- * embeds the same files into generated/frontend-assets.ts for the compiled
- * binary, so the set is identical in both modes.
+ * emits file imports for the compiled binaries, so the set is identical in
+ * both modes.
  */
 const VENDOR_DIR = "shared/assets/vendor";
 
@@ -203,12 +203,7 @@ export async function createFrontend() {
         );
         Object.assign(pages, embedded.pages);
         for (const [file, asset] of Object.entries(embedded.assets)) {
-            assets.set(
-                file,
-                new Blob([Buffer.from(asset.base64, "base64")], {
-                    type: asset.type,
-                }),
-            );
+            assets.set(file, Bun.file(asset.path, { type: asset.type }));
         }
     } else {
         await Bun.$`bun scripts/gen_modules.ts`.quiet();
