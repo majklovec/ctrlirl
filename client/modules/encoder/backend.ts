@@ -23,7 +23,6 @@ import {
     oneOf,
     requireBoolean,
     requireHost,
-    requireString,
 } from "../../../shared/params";
 import {
     argEnv,
@@ -38,22 +37,11 @@ import {
 import { t } from "../../../shared/i18n";
 import { errorMessage } from "../../../shared/util";
 import type { Role } from "../../../shared/validate";
-import { PIPELINES_DIR } from "./config";
 import { bindCore, core, data } from "./core";
 import { ceracoder, ceracoderConfig, encoder } from "./encoder";
 import log from "./log";
 import { parseBitrates, parseEncoderConfig } from "./params";
-import {
-    removePipelineRepository,
-    syncPipelineRepository,
-} from "./pipeline_repos";
-import {
-    createPipelineFile,
-    deletePipelineFile,
-    pipelinesByPrefix,
-    readPipelineFile,
-    updatePipelineFile,
-} from "./pipelines";
+import { pipelineMethod, repositories } from "./pipeline_rpc";
 import { listAudioSources, listPipelines } from "./sources";
 import type {
     EncoderConfig,
@@ -269,124 +257,6 @@ const streamView = () => ({
     srtla: srtlaState(),
     encoder: encoder().status(),
 });
-
-// ----------------------------------------------------------------------
-// Pipeline files and repositories
-// ----------------------------------------------------------------------
-
-const repositories = (): string[] => data().pipelineRepositories ?? [];
-
-/**
- * Fresh pipeline list plus per-repository file counts, returned by every
- * pipeline mutation so the settings card can re-render from one payload.
- */
-async function pipelinesPayload() {
-    const pipelines = await listPipelines();
-    return {
-        pipelines,
-        repositoryCounts: pipelinesByPrefix(
-            pipelines.map((p) => p.id),
-            repositories(),
-        ),
-    };
-}
-
-const pipelineId = (p: Params): string => requireString(p, "id").trim();
-const repositoryParam = (p: Params): string =>
-    requireString(p, "repository").trim();
-
-async function pipelineMethod(method: string, p: Params): Promise<unknown> {
-    switch (method) {
-        case "pipelines.list":
-            return { dir: PIPELINES_DIR, ...(await pipelinesPayload()) };
-        case "pipelines.get": {
-            const id = pipelineId(p);
-            return { id, content: await readPipelineFile(id, PIPELINES_DIR) };
-        }
-        case "pipelines.create": {
-            const id = pipelineId(p);
-            await createPipelineFile(
-                id,
-                requireString(p, "content"),
-                PIPELINES_DIR,
-            );
-            return { id, ...(await pipelinesPayload()) };
-        }
-        case "pipelines.update": {
-            const id = pipelineId(p);
-            await updatePipelineFile(
-                id,
-                requireString(p, "content"),
-                PIPELINES_DIR,
-            );
-            return { id, ...(await pipelinesPayload()) };
-        }
-        case "pipelines.delete": {
-            const id = pipelineId(p);
-            await deletePipelineFile(id, PIPELINES_DIR);
-            return { id, ...(await pipelinesPayload()) };
-        }
-        case "pipelines.repositories.add": {
-            const repository = repositoryParam(p);
-            const result = await syncPipelineRepository(
-                repository,
-                PIPELINES_DIR,
-            );
-            data().pipelineRepositories = [
-                ...new Set(repositories()).add(repository),
-            ].sort();
-            await core.saveState();
-            return {
-                repositories: repositories(),
-                result,
-                ...(await pipelinesPayload()),
-            };
-        }
-        case "pipelines.repositories.remove": {
-            const repository = repositoryParam(p);
-            await removePipelineRepository(repository, PIPELINES_DIR);
-            data().pipelineRepositories = repositories().filter(
-                (r) => r !== repository,
-            );
-            await core.saveState();
-            return {
-                repositories: repositories(),
-                ...(await pipelinesPayload()),
-            };
-        }
-        case "pipelines.repositories.update": {
-            const repository = repositoryParam(p);
-            if (!repositories().includes(repository))
-                throw new ApiError(
-                    `Repository not configured: ${repository}`,
-                    404,
-                );
-            const result = await syncPipelineRepository(
-                repository,
-                PIPELINES_DIR,
-            );
-            return {
-                repositories: repositories(),
-                result,
-                ...(await pipelinesPayload()),
-            };
-        }
-        case "pipelines.repositories.updateAll": {
-            const results = [];
-            for (const repository of repositories())
-                results.push(
-                    await syncPipelineRepository(repository, PIPELINES_DIR),
-                );
-            return {
-                repositories: repositories(),
-                results,
-                ...(await pipelinesPayload()),
-            };
-        }
-        default:
-            throw new ApiError(`Unknown method: ${method}`, 404);
-    }
-}
 
 // ----------------------------------------------------------------------
 // RPC
