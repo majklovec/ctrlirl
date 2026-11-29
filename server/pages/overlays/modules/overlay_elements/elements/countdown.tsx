@@ -31,6 +31,7 @@ import {
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
+import { eventLinkRows } from "../lib/event_link";
 import { formatDuration } from "../lib/interval";
 
 /* ── countdown ────────────────────────────────────────────────────────── */
@@ -99,10 +100,6 @@ interface CdBState {
  * cleared) by the box on its next draw so a trigger (re)starts the countdown
  * from a fixed wall-clock instant. */
 const countdownStarts = new Map<string, number>();
-
-/** The inspector's copy-link green flash (module scope: a `view`-local
- * boolean would reset on every redraw). */
-let eventLinkCopied = false;
 
 const CountdownBox: m.Component<CdB, CdBState> = {
 	oncreate(vnode) {
@@ -252,39 +249,7 @@ function editForm({
 					value: eventName,
 				},
 			],
-			// copy-link for the trigger event — a custom widget, so a raw Vnode
-			// row (rendered verbatim, never gets a binding toggle)
-			...(eventUrl
-				? [
-						<button
-							class={
-								eventLinkCopied ? "ov-var-copy ov-copied" : "ov-var-copy"
-							}
-							type="button"
-							style={{ marginTop: "2px" }}
-							title={
-								eventLinkCopied
-									? t("overlay.copied")
-									: eventUrl(eventName) + " — " + t("overlay.event_link")
-							}
-							aria-label={t("overlay.event_link")}
-							onclick={() => {
-								void navigator.clipboard
-									.writeText(eventUrl(eventName))
-									.then(() => {
-										eventLinkCopied = true;
-										m.redraw();
-										setTimeout(() => {
-											eventLinkCopied = false;
-											m.redraw();
-										}, 1500);
-									});
-							}}
-						>
-							<Icon name="copy" class="role-icon" />
-						</button>,
-					]
-				: []),
+			...eventLinkRows(eventUrl, eventName),
 			[
 				{
 					path: "props.mode",

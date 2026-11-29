@@ -244,7 +244,8 @@ export function editForm({
 				},
 			],
 			markerPositionsField,
-			m(MarkerSlots, { p, mutate }) as Vnode,
+			// biome-ignore lint/complexity/noUselessFragments: Adapt the typed component vnode to an untyped form row.
+			<>{m(MarkerSlots, { p, mutate })}</>,
 			[
 				{
 					path: "props.markerSize",
@@ -371,4 +372,3 @@ export function validate(e: OverlayElement): string[] {
 	}
 	return problems;
 }
-

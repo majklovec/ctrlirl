@@ -40,6 +40,7 @@ let win: TestWindow;
 let restoreDom: (() => void) | undefined;
 let mithril: typeof import("mithril");
 let getRoot: () => HTMLElement;
+let eventLinkRows: typeof import("../server/pages/overlays/modules/overlay_elements/lib/event_link").eventLinkRows;
 let bindableForm: (attrs: {
 	element: FakeEl;
 	mutate: Mutate;
@@ -60,6 +61,9 @@ beforeAll(async () => {
 	({ window: win, restore: restoreDom } = installDom());
 	const fields = await import("../shared/ui/overlay/fields");
 	bindableForm = fields.bindableForm as unknown as typeof bindableForm;
+	({ eventLinkRows } = await import(
+		"../server/pages/overlays/modules/overlay_elements/lib/event_link"
+	));
 	mithril = (await import("mithril")).default;
 	getRoot = () => {
 		const el = win.document.createElement("div");
@@ -77,6 +81,43 @@ async function until(fn: () => boolean, ms = 5000): Promise<void> {
 		await new Promise((r) => setTimeout(r, 10));
 	}
 }
+
+test("event link rows copy the current URL and keep feedback local", async () => {
+	const root = getRoot();
+	const writes: string[] = [];
+	const clipboard = win.navigator.clipboard;
+	const writeText = clipboard.writeText;
+	clipboard.writeText = async (url) => {
+		writes.push(url);
+	};
+	const eventUrl = (name: string) => `https://example.test/events/${name}`;
+	let firstEvent = "countdown";
+	try {
+		expect(eventLinkRows(undefined, firstEvent)).toEqual([]);
+		mithril.mount(root, {
+			view: () =>
+				mithril("div", [
+					...eventLinkRows(eventUrl, firstEvent),
+					...eventLinkRows(eventUrl, "spin"),
+				]),
+		});
+		const [first, second] = root.querySelectorAll("button");
+		expect(first.title).toContain(eventUrl(firstEvent));
+		first.click();
+		await until(() => first.classList.contains("ov-copied"));
+		expect(writes).toEqual([eventUrl(firstEvent)]);
+		expect(second.classList.contains("ov-copied")).toBe(false);
+
+		firstEvent = "restart";
+		mithril.redraw();
+		await until(() => first.title.includes(eventUrl(firstEvent)));
+		expect(first.classList.contains("ov-copied")).toBe(false);
+	} finally {
+		mithril.mount(root, null);
+		root.remove();
+		clipboard.writeText = writeText;
+	}
+});
 
 /** Mount `bindableForm` on a fresh root; returns the root + a mutate that
  * applies to `el` and schedules a redraw (like the real editor). */

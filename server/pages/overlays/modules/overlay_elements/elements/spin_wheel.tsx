@@ -30,6 +30,7 @@ import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
+import { eventLinkRows } from "../lib/event_link";
 import { cleanStr } from "./schema_utils";
 
 /* ── spin wheel ───────────────────────────────────────────────────────── */
@@ -520,10 +521,6 @@ function onTrigger(
  * new rotation. `offset` is the resting rotation (0–360). */
 const spinTargets = new Map<string, { offset: number; winner: number }>();
 
-/** The inspector's copy-link green flash (module scope: a `view`-local
- * boolean would reset on every redraw). */
-let eventLinkCopied = false;
-
 function editForm({
 	element: e,
 	mutate,
@@ -533,33 +530,6 @@ function editForm({
 }: ElementProps): Vnode {
 	const p = e.props;
 	const eventName = strProp(p, "event", "spin");
-	// copy-link for the trigger event — a custom widget, so a raw Vnode row
-	// (rendered verbatim, never gets a binding toggle)
-	const copyRow = eventUrl ? (
-		<button
-			class={eventLinkCopied ? "ov-var-copy ov-copied" : "ov-var-copy"}
-			type="button"
-			style={{ marginTop: "2px" }}
-			title={
-				eventLinkCopied
-					? t("overlay.copied")
-					: eventUrl(eventName) + " — " + t("overlay.event_link")
-			}
-			aria-label={t("overlay.event_link")}
-			onclick={() => {
-				void navigator.clipboard.writeText(eventUrl(eventName)).then(() => {
-					eventLinkCopied = true;
-					m.redraw();
-					setTimeout(() => {
-						eventLinkCopied = false;
-						m.redraw();
-					}, 1500);
-				});
-			}}
-		>
-			<Icon name="copy" class="role-icon" />
-		</button>
-	) : null;
 	return bindableForm({
 		element: e,
 		mutate,
@@ -574,9 +544,7 @@ function editForm({
 					value: eventName,
 				},
 			],
-			// `FormRow` cannot be null, so the copy-link row is included
-			// conditionally (the original `{eventUrl ? <button/> : null}`)
-			...(copyRow ? [copyRow] : []),
+			...eventLinkRows(eventUrl, eventName),
 			[
 				{
 					path: "props.duration",
