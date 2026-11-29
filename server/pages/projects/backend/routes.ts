@@ -25,7 +25,7 @@
  */
 import { Elysia } from "elysia";
 import { ApiError } from "../../../../shared/params";
-import { jsonRoute as run } from "../../../core/api";
+import { jsonRoute as run, notFound, readJsonObject } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import type { PageServices } from "../../../core/contracts";
 import type { InviteRole, Projects } from "./registry";
@@ -33,16 +33,6 @@ import type { InviteRole, Projects } from "./registry";
 /** `/api/projects/<id>[/<sub>[/<tail>]]` */
 const PROJECT_PATH_RE =
 	/^\/api\/projects\/([\w.-]{1,64})(?:\/([^/]+)(?:\/([^/]+))?)?$/;
-
-async function readJson(
-	request: Request,
-): Promise<Record<string, unknown> | null> {
-	const body = (await request.json().catch(() => null)) as Record<
-		string,
-		unknown
-	> | null;
-	return body && typeof body === "object" ? body : null;
-}
 
 export function mountProjectRoutes(
 	routes: Elysia,
@@ -73,7 +63,7 @@ export function mountProjectRoutes(
 		.post(
 			"/api/projects",
 			authenticatedHandler(auth, async (request, user) => {
-				const body = await readJson(request);
+				const body = await readJsonObject(request);
 				return run(() => {
 					const project = projects.create(user, body?.name);
 					return { status: 201, body: { project } };
@@ -134,7 +124,7 @@ export function mountProjectRoutes(
 						body: { project: projects.join(user, sub ?? "") },
 					}));
 				if (sub === "invites") {
-					const body = await readJson(request);
+					const body = await readJsonObject(request);
 					return run(() => {
 						const invite = projects.createInvite(
 							user,
@@ -168,7 +158,7 @@ export function mountProjectRoutes(
 				const sub = match[2];
 				const tail = match[3];
 				if (!sub) {
-					const body = await readJson(request);
+					const body = await readJsonObject(request);
 					return run(() => ({
 						body: {
 							project: projects.rename(user, id, body?.name),
@@ -179,7 +169,7 @@ export function mountProjectRoutes(
 					const uid = Number(tail);
 					if (!Number.isInteger(uid) || uid < 1)
 						throw new ApiError("userId must be a positive integer");
-					const body = await readJson(request);
+					const body = await readJsonObject(request);
 					return run(() => {
 						projects.setMemberRole(user, id, uid, body?.role as InviteRole);
 						return { body: { ok: true } };
@@ -231,6 +221,3 @@ export function mountProjectRoutes(
 			}),
 		);
 }
-
-const notFound = (): Response =>
-	Response.json({ ok: false, error: "Not found", code: 404 }, { status: 404 });

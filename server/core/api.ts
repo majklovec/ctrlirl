@@ -1,4 +1,20 @@
 import { ApiError } from "../../shared/params";
+import { isPlainObject } from "../../shared/util";
+
+export function notFound(): Response {
+	return Response.json(
+		{ ok: false, error: "Not found", code: 404 },
+		{ status: 404 },
+	);
+}
+
+/** Leave missing-field errors to the route so its API contract stays intact. */
+export async function readJsonObject(
+	request: Request,
+): Promise<Record<string, unknown> | null> {
+	const body: unknown = await request.json().catch(() => null);
+	return isPlainObject(body) ? body : null;
+}
 
 /** Run a handler and map thrown errors to the shared JSON API shape. */
 export function apiGuard(

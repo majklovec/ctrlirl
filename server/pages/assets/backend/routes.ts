@@ -22,7 +22,7 @@
  */
 import { Elysia } from "elysia";
 import { ApiError } from "../../../../shared/params";
-import { jsonRoute as run } from "../../../core/api";
+import { apiGuard, jsonRoute as run, readJsonObject } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import type {
 	PageServices,
@@ -35,7 +35,9 @@ import type { AssetFile, AssetFolder, Assets } from "./registry";
 const FOLDER_ID_RE = /^\/api\/assets\/folders\/([\w-]{1,64})$/;
 const FILE_ID_RE = /^\/api\/assets\/files\/([\w-]{1,64})$/;
 
-const json = (body: Record<string, unknown>): Response => Response.json(body);
+// Legacy asset routes signal malformed paths through the body, not HTTP status.
+const notFound = (): Response =>
+	Response.json({ ok: false, error: "Not found", code: 404 });
 
 const fileOut = (f: AssetFile): Record<string, unknown> => ({ ...f });
 
@@ -88,10 +90,7 @@ export function mountAssetRoutes(
 		.post(
 			"/api/assets/folders",
 			authenticatedHandler(auth, async (request, user) => {
-				const body = (await request.json().catch(() => null)) as {
-					parentId?: unknown;
-					name?: unknown;
-				} | null;
+				const body = await readJsonObject(request);
 				const parentId =
 					typeof body?.parentId === "string" ? body.parentId : "";
 				if (!parentId) throw new ApiError("parentId is required");
@@ -110,11 +109,8 @@ export function mountAssetRoutes(
 			"/api/assets/folders/*",
 			authenticatedHandler(auth, async (request, user) => {
 				const match = new URL(request.url).pathname.match(FOLDER_ID_RE);
-				if (!match) return json({ ok: false, error: "Not found", code: 404 });
-				const body = (await request.json().catch(() => null)) as {
-					name?: unknown;
-					parentId?: unknown;
-				} | null;
+				if (!match) return notFound();
+				const body = await readJsonObject(request);
 				return run(() => {
 					let folder: AssetFolder;
 					if (typeof body?.parentId === "string")
@@ -141,7 +137,7 @@ export function mountAssetRoutes(
 			"/api/assets/folders/*",
 			authenticatedHandler(auth, (request, user) => {
 				const match = new URL(request.url).pathname.match(FOLDER_ID_RE);
-				if (!match) return json({ ok: false, error: "Not found", code: 404 });
+				if (!match) return notFound();
 				return run(() => {
 					assets.deleteFolder(proj(request, user, EDIT_ROLES), match[1]);
 					return { body: { ok: true } };
@@ -154,7 +150,7 @@ export function mountAssetRoutes(
 				const match = new URL(request.url).pathname.match(
 					/^\/api\/assets\/file-meta\/([\w-]{1,64})$/,
 				);
-				if (!match) return json({ ok: false, error: "Not found", code: 404 });
+				if (!match) return notFound();
 				return run(() => ({
 					body: {
 						file: assets.fileMeta(proj(request, user, READ_ROLES), match[1]),
@@ -218,15 +214,15 @@ export function mountAssetRoutes(
 							new Uint8Array(await part.arrayBuffer()),
 						),
 					);
-				return json({ files: created.map(fileOut) });
+				return Response.json({ files: created.map(fileOut) });
 			}),
 		)
 		.get(
 			"/api/assets/files/*",
 			authenticatedHandler(auth, (request, user) => {
 				const match = new URL(request.url).pathname.match(FILE_ID_RE);
-				if (!match) return json({ ok: false, error: "Not found", code: 404 });
-				try {
+				if (!match) return notFound();
+				return apiGuard(() => {
 					const { file, data } = assets.fileBlob(
 						proj(request, user, READ_ROLES),
 						match[1],
@@ -243,28 +239,15 @@ export function mountAssetRoutes(
 							"cache-control": "no-store",
 						},
 					});
-				} catch (err: unknown) {
-					const code = err instanceof ApiError ? err.code : 500;
-					return Response.json(
-						{
-							ok: false,
-							error: err instanceof Error ? err.message : "Internal error",
-							code,
-						},
-						{ status: code },
-					);
-				}
+				});
 			}),
 		)
 		.patch(
 			"/api/assets/files/*",
 			authenticatedHandler(auth, async (request, user) => {
 				const match = new URL(request.url).pathname.match(FILE_ID_RE);
-				if (!match) return json({ ok: false, error: "Not found", code: 404 });
-				const body = (await request.json().catch(() => null)) as {
-					name?: unknown;
-					folderId?: unknown;
-				} | null;
+				if (!match) return notFound();
+				const body = await readJsonObject(request);
 				return run(() => {
 					let file: AssetFile;
 					if (typeof body?.folderId === "string")
@@ -291,7 +274,7 @@ export function mountAssetRoutes(
 			"/api/assets/files/*",
 			authenticatedHandler(auth, (request, user) => {
 				const match = new URL(request.url).pathname.match(FILE_ID_RE);
-				if (!match) return json({ ok: false, error: "Not found", code: 404 });
+				if (!match) return notFound();
 				return run(() => {
 					assets.deleteFile(proj(request, user, EDIT_ROLES), match[1]);
 					return { body: { ok: true } };

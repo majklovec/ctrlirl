@@ -13,7 +13,7 @@
  */
 import { Elysia } from "elysia";
 import { ApiError } from "../../../../shared/params";
-import { jsonRoute as run } from "../../../core/api";
+import { jsonRoute as run, notFound, readJsonObject } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import type { PageServices } from "../../../core/contracts";
 import type {
@@ -52,21 +52,14 @@ export function mountTemplateRoutes(
 			"/api/templates/*",
 			authenticatedHandler(auth, (request) => {
 				const match = new URL(request.url).pathname.match(TEMPLATE_ID_RE);
-				if (!match)
-					return Response.json(
-						{ ok: false, error: "Not found", code: 404 },
-						{ status: 404 },
-					);
+				if (!match) return notFound();
 				return run(() => ({ body: detail(templates.get(match[1])) }));
 			}),
 		)
 		.post(
 			"/api/templates",
 			authenticatedHandler(auth, async (request) => {
-				const body = (await request.json().catch(() => null)) as {
-					id?: unknown;
-					html?: unknown;
-				} | null;
+				const body = await readJsonObject(request);
 				const id = typeof body?.id === "string" ? body.id : "";
 				const html =
 					typeof body?.html === "string" && body.html !== ""
@@ -85,14 +78,8 @@ export function mountTemplateRoutes(
 			"/api/templates/*",
 			authenticatedHandler(auth, async (request) => {
 				const match = new URL(request.url).pathname.match(TEMPLATE_ID_RE);
-				if (!match)
-					return Response.json(
-						{ ok: false, error: "Not found", code: 404 },
-						{ status: 404 },
-					);
-				const body = (await request.json().catch(() => null)) as {
-					html?: unknown;
-				} | null;
+				if (!match) return notFound();
+				const body = await readJsonObject(request);
 				const html = body?.html;
 				return run(() => {
 					if (typeof html !== "string" || html === "")
@@ -105,11 +92,7 @@ export function mountTemplateRoutes(
 			"/api/templates/*",
 			authenticatedHandler(auth, (request) => {
 				const match = new URL(request.url).pathname.match(TEMPLATE_ID_RE);
-				if (!match)
-					return Response.json(
-						{ ok: false, error: "Not found", code: 404 },
-						{ status: 404 },
-					);
+				if (!match) return notFound();
 				return run(() => {
 					templates.remove(match[1]);
 					return { body: { ok: true } };
