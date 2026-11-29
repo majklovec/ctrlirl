@@ -3,14 +3,10 @@
 // Self-contained: owns its per-channel live map, fed by dashboard websocket
 // frames it cares about; the core only forwards frames through onFrame().
 
+import { ChatFeedView, platformStatusIcon } from "@ui/chat/feed";
 import { Badge } from "@ui/components/";
 import { currentLanguage, t } from "@ui/i18n";
 import m from "mithril";
-import {
-	decorateText,
-	parseSegments,
-	upgradeEmoteUrl,
-} from "../../../../../shared/chat";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
@@ -43,7 +39,6 @@ import {
 import {
 	CHAT_BANNED_TYPE,
 	type ChannelLive,
-	type ChatBadge,
 	type ChatLive,
 	type ChatPlatform,
 } from "./types";
@@ -51,9 +46,6 @@ import "./styles.css";
 
 /** Live chat buffer size per channel; matches the backend rolling buffer. */
 const CAP = 500;
-
-/** Distance from the bottom at which auto-scroll re-engages. */
-const DISTANCE_THRESHOLD = 50;
 
 // ── Czech TTS: widget config cache and status (module-scoped) ─────────────
 // `onFrame` carries no widget, so the latest config is cached from `body()`
@@ -244,26 +236,6 @@ function mergedLines(
 	return cut;
 }
 
-/** Inline platform SVGs, shown only when multiple platforms are merged. */
-const PLATFORM_ICONS: Record<ChatPlatform, string> = {
-	twitch: `<svg viewBox="0 0 256 268" aria-hidden="true"><path fill="#9146ff" d="M17.46 0L0 46.56v185.21h63.14V268h46.87l36.49-36.23h54.91L256 177.68V0H17.46zm23.07 23.07H232.9v143.14l-41.47 41.47h-69.15L85.79 244.2v-36.52H40.53V23.07zm69.15 104.55h23.07V69.26h-23.07v58.36zm63.14 0h23.07V69.26h-23.07v58.36z"/></svg>`,
-	youtube: `<svg viewBox="0 0 576 512" aria-hidden="true"><path fill="#ff0000" d="M549.66 124.63a68.28 68.28 0 0 0-48.05-48.28C458.78 64 288 64 288 64S117.22 64 74.39 76.35a68.28 68.28 0 0 0-48.05 48.28C14.48 167.83 14.48 256 14.48 256s0 88.17 11.86 131.37a68.28 68.28 0 0 0 48.05 48.28C117.22 448 288 448 288 448s170.78 0 213.61-12.35a68.28 68.28 0 0 0 48.05-48.28C561.52 344 561.52 256 561.52 256s0-88.17-11.86-131.37zM232.15 337.28V174.72L374.86 256l-142.71 81.28z"/></svg>`,
-	kick: `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#53fc18"><rect x="3.5" y="2" width="5" height="20" rx="1.2"/><polygon points="9,12 21,2.5 21,8.5 11.5,15.5"/><polygon points="9,12 21,21.5 21,15.5 11.5,8.5"/></g></svg>`,
-	tiktok: `<svg viewBox="0 0 448 512" aria-hidden="true"><path fill="#eef4ff" d="M448,209.91a210.06,210.06,0,0,1-122.77-39.25V349.38A162.55,162.55,0,1,1,185,188.31V278.2a74.62,74.62,0,1,0,52.23,71.18V0l88,0a121.18,121.18,0,0,0,1.86,22.17h0A122.18,122.18,0,0,0,381,102.39a121.43,121.43,0,0,0,67,20.14Z"/></svg>`,
-};
-
-function toCurrentColor(svg: string): string {
-	return svg.replace(/fill="[^"]+"/g, 'fill="currentColor"');
-}
-
-/** The same platform glyphs recolored to `currentColor` for status badges. */
-const PLATFORM_STATUS_ICONS: Record<ChatPlatform, string> = {
-	twitch: toCurrentColor(PLATFORM_ICONS.twitch),
-	youtube: toCurrentColor(PLATFORM_ICONS.youtube),
-	kick: toCurrentColor(PLATFORM_ICONS.kick),
-	tiktok: toCurrentColor(PLATFORM_ICONS.tiktok),
-};
-
 /** Status badge: one icon per configured platform, green when its channel is
  * connected, red while disconnected. */
 function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
@@ -283,7 +255,7 @@ function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
 						key={platform}
 						title={`${platform} · ${connected ? t("dev.badge.online") : t("dev.badge.offline")}`}
 					>
-						{m.trust(PLATFORM_STATUS_ICONS[platform])}
+						{m.trust(platformStatusIcon(platform))}
 					</span>
 				);
 			})}
@@ -304,238 +276,6 @@ function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
 		</span>
 	);
 }
-
-// Failed emotes are rendered as plain names instead of broken images.
-const failedEmotes = new Set<string>();
-
-/** Render formatted text and inline emotes using JSX. */
-function lineSegments(text: string): m.Children {
-	return parseSegments(text).map((segment, index) => {
-		if (segment.kind === "text") {
-			return <span key={index}>{m.trust(decorateText(segment.value))}</span>;
-		}
-
-		if (segment.kind === "emoji") {
-			return (
-				<span class="chat-emoji" key={index} title={`:${segment.name}:`}>
-					{segment.value}
-				</span>
-			);
-		}
-
-		// ── emote image ──
-		if (failedEmotes.has(segment.id)) {
-			return (
-				<span class="chat-emote-name" key={index}>
-					{segment.name}
-				</span>
-			);
-		}
-
-		const rawUrl =
-			segment.url ?? `https://files.kick.com/emotes/${segment.id}/fullsize`;
-		const src = upgradeEmoteUrl(rawUrl);
-
-		return (
-			<img
-				class="chat-emote"
-				key={index}
-				src={src}
-				alt={segment.name}
-				loading="lazy"
-				onerror={() => {
-					failedEmotes.add(segment.id);
-					m.redraw();
-				}}
-			/>
-		);
-	});
-}
-
-/** Render a sender's badges before the username as images, mirroring Kick's
- * own chat art (subscriber month squares, level, custom/global badges). The
- * provider only emits badges that resolve to an image, so each entry is an
- * `<img>`; a badge with no url is skipped. */
-function renderBadges(badges: ChatBadge[] | undefined): m.Children {
-	// The provider only emits badges that resolve to an image, but guard
-	// against a stray image-less entry: filter first (returning holes inside a
-	// keyed `.map` makes Mithril throw on mixed key/none fragments).
-	const images = (badges ?? []).filter((badge) => badge.url);
-	if (!images.length) return null;
-	return (
-		<span class="chat-badges">
-			{images.map((badge, index) => {
-				const label = badge.text ?? badge.type ?? "";
-				const title = badge.count ? `${label} (${badge.count})` : label;
-				return (
-					<img
-						class="chat-badge"
-						key={index}
-						src={badge.url}
-						alt={label}
-						title={title}
-						loading="lazy"
-					/>
-				);
-			})}
-		</span>
-	);
-}
-
-/**
- * Reusable feed component.
- *
- * In bottom mode:
- * - follows new messages while the user is at the bottom;
- * - pauses when the user scrolls up;
- * - resumes when the user returns to the bottom.
- *
- * In top mode it does not force scrolling.
- */
-const chatAutoScroll = new WeakMap<HTMLElement, boolean>();
-
-/** A message's arrival time (HH:MM:SS, locale-aware) or "" when the platform
- * didn't provide one. The formatter is cached per language. */
-let timestampFormatter: Intl.DateTimeFormat | undefined;
-let timestampFormatterLang: string | undefined;
-
-function formatTimestamp(ts: number): string {
-	if (!Number.isFinite(ts) || ts <= 0) return "";
-	const lang = currentLanguage();
-
-	if (timestampFormatterLang !== lang) {
-		timestampFormatterLang = lang;
-		timestampFormatter = new Intl.DateTimeFormat(lang, {
-			hour: "2-digit",
-			minute: "2-digit",
-			second: "2-digit",
-			hour12: false,
-		});
-	}
-	const fmt = timestampFormatter;
-	if (!fmt) return "";
-	return fmt.format(ts);
-}
-
-type ChatFeedAttrs = {
-	lines: MergedLine[];
-	bottom: boolean;
-	showPlatformIcons: boolean;
-	/** Show each line's arrival time next to it. */
-	showTimestamps: boolean;
-	/** Show the sender's badges in front of the username. */
-	showBadges: boolean;
-	feedKey: string;
-};
-
-const ChatFeed: m.Component<ChatFeedAttrs> = {
-	oncreate(vnode) {
-		const el = vnode.dom as HTMLElement;
-
-		// Start by following the bottom of the feed.
-		chatAutoScroll.set(el, true);
-
-		if (vnode.attrs.bottom) {
-			requestAnimationFrame(() => {
-				if (el.isConnected) {
-					el.scrollTop = el.scrollHeight;
-				}
-			});
-		}
-	},
-
-	onupdate(vnode) {
-		const el = vnode.dom as HTMLElement;
-
-		if (!vnode.attrs.bottom) {
-			// Top order: new lines enter at the top of the feed. Pin the feed
-			// there — without this, a feed that was following its bottom in
-			// bottom order stays scrolled to the (stable) tail and the new
-			// top lines stay off-clip in a non-scrollable (overflow:hidden)
-			// element.
-			if (el.scrollTop > 0) el.scrollTop = 0;
-			return;
-		}
-
-		if (!chatAutoScroll.get(el)) return;
-
-		requestAnimationFrame(() => {
-			if (el.isConnected && chatAutoScroll.get(el)) {
-				el.scrollTop = el.scrollHeight;
-			}
-		});
-	},
-
-	onremove(vnode) {
-		chatAutoScroll.delete(vnode.dom as HTMLElement);
-	},
-
-	view(vnode) {
-		const {
-			lines,
-			bottom,
-			showPlatformIcons,
-			showTimestamps,
-			showBadges,
-			feedKey,
-		} = vnode.attrs;
-
-		return (
-			<div
-				class={bottom ? "chat-feed chat-feed-bottom" : "chat-feed"}
-				key={feedKey}
-				onscroll={(event: Event) => {
-					// The top-order pin (onupdate) scrolls the feed too — don't
-					// let that reset the auto-follow state, which only bottom
-					// order uses.
-					if (!bottom) return;
-					const el = event.currentTarget as HTMLElement;
-
-					const distance = el.scrollHeight - el.clientHeight - el.scrollTop;
-
-					// Re-enable auto-scroll only when the user reaches the bottom
-					// threshold. Scrolling up disables it.
-					chatAutoScroll.set(el, distance <= DISTANCE_THRESHOLD);
-				}}
-			>
-				{lines.map(({ line, key, platform, banned }) => (
-					<div
-						class={banned ? "chat-line chat-line-banned" : "chat-line"}
-						key={key}
-					>
-						{showPlatformIcons && (
-							<span class="chat-icon" title={platform}>
-								{m.trust(PLATFORM_ICONS[platform])}
-							</span>
-						)}
-
-						{showTimestamps && line.ts != null && (
-							<span class="chat-time" title={new Date(line.ts).toISOString()}>
-								{formatTimestamp(line.ts)}
-							</span>
-						)}
-
-						{showBadges ? renderBadges(line.badges) : null}
-
-						{line.username && (
-							<>
-								<span
-									class="chat-user"
-									style={line.color ? `color:${line.color}` : undefined}
-								>
-									{line.username}
-								</span>
-								<span class="chat-separator">:&nbsp;</span>
-							</>
-						)}
-
-						<span class="chat-text">{lineSegments(line.text ?? "")}</span>
-					</div>
-				))}
-			</div>
-		);
-	},
-};
 
 // Stop the speech when the page is closed (the queue is global, so one
 // listener per chat widget is not needed).
@@ -571,10 +311,20 @@ export function chatFeed(w: FeedWidget, showEmpty = true): m.Children {
 	const showBadges = chatBadgesFromConfig(w.config);
 	const feedKey = `chat-feed:${specs.map((spec) => spec.spec).join(",")}`;
 
-	return m(ChatFeed, {
+	return m(ChatFeedView, {
 		key: feedKey,
 		feedKey,
-		lines,
+		failureScope: "dashboard",
+		lines: lines.map(({ line, key, platform, banned }) => ({
+			key,
+			platform,
+			ts: line.ts,
+			username: line.username,
+			color: line.color,
+			text: line.text,
+			badges: line.badges,
+			banned,
+		})),
 		bottom,
 		showPlatformIcons,
 		showTimestamps,

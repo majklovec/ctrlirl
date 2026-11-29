@@ -121,21 +121,33 @@ function feedView(
 	const bottom = p.order === "bottom";
 
 	return m(ChatFeedView, {
-		lines: cut,
+		lines: cut.map(({ key, platform, msg, banned }) => ({
+			key,
+			platform,
+			ts: msg.ts,
+			username: msg.username,
+			color: msg.color,
+			text: msg.text,
+			badges: msg.badges,
+			banned,
+		})),
 		bottom,
 		showPlatformIcons,
 		showTimestamps: p.timestamps === "on",
 		showBadges: p.badges !== "off",
 		feedKey: `chat-feed:${element.id}`,
-		fontSize: p.fontSize,
-		fontFamily: p.fontFamily,
-		color: p.color,
-		fontWeight: p.fontWeight,
-		lineHeight: p.lineHeight,
-		messageSpacing: p.messageSpacing,
-		textAlign: p.textAlign,
-		fadeDirection: p.fadeDirection,
-		fadeSize: p.fadeSize,
+		failureScope: "overlay",
+		presentation: {
+			fontSize: p.fontSize,
+			fontFamily: p.fontFamily,
+			color: p.color,
+			fontWeight: p.fontWeight,
+			lineHeight: p.lineHeight,
+			messageSpacing: p.messageSpacing,
+			textAlign: p.textAlign,
+			fadeDirection: p.fadeDirection,
+			fadeSize: p.fadeSize,
+		},
 	});
 }
 

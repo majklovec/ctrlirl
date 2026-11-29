@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
-import type m from "mithril";
+import m from "mithril";
+import { ChatFeedView } from "../shared/ui/chat/feed";
 
 let chat: typeof import("../server/pages/dashboards/modules/chat/frontend");
 
@@ -46,31 +47,52 @@ function emoteImages(text: string): m.Vnode[] {
     if (!feed || typeof feed !== "object" || Array.isArray(feed) || !("tag" in feed)) {
         throw new Error("Missing chat feed");
     }
+    return emoteImagesFromView(renderFeed(feed));
+}
+
+function renderFeed(feed: { tag: unknown; attrs: unknown }): m.Children {
     const component = feed.tag;
-    if (typeof component !== "object" || !("view" in component)) {
+    if (
+        typeof component !== "object" ||
+        component === null ||
+        !("view" in component) ||
+        typeof component.view !== "function"
+    ) {
         throw new Error("Missing chat feed component");
     }
+    const view = Reflect.apply(component.view, component, [feed]) as
+        | m.Children
+        | undefined;
+    if (view === undefined) throw new Error("Chat feed rendered no vnode");
+    return view;
+}
+
+function emoteImagesFromView(view: m.Children): m.Vnode[] {
     const images: m.Vnode[] = [];
     function visit(node: m.Children): void {
         if (Array.isArray(node)) {
             node.forEach(visit);
         } else if (node && typeof node === "object" && "tag" in node) {
-            if (node.tag === "img" && node.attrs.className === "chat-emote") images.push(node);
+            if (
+                node.tag === "img" &&
+                Reflect.get(node.attrs, "className") === "chat-emote"
+            )
+                images.push(node);
             visit(node.children);
         }
     }
-    visit(component.view(feed));
+    visit(view);
     return images;
 }
 
 describe("Kick emotes in the shared dashboard and overlay feed", () => {
     test("renders adjacent collectible emotes with valid Kick image URLs", () => {
         const images = emoteImages("[emote:5748013:collectiblesRAGEY][emote:5748062:collectiblesErm]");
-        expect(images.map((image) => image.attrs.src)).toEqual([
+        expect(images.map((image) => Reflect.get(image.attrs, "src"))).toEqual([
             "https://files.kick.com/emotes/5748013/fullsize",
             "https://files.kick.com/emotes/5748062/fullsize",
         ]);
-        expect(images.map((image) => image.attrs.alt)).toEqual([
+        expect(images.map((image) => Reflect.get(image.attrs, "alt"))).toEqual([
             "collectiblesRAGEY",
             "collectiblesErm",
         ]);
@@ -78,7 +100,7 @@ describe("Kick emotes in the shared dashboard and overlay feed", () => {
 
     test("renders global and channel emotes mixed with text", () => {
         expect(emoteImages("Hello [emote:37226:KEKW] [emote:6213260:mikesesWW]!")
-            .map((image) => image.attrs.src)).toEqual([
+            .map((image) => Reflect.get(image.attrs, "src"))).toEqual([
                 "https://files.kick.com/emotes/37226/fullsize",
                 "https://files.kick.com/emotes/6213260/fullsize",
             ]);
@@ -86,9 +108,50 @@ describe("Kick emotes in the shared dashboard and overlay feed", () => {
 
     test("keeps direct emote CDN URLs working", () => {
         expect(emoteImages("https://cdn.7tv.app/emote/example/1x.webp")
-            .map((image) => image.attrs.src)).toEqual([
+            .map((image) => Reflect.get(image.attrs, "src"))).toEqual([
                 "https://cdn.7tv.app/emote/example/4x.webp",
             ]);
         expect(emoteImages("Plain text :unknown:")).toEqual([]);
+    });
+
+    test("renders overlay lines through the shared feed with inline styles", () => {
+        const feed = m(ChatFeedView, {
+            lines: [
+                {
+                    key: "overlay:1",
+                    platform: "kick",
+                    text: "[emote:5748013:collectiblesRAGEY]",
+                    banned: false,
+                },
+            ],
+            bottom: false,
+            showPlatformIcons: true,
+            showTimestamps: false,
+            showBadges: false,
+            feedKey: "overlay-feed",
+            failureScope: "overlay",
+            presentation: {
+                fontSize: 24,
+                fontFamily: "Inter",
+                color: "#ffffff",
+                fontWeight: 600,
+                lineHeight: 1.2,
+                messageSpacing: 4,
+                textAlign: "left",
+                fadeDirection: "off",
+                fadeSize: 96,
+            },
+        });
+        const view = renderFeed(feed);
+        const images = emoteImagesFromView(view);
+        expect(images.map((image) => Reflect.get(image.attrs, "src"))).toEqual([
+            "https://files.kick.com/emotes/5748013/fullsize",
+        ]);
+        if (!view || typeof view !== "object" || !("attrs" in view)) {
+            throw new Error("Missing overlay feed vnode");
+        }
+        const style = String(Reflect.get(view.attrs, "style"));
+        expect(style).toContain("font-size:24px");
+        expect(style).toContain("white-space:normal");
     });
 });
