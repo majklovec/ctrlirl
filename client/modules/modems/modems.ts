@@ -17,6 +17,20 @@ import type {
 	ModemSource,
 	ScannedNetwork,
 } from "./types";
+import {
+	RAT_BIT,
+	RAT_GEN,
+	RAT_ORDER,
+	parseCurrentModes,
+	ratBits,
+	ratsOf,
+	supportedCombinations,
+	supportedModes,
+} from "./modes";
+import type { ModeCombo } from "./modes";
+
+export { parseModeCombo, ratLabel } from "./modes";
+export type { ModeCombo } from "./modes";
 
 let core: ModuleCore;
 
@@ -34,114 +48,6 @@ const nmcli = (...args: string[]) => core.run("nmcli", args, true);
 const AUTO_DIAL_MS = 5000;
 /** How long `nmcli conn up` may block before we give up on one modem (s). */
 const ACTIVATE_TIMEOUT_S = 60;
-
-/** ModemManager RAT names in generation order. `auto`/`none` are the
- * reserved "no fixed mode" tokens, not real bands. */
-const RAT_ORDER = ["gsm", "umts", "lte", "nr5g"] as const;
-const RAT_LABELS: Record<string, string> = {
-    gsm: "2G (GSM)",
-    umts: "3G (UMTS)",
-    lte: "4G (LTE)",
-    nr5g: "5G (NR)",
-};
-/** `--set-allowed-modes` / `--set-preferred-mode` take generation tokens
- * ("2g|3g|4g|5g"), NOT the D-Bus RAT names ("GSM|LTE" is rejected). */
-const RAT_GEN: Record<string, string> = {
-    gsm: "2g",
-    umts: "3g",
-    lte: "4g",
-    nr5g: "5g",
-};
-/** Bit per RAT in a mode mask (bit position = generation order). */
-const RAT_BIT: Record<string, number> = Object.fromEntries(
-    RAT_ORDER.map((rat, i) => [rat, 1 << i]),
-);
-const ratBits = (rats: readonly string[]): number =>
-    rats.reduce((bits, rat) => bits | (RAT_BIT[rat] ?? 0), 0);
-const ratsOf = (bits: number): string[] =>
-    RAT_ORDER.filter((rat) => bits & RAT_BIT[rat]);
-/** Every token a modes string can carry — the D-Bus RAT names and mmcli's
- * generation tokens ("2g", …, "5gnr") — normalized onto RAT_ORDER. */
-const RAT_ALIASES: Record<string, string> = {
-    gsm: "gsm",
-    umts: "umts",
-    lte: "lte",
-    nr5g: "nr5g",
-    "2g": "gsm",
-    "3g": "umts",
-    "4g": "lte",
-    "5g": "nr5g",
-    "5gnr": "nr5g",
-};
-/** Split a ModemManager modes value ("gsm|lte", "2g, 4g" or "auto") into its
- * RAT tokens, generation-ordered. `auto` / empty are the "no fixed mode"
- * sentinels. */
-function splitModes(v: string | undefined): string[] {
-    if (!v) return [];
-    const trimmed = v.trim();
-    if (!trimmed || trimmed.toLowerCase() === "auto") return [];
-    const rats = new Set<string>();
-    for (const part of trimmed.split(/[|,]/)) {
-        const rat = RAT_ALIASES[part.trim().toLowerCase()];
-        if (rat) rats.add(rat);
-    }
-    return RAT_ORDER.filter((rat) => rats.has(rat));
-}
-
-/** The modem's current band mode from `modem.generic.current-modes`
- * ("allowed: gsm, lte; preferred: lte"). Empty list = no fixed mode. */
-function parseCurrentModes(
-    detail: Record<string, string>,
-): { allowed: string[]; preferred: string[] } {
-    const raw = detail["modem.generic.current-modes"] ?? "";
-    const allowed = raw.match(/allowed:\s*([^;]*)/)?.[1];
-    const preferred = raw.match(/preferred:\s*([^;]*)/)?.[1];
-    return { allowed: splitModes(allowed), preferred: splitModes(preferred) };
-}
-
-/** One (allowed, preferred) RAT combination the modem accepts, as bit masks
- * in generation order (bit 0 = 2G, 1 = 3G, 2 = 4G, 3 = 5G). */
-export interface ModeCombo {
-    allowed: number;
-    preferred: number;
-}
-
-/** Parse one `modem.generic.supported-modes` entry
- * ("allowed: 2g, 3g, 4g; preferred: 4g") into its masks. */
-export function parseModeCombo(value: string): ModeCombo | null {
-    const allowed = splitModes(value.match(/allowed:\s*([^;]*)/)?.[1]);
-    if (!allowed.length) return null;
-    return {
-        allowed: ratBits(allowed),
-        preferred: ratBits(
-            splitModes(value.match(/preferred:\s*([^;]*)/)?.[1]),
-        ),
-    };
-}
-
-/** The exact (allowed, preferred) combinations a modem accepts; mmcli only
- * lets you set combinations from this list. */
-function supportedCombinations(detail: Record<string, string>): ModeCombo[] {
-    const combos: ModeCombo[] = [];
-    for (const [key, value] of Object.entries(detail)) {
-        if (!/^modem\.generic\.supported-modes\.value\[\d+\]$/.test(key)) continue;
-        const combo = parseModeCombo(value);
-        if (combo) combos.push(combo);
-    }
-    return combos;
-}
-
-/** The RATs a modem can use, from `modem.generic.supported-modes` (a
- * keyvalue array of "allowed: …, …; preferred: …" strings, one per value). */
-function supportedModes(detail: Record<string, string>): string[] {
-    const set = new Set(supportedCombinations(detail).flatMap((c) => ratsOf(c.allowed)));
-    // Fall back to the current mode when the property is absent (some modems).
-    if (!set.size) for (const rat of parseCurrentModes(detail).allowed) set.add(rat);
-    return RAT_ORDER.filter((rat) => set.has(rat));
-}
-
-/** Human label for a RAT token; the raw token when unknown. */
-export const ratLabel = (rat: string): string => RAT_LABELS[rat] ?? rat;
 
 /** Parse `mmcli --output-keyvalue` output (`key: value` lines) into a map. */
 function parseKeyvalue(text: string): Record<string, string> {

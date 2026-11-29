@@ -201,5 +201,7 @@ in the same cascade order as before (only the paths changed). Module CSS
 - `client/modules/ctrlink_relay/rate_sampler.ts` owns relay throughput sampling
   and lifecycle; the relay backend supplies the live relay map and reads rates
   for its status snapshot.
+- `client/modules/modems/modes.ts` owns RAT aliases, mode parsing, capability
+  normalization, and display labels; `modems.ts` retains modem operations.
 - `client/backend/remote.ts` skips a status poll while the previous asynchronous
   status generation is still running.
