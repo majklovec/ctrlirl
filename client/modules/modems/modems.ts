@@ -24,13 +24,15 @@ import {
 	RAT_ORDER,
 	parseCurrentModes,
 	ratBits,
+	ratLabel,
 	ratsOf,
 	supportedCombinations,
 	supportedModes,
 } from "./modes";
 import type { ModeCombo } from "./modes";
 
-export { parseModeCombo, ratLabel } from "./modes";
+export { parseModeCombo } from "./modes";
+export { ratLabel };
 export type { ModeCombo } from "./modes";
 
 let core: ModuleCore;

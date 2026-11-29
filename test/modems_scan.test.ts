@@ -13,6 +13,7 @@ import {
     pruneOrphanGsmConns,
     scanMobileNetworks,
     setModemModes,
+    setupModemNetwork,
     setupToGsmFields,
 } from "../client/modules/modems/modems";
 import type { ModuleCore } from "../client/backend/module_core";
@@ -504,6 +505,22 @@ describe("setModemModes", () => {
         expect(res.ok).toBe(false);
         expect(res.rejected).toEqual(["gsm", "lte"]);
     });
+});
+
+test("modem setup reports display names for unsupported bands", async () => {
+    const { core, calls } = coreStub(async (cmd, args) => {
+        if (cmd !== "mmcli") throw new Error(`unexpected command: ${cmd}`);
+        if (args[0] === "-L")
+            return "/org/freedesktop/ModemManager1/Modem/2 LTE modem";
+        return "modem.generic.supported-modes.value[1]: allowed: 4g; preferred: none";
+    });
+    bindModemManager(core);
+    await expect(setupModemNetwork(2, { allowedModes: ["nr5g"] })).rejects.toThrow(
+        "modem 2 does not accept the requested bands (5G (NR)); supported modes: 4G (LTE)",
+    );
+    expect(calls.some((call) => /--set-allowed-modes| nmcli /.test(call))).toBe(
+        false,
+    );
 });
 
 describe("pruneOrphanGsmConns", () => {
