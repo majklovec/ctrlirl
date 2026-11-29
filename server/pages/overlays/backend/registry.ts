@@ -18,12 +18,8 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { AppDatabase } from "../../../core/db";
 import { isPlainObject as isRecord } from "../../../../shared/util";
-import {
-    mapPoints,
-    mapPaths,
-    overlays as overlaysTable,
-} from "../../../core/schema";
-import { createHash, randomUUID } from "node:crypto";
+import { mapPaths, mapPoints } from "../../../core/schema";
+import { randomUUID } from "node:crypto";
 import {
     defaultOverlay,
     migrateOverlayBlob,
@@ -46,6 +42,12 @@ import {
     overlayRuntimeTopic,
     type Publish,
 } from "../../../core/runtime";
+import {
+    loadOverlayStores,
+    persistOverlay,
+    pruneOverlay,
+    type OverlayStore as Store,
+} from "./registry_store";
 export { overlayRuntimeTopic };
 
 // single ApiError class shared with shared/overlay.ts so `instanceof`
@@ -53,13 +55,6 @@ export { overlayRuntimeTopic };
 export { ApiError } from "../../../../shared/params";
 
 import { ApiError } from "../../../../shared/params";
-
-interface Store {
-    id: string;
-    project: string;
-    overlay: Overlay;
-    updatedAt: number;
-}
 
 /** Lightweight row the list page renders (no element/variable payloads). */
 export interface OverlaySummary {
@@ -184,165 +179,7 @@ export function createOverlays({
     databaseFile: string;
     publish: Publish;
 }): Overlays {
-    const DB_FILE = databaseFile;
-    // one entry per overlay (key = overlay id)
-    const stores = new Map<string, Store>();
-
-    function persist(store: Store): void {
-        if (!db) return;
-        try {
-            db.insert(overlaysTable)
-                .values({
-                    id: store.id,
-                    projectId: store.project,
-                    schemaVersion: OVERLAY_SCHEMA_VERSION,
-                    data: JSON.stringify(store.overlay),
-                    updatedAt: store.updatedAt,
-                })
-                .onConflictDoUpdate({
-                    target: overlaysTable.id,
-                    set: {
-                        projectId: store.project,
-                        schemaVersion: OVERLAY_SCHEMA_VERSION,
-                        data: JSON.stringify(store.overlay),
-                        updatedAt: store.updatedAt,
-                    },
-                })
-                .run();
-        } catch (err: unknown) {
-            console.error(`[overlays] persist ${DB_FILE}:`, err);
-        }
-    }
-
-    /** Remove an overlay's row plus its live-map history (the in-memory
-     * removal is done by the caller). */
-    function prune(id: string): void {
-        if (!db) return;
-        try {
-            db.delete(mapPoints).where(eq(mapPoints.overlayId, id)).run();
-            db.delete(mapPaths).where(eq(mapPaths.overlayId, id)).run();
-            db.delete(overlaysTable).where(eq(overlaysTable.id, id)).run();
-        } catch (err: unknown) {
-            console.error(`[overlays] prune ${DB_FILE}:`, err);
-        }
-    }
-
-    /** One-time migration from the legacy `overlay_projects` table (one project
-     * per user, `scenes[]` inside). Splits each project into one overlay per
-     * scene (the scene's elements promote to the overlay root), then drops the
-     * legacy table (no backward compatibility). */
-    function backfillFromLegacy(): void {
-        if (!db) return;
-        // Legacy-table surgery (sqlite_master, DROP TABLE) — raw on purpose.
-        const raw = db.$client;
-        const hasLegacy = raw
-            .prepare(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='overlay_projects'",
-            )
-            .get() as { name: string } | null;
-        if (!hasLegacy) return;
-        const overlayCount = (
-            raw.prepare("SELECT count(*) c FROM overlays").get() as { c: number }
-        ).c;
-        if (overlayCount > 0) {
-            // already migrated (e.g. a restart) — just retire the legacy table
-            raw.exec("DROP TABLE overlay_projects");
-            return;
-        }
-        const rows = raw
-            .prepare("SELECT owner, data FROM overlay_projects")
-            .all() as { owner: string; data: string }[];
-        const insert = raw.prepare(
-            "INSERT INTO overlays (id, project_id, schema_version, data, updated_at) VALUES (?, ?, ?, ?, ?)",
-        );
-        const personalProjectOf = (login: string): string => {
-            const u = raw
-                .prepare("SELECT id FROM users WHERE login = ?")
-                .get(login) as { id: number } | undefined;
-            return u ? `personal-${u.id}` : LOCAL_PROJECT_ID;
-        };
-        for (const row of rows) {
-            let project: Record<string, unknown>;
-            try {
-                project = JSON.parse(row.data);
-            } catch {
-                continue;
-            }
-            const canvas = isRecord(project.canvas)
-                ? project.canvas
-                : { width: 1920, height: 1080 };
-            const variables = Array.isArray(project.variables)
-                ? project.variables
-                : [];
-            const scenes = Array.isArray(project.scenes) ? project.scenes : [];
-            const list: Record<string, unknown>[] = scenes.length
-                ? (scenes as Record<string, unknown>[])
-                : [{ name: "Overlay 1", elements: [] }];
-            for (const sc of list) {
-                try {
-                    const overlay = normalizeOverlay({
-                        schemaVersion: OVERLAY_SCHEMA_VERSION,
-                        name:
-                            typeof sc.name === "string" && sc.name
-                                ? sc.name
-                                : "Overlay",
-                        canvas,
-                        variables,
-                        elements: Array.isArray(sc.elements) ? sc.elements : [],
-                    });
-                    insert.run(
-                        randomUUID(),
-                        personalProjectOf(row.owner),
-                        OVERLAY_SCHEMA_VERSION,
-                        JSON.stringify(overlay),
-                        Date.now(),
-                    );
-                } catch (err: unknown) {
-                    console.warn(
-                        `[overlays] dropping a legacy scene on backfill to ${row.owner}:`,
-                        err instanceof Error ? err.message : err,
-                    );
-                }
-            }
-        }
-        raw.exec("DROP TABLE overlay_projects");
-    }
-
-    function load(): void {
-        if (!db) return;
-        backfillFromLegacy();
-        const rows = db
-            .select({
-                id: overlaysTable.id,
-                project_id: overlaysTable.projectId,
-                data: overlaysTable.data,
-                updated_at: overlaysTable.updatedAt,
-            })
-            .from(overlaysTable)
-            .all() as {
-            id: string;
-            project_id: string | null;
-            data: string;
-            updated_at: number;
-        }[];
-        for (const row of rows) {
-            try {
-                const { overlay } = migrateOverlayBlob(JSON.parse(row.data));
-                stores.set(row.id, {
-                    id: row.id,
-                    project: row.project_id ?? LOCAL_PROJECT_ID,
-                    overlay,
-                    updatedAt: row.updated_at,
-                });
-            } catch (err: unknown) {
-                console.warn(
-                    `[overlays] dropping unmigratable overlay ${row.id}:`,
-                    err instanceof Error ? err.message : err,
-                );
-            }
-        }
-    }
-    load();
+    const stores = loadOverlayStores(db);
 
     const summary = (s: Store): OverlaySummary => ({
         id: s.id,
@@ -387,7 +224,7 @@ export function createOverlays({
 
     const commit = (store: Store): void => {
         store.updatedAt = Date.now();
-        persist(store);
+        persistOverlay(db, databaseFile, store);
     };
 
     // ── event fan-out ────────────────────────────────────────────────────
@@ -579,7 +416,7 @@ export function createOverlays({
                 if (req.method === "DELETE") {
                     storeWithOwner(project, id);
                     stores.delete(id);
-                    prune(id);
+                    pruneOverlay(db, databaseFile, id);
                     feedList(project);
                     return Response.json({ ok: true });
                 }
