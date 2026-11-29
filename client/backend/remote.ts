@@ -66,6 +66,7 @@ let pingTimer: ReturnType<typeof setInterval> | null = null;
 let statusTimer: ReturnType<typeof setInterval> | null = null;
 let lastSeen = 0;
 let removeSink: (() => void) | null = null;
+let statusSending = false;
 
 const isOpen = (): boolean => ws !== null && ws.readyState === WebSocket.OPEN;
 
@@ -137,10 +138,14 @@ function send(msg: string): void {
 }
 
 async function sendStatus(): Promise<void> {
+    if (statusSending) return;
+    statusSending = true;
     try {
         send(await statusEvent());
     } catch (err: unknown) {
         console.error("[remote] status failed:", errorMessage(err));
+    } finally {
+        statusSending = false;
     }
 }
 
