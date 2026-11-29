@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import type { AmbientEnv } from "../server/pages/overlays/modules/overlay_elements/elements/ambient_backgrounds/engine";
-import { createSimplexNoise } from "../server/pages/overlays/modules/overlay_elements/elements/ambient_backgrounds/utils";
+import type { AmbientEnv } from "../server/pages/overlays/modules/overlay_elements/elements/ambient/backgrounds/engine";
+import { createSimplexNoise } from "../server/pages/overlays/modules/overlay_elements/elements/ambient/backgrounds/utils";
 
 /**
  * Headless runs of the ambient background ports: each background is started
@@ -84,7 +84,7 @@ function makeCtx(calls: CtxCalls): {
 };
 
 const { AMBIENT_VARIANTS } = await import(
-	"../server/pages/overlays/modules/overlay_elements/elements/ambient_backgrounds"
+	"../server/pages/overlays/modules/overlay_elements/elements/ambient/backgrounds"
 );
 const { ambientElement, DEFAULT_AMBIENT_PROPS } = await import(
 	"../server/pages/overlays/modules/overlay_elements/elements/ambient"

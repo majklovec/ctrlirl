@@ -1,6 +1,6 @@
 /*
  * Built-in overlay element definitions. Each element owns its rendering,
- * inspector and server-side normalization in one file under elements/.
+ * inspector and server-side normalization under elements/<type>/.
  */
 import type { OverlayElementDef } from "@ui/overlay/element";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";

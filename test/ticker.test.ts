@@ -42,7 +42,7 @@ beforeAll(async () => {
 	const bundle = await Bun.build({
 		entrypoints: [
 			new URL(
-				"../server/pages/overlays/modules/overlay_elements/elements/ticker.tsx",
+				"../server/pages/overlays/modules/overlay_elements/elements/ticker/index.tsx",
 				import.meta.url,
 			).pathname,
 		],

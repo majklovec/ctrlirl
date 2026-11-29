@@ -7,11 +7,11 @@ import {
 	type IceServers,
 	type RoomState,
 	WEBRTC_STREAM_ID_RE,
-} from "../server/pages/overlays/modules/webrtc/webrtc_protocol";
+} from "../server/pages/overlays/modules/overlay_elements/elements/webrtc/webrtc_protocol";
 import {
 	WebrtcRoomManager,
 	webrtcSignalingRoutes,
-} from "../server/pages/overlays/modules/webrtc/webrtc_signaling";
+} from "../server/pages/overlays/modules/overlay_elements/elements/webrtc/webrtc_signaling";
 
 // ── wire-protocol parser ────────────────────────────────────────────────────
 

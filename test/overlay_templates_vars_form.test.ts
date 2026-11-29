@@ -84,7 +84,7 @@ beforeAll(async () => {
 	}, { preconnect: realFetch.preconnect });
 
 	const { default: elements } = await import(
-		"../server/pages/overlays/modules/overlay_templates/overlay_elements"
+		"../server/pages/overlays/modules/overlay_elements/elements/templates/overlay_elements"
 	);
 	mithril = (await import("mithril")).default;
 	getRoot = () => {

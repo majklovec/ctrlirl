@@ -44,19 +44,20 @@ export const appBasePath = (relative: string): string => join(APP_BASE, relative
 export const installModuleRoot = (): string => appBasePath("client/modules");
 
 /**
- * Directories whose immediate children are modules (`<root>/<id>/backend.ts`).
- *
- * The control server's widget/overlay modules live inside the page slices that
- * consume them (01-refactor): the dashboards widgets under
- * `server/pages/dashboards/modules` and the overlays element/template modules
- * under `server/pages/overlays/modules`. A page that ships its own module adds
- * its `server/pages/<id>/modules` directory here.
+ * The device module root is also used to build the device-only UI manifests.
  */
 export const DEVICE_MODULE_ROOT = "client/modules";
+
+/** Built-in elements, plus self-contained element modules with their own registrations. */
+export const OVERLAY_ELEMENT_ROOT =
+    "server/pages/overlays/modules/overlay_elements/elements";
+
+/** Roots scanned for conventional module entry points, locales and HTML pages. */
 export const MODULE_ROOTS = [
     DEVICE_MODULE_ROOT,
     "server/pages/dashboards/modules",
     "server/pages/overlays/modules",
+    OVERLAY_ELEMENT_ROOT,
 ] as const;
 
 /**

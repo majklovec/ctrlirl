@@ -6,7 +6,7 @@
  *   - one `<section>`      — the document body.
  *
  * The overlays runtime parses the same documents (see
- * server/pages/overlays/modules/overlay_templates/templates/template_doc.ts);
+ * server/pages/overlays/modules/overlay_elements/elements/templates/lib/template_doc.ts);
  * page slices may never import each other (test/pages_boundaries.test.ts),
  * so the templates page carries its own mirror of the contract.
  *

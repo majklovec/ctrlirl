@@ -17,11 +17,11 @@
 The proposal above is a **reference implementation**, not gospel. The `overlay_elements` module in `ctrlirl` follows a strict contract (`OverlayElementDef`, `ElementContext`, `ElementProps`, `bindField`, `strProp`/`numProp`, `OverlayElementSchema`, `normalizeProps`). Your first job is to **read the module and align with the current contract**, because helper names and type shapes may have changed since this proposal was drafted.
 
 Mandatory reading (in this order):
-1. `server/modules/overlay_elements/overlay_elements.tsx` — element registry.
-2. `server/modules/overlay_elements/overlay_schema.ts` — schemas + `normalizeProps` helpers.
-3. `server/modules/overlay_elements/elements/iframe.tsx` — **closest analog**, mirror its structure exactly.
-4. `server/modules/overlay_elements/elements/video.tsx` — pattern for media playback props (`autoplay`, `loop`, `muted`, `volume`).
-5. `server/modules/overlay_elements/i18n/en.json` — i18n key naming convention.
+1. `server/pages/overlays/modules/overlay_elements/overlay_elements.tsx` — element registry.
+2. `server/pages/overlays/modules/overlay_elements/overlay_schema.ts` — server manifest entry.
+3. `server/pages/overlays/modules/overlay_elements/elements/iframe/index.tsx` — **closest analog**, mirror its structure exactly.
+4. `server/pages/overlays/modules/overlay_elements/elements/video/index.tsx` — pattern for media playback props (`autoplay`, `loop`, `muted`, `volume`).
+5. `server/pages/overlays/modules/overlay_elements/i18n/en.json` — i18n key naming convention.
 6. `@ui/overlay/element` (find it via `grep -r "OverlayElementDef" server/`) — the actual type definitions.
 7. `@ui/overlay/fields` — `bindField` signature.
 8. The icon set (`@ui/components/icons`) — confirm which icon names exist. **Do not assume `film` exists** — pick a real one, e.g. reuse whatever `video`/`iframe` uses if nothing better is available.
@@ -34,9 +34,9 @@ If the reference implementation in section 3 uses helpers that don't exist (`boo
 
 Four files changed/created. Do not touch anything else unless a typecheck forces you to.
 
-### 3.1 `server/modules/overlay_elements/overlay_schema.ts` — MODIFY
+### 3.1 Schema — add to `elements/hyperframes/index.tsx`
 
-Append (matching the existing style in that file, which may differ from the sample below):
+Follow the schema structure in the iframe element:
 - `HyperframesProps` interface
 - `DEFAULT_HYPERFRAMES_PROPS` constant
 - `hyperframesSchema` definition with a `normalizeProps` function
@@ -55,9 +55,9 @@ Append (matching the existing style in that file, which may differ from the samp
 
 `compositionHtml` takes precedence over `compositionUrl` when non-empty.
 
-### 3.2 `server/modules/overlay_elements/elements/hyperframes.tsx` — CREATE
+### 3.2 `server/pages/overlays/modules/overlay_elements/elements/hyperframes/index.tsx` — CREATE
 
-New element file exporting `hyperframesElement: OverlayElementDef`. Required capabilities:
+New element file exporting `hyperframesElement: OverlayElementDef & OverlayElementSchema`. Required capabilities:
 - **`draw(element, ctx)`**
   - Load the HyperFrames player script once (idempotent — check `customElements.get("hyperframes-player")` first).
   - If both `compositionUrl` and `compositionHtml` are empty: return a dashed placeholder box with an i18n message (`overlay.missing_hyperframes_composition`).
@@ -70,16 +70,16 @@ New element file exporting `hyperframesElement: OverlayElementDef`. Required cap
   - Number input (0–1, step 0.01) for `volume`
 - **`validate(element)`**
   - Return error if both `compositionUrl` and `compositionHtml` are empty.
-- **`defaultProps`, `propKeys`, `defaultSize`, `handles: "box"`, `labelKey`, `icon`, `order`** — mirror `iframe.tsx` (default size 640×360, order 85, icon: pick a real existing icon).
+- **`defaultProps`, `propKeys`, `defaultSize`, `handles: "box"`, `labelKey`, `icon`, `order`** — mirror `iframe/index.tsx` (default size 640×360, order 85, icon: pick a real existing icon).
 
 **Script URL:** use the pinned CDN package (`https://cdn.jsdelivr.net/npm/@hyperframes/player@latest/dist/hyperframes-player.global.js`) or, if the project vendors third-party assets, add it there instead. **Check the repo's CSP / static asset conventions first** — an external script from a CDN may be blocked. If so, vendor the `.js` under the project's public assets and load it from there.
 
-### 3.3 `server/modules/overlay_elements/overlay_elements.tsx` — MODIFY
+### 3.3 `server/pages/overlays/modules/overlay_elements/overlay_elements.tsx` — MODIFY
 
 - Import `hyperframesElement`.
 - Add it to the exported registry array (next to `videoElement` / `iframeElement`, order ~85).
 
-### 3.4 `server/modules/overlay_elements/i18n/en.json` — MODIFY
+### 3.4 `server/pages/overlays/modules/overlay_elements/i18n/en.json` — MODIFY
 
 Add:
 

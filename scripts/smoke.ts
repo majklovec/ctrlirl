@@ -21,6 +21,8 @@ const compiled = process.argv.includes("--compiled");
 const commandFor = (entry: string, binary: string) =>
 	compiled ? [join(ROOT, "dist", binary)] : [process.execPath, entry];
 
+const WEBRTC_SENDER = "/webrtc/send?streamId=smoke";
+
 /** Control-server routes per page (login/register redirect when no-auth). */
 const SERVER_ROUTES = [
 	"/",
@@ -32,6 +34,7 @@ const SERVER_ROUTES = [
 	"/overlays/",
 	"/overlays/edit/smoke/",
 	"/overlay/smoke",
+	WEBRTC_SENDER,
 ];
 const SERVER_EXTRA = [
 	"/healthz",
@@ -182,9 +185,12 @@ try {
 	await check(client, CLIENT_ROUTES, failures);
 	for (const [base, page] of [
 		[server, "/dashboards/"],
+		[server, WEBRTC_SENDER],
 		[client, "/setup/"],
 	]) {
 		await checkPageAssets(base, page, failures);
+	}
+	for (const base of [server, client]) {
 		await checkVendorAsset(base, failures);
 	}
 } finally {

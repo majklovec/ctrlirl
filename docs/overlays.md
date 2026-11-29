@@ -20,9 +20,9 @@ project-scoped file endpoint.
 - Element plugin contract: [`server/core/overlay_element.ts`](../server/core/overlay_element.ts)
   (schema half) and [`shared/ui/overlay/element.ts`](../shared/ui/overlay/element.ts)
   (browser half)
-- Built-in elements: [`server/pages/overlays/modules/overlay_elements/`](../server/pages/overlays/modules/overlay_elements/);
-  the chat element lives in the chat module
-  ([`server/pages/dashboards/modules/chat/overlay_elements.tsx`](../server/pages/dashboards/modules/chat/overlay_elements.tsx))
+- Elements: [`overlay_elements/elements/`](../server/pages/overlays/modules/overlay_elements/elements/).
+  The [chat element](../server/pages/overlays/modules/overlay_elements/elements/chat/)
+  uses the channel feed from the dashboard's chat module.
 - Server: [`server/pages/overlays/backend/`](../server/pages/overlays/backend/)
 
 ## OBS setup
@@ -293,9 +293,15 @@ the old value immediately.
 
 Element types are module plugins: the core (schema validator, renderer,
 editor, runtime) resolves them through two generated registries and never
-names one. Any module — under `client/modules/` or `server/pages/<page>/modules/` — can
-contribute elements; a new type never touches `server/pages/overlays/overlay.ts`,
+names one. Any module under a root listed in [`shared/paths.ts`](../shared/paths.ts)
+can contribute elements; a new type never touches `server/pages/overlays/overlay.ts`,
 `overlays/overlay_render.tsx`, the editor (`overlays/overlay_update.tsx`, `overlays/editor/*`) or the runtime page (`overlays/overlay_view.tsx`).
+
+For a built-in element, use [`overlay_elements/elements/<type>/index.tsx`](../server/pages/overlays/modules/overlay_elements/elements/),
+keep element-specific helpers alongside it, and add its definition to the
+[built-in registry](../server/pages/overlays/modules/overlay_elements/overlay_elements.tsx).
+Templates and WebRTC live beside the built-ins in `elements/templates/` and
+`elements/webrtc/`, with their own registrations and translation catalogs.
 
 1. **Schema** — add (or extend) `<module>/overlay_schema.ts`, default-exporting
    an array of `OverlayElementSchema` ([contract](../server/core/overlay_element.ts)):

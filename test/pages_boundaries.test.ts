@@ -15,12 +15,19 @@
  *      generated manifests — never a page's code.
  */
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, type Dirent } from "node:fs";
+import { type Dirent, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { assertPageModule } from "../server/core/registry";
+import { OVERLAY_ELEMENT_ROOT } from "../shared/paths";
 
 const ROOT = resolve(import.meta.dir, "..");
 const PAGES_ROOT = "server/pages";
+const ELEMENT_CATALOG_DIRS = [
+    "server/pages/overlays/modules/overlay_elements/i18n",
+    `${OVERLAY_ELEMENT_ROOT}/templates/i18n`,
+    `${OVERLAY_ELEMENT_ROOT}/webrtc/i18n`,
+    "server/pages/dashboards/modules/chat/i18n",
+];
 
 const PAGE_DIRS = readdirSync(join(ROOT, PAGES_ROOT), {
     withFileTypes: true,
@@ -185,9 +192,7 @@ describe("dynamic form boundaries", () => {
 
     test("element editors are leaf UI (no runtime import from another page)", () => {
         const offenders: string[] = [];
-        for (const file of walk(
-            join(ROOT, "server/pages/overlays/modules/overlay_elements/elements"),
-        )) {
+        for (const file of walk(join(ROOT, OVERLAY_ELEMENT_ROOT))) {
             const own = pageOf(file);
             for (const imp of importsOf(file)) {
                 if (imp.typeOnly) continue;
@@ -200,12 +205,8 @@ describe("dynamic form boundaries", () => {
     });
 
     test("overlay i18n catalogues keep key-set parity across every locale", () => {
-        const dirs = [
-            "server/pages/overlays/modules/overlay_elements/i18n",
-            "server/pages/dashboards/modules/chat/i18n",
-        ];
         const problems: string[] = [];
-        for (const dir of dirs) {
+        for (const dir of ELEMENT_CATALOG_DIRS) {
             const files = readdirSync(join(ROOT, dir))
                 .filter((f) => f.endsWith(".json"))
                 .sort();
@@ -232,19 +233,13 @@ describe("dynamic form boundaries", () => {
     });
 
     test("element editor labelKeys resolve in their i18n catalogues", () => {
-        const oeDir = "server/pages/overlays/modules/overlay_elements/i18n";
-        const dcDir = "server/pages/dashboards/modules/chat/i18n";
         const en = (dir: string) =>
-            new Set(
-                Object.keys(
-                    JSON.parse(readFileSync(join(ROOT, dir, "en.json"), "utf8")),
-                ),
+            Object.keys(
+                JSON.parse(readFileSync(join(ROOT, dir, "en.json"), "utf8")),
             );
-        const union = new Set<string>([...en(oeDir), ...en(dcDir)]);
+        const union = new Set(ELEMENT_CATALOG_DIRS.flatMap(en));
         const offenders: string[] = [];
-        for (const file of walk(
-            join(ROOT, "server/pages/overlays/modules/overlay_elements/elements"),
-        ))
+        for (const file of walk(join(ROOT, OVERLAY_ELEMENT_ROOT)))
             for (const m of stripComments(readFileSync(file, "utf8")).matchAll(
                 /labelKey:\s*"([^"]+)"/g,
             ))

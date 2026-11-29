@@ -20,8 +20,9 @@
  * about *where* a dependency lives, not how the path is spelled.
  */
 import { describe, expect, test } from "bun:test";
-import { type Dirent, readdirSync, readFileSync } from "node:fs";
+import { type Dirent, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { MODULE_ROOTS } from "../shared/paths";
 import { registeredRoleIds } from "../shared/registry";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -34,8 +35,8 @@ interface Side {
 }
 
 interface Layout {
-	/** Directories whose immediate children are modules. */
-	moduleRoots: string[];
+	/** Directories scanned for module entry points. */
+	moduleRoots: readonly string[];
 	/** Core code: must not import any module. */
 	coreRoots: string[];
 	/** Code that only ever runs in the browser (in addition to every .tsx file). */
@@ -51,14 +52,7 @@ interface Layout {
 }
 
 const LAYOUT: Layout = {
-	// The control server's widget/overlay modules now live inside the page
-	// slices that consume them (01-refactor); the device modules stay in
-	// client/modules. Same list as shared/paths.ts MODULE_ROOTS.
-	moduleRoots: [
-		"client/modules",
-		"server/pages/dashboards/modules",
-		"server/pages/overlays/modules",
-	],
+	moduleRoots: MODULE_ROOTS,
 	coreRoots: [
 		"client/backend",
 		"client/frontend",
@@ -95,22 +89,41 @@ function walk(dir: string): string[] {
 	);
 }
 
-const sourcesUnder = (dirs: string[]): string[] =>
-	dirs.flatMap((dir) => walk(join(ROOT, dir)));
+const sourcesUnder = (dirs: readonly string[]): string[] => [
+	...new Set(dirs.flatMap((dir) => walk(join(ROOT, dir)))),
+];
 
 const isUnder = (file: string, dir: string): boolean => {
 	const rel = relative(join(ROOT, dir), file);
 	return rel !== "" && !rel.startsWith("..") && !rel.startsWith(sep);
 };
 
-/** `client/modules/encoder` for a file inside a module root, else undefined. */
+const MODULE_ENTRIES = [
+	"backend.ts",
+	"frontend.tsx",
+	"setup.tsx",
+	"settings.tsx",
+	"overlay_schema.ts",
+	"overlay_elements.tsx",
+];
+
+// Only registered directories are modules: built-in element folders still
+// belong to overlay_elements. Prefer a nested module over its parent.
+const MODULE_DIRS = LAYOUT.moduleRoots
+	.flatMap((root) =>
+		readdirSync(join(ROOT, root), { withFileTypes: true })
+			.filter((entry) => entry.isDirectory())
+			.map((entry) => `${root}/${entry.name}`)
+			.filter((dir) =>
+				MODULE_ENTRIES.some((entry) => existsSync(join(ROOT, dir, entry))),
+			),
+	)
+	.sort((a, b) => b.length - a.length);
+
 function moduleOf(file: string): string | undefined {
-	for (const root of LAYOUT.moduleRoots) {
-		if (!isUnder(file, root)) continue;
-		const [id] = relative(join(ROOT, root), file).split(sep);
-		return `${root}/${id}`;
-	}
-	return undefined;
+	return MODULE_DIRS.find(
+		(dir) => file === join(ROOT, dir) || isUnder(file, dir),
+	);
 }
 
 const stripComments = (src: string): string =>
@@ -191,8 +204,7 @@ describe("architectural boundaries", () => {
 		for (const file of sourcesUnder(LAYOUT.moduleRoots)) {
 			const src = stripComments(readFileSync(file, "utf8"));
 			for (const { name, re } of patterns)
-				if (re.test(src))
-					offenders.push(`${relative(ROOT, file)}: ${name}`);
+				if (re.test(src)) offenders.push(`${relative(ROOT, file)}: ${name}`);
 		}
 		expect(offenders).toEqual([]);
 	});

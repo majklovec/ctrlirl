@@ -174,15 +174,16 @@ invariants still hold.
 | `server/modules/deck/` | `server/pages/dashboards/modules/deck/` | dashboards (Buttons widget) |
 | `server/modules/stats/` | `server/pages/dashboards/modules/stats/` | dashboards (Stats widget) |
 | `server/modules/overlay_elements/` | `server/pages/overlays/modules/overlay_elements/` | overlays (built-in elements) |
-| `server/modules/overlay_templates/` | `server/pages/overlays/modules/overlay_templates/` | overlays (template catalog) |
+| `server/modules/overlay_templates/` | `server/pages/overlays/modules/overlay_elements/elements/templates/` | overlays (template catalog) |
 
 Mechanics:
 
 - Every `../../..` (root-bound) import inside a moved module gains two levels
   (`../../../../..`) — modules moved from depth 3 to depth 5.
 - Discovery is manifest-driven: `scripts/gen_modules.ts` globs
-  `${root}/*/<file>` across `MODULE_ROOTS`, so the moved modules are picked up
-  with no per-module path edits (backend/frontend/overlay elements/schemas).
+  `${root}/*/<file>` across `MODULE_ROOTS`. The nested `overlay_elements/elements`
+  root lets templates and WebRTC keep their own entry points, translations and
+  module pages without flattening their code into the built-in registry.
 - Page-slice code never imports its colocated modules directly — they reach
   pages only through the global registry and the generated manifests, so
   `test/pages_boundaries.test.ts` and `test/boundraries...` stay green with no
@@ -244,7 +245,7 @@ in the same cascade order as before (only the paths changed). Module CSS
 
 ## Overlay implementation splits
 
-- `server/pages/overlays/modules/overlay_elements/elements/live_map.tsx`
+- `server/pages/overlays/modules/overlay_elements/elements/live_map/index.tsx`
   owns Leaflet runtime state and rendering; prop normalization, history
   rendering, and editor controls live in the adjacent `live_map_props.ts`,
   `live_map_history.ts`, and `live_map_form.tsx`.

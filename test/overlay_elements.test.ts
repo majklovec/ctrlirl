@@ -84,6 +84,8 @@ describe("element registry contract", () => {
 		const defTypes = [...elementRegistry.keys()].sort();
 		expect(defTypes).toEqual([...overlayElementSchemas.keys()].sort());
 		expect(defTypes.length).toBeGreaterThanOrEqual(8);
+		expect(defTypes).toContain("html_template");
+		expect(defTypes).toContain("webrtc");
 		for (const [type, def] of elementRegistry) {
 			expect(def.type).toBe(type);
 			expect(elementDef(type)).toBe(def);
