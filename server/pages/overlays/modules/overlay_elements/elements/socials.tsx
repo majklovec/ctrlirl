@@ -14,11 +14,11 @@ import type {
 	OverlayElementDef,
 } from "@ui/overlay/element";
 import { numProp, strProp } from "@ui/overlay/element";
-import { bindableForm } from "@ui/overlay/fields";
+import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
-import { ListField } from "../lib/list_field";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
+import { ListField } from "../lib/list_field";
 import { textRows } from "./schema_utils";
 
 /* ── socials ──────────────────────────────────────────────────────────── */
@@ -189,36 +189,16 @@ function editForm({ element: e, mutate, variables, variableUrl }: ElementProps):
 							value: p.slide === true,
 						},
 					],
-			[
+			colorFields(p, [
+				{ key: "color", labelKey: "overlay.color", fallback: "#ffffff" },
 				{
-					path: "props.color",
-					labelKey: "overlay.color",
-					type: "color",
-					value: strProp(p, "color", "#ffffff"),
-				},
-				{
-					path: "props.background",
+					key: "background",
 					labelKey: "overlay.cd_background",
-					type: "color",
-					value: strProp(p, "background", "#1f2937"),
+					fallback: "#1f2937",
 				},
-				{
-					path: "props.accent",
-					labelKey: "overlay.accent",
-					type: "color",
-					value: strProp(p, "accent", "#38bdf8"),
-				},
-			],
-			[
-				{
-					path: "props.fontSize",
-					labelKey: "overlay.font_size",
-					type: "number",
-					value: numProp(p, "fontSize", 20),
-					min: 8,
-					max: 200,
-				},
-			],
+				{ key: "accent", labelKey: "overlay.accent", fallback: "#38bdf8" },
+			]),
+			[fontSizeField(p, 20)],
 		],
 	});
 }

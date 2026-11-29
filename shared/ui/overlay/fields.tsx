@@ -23,7 +23,12 @@ import type {
 import { makeControl } from "../components/dynamic_form";
 import { Icon } from "../components/icons";
 import { t } from "../i18n";
-import type { ElementProps, OverlayElement } from "./element";
+import {
+	type ElementProps,
+	numProp,
+	type OverlayElement,
+	strProp,
+} from "./element";
 
 /** element id + path of fields whose picker is open. Module scope on
  * purpose: Mithril re-creates per-render closures, so a `view()`-local
@@ -230,6 +235,32 @@ export interface FormField {
 	/** Choices for a `select` field; a group entry renders as an
 	 * `<optgroup>`. */
 	options?: ControlOption[];
+}
+
+export function colorFields(
+	props: Record<string, unknown>,
+	fields: readonly { key: string; labelKey: string; fallback: string }[],
+): FormField[] {
+	return fields.map(({ key, labelKey, fallback }) => ({
+		path: `props.${key}`,
+		labelKey,
+		type: "color",
+		value: strProp(props, key, fallback),
+	}));
+}
+
+export function fontSizeField(
+	props: Record<string, unknown>,
+	fallback: number,
+): FormField {
+	return {
+		path: "props.fontSize",
+		labelKey: "overlay.font_size",
+		type: "number",
+		min: 8,
+		max: 200,
+		value: numProp(props, "fontSize", fallback),
+	};
 }
 
 /** One form row: a group of fields (laid out in a grid) or a raw Vnode

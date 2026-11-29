@@ -15,7 +15,7 @@ import type {
 	OverlayElementDef,
 } from "@ui/overlay/element";
 import { numProp, strProp } from "@ui/overlay/element";
-import { bindableForm } from "@ui/overlay/fields";
+import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
@@ -206,36 +206,16 @@ function editForm({ element: e, mutate, variables, variableUrl }: ElementProps):
 					],
 				},
 			],
-			[
+			colorFields(p, [
+				{ key: "color", labelKey: "overlay.color", fallback: "#ffffff" },
+				{ key: "accent", labelKey: "overlay.accent", fallback: "#f59e0b" },
 				{
-					path: "props.color",
-					labelKey: "overlay.color",
-					type: "color",
-					value: strProp(p, "color", "#ffffff"),
-				},
-				{
-					path: "props.accent",
-					labelKey: "overlay.accent",
-					type: "color",
-					value: strProp(p, "accent", "#f59e0b"),
-				},
-				{
-					path: "props.background",
+					key: "background",
 					labelKey: "overlay.cd_background",
-					type: "color",
-					value: strProp(p, "background", "#111827"),
+					fallback: "#111827",
 				},
-			],
-			[
-				{
-					path: "props.fontSize",
-					labelKey: "overlay.font_size",
-					type: "number",
-					min: 8,
-					max: 200,
-					value: numProp(p, "fontSize", 26),
-				},
-			],
+			]),
+			[fontSizeField(p, 26)],
 		],
 	});
 }

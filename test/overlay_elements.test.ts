@@ -23,6 +23,9 @@ const { resolveElement, resolveElementProps, elementStyle } = await import(
 const { DEFAULT_ALERT_PROPS } = await import(
 	"../server/pages/overlays/modules/overlay_elements/elements/alerts"
 );
+const { colorFields, fontSizeField } = await import(
+	"../shared/ui/overlay/fields"
+);
 
 import {
 	type OverlayElement,
@@ -173,6 +176,43 @@ describe("element registry contract", () => {
 		expect(JSON.stringify(rectangle)).toContain('"border":"2px solid #112233"');
 		expect(JSON.stringify(rectangle)).toContain('"borderRadius":"8px"');
 		expect(JSON.stringify(ellipse)).toContain('"borderRadius":"50%"');
+	});
+
+	test("shared widget style fields preserve order, defaults, and bounds", () => {
+		expect(
+			colorFields(
+				{ color: "#123456" },
+				[
+					{ key: "color", labelKey: "overlay.color", fallback: "#ffffff" },
+					{
+						key: "background",
+						labelKey: "overlay.cd_background",
+						fallback: "#111827",
+					},
+				],
+			),
+		).toEqual([
+			{
+				path: "props.color",
+				labelKey: "overlay.color",
+				type: "color",
+				value: "#123456",
+			},
+			{
+				path: "props.background",
+				labelKey: "overlay.cd_background",
+				type: "color",
+				value: "#111827",
+			},
+		]);
+		expect(fontSizeField({}, 24)).toEqual({
+			path: "props.fontSize",
+			labelKey: "overlay.font_size",
+			type: "number",
+			min: 8,
+			max: 200,
+			value: 24,
+		});
 	});
 
 	test("progress draw() sizes the fill from value and clamps out-of-range", () => {
