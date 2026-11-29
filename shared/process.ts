@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { errorMessage } from "./util";
 
 export interface CommandResult {
@@ -61,12 +62,42 @@ export function findExecutable(name: string): string | null {
 	return Bun.which(name);
 }
 
-/** Some tools print help to stderr or return a nonzero exit code. */
-export async function commandHelp(bin: string): Promise<string> {
-	const { stdout, stderr } = await captureCommand(bin, ["--help"], {
+const HELP_CACHE_LIMIT = 8;
+const helpCache = new Map<string, { stamp: string; text: Promise<string> }>();
+
+async function readCommandHelp(bin: string) {
+	const { stdout, stderr, exitCode } = await captureCommand(bin, ["--help"], {
 		stdin: "ignore",
 	});
-	return `${stdout}\n${stderr}`;
+	return { text: `${stdout}\n${stderr}`, exitCode };
+}
+
+/** Reuse successful probes until the executable is modified or replaced. */
+export async function commandHelp(bin: string): Promise<string> {
+	const path = findExecutable(bin);
+	const info = path ? await stat(path).catch(() => undefined) : undefined;
+	if (!path || !info) return (await readCommandHelp(bin)).text;
+
+	const stamp = `${info.dev}:${info.ino}:${info.size}:${info.mtimeMs}:${info.ctimeMs}`;
+	const cached = helpCache.get(path);
+	if (cached?.stamp === stamp) return cached.text;
+
+	const text = readCommandHelp(bin).then(({ text, exitCode }) => {
+		// Some versions print valid help with a nonzero exit code. Return
+		// that output, but don't cache it: a failed spawn must be retriable.
+		if (exitCode !== 0 && helpCache.get(path)?.text === pending.text) {
+			helpCache.delete(path);
+		}
+		return text;
+	});
+	const pending = { stamp, text };
+	helpCache.delete(path);
+	helpCache.set(path, pending);
+	if (helpCache.size > HELP_CACHE_LIMIT) {
+		const oldest = helpCache.keys().next();
+		if (!oldest.done) helpCache.delete(oldest.value);
+	}
+	return pending.text;
 }
 
 /** Run a command and return trimmed stdout, throwing with stderr on failure. */
