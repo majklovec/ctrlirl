@@ -6,12 +6,7 @@
  * doubles as the invite-accept screen: under /projects/join/<token> it
  * shows the join card instead of the list.
  */
-import {
-	ApiError,
-	apiErrorMessage,
-	apiJson,
-	isUnauthorized,
-} from "@ui/api_client";
+import { apiErrorMessage, apiJson, isUnauthorized } from "@ui/api_client";
 import {
 	Badge,
 	Button,
@@ -28,11 +23,11 @@ import {
 } from "@ui/components/";
 import { Icon } from "@ui/components/icons";
 import { i18nReady, t } from "@ui/i18n";
-import type { MithrilJSXComponent } from "@ui/jsx";
 import { mountPage } from "@ui/util";
 import m from "mithril";
 import { ServerNav } from "../../../shell/nav";
 import { setActiveProjectId } from "../../../shell/project_select";
+import { joinTokenFromPath, ProjectJoin } from "./project_join";
 import "./projects.css";
 
 type ProjectRole = "owner" | "editor" | "viewer";
@@ -92,35 +87,9 @@ const state = {
 	// The project's own token (overlay runtime URLs, device connections).
 	projectToken: "",
 	projectTokenBusy: false,
-
-	// The /projects/join/<token> screen.
-	joinToken: "",
-	joinProjectName: null as string | null,
-	joinPreviewBusy: false,
-	joinPreviewError: null as
-		| { kind: "invalid" }
-		| { kind: "request"; message: string }
-		| null,
-	joinBusy: false,
-	joined: null as { name: string; role: string } | null,
-	joinFailed: false,
 };
 
 const render = (): void => m.redraw();
-
-/** The token this page was opened with ("" on the plain /projects/ page). */
-function joinTokenFromPath(): string {
-	const match = location.pathname.match(/^\/projects\/join\/([^/]+)$/);
-	return match ? decodeURIComponent(match[1]) : "";
-}
-
-function isJoinPage(): boolean {
-	return state.joinToken !== "";
-}
-
-function joinApiPath(): string {
-	return `/api/projects/join/${encodeURIComponent(state.joinToken)}`;
-}
 
 async function loadProjects(): Promise<void> {
 	try {
@@ -130,7 +99,7 @@ async function loadProjects(): Promise<void> {
 			const fresh = body.projects.find((p) => p.id === state.selected?.id);
 			if (!fresh) state.selected = null;
 			else state.selected = fresh;
-		} else if (!isJoinPage() && state.projects.length > 0)
+		} else if (!joinToken && state.projects.length > 0)
 			selectProject(state.projects[0].id);
 		render();
 	} catch {
@@ -464,115 +433,10 @@ function wsEndpointUrl(): string {
 	return `${scheme}://${window.location.host}/device`;
 }
 
-async function loadJoinProject(): Promise<void> {
-	if (state.joinPreviewBusy || !state.joinToken) return;
-	state.joinPreviewBusy = true;
-	state.joinPreviewError = null;
-	render();
-	try {
-		const body = await apiJson<{ project?: { name?: unknown } }>(joinApiPath());
-		const name = body.project?.name;
-		if (typeof name !== "string" || !name.trim())
-			throw new Error("Invalid invite preview response");
-		state.joinProjectName = name;
-	} catch (err) {
-		if (isUnauthorized(err)) {
-			location.replace("/login");
-			return;
-		}
-		state.joinPreviewError =
-			err instanceof ApiError && [404, 409, 410].includes(err.status)
-				? { kind: "invalid" }
-				: { kind: "request", message: apiErrorMessage(err) };
-	} finally {
-		state.joinPreviewBusy = false;
-		render();
-	}
-}
-
-function acceptInvite(): void {
-	if (state.joinBusy || !state.joinToken || state.joinProjectName === null)
-		return;
-	state.joinBusy = true;
-	state.joinFailed = false;
-	render();
-	void apiJson<{ project: { name: string; role: string } }>(
-		joinApiPath(),
-		{ method: "POST" },
-	)
-		.then(({ project }) => {
-			state.joined = project;
-			render();
-		})
-		.catch((err) => {
-			if (isUnauthorized(err)) location.replace("/login");
-			state.joinFailed = true;
-			render();
-		})
-		.finally(() => {
-			state.joinBusy = false;
-			render();
-		});
-}
-
 const roleBadge = (role: ProjectRole): m.Vnode => {
 	const kind = role === "owner" ? "on" : role === "editor" ? "warn" : "off";
 	return <Badge text={t(`projects.role.${role}`)} kind={kind} />;
 };
-
-/** The /projects/join/<token> screen: one card, the accept button, the result. */
-const JoinViewComponent: m.Component = {
-	view: () =>
-		state.joined ? (
-			<Card>
-				<p class="ok">
-					{t("projects.join.joined", {
-						project: state.joined.name,
-						role: t(`projects.role.${state.joined.role}`),
-					})}
-				</p>
-				<div class="actions">
-					<Button
-						label={t("projects.join.open")}
-						class="secondary"
-						onclick={() => (location.href = "/projects/")}
-					/>
-				</div>
-			</Card>
-		) : (
-			<Card title={t("projects.join.title")}>
-				{state.joinProjectName !== null ? (
-					<p class="join-project-name">{state.joinProjectName}</p>
-				) : state.joinPreviewError ? (
-					<p class="error">
-						{state.joinPreviewError.kind === "invalid"
-							? t("projects.join.failed")
-							: state.joinPreviewError.message}
-					</p>
-				) : (
-					<p class="muted">{t("mgmt.loading")}</p>
-				)}
-				{state.joinFailed ? (
-					<p class="error">{t("projects.join.failed")}</p>
-				) : null}
-				<div class="actions">
-					{state.joinPreviewError ? (
-						<Button
-							label={t("assets.retry")}
-							onclick={() => void loadJoinProject()}
-						/>
-					) : (
-						<Button
-							label={t("projects.join.accept")}
-							disabled={state.joinBusy || state.joinProjectName === null}
-							onclick={acceptInvite}
-						/>
-					)}
-				</div>
-			</Card>
-		),
-};
-const JoinView = JoinViewComponent as MithrilJSXComponent;
 
 function createToolbar(): m.Vnode {
 	return (
@@ -652,18 +516,18 @@ function projectsCard(): m.Children {
 	];
 }
 
+let joinToken = "";
 const App: m.Component = {
 	oninit() {
-		state.joinToken = joinTokenFromPath();
+		joinToken = joinTokenFromPath(location.pathname);
 	},
 	oncreate() {
-		if (isJoinPage()) void loadJoinProject();
-		else void loadProjects();
+		if (!joinToken) void loadProjects();
 	},
 	view: () => (
 		<Page nav={<ServerNav active="projects" />}>
-			{isJoinPage() ? (
-				<JoinView />
+			{joinToken ? (
+				m(ProjectJoin, { token: joinToken })
 			) : (
 				[
 					<Card title={t("projects.title")} class="projects-list">
