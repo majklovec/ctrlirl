@@ -6,7 +6,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import type { Window as HappyWindow } from "happy-dom";
+import { installDom, type TestWindow } from "./fixtures/dom";
 import type { ElementContext, OverlayElement } from "../shared/ui/overlay/element";
 
 /*
@@ -40,25 +40,10 @@ interface RecordedSpin {
 	onfinish?: () => void;
 }
 
-let win: HappyWindow;
-let mithril: {
-	mount: typeof import("mithril").mount;
-	redraw: typeof import("mithril").redraw;
-};
+let win: TestWindow;
+let restoreDom: (() => void) | undefined;
+let mithril: typeof import("mithril");
 let def: Def;
-
-const savedGlobals: [string, unknown][] = [];
-const GLOBAL_KEYS: (keyof typeof globalThis)[] = [
-	"window",
-	"document",
-	"navigator",
-	"HTMLElement",
-	"Element",
-	"Node",
-	"getComputedStyle",
-	"requestAnimationFrame",
-	"cancelAnimationFrame",
-];
 
 // Mithril is a singleton: `redraw()` re-renders EVERY mounted root. Each test
 // must therefore mount a FRESH root (unique element id — `spinTargets` is keyed
@@ -71,27 +56,12 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	const g = globalThis as Record<string, unknown>;
-	for (const [key, original] of savedGlobals) g[key] = original;
-	savedGlobals.length = 0;
+	restoreDom?.();
 });
 
 beforeAll(async () => {
-	const { Window } = await import("happy-dom");
-	win = new Window();
-	const g = globalThis as Record<string, unknown>;
-	for (const key of GLOBAL_KEYS) savedGlobals.push([key, g[key] as unknown]);
-	g.window = win;
-	g.document = win.document;
-	g.navigator = win.navigator;
-	g.HTMLElement = win.HTMLElement;
-	g.Element = win.Element;
-	g.Node = win.Node;
-	g.getComputedStyle = (el: Element) => win.getComputedStyle(el);
-	g.requestAnimationFrame = win.requestAnimationFrame;
-	g.cancelAnimationFrame = win.cancelAnimationFrame;
-
-	mithril = (await import("mithril")).default as typeof mithril;
+	({ window: win, restore: restoreDom } = installDom());
+	mithril = (await import("mithril")).default;
 	def = (
 		await import(
 			"../server/pages/overlays/modules/overlay_elements/elements/spin_wheel"
@@ -200,7 +170,7 @@ describe("spin_wheel spin (WAAPI)", () => {
 	test("fires a full-duration spin from the trigger", async () => {
 		const { recordings } = mountAndStub("w-1");
 		def.onTrigger?.(el("w-1"), "spin", {}, runtimeCtx("w-1"));
-		mithril.redraw(true);
+		mithril.redraw.sync();
 		await until(() => recordings.length >= 1);
 
 		expect(recordings.length).toBe(1);
@@ -216,12 +186,12 @@ describe("spin_wheel spin (WAAPI)", () => {
 	test("an in-flight spin is interrupted: old cancelled, new full-duration spin", async () => {
 		const { recordings } = mountAndStub("w-2");
 		def.onTrigger?.(el("w-2"), "spin", {}, runtimeCtx("w-2"));
-		mithril.redraw(true);
+		mithril.redraw.sync();
 		await until(() => recordings.length >= 1);
 
 		// a second trigger while the first is "in flight"
 		def.onTrigger?.(el("w-2"), "spin", {}, runtimeCtx("w-2"));
-		mithril.redraw(true);
+		mithril.redraw.sync();
 		await until(() => recordings.length >= 2);
 
 		expect(recordings.length).toBe(2);
@@ -235,7 +205,7 @@ describe("spin_wheel spin (WAAPI)", () => {
 	test("winning segment is highlighted once the spin finishes", async () => {
 		const { recordings, highlight, pulses } = mountAndStub("w-3");
 		def.onTrigger?.(el("w-3"), "spin", {}, runtimeCtx("w-3"));
-		mithril.redraw(true);
+		mithril.redraw.sync();
 		await until(() => recordings.length >= 1);
 
 		// while spinning: the highlight is not shown and no pulse is running
@@ -256,7 +226,7 @@ describe("spin_wheel spin (WAAPI)", () => {
 		const { recordings, highlight, pulses } = mountAndStub("w-4");
 		// first spin lands and highlights
 		def.onTrigger?.(el("w-4"), "spin", {}, runtimeCtx("w-4"));
-		mithril.redraw(true);
+		mithril.redraw.sync();
 		await until(() => recordings.length >= 1);
 		recordings[0].onfinish?.();
 		expect(pulses.length).toBeGreaterThanOrEqual(1);
@@ -264,7 +234,7 @@ describe("spin_wheel spin (WAAPI)", () => {
 
 		// a second spin starts: the previous winner must be cleared
 		def.onTrigger?.(el("w-4"), "spin", {}, runtimeCtx("w-4"));
-		mithril.redraw(true);
+		mithril.redraw.sync();
 		await until(() => recordings.length >= 2);
 		expect(parseFloat(highlight.style.opacity)).toBe(0);
 	});

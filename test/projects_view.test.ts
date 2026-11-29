@@ -297,7 +297,10 @@ describe("project device token list", () => {
         await until(() =>
             win.document.querySelector("button[data-ok]") !== null,
         );
-        win.document.querySelector("button[data-ok]")?.click();
+        const confirm = win.document.querySelector("button[data-ok]");
+        if (!(confirm instanceof win.HTMLButtonElement))
+            throw new Error("Missing confirmation button");
+        confirm.click();
         await until(() =>
             tokensCard.textContent?.includes(
                 `regenerated-project-token-${regenerations}`,
@@ -350,7 +353,8 @@ describe("project device token list", () => {
         await until(() => copied.length === 1);
         expect(copied).toEqual([projectToken]);
         const tokenValue = tokensCard.querySelector("table code");
-        if (!tokenValue) throw new Error("Missing token value");
+        if (!(tokenValue instanceof win.HTMLElement))
+            throw new Error("Missing token value");
         tokenValue.click();
         await until(() => copied.length === 2);
         expect(copied).toEqual([projectToken, existingToken.token]);

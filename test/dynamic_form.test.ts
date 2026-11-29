@@ -6,7 +6,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import type { Window as HappyWindow } from "happy-dom";
+import { installDom, type TestWindow } from "./fixtures/dom";
 import type m from "mithril";
 import type {
 	DynamicFormAttrs,
@@ -32,23 +32,13 @@ import type {
  * — bun test shares globalThis and the module cache across files.
  */
 
-let win: HappyWindow;
+let win: TestWindow;
+let restoreDom: (() => void) | undefined;
 let mithril: typeof import("mithril");
 let DynamicForm: typeof import("../shared/ui/components/dynamic_form")["DynamicForm"];
 let makeControl: typeof import("../shared/ui/components/dynamic_form")["makeControl"];
 
 // bun test shares globalThis across files — restore what we set afterward.
-const savedGlobals: [string, unknown][] = [];
-const GLOBAL_KEYS: (keyof typeof globalThis)[] = [
-	"window",
-	"document",
-	"navigator",
-	"HTMLElement",
-	"Element",
-	"Node",
-	"requestAnimationFrame",
-	"cancelAnimationFrame",
-];
 
 /** Live config the mounted wrapper reads on every view(). */
 const cfg: DynamicFormAttrs = {
@@ -64,29 +54,14 @@ const cfg: DynamicFormAttrs = {
 let root: HTMLElement | undefined;
 
 afterAll(() => {
-	const g = globalThis as Record<string, unknown>;
-	for (const [key, original] of savedGlobals) g[key] = original;
-	savedGlobals.length = 0;
+	restoreDom?.();
 });
 
 beforeAll(async () => {
-	const { Window } = await import("happy-dom");
-	win = new Window();
-	const g = globalThis as Record<string, unknown>;
-	for (const key of GLOBAL_KEYS) savedGlobals.push([key, g[key] as unknown]);
-	g.window = win;
-	g.document = win.document;
-	g.navigator = win.navigator;
-	g.HTMLElement = win.HTMLElement;
-	g.Element = win.Element;
-	g.Node = win.Node;
-	g.requestAnimationFrame = win.requestAnimationFrame;
-	g.cancelAnimationFrame = win.cancelAnimationFrame;
+	({ window: win, restore: restoreDom } = installDom());
 
 	const df = await import("../shared/ui/components/dynamic_form");
-	mithril = (
-		await import("mithril")
-	).default as unknown as typeof import("mithril");
+	mithril = (await import("mithril")).default;
 	DynamicForm = df.DynamicForm;
 	makeControl = df.makeControl;
 }, 15000);

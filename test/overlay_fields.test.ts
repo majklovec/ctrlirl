@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Window as HappyWindow } from "happy-dom";
+import { installDom, type TestWindow } from "./fixtures/dom";
 import type { Vnode } from "mithril";
 
 /*
@@ -36,9 +36,9 @@ interface Variable {
 	type: string;
 }
 
-let win: HappyWindow;
+let win: TestWindow;
+let restoreDom: (() => void) | undefined;
 let mithril: typeof import("mithril");
-let vnode: (...args: unknown[]) => Vnode;
 let getRoot: () => HTMLElement;
 let bindableForm: (attrs: {
 	element: FakeEl;
@@ -52,44 +52,15 @@ type Row = import("../shared/ui/overlay/fields").FormRow;
 // bun test shares globalThis across test files: the DOM globals set below
 // must be restored afterwards — a leaked window/document breaks the
 // real-server tests in other files.
-const savedGlobals: [string, unknown][] = [];
-const GLOBAL_KEYS: (keyof typeof globalThis)[] = [
-	"window",
-	"document",
-	"navigator",
-	"HTMLElement",
-	"Element",
-	"Node",
-	"requestAnimationFrame",
-	"cancelAnimationFrame",
-];
-
 afterAll(() => {
-	const g = globalThis as Record<string, unknown>;
-	for (const [key, original] of savedGlobals) g[key] = original;
-	savedGlobals.length = 0;
+	restoreDom?.();
 });
 
 beforeAll(async () => {
-	const { Window } = await import("happy-dom");
-	win = new Window();
-	const g = globalThis as Record<string, unknown>;
-	for (const key of GLOBAL_KEYS) savedGlobals.push([key, g[key] as unknown]);
-	// Wire the happy-dom window up as the global DOM before Mithril loads
-	// so its real DOM path (mount, diff, requestAnimationFrame) runs.
-	g.window = win;
-	g.document = win.document;
-	g.navigator = win.navigator;
-	g.HTMLElement = win.HTMLElement;
-	g.Element = win.Element;
-	g.Node = win.Node;
-	g.requestAnimationFrame = win.requestAnimationFrame;
-	g.cancelAnimationFrame = win.cancelAnimationFrame;
-
+	({ window: win, restore: restoreDom } = installDom());
 	const fields = await import("../shared/ui/overlay/fields");
 	bindableForm = fields.bindableForm as unknown as typeof bindableForm;
-	mithril = (await import("mithril")) as typeof mithril;
-	vnode = mithril.default as (...args: unknown[]) => Vnode;
+	mithril = (await import("mithril")).default;
 	getRoot = () => {
 		const el = win.document.createElement("div");
 		win.document.body.appendChild(el);
@@ -244,7 +215,7 @@ describe("bindableForm: isBindable gating", () => {
 			[
 				{ path: "props.t", labelKey: "k.t", type: "text", value: "" },
 			],
-			vnode("div", { class: "custom-widget" }, "hello-widget"),
+			mithril("div", { class: "custom-widget" }, "hello-widget"),
 		];
 		const { root } = mount(fresh(), rows);
 		const widget = root.querySelector(".custom-widget");

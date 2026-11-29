@@ -106,26 +106,7 @@ describe("overlay runtime auto-reload (headless DOM)", () => {
             // esm: mithril stays inlined so the bundle needs no bare imports.
             format: "esm",
             loader: { ".css": "text" },
-            plugins: [
-                {
-                    name: "overlay-runtime-reload-shell",
-                    setup(b: {
-                        onLoad(
-                            o: { filter: RegExp },
-                            cb: () => { contents: string; loader: string },
-                        ): void;
-                    }) {
-                        b.onLoad(
-                            { filter: /shared\/ui\/i18n\.tsx$/ },
-                            () => ({ contents: i18nStub, loader: "js" }),
-                        );
-                        b.onLoad(
-                            { filter: /shared\/ui\/components\/index\.tsx$/ },
-                            () => ({ contents: compStub, loader: "js" }),
-                        );
-                    },
-                },
-            ],
+            plugins: [overlayUiStubs(i18nStub, compStub)],
         });
         if (!result.success)
             throw new AggregateError(
@@ -337,3 +318,4 @@ describe("overlay runtime auto-reload (headless DOM)", () => {
         );
     });
 });
+import { overlayUiStubs } from "./fixtures/overlay_bundle";

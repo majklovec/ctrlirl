@@ -454,6 +454,7 @@ describe("role presets from the registrations", () => {
 });
 
 describe("module start on a fresh device (no config file, no slices)", () => {
+    const storedModules = () => state.settings.modules;
     const save = () => ({
         modules: state.settings.modules,
         role: state.settings.role,
@@ -479,7 +480,7 @@ describe("module start on a fresh device (no config file, no slices)", () => {
             async stop() {
                 emitOf.current = undefined;
             },
-            dispatch(): unknown {
+            async dispatch() {
                 return { ok: true };
             },
         };
@@ -499,8 +500,10 @@ describe("module start on a fresh device (no config file, no slices)", () => {
             await startModules([makeStub("encoder", a), makeStub("network", b)]);
 
             // Slices are seeded with the role defaults.
-            expect(state.settings.modules?.["encoder"]).toEqual({ enabled: true });
-            expect(state.settings.modules?.["network"]).toEqual({ enabled: true });
+            expect(storedModules()).toMatchObject({
+                encoder: { enabled: true },
+                network: { enabled: true },
+            });
             // Both modules started, and their start() captured the emit —
             // the regression: without the seed the slices were missing, the
             // modules never started, and every event was silently dropped.

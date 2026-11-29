@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { appPath } from "../shared/paths";
 import type { Vnode } from "mithril";
+import { installDom } from "./fixtures/dom";
 
 /*
  * Regression: switching an `html_template` element to a different template
@@ -38,6 +39,7 @@ let draw: ElementDef["draw"];
 let mithril: typeof import("mithril");
 let getHead: () => HTMLHeadElement;
 let getRoot: () => HTMLElement;
+let restoreDom: (() => void) | undefined;
 
 // Each template is ONE self-contained HTML document in the statically-served
 // "assets/overlay_templates/" directory. Stub globalThis.fetch to serve those
@@ -65,19 +67,8 @@ globalThis.fetch = ((input: RequestInfo | URL) => {
 }) as typeof fetch;
 
 beforeAll(async () => {
-	const { Window } = await import("happy-dom");
-	const win = new Window();
-	const g = globalThis as Record<string, unknown>;
-	// Wire the happy-dom window up as the global DOM before Mithril loads so its
-	// real DOM path (mount, diff, requestAnimationFrame) runs.
-	g.window = win;
-	g.document = win.document;
-	g.navigator = win.navigator;
-	g.HTMLElement = win.HTMLElement;
-	g.Element = win.Element;
-	g.Node = win.Node;
-	g.requestAnimationFrame = win.requestAnimationFrame;
-	g.cancelAnimationFrame = win.cancelAnimationFrame;
+	const { window: win, restore } = installDom();
+	restoreDom = restore;
 
 	const i18nStub =
 		"export const currentLanguage = () => 'en'; export const t = (k) => k; export const i18nReady = Promise.resolve();";
@@ -97,23 +88,7 @@ beforeAll(async () => {
 		format: "cjs",
 		external: ["mithril"],
 		loader: { ".css": "text" },
-		plugins: [
-			{
-				name: "overlay-template-switch-shell",
-				setup(b: {
-					onLoad(o: { filter: RegExp }, cb: () => { contents: string; loader: string }): void;
-				}) {
-					b.onLoad({ filter: /shared\/ui\/i18n\.tsx$/ }, () => ({
-						contents: i18nStub,
-						loader: "js",
-					}));
-					b.onLoad({ filter: /shared\/ui\/components\/index\.tsx$/ }, () => ({
-						contents: compStub,
-						loader: "js",
-					}));
-				},
-			},
-		],
+		plugins: [overlayUiStubs(i18nStub, compStub)],
 	});
 	if (!result.success)
 		throw new AggregateError(result.logs, "html_template switch test bundle failed");
@@ -140,18 +115,7 @@ beforeAll(async () => {
 
 afterAll(() => {
 	globalThis.fetch = originalFetch;
-	const g = globalThis as Record<string, unknown>;
-	for (const key of [
-		"window",
-		"document",
-		"navigator",
-		"HTMLElement",
-		"Element",
-		"Node",
-		"requestAnimationFrame",
-		"cancelAnimationFrame",
-	])
-		delete g[key];
+	restoreDom?.();
 });
 
 const FLUSH = () => new Promise((r) => setTimeout(r, 30));
@@ -223,3 +187,4 @@ describe("html_template: switching templates restyles without a page refresh", (
 		expect(root.querySelector(".ov-tpl-brb")).not.toBeNull();
 	});
 });
+import { overlayUiStubs } from "./fixtures/overlay_bundle";

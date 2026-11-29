@@ -121,8 +121,7 @@ async function personalProjectToken(cookie: string): Promise<string> {
             body: JSON.stringify({ name: "Overlay fixture project" }),
         });
         expect(created.status).toBe(201);
-        project = ((await created.json()) as { project: { id: string } })
-            .project;
+        project = ((await created.json()) as { project: typeof project }).project;
     }
     const res = await fetch(`${baseUrl}/api/projects/${project.id}/tokens`, {
         method: "POST",

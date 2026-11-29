@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Window as HappyWindow } from "happy-dom";
 import type m from "mithril";
+import type { OverlayElement } from "../shared/ui/overlay/element";
+import { installDom, type TestWindow } from "./fixtures/dom";
 
 /*
  * DOM-level test of the `:root`-driven inspector: mounts the REAL edit form
@@ -27,45 +28,21 @@ import type m from "mithril";
 // the module cache across concurrently-run test files, and a file-scoped
 // transform leaks into them, quietly dropping their test registrations.
 
-type Def =
-	typeof import("../server/pages/overlays/modules/overlay_templates/overlay_elements")[number];
+type Mutate = (fn: (el: OverlayElement) => void) => void;
 
-type Mutate = (fn: (el: { props: Record<string, unknown> }) => void) => void;
-
-interface FakeEl {
-	id: string;
-	type: string;
-	visible: boolean;
-	transform: Record<string, number>;
-	bindings: Record<string, unknown>;
-	props: Record<string, unknown>;
-}
-
-let win: HappyWindow;
+let win: TestWindow;
+let restoreDom: (() => void) | undefined;
+let previousFetch: typeof fetch | undefined;
 let mithril: typeof import("mithril");
 let getRoot: () => HTMLElement;
-let formFor: (el: FakeEl, mutate: Mutate) => { root: HTMLElement };
+let formFor: (el: OverlayElement, mutate: Mutate) => { root: HTMLElement };
 
 // bun test shares globalThis across test files: the DOM globals AND THE
 // FETCH STUB set below must be restored afterwards — a leaked fake fetch
 // breaks the real-server tests in other files.
-const savedGlobals: [string, unknown][] = [];
-const GLOBAL_KEYS: (keyof typeof globalThis)[] = [
-	"window",
-	"document",
-	"navigator",
-	"HTMLElement",
-	"Element",
-	"Node",
-	"requestAnimationFrame",
-	"cancelAnimationFrame",
-	"fetch",
-];
-
 afterAll(() => {
-	const g = globalThis as Record<string, unknown>;
-	for (const [key, original] of savedGlobals) g[key] = original;
-	savedGlobals.length = 0;
+	if (previousFetch) globalThis.fetch = previousFetch;
+	restoreDom?.();
 });
 
 // Serve the template bytes the way the control server's static route does.
@@ -93,37 +70,23 @@ const fetchBytes = (url: string): string => {
 };
 
 beforeAll(async () => {
-	const { Window } = await import("happy-dom");
-	win = new Window();
-	const g = globalThis as Record<string, unknown>;
-	for (const key of GLOBAL_KEYS) savedGlobals.push([key, g[key] as unknown]);
-	// Wire the happy-dom window up as the global DOM before Mithril loads
-	// so its real DOM path (mount, diff, requestAnimationFrame) runs.
-	g.window = win;
-	g.document = win.document;
-	g.navigator = win.navigator;
-	g.HTMLElement = win.HTMLElement;
-	g.Element = win.Element;
-	g.Node = win.Node;
-	g.requestAnimationFrame = win.requestAnimationFrame;
-	g.cancelAnimationFrame = win.cancelAnimationFrame;
+	({ window: win, restore: restoreDom } = installDom());
 	// the element host and the var-field loader both ride global fetch;
 	// everything else delegates to the REAL fetch (other files'
 	// real-server tests run concurrently against this shared global)
-	const realFetch = g.fetch as typeof fetch;
-	g.fetch = (url: RequestInfo | URL, init?: RequestInit) => {
+	const realFetch = globalThis.fetch;
+	previousFetch = realFetch;
+	globalThis.fetch = Object.assign((url: RequestInfo | URL, init?: RequestInit) => {
 		const path =
 			typeof url === "string" ? url : url instanceof URL ? url.pathname : "";
 		if (!path.startsWith("/overlay_templates/")) return realFetch(url, init);
-		return Promise.resolve({
-			text: () => Promise.resolve(fetchBytes(path)),
-		}) as Promise<Response>;
-	};
+		return Promise.resolve(new Response(fetchBytes(path)));
+	}, { preconnect: realFetch.preconnect });
 
 	const { default: elements } = await import(
 		"../server/pages/overlays/modules/overlay_templates/overlay_elements"
 	);
-	mithril = (await import("mithril")) as typeof mithril;
+	mithril = (await import("mithril")).default;
 	getRoot = () => {
 		const el = win.document.createElement("div");
 		win.document.body.appendChild(el);
@@ -133,11 +96,11 @@ beforeAll(async () => {
 	// so the fields read the CURRENT props (a mutate then a m.redraw).
 	formFor = (el, mutate) => {
 		const root = getRoot();
-		const def = elements[0] as Def;
+		const def = elements[0];
 		mithril.mount(root, {
 			view: () =>
 				def.editForm({
-					element: el as never,
+					element: el,
 					mutate,
 					variables: [],
 				}) as m.Vnode,
@@ -177,10 +140,13 @@ function input(el: HTMLInputElement, value: string): void {
 
 describe("overlay_templates: the :root-driven inspector", () => {
 	test("one field per :root variable, shaped by the fallback, writing props.vars", async () => {
-		const el: FakeEl = {
+		const el: OverlayElement = {
 			id: "el-1",
+			name: "Corner brackets",
 			type: "html_template",
 			visible: true,
+			locked: false,
+			parentId: null,
 			transform: {
 				x: 0,
 				y: 0,
@@ -253,7 +219,7 @@ describe("overlay_templates: the :root-driven inspector", () => {
 		// the colour-with-alpha control writes the fallback's own shape,
 		// keeping the other control's value (colour edits keep the alpha)
 		await step(glowInputs[0]!, "#000000");
-		expect(el.props.vars["--corner-glow"]).toBe("rgba(0, 0, 0, 0.4)");
+		expect(el.props.vars).toHaveProperty("--corner-glow", "rgba(0, 0, 0, 0.4)");
 		await step(glowInputs[1]!, "0.9");
 		expect(el.props.vars).toEqual({
 			"--accent": "#ff0000",
@@ -266,7 +232,7 @@ describe("overlay_templates: the :root-driven inspector", () => {
 		expect(el.props.vars).not.toHaveProperty("--accent");
 		// … and so does the glow, once both controls land on the fallback
 		await step(glowInputs[1]!, "0.4");
-		expect(el.props.vars["--corner-glow"]).toBe("rgba(0, 0, 0, 0.4)");
+		expect(el.props.vars).toHaveProperty("--corner-glow", "rgba(0, 0, 0, 0.4)");
 		await step(glowInputs[0]!, "#6c5ce7");
 		expect(el.props.vars).not.toHaveProperty("--corner-glow");
 		expect(el.props.vars).toEqual({ "--padding": "40px" });

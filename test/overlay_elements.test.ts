@@ -95,7 +95,7 @@ describe("element registry contract", () => {
 				>,
 			);
 			if (type !== "html_template")
-				expect(overlayElementSchemas.get(type)).toBe(def);
+				expect(Object.is(overlayElementSchemas.get(type), def)).toBe(true);
 		}
 	});
 

@@ -58,17 +58,17 @@ describe("chat sender badges", () => {
     });
 
     test("shows badges unless explicitly off", () => {
-        for (const config of [
+        const configs: (Record<string, string> | undefined)[] = [
             undefined,
             {},
             { badges: "" },
             { badges: "on" },
             { badges: "invalid" },
-        ]) {
+        ];
+        for (const config of configs) {
             expect(chatBadgesFromConfig(config)).toBe(true);
         }
         expect(chatBadgesFromConfig({ badges: "off" })).toBe(false);
         expect(chatBadgesFromConfig({ badges: " OFF " })).toBe(false);
     });
 });
-

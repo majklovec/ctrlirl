@@ -91,26 +91,7 @@ describe("editor library asset loading (headless DOM)", () => {
             target: "browser",
             format: "esm",
             loader: { ".css": "text" },
-            plugins: [
-                {
-                    name: "library-store-stubs",
-                    setup(b: {
-                        onLoad(
-                            o: { filter: RegExp },
-                            cb: () => { contents: string; loader: string },
-                        ): void;
-                    }) {
-                        b.onLoad(
-                            { filter: /shared\/ui\/i18n\.tsx$/ },
-                            () => ({ contents: i18nStub, loader: "js" }),
-                        );
-                        b.onLoad(
-                            { filter: /shared\/ui\/components\/index\.tsx$/ },
-                            () => ({ contents: compStub, loader: "js" }),
-                        );
-                    },
-                },
-            ],
+            plugins: [overlayUiStubs(i18nStub, compStub)],
         });
         if (!result.success)
             throw new AggregateError(
@@ -146,7 +127,7 @@ describe("editor library asset loading (headless DOM)", () => {
             if (path.includes("present-id"))
                 return new Response(
                     new Uint8Array([1, 2, 3]),
-                    { status: 200, "content-type": "image/png" },
+                    { headers: { "content-type": "image/png" } },
                 );
             return new Response(null, { status: 404 });
         }) as typeof fetch;
@@ -224,3 +205,4 @@ describe("editor library asset loading (headless DOM)", () => {
         return fetchCalls.filter((p) => p.includes(id)).length;
     }
 });
+import { overlayUiStubs } from "./fixtures/overlay_bundle";

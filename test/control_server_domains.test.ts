@@ -116,9 +116,9 @@ describe("control-server domain contracts", () => {
         expect(auth.userForToken(token.token)).toBe("alice");
         // A foreign owner/editor cannot delete a token that is not theirs:
         // bob has no role in alice's project, so the delete 404s.
-        expect(() => projects.removeToken("bob", aliceProject, token.id)).toThrow();
+        expect(() => projects.removeToken("bob", aliceProject, String(token.id))).toThrow();
         expect(auth.userForToken(token.token)).toBe("alice");
-        projects.removeToken("alice", aliceProject, token.id);
+        projects.removeToken("alice", aliceProject, String(token.id));
         expect(auth.userForToken(token.token)).toBeNull();
         const logout = auth.logoutResponse(session);
         expect(logout.headers.get("set-cookie")).toBe(
@@ -177,7 +177,7 @@ describe("control-server domain contracts", () => {
             ],
         });
         expect(published.at(-1)?.topic).toBe("dashboards:alice");
-        expect(JSON.parse(published.at(-1)?.message)).toEqual({
+        expect(JSON.parse(published.at(-1)?.message ?? "null")).toEqual({
             type: "event",
             event: "dashboards.changed",
             data: dashboard,
@@ -214,7 +214,7 @@ describe("control-server domain contracts", () => {
         ).toEqual({ name: "Operations", version: 1 });
         const removed = await call("DELETE", path);
         expect(await removed.json()).toEqual({ ok: true, dashboards: [] });
-        expect(JSON.parse(published.at(-1)?.message)).toEqual({
+        expect(JSON.parse(published.at(-1)?.message ?? "null")).toEqual({
             type: "event",
             event: "dashboards.changed",
             data: { id: dashboard.id, deleted: true },

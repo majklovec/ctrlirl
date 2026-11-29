@@ -112,10 +112,10 @@ describe("renderer visibility (editor vs OBS runtime)", () => {
      * expand under JSON.stringify headlessly — so assert the visibility
      * contract on the .overlay-element's children: non-empty = the element
      * is being rendered, empty = hidden. */
-    const wheelHasContent = (ctx: ElementContext): boolean =>
-        (overlayElementView(el(), ctx).children ?? []).some((c: unknown) =>
-            c !== null,
-        );
+    const wheelHasContent = (ctx: ElementContext): boolean => {
+        const { children } = overlayElementView(el(), ctx);
+        return Array.isArray(children) && children.some((child) => child !== null);
+    };
 
     test("renders in the editor (no live trigger state)", () => {
         expect(wheelHasContent(editorCtx())).toBe(true);
