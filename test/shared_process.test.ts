@@ -31,6 +31,7 @@ describe("shared process helpers", () => {
 			stdout: "output",
 			stderr: "diagnostic",
 		});
+		expect(findExecutable(process.execPath)).toBe(process.execPath);
 		expect(findExecutable("ctrlirl-command-that-does-not-exist")).toBeNull();
 	});
 

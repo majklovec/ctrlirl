@@ -6,8 +6,8 @@
 import { chmod, mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
-	captureCommand,
 	captureCommandSync,
+	commandHelp,
 	findExecutable,
 } from "../../../shared/process";
 import { linuxArchAsset } from "./arch";
@@ -55,10 +55,7 @@ export function pickAsset(
  * `flag provided but not defined` error, so we check up front.
  */
 export async function probeJsonStreamSupport(bin: string): Promise<boolean> {
-    const { stdout, stderr } = await captureCommand(bin, ["--help"], {
-        stdin: "ignore",
-    });
-    return (stdout + "\n" + stderr).includes("--json-stream");
+    return (await commandHelp(bin)).includes("--json-stream");
 }
 
 export interface CliResolverOptions {

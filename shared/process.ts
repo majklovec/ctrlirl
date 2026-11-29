@@ -58,9 +58,15 @@ export function captureCommandSync(
 }
 
 export function findExecutable(name: string): string | null {
-	const result = captureCommandSync("which", [name]);
-	if (result.exitCode !== 0) return null;
-	return result.stdout.trim() || null;
+	return Bun.which(name);
+}
+
+/** Some tools print help to stderr or return a nonzero exit code. */
+export async function commandHelp(bin: string): Promise<string> {
+	const { stdout, stderr } = await captureCommand(bin, ["--help"], {
+		stdin: "ignore",
+	});
+	return `${stdout}\n${stderr}`;
 }
 
 /** Run a command and return trimmed stdout, throwing with stderr on failure. */

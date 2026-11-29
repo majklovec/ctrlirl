@@ -18,7 +18,7 @@
  */
 import { rmSync } from "node:fs";
 import type { Socket } from "bun";
-import { captureCommand, captureCommandSync } from "./process";
+import { captureCommandSync, commandHelp } from "./process";
 import type { Supervisor } from "../client/backend/supervisor";
 import { t } from "./i18n";
 import { errorMessage, textOf } from "./util";
@@ -178,10 +178,7 @@ export function srtlaSendFlags(
 export async function srtlaSendCapabilities(
     bin: string,
 ): Promise<SrtlaSendCapabilities> {
-    const { stdout, stderr } = await captureCommand(bin, ["--help"], {
-        stdin: "ignore",
-    });
-    const help = stdout + stderr;
+    const help = await commandHelp(bin);
     return {
         controlSocket: help.includes("--control-socket"),
         mode: help.includes("--mode"),
