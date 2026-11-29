@@ -223,6 +223,16 @@ describe("element registry contract", () => {
 			max: 200,
 			value: 22,
 		});
+		expect(
+			fontSizeField({}, 28, {
+				max: 400,
+				labelKey: "overlay.alert_font_size",
+			}),
+		).toMatchObject({
+			max: 400,
+			labelKey: "overlay.alert_font_size",
+			value: 28,
+		});
 	});
 
 	test("progress draw() sizes the fill from value and clamps out-of-range", () => {

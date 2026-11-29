@@ -25,7 +25,7 @@ import type {
 	OverlayElementDef,
 } from "@ui/overlay/element";
 import { numProp, strProp, triggerPhase } from "@ui/overlay/element";
-import { bindableForm } from "@ui/overlay/fields";
+import { bindableForm, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 
@@ -535,14 +535,10 @@ function editForm({
 						},
 					],
 					[
-						{
-							path: "props.fontSize",
-							labelKey: "overlay.alert_font_size",
-							type: "number",
-							value: numProp(p, "fontSize", 28),
-							min: 8,
+						fontSizeField(p, 28, {
 							max: 400,
-						},
+							labelKey: "overlay.alert_font_size",
+						}),
 						{
 							path: "props.fontWeight",
 							labelKey: "overlay.font_weight",

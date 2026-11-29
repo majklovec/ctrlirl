@@ -252,12 +252,12 @@ export function colorFields(
 export function fontSizeField(
 	props: Record<string, unknown>,
 	fallback: number,
-	bounds: { min?: number; max?: number } = {},
+	options: { min?: number; max?: number; labelKey?: string } = {},
 ): FormField {
-	const { min = 8, max = 200 } = bounds;
+	const { min = 8, max = 200, labelKey = "overlay.font_size" } = options;
 	return {
 		path: "props.fontSize",
-		labelKey: "overlay.font_size",
+		labelKey,
 		type: "number",
 		min,
 		max,
