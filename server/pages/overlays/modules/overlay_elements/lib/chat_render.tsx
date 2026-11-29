@@ -13,7 +13,11 @@
 
 import { currentLanguage } from "@ui/i18n";
 import m from "mithril";
-import { decorateText, upgradeEmoteUrl } from "../../../../../../shared/chat";
+import {
+	decorateText,
+	parseSegments,
+	upgradeEmoteUrl,
+} from "../../../../../../shared/chat";
 import type { ChatLine } from "./live_chat_feed";
 
 export { decorateText };
@@ -71,147 +75,6 @@ function formatTimestamp(ts: number): string {
 // ── Message decoration (escaped HTML: links, bold @mentions, DM dimming) ──
 
 // ── Emotes (URL upgrader, segment parser, rendering) ─────────────────────
-
-/**
- * Upgrade an emote image URL to its highest available resolution.
- * Handles 7TV, BetterTTV, FrankerFaceZ, Twitch, Kick, and YouTube CDNs.
- * Non-matching URLs pass through unchanged.
- */
-// ── YouTube global emoji shortcodes → Unicode ─────────────────────────
-// YouTube's live-chat API sometimes surfaces global emojis as `:name:`
-// shortcodes rather than inline images. Map the common ones to their
-// Unicode equivalents so they render natively without a CDN lookup.
-
-const YOUTUBE_EMOJI: Record<string, string> = {
-	smile: "😄",
-	heart: "❤️",
-	fire: "🔥",
-	"100": "💯",
-	tada: "🎉",
-	cry: "😢",
-	laughing: "😆",
-	wink: "😉",
-	sunglasses: "😎",
-	thinking: "🤔",
-	thumbsup: "👍",
-	thumbsdown: "👎",
-	pray: "🙏",
-	clap: "👏",
-	eyes: "👀",
-	rocket: "🚀",
-	star: "⭐",
-	check: "✅",
-	x: "❌",
-	warning: "⚠️",
-	heart_eyes: "😍",
-	joy: "😂",
-	sob: "😭",
-	angry: "😠",
-	cool: "😎",
-	sad: "😔",
-	wow: "😮",
-	party: "🥳",
-	hug: "🤗",
-	kiss: "😘",
-	blush: "😊",
-	stuck_out_tongue: "😛",
-	zipper_mouth: "🤐",
-	neutral_face: "😐",
-	smirk: "😏",
-	heartbeat: "💓",
-	sparkles: "✨",
-	boom: "💥",
-	muscle: "💪",
-	ok_hand: "👌",
-	v: "✌️",
-	raised_hands: "🙌",
-	crown: "👑",
-	gem: "💎",
-	gift: "🎁",
-	trophy: "🏆",
-	medal: "🏅",
-	camera: "📷",
-	video_camera: "📹",
-	microphone: "🎤",
-	headphones: "🎧",
-	guitar: "🎸",
-	game: "🎮",
-	dice: "🎲",
-	soccer: "⚽",
-	basketball: "🏀",
-	football: "🏈",
-	baseball: "⚾",
-	tennis: "🎾",
-	"8ball": "🎱",
-	bowling: "🎳",
-};
-
-type ChatSegment =
-	| { kind: "text"; value: string }
-	| { kind: "emote"; id: string; name: string; url?: string }
-	| { kind: "emoji"; name: string; value: string };
-
-/**
- * Combined segment regex:
- *   1. Kick:      [emote:<id>:<name>]
- *   2. YouTube:   :<shortcode>:            (only known emojis)
- *   3. Image URL: direct https link to a known emote CDN (the *.ggpht.com /
- *      *.googleusercontent.com hosts cover YouTube channel emojis, which the
- *      provider inlines as URLs)
- */
-const SEGMENT_RE =
-	/\[emote:(\d+):([^\]]*)\]|:([a-zA-Z0-9_+-]{1,40}):|(https?:\/\/(?:cdn\.7tv\.app|cdn\.betterttv\.net|cdn\.frankerfacez\.com|static-cdn\.jtvnw\.net|(?:yt\d|lh\d)\.(?:ggpht\.com|googleusercontent\.com)|files\.kick\.com)\/[^\s<>"']+)/g;
-
-function parseSegments(text: string): ChatSegment[] {
-	const out: ChatSegment[] = [];
-	let last = 0;
-
-	for (const match of text.matchAll(SEGMENT_RE)) {
-		const index = match.index ?? 0;
-		let segment: ChatSegment;
-
-		// ── Kick inline emote: [emote:id:name] ──
-		if (match[1] !== undefined) {
-			segment = {
-				kind: "emote",
-				id: `kick:${match[1]}`,
-				name: match[2].trim(),
-				url: `https://files.kick.com/emotes/${match[1]}/fullsize`,
-			};
-		} else if (match[3] !== undefined) {
-			// ── YouTube shortcode: :name: ──
-			const name = match[3];
-			const emoji = YOUTUBE_EMOJI[name];
-
-			// Only treat as an emote if the name is a known emoji; otherwise
-			// leave the colons in the surrounding text.
-			if (!emoji) continue;
-			segment = { kind: "emoji", name, value: emoji };
-		} else if (match[4] !== undefined) {
-			// ── Direct image URL from a known emote CDN ──
-			const url = match[4];
-			segment = {
-				kind: "emote",
-				id: url,
-				name: url.split("/").pop() ?? "emote",
-				url,
-			};
-		} else {
-			continue;
-		}
-
-		if (index > last)
-			out.push({ kind: "text", value: text.slice(last, index) });
-		out.push(segment);
-		last = index + match[0].length;
-	}
-
-	if (last < text.length) {
-		out.push({ kind: "text", value: text.slice(last) });
-	}
-
-	return out;
-}
 
 // Failed emotes are rendered as plain names instead of broken images.
 const failedEmotes = new Set<string>();
