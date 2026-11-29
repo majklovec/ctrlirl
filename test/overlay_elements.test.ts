@@ -213,6 +213,16 @@ describe("element registry contract", () => {
 			max: 200,
 			value: 24,
 		});
+		expect(fontSizeField({}, 30, { max: 300 })).toMatchObject({
+			min: 8,
+			max: 300,
+			value: 30,
+		});
+		expect(fontSizeField({}, 22, { min: 6 })).toMatchObject({
+			min: 6,
+			max: 200,
+			value: 22,
+		});
 	});
 
 	test("progress draw() sizes the fill from value and clamps out-of-range", () => {

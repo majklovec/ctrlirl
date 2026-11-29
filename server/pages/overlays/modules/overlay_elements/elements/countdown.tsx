@@ -22,11 +22,16 @@ import type {
 	OverlayElementDef,
 } from "@ui/overlay/element";
 import { numProp, strProp } from "@ui/overlay/element";
-import { bindField, bindableForm } from "@ui/overlay/fields";
+import {
+	bindField,
+	bindableForm,
+	colorFields,
+	fontSizeField,
+} from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
-import { formatDuration } from "../lib/interval";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
+import { formatDuration } from "../lib/interval";
 
 /* ── countdown ────────────────────────────────────────────────────────── */
 export interface CountdownProps {
@@ -354,36 +359,16 @@ function editForm({
 					value: p.loop === true,
 				},
 			],
-			[
+			colorFields(p, [
+				{ key: "color", labelKey: "overlay.color", fallback: "#ffffff" },
 				{
-					path: "props.color",
-					labelKey: "overlay.color",
-					type: "color",
-					value: strProp(p, "color", "#ffffff"),
-				},
-				{
-					path: "props.background",
+					key: "background",
 					labelKey: "overlay.cd_background",
-					type: "color",
-					value: strProp(p, "background", "#111827"),
+					fallback: "#111827",
 				},
-				{
-					path: "props.accent",
-					labelKey: "overlay.accent",
-					type: "color",
-					value: strProp(p, "accent", "#f59e0b"),
-				},
-			],
-			[
-				{
-					path: "props.fontSize",
-					labelKey: "overlay.font_size",
-					type: "number",
-					min: 8,
-					max: 300,
-					value: numProp(p, "fontSize", 40),
-				},
-			],
+				{ key: "accent", labelKey: "overlay.accent", fallback: "#f59e0b" },
+			]),
+			[fontSizeField(p, 40, { max: 300 })],
 		],
 	});
 }

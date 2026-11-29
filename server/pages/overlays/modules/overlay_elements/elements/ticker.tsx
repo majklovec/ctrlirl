@@ -28,7 +28,7 @@ import type {
 } from "@ui/overlay/element";
 import { numProp, strProp } from "@ui/overlay/element";
 import type { FormRow } from "@ui/overlay/fields";
-import { bindableForm } from "@ui/overlay/fields";
+import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
@@ -443,35 +443,17 @@ function editForm({
 			},
 		]);
 	rows.push(
-		[
+		colorFields(p, [
+			{ key: "color", labelKey: "overlay.color", fallback: "#ffffff" },
+			{ key: "accent", labelKey: "overlay.accent", fallback: "#6c5ce7" },
 			{
-				path: "props.color",
-				labelKey: "overlay.color",
-				type: "color",
-				value: strProp(p, "color", "#ffffff"),
-			},
-			{
-				path: "props.accent",
-				labelKey: "overlay.accent",
-				type: "color",
-				value: strProp(p, "accent", "#6c5ce7"),
-			},
-			{
-				path: "props.background",
+				key: "background",
 				labelKey: "overlay.cd_background",
-				type: "color",
-				value: strProp(p, "background", "#0f0f19"),
+				fallback: "#0f0f19",
 			},
-		],
+		]),
 		[
-			{
-				path: "props.fontSize",
-				labelKey: "overlay.font_size",
-				type: "number",
-				value: numProp(p, "fontSize", 22),
-				min: 6,
-				max: 200,
-			},
+			fontSizeField(p, 22, { min: 6 }),
 			{
 				path: "props.tickerPadding",
 				labelKey: "overlay.ticker_padding",
