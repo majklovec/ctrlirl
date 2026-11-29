@@ -26,17 +26,14 @@ import m, { type Vnode } from "mithril";
 import type { ModulesView, Settings } from "../../shared/contracts/wire";
 import { errorMessage } from "../../shared/util";
 import { DEFAULT_COLOR } from "../../shared/validate";
+import { bindPanel, loadPanel, modulePanelCard } from "./module_panel";
 import {
 	bind,
 	refreshDevice,
+	renderEditPanel,
 	renderModuleCards,
 	setDraftRole,
 } from "./modules";
-import {
-	bindPanel,
-	loadPanel,
-	modulePanelCard,
-} from "./module_panel";
 
 const state = {
 	connected: false,
@@ -56,7 +53,7 @@ const draft = {
 
 const rpc = new RpcClient(() => socketUrl("../ws"));
 bind(rpc);
-bindPanel(rpc);
+bindPanel(rpc, renderEditPanel);
 rpc.on("open", () => {
 	state.connected = true;
 	state.settings = null;

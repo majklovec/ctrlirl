@@ -1,7 +1,7 @@
 /*
  * The web UI's Modules panel — the post-setup enable/disable/edit path (the
  * rev. 2 deliverable). A single Card listing every module the active role
- * serves (required + optional), each with an enable toggle, a dependency
+ * serves (required + optional), each with a leading enable toggle, a dependency
  * preflight dot, and an Edit button that opens a schema-driven config form
  * built from the module's `configFields` (via `modules.info`).
  *
@@ -15,14 +15,14 @@ import { Badge, Button, Card, DynamicForm, Modal } from "@ui/components/";
 import { t } from "@ui/i18n";
 import type { RpcClient } from "@ui/services/rpc";
 import m from "mithril";
-import type {
-	FieldSchema,
-	FormSchema,
-} from "../../shared/ui/components/dynamic_form";
 import {
 	type ModuleInfoField,
 	type ModuleInfoView,
 } from "../../shared/contracts/wire";
+import type {
+	FieldSchema,
+	FormSchema,
+} from "../../shared/ui/components/dynamic_form";
 import { errorMessage } from "../../shared/util";
 
 const panelState = {
@@ -35,8 +35,16 @@ const panelState = {
 	saving: false,
 };
 
-export function bindPanel(rpc: RpcClient): void {
+/** Renders a module's Edit-dialog extras (injected by the settings page). */
+type EditPanelRenderer = (
+	id: string,
+	draft: Record<string, unknown>,
+) => m.Children;
+let editPanel: EditPanelRenderer = () => null;
+
+export function bindPanel(rpc: RpcClient, renderer?: EditPanelRenderer): void {
 	panelState.rpc = rpc;
+	if (renderer) editPanel = renderer;
 }
 
 /** Fetch `modules.info` (role rows + fields + dependency preflight). */
@@ -93,6 +101,7 @@ const ConfigDialog: m.Component = {
 						m.redraw();
 					}}
 				/>
+				{editPanel(editing.id, panelState.draft)}
 				{panelState.message !== "" ? (
 					<p class="muted mp-message" role="status">
 						{panelState.message}
@@ -230,6 +239,17 @@ function row(info: ModuleInfoView): m.Vnode {
 	const st = depsState(info);
 	return (
 		<div class="mp-row" key={info.id}>
+			<label class="mp-toggle">
+				<input
+					type="checkbox"
+					checked={info.enabled}
+					disabled={panelState.saving || info.required}
+					onchange={() => void toggle(info)}
+				/>
+				<span class="mp-toggle-label">
+					{info.enabled ? t("set.mod_on") : t("set.mod_off")}
+				</span>
+			</label>
 			<div class="mp-name">
 				<span class="mp-title">{titleOf(info)}</span>
 				<Badge
@@ -249,19 +269,8 @@ function row(info: ModuleInfoView): m.Vnode {
 				// DOM property, so the click never fires) — keep it lowercase.
 				<Button label={t("set.mod_edit")} onclick={() => openEdit(info)} />
 			) : (
-				<span class="mp-spacer" />
+				<span />
 			)}
-			<label class="mp-toggle">
-				<input
-					type="checkbox"
-					checked={info.enabled}
-					disabled={panelState.saving || info.required}
-					onchange={() => void toggle(info)}
-				/>
-				<span class="mp-toggle-label">
-					{info.enabled ? t("set.mod_on") : t("set.mod_off")}
-				</span>
-			</label>
 		</div>
 	);
 }

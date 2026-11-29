@@ -186,13 +186,17 @@ let draining: Promise<void> | null = null;
  * `writeFileAtomic` outstanding per file, so a crash can orphan at most one
  * `.tmp` (which `removeStaleTmps` clears on the next boot) instead of a burst.
  *
+ * Nothing is written while the setup wizard is pending.
+ *
  * Pass `force` to write both files even when unchanged — used for the one-time
  * legacy migration, where the on-disk config file still carries the data keys
  * while the in-memory canonical form already matches the detectors.
  */
 export async function saveState(force = false): Promise<void> {
 	notifyStateChange();
-	if (DRY_RUN) return;
+	// A fresh device stays in memory until the wizard completes: an early
+	// config file would end setup on the next start with no role selected.
+	if (DRY_RUN || setupRequired) return;
 	const config = stableStringify(projectConfig(state));
 	const data = stableStringify(state.data);
 	if (!force && config === lastConfig && data === lastState) return;

@@ -196,6 +196,8 @@ export interface ModuleContext {
     note(message: string): void;
     setModules(modules: ModulesView): void;
     run<T>(call: () => Promise<T>): Promise<T>;
+    /** The Modules panel's Edit form values (only for `editPanel` defs, while the dialog is open). */
+    draft?: Record<string, unknown>;
 }
 
 /** A module's settings-page contribution. */
@@ -203,6 +205,8 @@ export interface ModuleDef {
     id: string;
     titleKey: string;
     selfCards?: boolean;
+    /** Render inside the module's Edit dialog (below the config form) instead of as its own card. */
+    editPanel?: boolean;
     visible: (ctx: ModuleContext) => boolean;
     render: (ctx: ModuleContext) => m.Children;
     refresh?: (ctx: ModuleContext) => void;

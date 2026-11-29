@@ -108,10 +108,10 @@ describe("state file path", () => {
         const result = await run(
             `
                 const { unlink } = await import("node:fs/promises");
-                const { state, saveState } = await import("./client/backend/state.ts");
+                const { state, saveState, completeSetup } = await import("./client/backend/state.ts");
                 state.data.relay = { id: 1 };
                 try {
-                    await saveState();
+                    await completeSetup();
                     throw new Error("expected first save to fail");
                 } catch (error) {
                     if (error.code !== "EEXIST") throw error;
@@ -124,6 +124,36 @@ describe("state file path", () => {
         expect(result.exitCode, result.stderr).toBe(0);
         expect(JSON.parse(await readFile(statePath, "utf8"))).toEqual({
             relay: { id: 1 },
+        });
+    });
+});
+
+describe("fresh device", () => {
+    test("persists nothing until the setup wizard completes", async () => {
+        const configPath = join(dir, "config.json");
+        const statePath = join(dir, "state.json");
+        const result = await run(
+            `
+            const s = await import("./client/backend/state.ts");
+            s.state.data.modems = { seen: true };
+            await s.saveState();
+            const before = await Bun.file(${JSON.stringify(configPath)}).exists();
+            s.state.settings.role = "encoder";
+            await s.completeSetup();
+            console.log(JSON.stringify({ before, setupRequired: s.setupRequired }));
+            `,
+            ["--state-file", statePath],
+        );
+        expect(result.exitCode, result.stderr).toBe(0);
+        expect(JSON.parse(result.stdout)).toEqual({
+            before: false,
+            setupRequired: false,
+        });
+        expect(JSON.parse(await readFile(configPath, "utf8")).role).toBe(
+            "encoder",
+        );
+        expect(JSON.parse(await readFile(statePath, "utf8"))).toEqual({
+            modems: { seen: true },
         });
     });
 });

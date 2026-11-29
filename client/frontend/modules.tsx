@@ -155,6 +155,7 @@ export function renderModuleCards(): Array<m.Vnode | null> {
 		return [];
 	}
 	return registered.flatMap((def) => {
+		if (def.editPanel) return [];
 		const ctx = contextFor(def);
 		if (!def.visible(ctx)) {
 			return [];
@@ -190,4 +191,29 @@ export function renderModuleCards(): Array<m.Vnode | null> {
 			</Card>,
 		];
 	});
+}
+
+/**
+ * The `editPanel` contribution of module `id` for its Edit dialog (null when
+ * the module has none or the page is not loaded). `draft` is the dialog's
+ * form values, so the panel can fill fields (e.g. pick a scanned network).
+ */
+export function renderEditPanel(
+	id: string,
+	draft: Record<string, unknown>,
+): m.Children {
+	const def = registered.find((d) => d.editPanel && d.id === id);
+	if (!def || device.rpc === undefined || device.settings === undefined)
+		return null;
+	const ctx: ModuleContext = { ...contextFor(def), draft };
+	return (
+		<div class="mp-extra">
+			{def.render(ctx)}
+			{ctx.message === "" ? null : (
+				<p class="muted" role="status">
+					{ctx.message}
+				</p>
+			)}
+		</div>
+	);
 }

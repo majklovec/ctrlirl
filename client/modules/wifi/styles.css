@@ -1,9 +1,8 @@
-/* The settings card is not a flex form, so space the controls apart. */
-.mod-wifi .actions {
+.mod-wifi {
     margin-top: 1rem;
 }
 
-/* The scanned-networks list: compact monospace rows the operator can tap. */
+/* The scanned-networks list: compact rows the operator can tap. */
 .mod-wifi .wifi-networks {
     list-style: none;
     margin: 0.5rem 0;
@@ -12,16 +11,12 @@
     overflow-y: auto;
 }
 
-.mod-wifi .wifi-networks li {
-    padding: 0 0.5rem;
-}
-
 .mod-wifi .wifi-networks li button {
     display: flex;
     justify-content: space-between;
     gap: 0.5rem;
     width: 100%;
-    padding: 0.25rem 0.25rem;
+    padding: 0.25rem 0.5rem;
     cursor: pointer;
     border-radius: 0.25rem;
 }

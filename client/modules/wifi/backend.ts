@@ -9,6 +9,7 @@
  */
 import type { BackendModule } from "../../../shared/contracts/backend_module";
 import { t } from "../../../shared/i18n";
+import { errorMessage } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import log from "./log";
 import type {
@@ -222,13 +223,43 @@ async function connect(params: Record<string, unknown>): Promise<WifiStatus> {
 	return wifiStatus();
 }
 
+/** Parameters last brought up by `applyStored` (empty until the first apply). */
+let applied = "";
+
+/** True between `start` and `stop` (`stop` also runs for unstarted modules). */
+let running = false;
+
 async function disconnect(): Promise<WifiStatus> {
+	applied = ""; // the next start reconnects even with unchanged parameters
 	const dev = await wirelessDevice();
 	if (dev?.state.startsWith("connected"))
 		await nmcli("device", "disconnect", dev.device);
 	scanCache = null;
 	core.logEvent("info", "wifi", t("mlog.done.wifi_disconnected"));
 	return wifiStatus();
+}
+
+/**
+ * Bring the stored network up when the module starts — the Modules panel's
+ * Edit saves the slice and restarts the module, so this is what applies it.
+ * Runs in the background (a connect can block for `CONNECT_TIMEOUT_S`). At
+ * boot an existing attachment to the stored SSID is kept as is.
+ */
+function applyStored(): void {
+	const s = slice();
+	if (!s?.ssid) return;
+	const signature = JSON.stringify([s.ssid, s.password, s.band, s.channel]);
+	if (signature === applied) return;
+	void (async () => {
+		if (applied === "" && (await wifiStatus()).client?.ssid === s.ssid) {
+			applied = signature;
+			return;
+		}
+		await connect({});
+		applied = signature;
+	})().catch((error: unknown) =>
+		core.logEvent("error", "wifi", errorMessage(error)),
+	);
 }
 
 const registration: BackendModule<ModuleCore> = {
@@ -279,8 +310,20 @@ const registration: BackendModule<ModuleCore> = {
 	},
 	async start(ctx) {
 		core = ctx.core;
+		running = true;
+		applyStored();
 	},
-	async stop() {},
+	/** Switched off in the Modules panel: bring this module's network down.
+	 * A shutdown or an Edit restart keeps the slice enabled — no disconnect. */
+	async stop() {
+		if (!running) return;
+		running = false;
+		if (slice()?.enabled !== false) return;
+		applied = "";
+		scanCache = null;
+		await nmcli("connection", "down", PROFILE);
+		core.logEvent("info", "wifi", t("mlog.done.wifi_disconnected"));
+	},
 	/** `nmcli` (NetworkManager) is the only hard dependency. */
 	async checkDependencies() {
 		const out = await core.run("which", ["nmcli"], true);

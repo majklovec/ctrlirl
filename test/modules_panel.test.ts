@@ -5,7 +5,7 @@
  * survives the toggle), the setup wizard's `optionalModuleInfo`, and
  * `seedOptionalModules` (the wizard's selection).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import * as eventlog from "../client/backend/eventlog";
 import { handleRequest } from "../client/backend/methods";
@@ -68,9 +68,11 @@ function silenceLog() {
     restores.push(() => log.mockRestore());
 }
 
-/** The state JSON currently on disk ("" when no state file is configured). */
-const diskState = (): string =>
-    process.env.STATE_FILE ? readFileSync(process.env.STATE_FILE, "utf-8") : "";
+/** The state JSON currently on disk ("" when no state file exists yet). */
+const diskState = (): string => {
+    const file = process.env.STATE_FILE;
+    return file && existsSync(file) ? readFileSync(file, "utf-8") : "";
+};
 
 describe("modules.info (the web UI's Modules panel)", () => {
     test("returns the encoder role's rows with required/optional flags", async () => {

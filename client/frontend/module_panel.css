@@ -1,20 +1,20 @@
+/* One grid for all rows (toggle | name | dot | edit) so the dot and Edit
+   columns line up whether or not a row has an Edit button. */
 .mp-table {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 8px 10px;
 }
 
 .mp-row {
-	display: flex;
-	align-items: center;
-	gap: 10px;
+	display: contents;
 }
 
 .mp-name {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	flex: 1;
 	min-width: 0;
 }
 
@@ -44,17 +44,11 @@
 	background: var(--border);
 }
 
-.mp-spacer {
-	width: 84px;
-	flex: none;
-}
-
 .mp-toggle {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	cursor: pointer;
-	flex: none;
 }
 
 .mp-toggle-label {
@@ -63,6 +57,7 @@
 }
 
 .mp-message {
+	grid-column: 1 / -1;
 	margin: 4px 0 0;
 }
 
