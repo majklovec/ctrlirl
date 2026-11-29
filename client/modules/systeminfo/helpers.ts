@@ -1,9 +1,8 @@
 // Shared pure functions, constants, and internal-only types for the
-// `systeminfo` module. Everything here is side-effect free so it stays unit
-// testable; the sysfs/proc readers live in base.ts and the board-specific
-// parsing in the providers.
+// `systeminfo` module. Generic filesystem reads live here, sysfs/proc
+// sampling in base.ts, and board-specific parsing in the providers.
 
-import { captureCommand } from "../../../shared/process";
+import { readdir } from "node:fs/promises";
 import type { PhysicalDiskInfo } from "./types";
 
 /** Read a text file via `Bun.file` — returns null instead of throwing. */
@@ -15,10 +14,20 @@ export async function readFileSafe(p: string): Promise<string | null> {
     }
 }
 
-/** List directory entries via Bun's shell (`ls -1`); [] on any failure. */
+/** List visible entries without spawning a command on each telemetry sample. */
 export async function listDir(p: string): Promise<string[]> {
-    const { exitCode, stdout } = await captureCommand("ls", ["-1", p]);
-    return exitCode === 0 ? stdout.split("\n").filter(Boolean) : [];
+    try {
+        return (await readdir(p)).filter((name) => !name.startsWith(".")).sort();
+    } catch (error) {
+        if (
+            error instanceof Error &&
+            "code" in error &&
+            ["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(String(error.code))
+        ) {
+            return [];
+        }
+        throw error;
+    }
 }
 
 // ARM implementer IDs → vendor name.
