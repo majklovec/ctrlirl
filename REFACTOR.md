@@ -183,3 +183,15 @@ in the same cascade order as before (only the paths changed). Module CSS
   pages are discovered from `server/pages/*/pages/` by `shared/frontend.ts`.
 - All URLs and WebSocket paths are byte-identical to the pre-refactor
   server.
+
+## Overlay implementation splits
+
+- `server/pages/overlays/modules/overlay_elements/elements/live_map.tsx`
+  owns Leaflet runtime state and rendering; prop normalization, history
+  rendering, and editor controls live in the adjacent `live_map_props.ts`,
+  `live_map_history.ts`, and `live_map_form.tsx`.
+- `server/pages/overlays/backend/registry.ts` composes overlay operations;
+  persistence/backfill and recorded map-route queries are separated into
+  `registry_store.ts` and `registry_map_history.ts`.
+- `shared/event_frame.ts` provides the common serialized WebSocket event
+  envelope used by the server runtime and dashboard chat/stats modules.
