@@ -92,13 +92,13 @@ export function parseRecords(buf: Buffer): MdnsRecord[] {
 	}
 	for (let i = 0; i < ancount + nscount; i++) {
 		if (pos >= buf.length - 10) break;
-		const [, dataStart] = nameAt(buf, pos);
+		const [name, dataStart] = nameAt(buf, pos);
 		const type = buf.readUInt16BE(dataStart);
 		const rdlen = buf.readUInt16BE(dataStart + 8);
 		const rdataStart = dataStart + 10;
 		if (rdataStart + rdlen > buf.length) break;
 		out.push({
-			name: nameAt(buf, pos)[0],
+			name,
 			type,
 			rdata: buf.subarray(rdataStart, rdataStart + rdlen),
 		});
