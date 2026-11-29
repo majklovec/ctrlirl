@@ -7,11 +7,16 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { numProp, strProp } from "@ui/overlay/element";
-import { bindableForm } from "@ui/overlay/fields";
+import { numProp } from "@ui/overlay/element";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
+import {
+	normalizeShapeProps,
+	shapeEditForm,
+	shapeStyle,
+	validateStrokeWidth,
+} from "./shape_utils";
 
 /** Rectangle / ellipse / line are distinct element types; each carries its
  * own (slimmer) prop set instead of one `shape` discriminator. */
@@ -30,66 +35,28 @@ export const DEFAULT_RECTANGLE_PROPS: Required<RectangleProps> = {
 	radius: 0,
 };
 
-function draw(element: OverlayElement, ctx: ElementContext): Vnode {
-	// `element` is already resolved by the renderer — props carry binding values.
-	const p = element.props;
-	const fill = strProp(p, "fill", DEFAULT_RECTANGLE_PROPS.fill);
-	const stroke = strProp(p, "stroke", DEFAULT_RECTANGLE_PROPS.stroke);
-	const strokeWidth = numProp(p, "strokeWidth", 0);
-	const radius = numProp(p, "radius", DEFAULT_RECTANGLE_PROPS.radius);
+function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
+	const radius = numProp(
+		element.props,
+		"radius",
+		DEFAULT_RECTANGLE_PROPS.radius,
+	);
 	return m(".overlay-shape", {
-		style: {
-			background: fill,
-			border: strokeWidth > 0 ? `${strokeWidth}px solid ${stroke}` : undefined,
-			borderRadius: `${radius}px`,
-		},
+		style: shapeStyle(element, DEFAULT_RECTANGLE_PROPS, `${radius}px`),
 	});
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
-	return bindableForm({
-		element: e,
-		mutate,
-		variables,
-		variableUrl,
-		rows: [
-			[
-				{
-					path: "props.fill",
-					labelKey: "overlay.fill",
-					type: "color",
-					value: strProp(e.props, "fill", DEFAULT_RECTANGLE_PROPS.fill),
-				},
-				{
-					path: "props.stroke",
-					labelKey: "overlay.stroke",
-					type: "color",
-					value: strProp(e.props, "stroke", DEFAULT_RECTANGLE_PROPS.stroke),
-				},
-			],
-			[
-				{
-					path: "props.strokeWidth",
-					labelKey: "overlay.stroke_width",
-					type: "number",
-					value: numProp(e.props, "strokeWidth", 0),
-				},
-				{
-					path: "props.radius",
-					labelKey: "overlay.radius",
-					type: "number",
-					min: 0,
-					value: numProp(e.props, "radius", DEFAULT_RECTANGLE_PROPS.radius),
-				},
-			],
-		],
-	});
+function editForm(props: ElementProps): Vnode {
+	const radius = numProp(
+		props.element.props,
+		"radius",
+		DEFAULT_RECTANGLE_PROPS.radius,
+	);
+	return shapeEditForm(props, DEFAULT_RECTANGLE_PROPS, radius);
 }
 
 function validate(e: OverlayElement): string[] {
-	const problems: string[] = [];
-	const w = numProp(e.props, "strokeWidth", 0);
-	if (w < 0 || w > 500) problems.push("stroke width out of range (0–500)");
+	const problems = validateStrokeWidth(e);
 	const r = numProp(e.props, "radius", DEFAULT_RECTANGLE_PROPS.radius);
 	if (r < 0 || r > 10000) problems.push("radius out of range (0–10000)");
 	return problems;
@@ -112,9 +79,7 @@ export const rectangleElement: OverlayElementDef & OverlayElementSchema = {
 	normalizeProps(_props, read) {
 		const d = DEFAULT_RECTANGLE_PROPS;
 		return {
-			fill: read.hex("fill", d.fill),
-			stroke: read.hex("stroke", d.stroke),
-			strokeWidth: read.num("strokeWidth", d.strokeWidth, 0, 500),
+			...normalizeShapeProps(read, d),
 			radius: read.num("radius", d.radius, 0, 10000),
 		};
 	},

@@ -150,6 +150,31 @@ describe("element registry contract", () => {
 		expect(JSON.stringify(raw)).toContain("static");
 	});
 
+	test("rectangle and ellipse share fill/stroke styling but keep distinct radii", () => {
+		const rectangle = elementDef("rectangle")!.draw(
+			baseElement("rectangle", {
+				fill: "#aabbcc",
+				stroke: "#112233",
+				strokeWidth: 2,
+				radius: 8,
+			}),
+			ctx(),
+		);
+		const ellipse = elementDef("ellipse")!.draw(
+			baseElement("ellipse", {
+				fill: "#aabbcc",
+				stroke: "#112233",
+				strokeWidth: 2,
+			}),
+			ctx(),
+		);
+
+		expect(JSON.stringify(rectangle)).toContain('"background":"#aabbcc"');
+		expect(JSON.stringify(rectangle)).toContain('"border":"2px solid #112233"');
+		expect(JSON.stringify(rectangle)).toContain('"borderRadius":"8px"');
+		expect(JSON.stringify(ellipse)).toContain('"borderRadius":"50%"');
+	});
+
 	test("progress draw() sizes the fill from value and clamps out-of-range", () => {
 		const at = (value: number) =>
 			JSON.stringify(

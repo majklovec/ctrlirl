@@ -7,11 +7,15 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { numProp, strProp } from "@ui/overlay/element";
-import { bindableForm } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../../core/overlay_element";
+import {
+	normalizeShapeProps,
+	shapeEditForm,
+	shapeStyle,
+	validateStrokeWidth,
+} from "./shape_utils";
 
 export interface EllipseProps {
 	fill: string;
@@ -25,59 +29,18 @@ export const DEFAULT_ELLIPSE_PROPS: Required<EllipseProps> = {
 	strokeWidth: 0,
 };
 
-function draw(element: OverlayElement, ctx: ElementContext): Vnode {
-	// `element` is already resolved by the renderer — props carry binding values.
-	const p = element.props;
-	const fill = strProp(p, "fill", DEFAULT_ELLIPSE_PROPS.fill);
-	const stroke = strProp(p, "stroke", DEFAULT_ELLIPSE_PROPS.stroke);
-	const strokeWidth = numProp(p, "strokeWidth", 0);
+function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	return m(".overlay-shape", {
-		style: {
-			background: fill,
-			border: strokeWidth > 0 ? `${strokeWidth}px solid ${stroke}` : undefined,
-			borderRadius: "50%",
-		},
+		style: shapeStyle(element, DEFAULT_ELLIPSE_PROPS, "50%"),
 	});
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
-	return bindableForm({
-		element: e,
-		mutate,
-		variables,
-		variableUrl,
-		rows: [
-			[
-				{
-					path: "props.fill",
-					labelKey: "overlay.fill",
-					type: "color",
-					value: strProp(e.props, "fill", DEFAULT_ELLIPSE_PROPS.fill),
-				},
-				{
-					path: "props.stroke",
-					labelKey: "overlay.stroke",
-					type: "color",
-					value: strProp(e.props, "stroke", DEFAULT_ELLIPSE_PROPS.stroke),
-				},
-			],
-			[
-				{
-					path: "props.strokeWidth",
-					labelKey: "overlay.stroke_width",
-					type: "number",
-					value: numProp(e.props, "strokeWidth", 0),
-				},
-			],
-		],
-	});
+function editForm(props: ElementProps): Vnode {
+	return shapeEditForm(props, DEFAULT_ELLIPSE_PROPS);
 }
 
 function validate(e: OverlayElement): string[] {
-	const problems: string[] = [];
-	const w = numProp(e.props, "strokeWidth", 0);
-	if (w < 0 || w > 500) problems.push("stroke width out of range (0–500)");
-	return problems;
+	return validateStrokeWidth(e);
 }
 
 export const ellipseElement: OverlayElementDef & OverlayElementSchema = {
@@ -95,11 +58,6 @@ export const ellipseElement: OverlayElementDef & OverlayElementSchema = {
 	validate,
 	handles: "box",
 	normalizeProps(_props, read) {
-		const d = DEFAULT_ELLIPSE_PROPS;
-		return {
-			fill: read.hex("fill", d.fill),
-			stroke: read.hex("stroke", d.stroke),
-			strokeWidth: read.num("strokeWidth", d.strokeWidth, 0, 500),
-		};
+		return { ...normalizeShapeProps(read, DEFAULT_ELLIPSE_PROPS) };
 	},
 };
