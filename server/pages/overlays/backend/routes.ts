@@ -50,7 +50,8 @@ import { APP_VERSION } from "../../../../shared/app_version";
 import type { createFrontend } from "../../../../shared/frontend";
 import { upgradeRequired } from "../../../../shared/http";
 import { socketMessage } from "../../../../shared/socket_message";
-import { apiGuard, jsonRoute } from "../../../core/api";
+import { isPlainObject } from "../../../../shared/util";
+import { apiGuard, notFound } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
 import { scopedProject } from "../../../core/project_scope";
@@ -66,14 +67,11 @@ type OwnerResult = { status: number; body: Record<string, unknown> } | null;
 function ownerJson(
 	action: () => OwnerResult | Promise<OwnerResult>,
 ): Promise<Response> {
-	return jsonRoute(async () => {
+	return apiGuard(async () => {
 		const result = await action();
-		return (
-			result ?? {
-				status: 404,
-				body: { ok: false, error: "Not found", code: 404 },
-			}
-		);
+		return result
+			? Response.json(result.body, { status: result.status })
+			: notFound();
 	});
 }
 
@@ -131,6 +129,18 @@ export function mountOverlayRoutes(
 	/** Any member may read a project's overlays; editing needs editor+. */
 	const READ_ROLES = ["viewer", "editor", "owner"] as const;
 	const EDIT_ROLES = ["editor", "owner"] as const;
+	const overlayApi = authenticatedHandler(auth, (request, user) =>
+		apiGuard(() => {
+			const url = new URL(request.url);
+			const projectId = scopedProject(
+				access,
+				url,
+				user,
+				request.method === "GET" ? READ_ROLES : EDIT_ROLES,
+			);
+			return overlays.api(request, url, projectId);
+		}),
+	);
 
 	/** Resolve a runtime request's `?token=` to the project id
 	 * (`auth.projectForToken` maps a device token → project, and to the local
@@ -171,7 +181,7 @@ export function mountOverlayRoutes(
 				} catch {
 					throw new ApiError("body must be valid JSON", 400);
 				}
-				if (typeof body !== "object" || body === null || Array.isArray(body))
+				if (!isPlainObject(body))
 					throw new ApiError(
 						"body must be a JSON object of variable name → value",
 						400,
@@ -179,7 +189,7 @@ export function mountOverlayRoutes(
 				return overlays.setVariables(
 					project,
 					decodeURIComponent(params.id),
-					body as Record<string, unknown>,
+					body,
 				);
 			}),
 		)
@@ -220,66 +230,21 @@ export function mountOverlayRoutes(
 			const feed = project
 				? overlays.runtimeOverlay(project, decodeURIComponent(params.id))
 				: null;
-			if (!feed)
-				return Response.json(
-					{ ok: false, error: "Not found", code: 404 },
-					{ status: 404 },
-				);
-			let file: { mime: string; data: Uint8Array };
-			try {
-				const blob = assets.fileBlob(feed.project, params.fileId);
-				file = { mime: blob.file.mimeType, data: blob.data };
-			} catch (err: unknown) {
-				const code = err instanceof ApiError ? err.code : 500;
-				return Response.json(
-					{
-						ok: false,
-						error: err instanceof Error ? err.message : "Internal error",
-						code,
+			if (!feed) return notFound();
+			return apiGuard(() => {
+				const { file, data } = assets.fileBlob(feed.project, params.fileId);
+				return new Response(data as BodyInit, {
+					headers: {
+						"content-type": file.mimeType,
+						"content-length": String(data.byteLength),
+						...RUNTIME_HEADERS,
 					},
-					{ status: code },
-				);
-			}
-			return new Response(file.data as BodyInit, {
-				status: 200,
-				headers: {
-					"content-type": file.mime,
-					"content-length": String(file.data.byteLength),
-					...RUNTIME_HEADERS,
-				},
+				});
 			});
 		})
 		.get("/overlay/:id", () => runtimePage(frontend))
-		.all(
-			"/api/overlays",
-			authenticatedHandler(auth, (request, user) =>
-				apiGuard(() => {
-					const url = new URL(request.url);
-					const projectId = scopedProject(
-						access,
-						url,
-						user,
-						request.method === "GET" ? READ_ROLES : EDIT_ROLES,
-					);
-					return overlays.api(request, url, projectId);
-				}),
-			),
-		)
-		.all(
-			"/api/overlays/*",
-			authenticatedHandler(auth, (request, user) =>
-				apiGuard(() => {
-					const url = new URL(request.url);
-					const projectId = scopedProject(
-						access,
-						url,
-						user,
-						request.method === "GET" ? READ_ROLES : EDIT_ROLES,
-					);
-					return overlays.api(request, url, projectId);
-				}),
-			),
-		)
+		.all("/api/overlays", overlayApi)
+		.all("/api/overlays/*", overlayApi)
 		.get("/overlay/:id/ws", () => upgradeRequired())
 		.ws("/overlay/:id/ws", {
 			open(ws) {
