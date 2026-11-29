@@ -92,7 +92,7 @@ import log from "./log";
 import { createRelayRateSampler } from "./rate_sampler";
 import {
     advertisedInterfaces as filterAdvertisedInterfaces,
-    eligibleInterfaces,
+    eligibleInterfaces as filterEligibleInterfaces,
     ifaceAddress as getIfaceAddress,
     nameEligible,
 } from "./interfaces";
@@ -121,7 +121,6 @@ import {
     uplinkSlot,
 } from "./udpip";
 export { carrierUp, setSysfsNetForTest } from "./sysfs";
-export { eligibleInterfaces };
 
 // ----------------------------------------------------------------------
 // Config (the `ctx.state.ctrlink` slice)
@@ -235,6 +234,13 @@ function saveConfig(
     };
     core.saveState();
     return next;
+}
+
+export function eligibleInterfaces(
+    ifaces: Array<{ name: string; addresses: string[] }>,
+    cfg: ResolvedConfig,
+): string[] {
+    return filterEligibleInterfaces(ifaces, cfg);
 }
 
 /**
