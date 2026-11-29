@@ -65,6 +65,11 @@ import {
 	markerIconAt,
 	safeProps,
 } from "./live_map_props";
+import {
+	fetchHistory,
+	stopHistoryTimer,
+	syncHistory,
+} from "./live_map_history";
 
 export {
 	DEFAULT_LIVE_MAP_PROPS,
@@ -78,11 +83,6 @@ export {
 /** CSS class of the info box — the map container uses it to find its
  * companion info node in `oncreate`. */
 const INFO_CLASS = "live-map-info";
-
-/** Safety-net re-fetch interval for the recorded routes; a new
- * `centerPosition` fix (or a `path.end`) already triggers an immediate
- * refetch, so the poll only covers pages that didn't get the fix. */
-const HISTORY_POLL_MS = 5000;
 
 /** Provider URLs (with a `{key}` slot for mapy) and attributions. */
 const PROVIDER_INFO: Record<
@@ -382,107 +382,6 @@ function refreshInfo(state: MapState): void {
 			return computed[seg.text] ?? "";
 		})
 		.join("");
-}
-
-/* ── Keep-history routes (server-recorded, TODO/09-map.md) ─────────── */
-
-interface MapHistoryPath {
-	id: string;
-	name: string;
-	startedAt: number;
-	endedAt: number | null;
-	points: { lat: number; lon: number; at: number }[];
-}
-
-/** The owner-token history endpoint this overlay polls. Both contexts carry
- * what it needs — the runtime page the token from its URL, the editor the
- * owner's own — and the owner-scoped endpoint serves it to both. */
-function mapHistoryUrl(ctx: ElementContext): string | null {
-	if (!ctx.overlayId || !ctx.token) return null;
-	return (
-		"/overlay/" +
-		encodeURIComponent(ctx.overlayId) +
-		"/map-history?token=" +
-		encodeURIComponent(ctx.token)
-	);
-}
-
-/** Draw the live `default` route: bold in `historyColor` with a white
- * casing, like the live trace. The runtime page renders only the `default`
- * route — segments archived by `path.end/<name>` are kept server-side,
- * not drawn. */
-function drawHistory(state: MapState, paths: MapHistoryPath[]): void {
-	const layer = state.historyLayer;
-	layer.clearLayers();
-	const path = paths.find((p) => p.name === "default" && p.endedAt === null);
-	if (!path || path.points.length < 2) return;
-	const ll = path.points.map((p) => [p.lat, p.lon] as [number, number]);
-	const color = state.lastProps.historyColor;
-	L.polyline(ll, {
-		color: "#fff",
-		weight: 7,
-		opacity: 0.9,
-		interactive: false,
-		lineJoin: "round",
-		lineCap: "butt",
-	}).addTo(layer);
-	L.polyline(ll, {
-		color,
-		weight: 4,
-		opacity: 1,
-		interactive: false,
-		lineJoin: "round",
-		lineCap: "round",
-		title: "Route: default",
-	}).addTo(layer);
-}
-
-/** One `map-history` fetch + redraw; `false` when the context can't
- * address the endpoint or on a failed fetch (the poll retries, a path
- * event triggers a fresh try). */
-async function fetchHistory(state: MapState): Promise<boolean> {
-	const url = mapHistoryUrl(state.ctx);
-	if (!url) return false;
-	try {
-		const res = await fetch(url);
-		if (!res.ok) return false;
-		const body = (await res.json()) as { paths?: MapHistoryPath[] };
-		drawHistory(state, Array.isArray(body.paths) ? body.paths : []);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function startHistoryTimer(state: MapState): void {
-	if (state.historyTimer) return;
-	state.historyTimer = setInterval(() => {
-		void fetchHistory(state);
-	}, HISTORY_POLL_MS);
-	state.historyTimer.unref?.();
-	void fetchHistory(state);
-}
-
-function stopHistoryTimer(state: MapState): void {
-	if (!state.historyTimer) return;
-	clearInterval(state.historyTimer);
-	state.historyTimer = 0;
-	state.historyLayer.clearLayers();
-}
-
-/** Start/stop/restyle the history feed when `keepHistory`/`historyColor`
- * change between syncs. */
-function syncHistory(
-	state: MapState,
-	p: LiveMapProps,
-	prev: LiveMapProps,
-): void {
-	if (p.keepHistory) {
-		if (!state.historyTimer) startHistoryTimer(state);
-		else if (prev.historyColor !== p.historyColor) void fetchHistory(state);
-	} else if (state.historyTimer) {
-		stopHistoryTimer(state);
-	}
 }
 
 /* ── Sync + init ──────────────────────────────────────────────────── */
