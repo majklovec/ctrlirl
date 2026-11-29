@@ -2,8 +2,8 @@
  * setup wizard for the session cookie, then lands on the main page. */
 
 import { apiJson } from "@ui/api_client";
-import { Card, Field, Input } from "@ui/components/";
-import { i18nReady, LanguageSelect, t } from "@ui/i18n";
+import { Card, LoginForm } from "@ui/components/";
+import { i18nReady, t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
 import logoUrl from "../../shared/assets/img/logo-ctrlirl.png";
@@ -35,52 +35,12 @@ async function attemptLogin(): Promise<void> {
 	}
 }
 
-function submit(ev: Event): void {
-	ev.preventDefault();
-	void attemptLogin();
-}
-
 const App: m.Component = {
 	view: () => (
 		<div class="login-page">
 			<Card>
 				<img class="login-logo" src={logoUrl} alt="Ctrl-IRL" />
-				<div class="login-head">
-					<h2>{t("login.title")}</h2>
-					<LanguageSelect />
-				</div>
-				<form onsubmit={submit}>
-					<Field
-						label={t("login.username")}
-						control={
-							<Input
-								target={state}
-								prop="username"
-								autocomplete="username"
-								autofocus
-								disabled={state.busy}
-							/>
-						}
-					/>
-					<Field
-						label={t("login.password")}
-						control={
-							<Input
-								target={state}
-								prop="password"
-								type="password"
-								autocomplete="current-password"
-								disabled={state.busy}
-							/>
-						}
-					/>
-					<div class="actions">
-						<button type="submit" disabled={state.busy}>
-							{t("login.submit")}
-						</button>
-					</div>
-					{state.error ? <p class="error">{t("login.error")}</p> : null}
-				</form>
+				<LoginForm state={state} onSubmit={() => void attemptLogin()} />
 			</Card>
 		</div>
 	),

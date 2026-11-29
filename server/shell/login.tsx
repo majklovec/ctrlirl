@@ -1,8 +1,8 @@
 /* Sign-in page: exchanges a username + password for the session cookie. */
 
 import { apiJson } from "@ui/api_client";
-import { Card, Field, Footer, Input } from "@ui/components/";
-import { i18nReady, LanguageSelect, t } from "@ui/i18n";
+import { Card, Footer, LoginForm } from "@ui/components/";
+import { i18nReady, t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
 import logoUrl from "../../shared/assets/img/logo-ctrlirl.png";
@@ -20,9 +20,7 @@ const queryPassword = params.get("password") ?? "";
 // path (only accept same-site relative targets).
 const nextParam = params.get("next") ?? "";
 const nextTarget =
-	nextParam.startsWith("/") && !nextParam.startsWith("//")
-		? nextParam
-		: "/";
+	nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
 
 const state = {
 	username: queryUsername,
@@ -51,53 +49,16 @@ async function attemptLogin(): Promise<void> {
 	}
 }
 
-function submit(ev: Event): void {
-	ev.preventDefault();
-	void attemptLogin();
-}
-
 const App: m.Component = {
 	view: () => (
 		<div class="login-page">
 			<Card>
 				<img class="login-logo" src={logoUrl} alt="Ctrl-IRL" />
-				<div class="login-head">
-					<h2>{t("login.title")}</h2>
-					<LanguageSelect />
-				</div>
-				<form onsubmit={submit}>
-					<Field
-						label={t("login.username")}
-						control={
-							<Input
-								target={state}
-								prop="username"
-								autocomplete="username"
-								autofocus
-								disabled={state.busy}
-							/>
-						}
-					/>
-					<Field
-						label={t("login.password")}
-						control={
-							<Input
-								target={state}
-								prop="password"
-								type="password"
-								autocomplete="current-password"
-								disabled={state.busy}
-							/>
-						}
-					/>
-					<div class="actions">
-						<button type="submit" disabled={state.busy}>
-							{t("login.submit")}
-						</button>
-					</div>
-					{registered ? <p class="ok">{t("login.registered")}</p> : null}
-					{state.error ? <p class="error">{t("login.error")}</p> : null}
-				</form>
+				<LoginForm
+					state={state}
+					onSubmit={() => void attemptLogin()}
+					registered={registered}
+				/>
 				<div class="login-alt">
 					<a href="/register">{t("login.register")}</a>
 				</div>
