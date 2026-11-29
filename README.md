@@ -48,6 +48,7 @@ Modules are the unit of functionality. Each lives in its own directory and expos
 
 -   `backend.ts` — Bun-side code (no DOM). Registers capabilities, event handlers, and lifecycle hooks.
 -   `frontend.tsx` — optional. Device-page card, dashboard widget, or overlay element.
+-   `setup.tsx` — optional. Device setup steps, loaded independently of live cards.
 -   module-local types, styles, and i18n.
 
 A module **never names a role**. It only knows the capabilities it provides and the capabilities it consumes. The role wires them together.

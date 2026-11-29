@@ -76,6 +76,31 @@ bytes are embedded once through Bun's file loader, while their public URLs
 and content types stay unchanged. `bun run smoke --compiled` checks both
 binaries after `bun run build:client` and `bun run build:server`.
 
+## Optimization measurements
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Setup JavaScript | 388,124 B | 131,932 B |
+| Setup CSS | 86,543 B | 57,641 B |
+| Device home JavaScript | 377,309 B | 254,392 B |
+| Login CSS | 60,945 B | 56,961 B |
+| Compiled frontend manifest | 2,252,526 B | 44,846 B |
+| Duplicate TypeScript/TSX lines | 1,800 (1.81%) | 957 (1.01%) |
+
+Page sizes sum the distinct uncompressed files referenced directly by each
+built HTML entry. Native file embeds reduced each compiled binary by about
+3.4 MB; they do not reduce browser downloads. Leaflet still loads on first
+render of a live map, and Twitch badge lookup data is used on the server.
+The duplication scan compares `shared/`, `server/`, and `client/` at the
+start of the pass (`d9afc340`) and after the refactors, using jscpd 4.3.0
+with a five-line and 50-token minimum and a 10,000-line file limit.
+
+Executable lookup uses `Bun.which` rather than a child `which` process:
+`strace` counted 100 child execs before and zero after for 100 lookups.
+Remote status, relay discovery, and the OBS switcher skip a timer tick
+while the prior sample is still running. These checks do not measure
+idle-device CPU usage.
+
 ## File mapping (old → new)
 
 | Old | New |
