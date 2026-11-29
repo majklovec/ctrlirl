@@ -3,7 +3,7 @@
 ## 1. Context
 
 **Repository:** `https://github.com/majklovec/ctrlirl`
-**Target directory:** `server/modules/overlay_elements/`
+**Target directory:** `server/pages/overlays/elements/`
 **Your task:** Add a new overlay element type called `hyperframes` that renders [HyperFrames](https://github.com/heygen-com/hyperframes) compositions/animations/videos inside an overlay.
 
 **What HyperFrames is:** An HTML-based animation/video composition format by HeyGen. Each composition is a self-contained HTML file (or URL) that can be played back using the official `@hyperframes/player` web component (`<hyperframes-player>`). The player auto-detects the composition's native size and scales it to its container. It exposes attributes like `src`, `srcdoc`, `controls`, `autoplay`, `loop`, `muted`, and `volume`.
@@ -17,11 +17,11 @@
 The proposal above is a **reference implementation**, not gospel. The `overlay_elements` module in `ctrlirl` follows a strict contract (`OverlayElementDef`, `ElementContext`, `ElementProps`, `bindField`, `strProp`/`numProp`, `OverlayElementSchema`, `normalizeProps`). Your first job is to **read the module and align with the current contract**, because helper names and type shapes may have changed since this proposal was drafted.
 
 Mandatory reading (in this order):
-1. `server/pages/overlays/modules/overlay_elements/overlay_elements.tsx` — element registry.
-2. `server/pages/overlays/modules/overlay_elements/overlay_schema.ts` — server manifest entry.
-3. `server/pages/overlays/modules/overlay_elements/elements/iframe/index.tsx` — **closest analog**, mirror its structure exactly.
-4. `server/pages/overlays/modules/overlay_elements/elements/video/index.tsx` — pattern for media playback props (`autoplay`, `loop`, `muted`, `volume`).
-5. `server/pages/overlays/modules/overlay_elements/i18n/en.json` — i18n key naming convention.
+1. `server/pages/overlays/frontend/overlay_elements.tsx` — element registry.
+2. `server/pages/overlays/backend/overlay_schema.ts` — server manifest entry.
+3. `server/pages/overlays/elements/iframe/index.tsx` — **closest analog**, mirror its structure exactly.
+4. `server/pages/overlays/elements/video/index.tsx` — pattern for media playback props (`autoplay`, `loop`, `muted`, `volume`).
+5. `server/pages/overlays/elements/iframe/i18n/en.json` — element-owned i18n convention.
 6. `@ui/overlay/element` (find it via `grep -r "OverlayElementDef" server/`) — the actual type definitions.
 7. `@ui/overlay/fields` — `bindField` signature.
 8. The icon set (`@ui/components/icons`) — confirm which icon names exist. **Do not assume `film` exists** — pick a real one, e.g. reuse whatever `video`/`iframe` uses if nothing better is available.
@@ -55,7 +55,7 @@ Follow the schema structure in the iframe element:
 
 `compositionHtml` takes precedence over `compositionUrl` when non-empty.
 
-### 3.2 `server/pages/overlays/modules/overlay_elements/elements/hyperframes/index.tsx` — CREATE
+### 3.2 `server/pages/overlays/elements/hyperframes/index.tsx` — CREATE
 
 New element file exporting `hyperframesElement: OverlayElementDef & OverlayElementSchema`. Required capabilities:
 - **`draw(element, ctx)`**
@@ -74,12 +74,12 @@ New element file exporting `hyperframesElement: OverlayElementDef & OverlayEleme
 
 **Script URL:** use the pinned CDN package (`https://cdn.jsdelivr.net/npm/@hyperframes/player@latest/dist/hyperframes-player.global.js`) or, if the project vendors third-party assets, add it there instead. **Check the repo's CSP / static asset conventions first** — an external script from a CDN may be blocked. If so, vendor the `.js` under the project's public assets and load it from there.
 
-### 3.3 `server/pages/overlays/modules/overlay_elements/overlay_elements.tsx` — MODIFY
+### 3.3 `server/pages/overlays/frontend/overlay_elements.tsx` — MODIFY
 
 - Import `hyperframesElement`.
 - Add it to the exported registry array (next to `videoElement` / `iframeElement`, order ~85).
 
-### 3.4 `server/pages/overlays/modules/overlay_elements/i18n/en.json` — MODIFY
+### 3.4 `server/pages/overlays/elements/hyperframes/i18n/en.json` — CREATE
 
 Add:
 
@@ -95,7 +95,7 @@ Add:
 "overlay.missing_hyperframes_composition": "No composition selected"
 ```
 
-If the repo has an i18n parity check (search for `i18n` scripts in `package.json` or `server/modules/overlay_elements/i18n/`), also add the keys to the other locale files — even if only English text, to avoid failing the parity check.
+Add the same keys to the other locale files under `server/pages/overlays/elements/hyperframes/i18n/` to satisfy the catalog parity check.
 
 ---
 

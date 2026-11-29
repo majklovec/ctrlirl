@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Frame",
+    "overlay.frame_color": "Border color",
+    "overlay.frame_width": "Border width (px)",
+    "overlay.frame_style": "Border style",
+    "overlay.frame_radius": "Corner radius (px)",
+    "overlay.frame_label": "Corner label",
+    "overlay.frame_label_color": "Label color",
+    "overlay.frame_label_size": "Label size",
+    "overlay.catalog_desc_frame": "Frame around a free area"
+}

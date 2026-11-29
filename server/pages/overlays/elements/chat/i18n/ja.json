@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "テキストのフェードアウト",
+    "overlay.fade_direction.bottom": "下",
+    "overlay.fade_direction.off": "オフ",
+    "overlay.fade_direction.top": "上",
+    "overlay.fade_size": "フェードアウトサイズ (px)",
+    "overlay.line_height": "行間",
+    "overlay.message_spacing": "メッセージ間隔 (px)",
+    "overlay.text_align": "テキスト揃え",
+    "overlay.text_align.center": "中央",
+    "overlay.text_align.justify": "両端寄せ",
+    "overlay.text_align.left": "左",
+    "overlay.text_align.right": "右",
+    "overlay.add_chat": "チャット",
+    "overlay.catalog_desc_chat": "プラットフォームのライブチャット"
+}

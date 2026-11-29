@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "Cuenta atrás",
+    "overlay.cd_mode": "Modo",
+    "overlay.cd_mode.duration": "Duración",
+    "overlay.cd_mode.clock": "Hora del reloj",
+    "overlay.cd_duration": "Duración (s)",
+    "overlay.cd_target": "Hora objetivo",
+    "overlay.cd_label_done": "Etiqueta de fin",
+    "overlay.catalog_desc_countdown": "Cuenta atrás hasta una fecha y hora"
+}

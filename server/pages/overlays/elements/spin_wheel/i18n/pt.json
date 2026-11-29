@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "Roda da fortuna",
+    "overlay.sw_duration": "Duração do giro (ms)",
+    "overlay.sw_prizes": "Prémios",
+    "overlay.sw_prize": "Prémio",
+    "overlay.sw_add_prize": "Adicionar prémio",
+    "overlay.catalog_desc_spin_wheel": "Roda da fortuna para escolher um vencedor"
+}

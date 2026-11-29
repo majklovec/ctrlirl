@@ -1,0 +1,8 @@
+{
+    "overlay.add_counter": "Counter",
+    "overlay.ct_counters": "Counters",
+    "overlay.ct_values": "Values",
+    "overlay.ct_add": "Add counter",
+    "overlay.ct_layout": "Layout",
+    "overlay.catalog_desc_counter": "Live counter number"
+}

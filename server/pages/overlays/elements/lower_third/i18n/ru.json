@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Патик",
+    "overlay.lt_entries": "Записи",
+    "overlay.lt_name": "Имя",
+    "overlay.lt_topic": "Тема",
+    "overlay.lt_add_entry": "Добавить",
+    "overlay.lt_rotate": "Ротация записей",
+    "overlay.lt_empty": "Нет записей",
+    "overlay.catalog_desc_lower_third": "Нижняя полоса с именем"
+}

@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Rámik",
+    "overlay.frame_color": "Farba rámu",
+    "overlay.frame_width": "Hrúbka rámu (px)",
+    "overlay.frame_style": "Štýl rámu",
+    "overlay.frame_radius": "Zaoblenie rohov (px)",
+    "overlay.frame_label": "Popisok v rohu",
+    "overlay.frame_label_color": "Farba popisok",
+    "overlay.frame_label_size": "Veľkosť popisok",
+    "overlay.catalog_desc_frame": "Rámok okolo voľnej oblasti"
+}

@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "Видео",
+    "overlay.missing_video": "видео не выбрано",
+    "overlay.video_autoplay": "Автовоспроизведение",
+    "overlay.video_loop": "Зациклить",
+    "overlay.video_muted": "Заглушить",
+    "overlay.video_volume": "Громкость",
+    "overlay.catalog_desc_video": "Видеофайл, цикл или по запросу"
+}

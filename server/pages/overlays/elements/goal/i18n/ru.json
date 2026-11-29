@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Цель",
+    "overlay.gl_target": "Цель",
+    "overlay.gl_value": "Значение",
+    "overlay.gl_show_value": "Показать значение",
+    "overlay.gl_fill": "Заполнение",
+    "overlay.gl_track": "Дорожка",
+    "overlay.catalog_desc_goal": "Полоса цели с прогрессом"
+}

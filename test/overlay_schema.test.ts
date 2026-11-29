@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_CHAT_PROPS } from "../server/pages/overlays/modules/overlay_elements/elements/chat";
-import { DEFAULT_LINE_PROPS } from "../server/pages/overlays/modules/overlay_elements/elements/line";
-import { DEFAULT_PROGRESS_PROPS } from "../server/pages/overlays/modules/overlay_elements/elements/progress";
-import { DEFAULT_RECTANGLE_PROPS } from "../server/pages/overlays/modules/overlay_elements/elements/rectangle";
-import { DEFAULT_TEXT_PROPS } from "../server/pages/overlays/modules/overlay_elements/elements/text";
-import { DEFAULT_VIDEO_PROPS } from "../server/pages/overlays/modules/overlay_elements/elements/video";
+import { DEFAULT_CHAT_PROPS } from "../server/pages/overlays/elements/chat";
+import { DEFAULT_LINE_PROPS } from "../server/pages/overlays/elements/line";
+import { DEFAULT_PROGRESS_PROPS } from "../server/pages/overlays/elements/progress";
+import { DEFAULT_RECTANGLE_PROPS } from "../server/pages/overlays/elements/rectangle";
+import { DEFAULT_TEXT_PROPS } from "../server/pages/overlays/elements/text";
+import { DEFAULT_VIDEO_PROPS } from "../server/pages/overlays/elements/video";
 import {
 	cssFilterString,
 	defaultOverlay,

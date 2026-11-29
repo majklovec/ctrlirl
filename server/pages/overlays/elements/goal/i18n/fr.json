@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Objectif",
+    "overlay.gl_target": "Objectif",
+    "overlay.gl_value": "Valeur",
+    "overlay.gl_show_value": "Afficher la valeur",
+    "overlay.gl_fill": "Remplissage",
+    "overlay.gl_track": "Piste",
+    "overlay.catalog_desc_goal": "Barre d'objectif avec progression"
+}

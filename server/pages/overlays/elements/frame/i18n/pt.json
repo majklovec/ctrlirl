@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Moldura",
+    "overlay.frame_color": "Cor da borda",
+    "overlay.frame_width": "Espessura da borda (px)",
+    "overlay.frame_style": "Estilo da borda",
+    "overlay.frame_radius": "Raio dos cantos (px)",
+    "overlay.frame_label": "Rótulo no canto",
+    "overlay.frame_label_color": "Cor do rótulo",
+    "overlay.frame_label_size": "Tamanho do rótulo",
+    "overlay.catalog_desc_frame": "Moldura ao redor de uma área livre"
+}

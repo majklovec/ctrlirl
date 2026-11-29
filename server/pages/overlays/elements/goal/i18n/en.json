@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Goal",
+    "overlay.gl_target": "Target",
+    "overlay.gl_value": "Value",
+    "overlay.gl_show_value": "Show value",
+    "overlay.gl_fill": "Fill",
+    "overlay.gl_track": "Track",
+    "overlay.catalog_desc_goal": "Goal bar with progress"
+}

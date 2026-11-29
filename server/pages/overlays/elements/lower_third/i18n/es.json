@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Tercio inferior",
+    "overlay.lt_entries": "Entradas",
+    "overlay.lt_name": "Nombre",
+    "overlay.lt_topic": "Tema",
+    "overlay.lt_add_entry": "Añadir entrada",
+    "overlay.lt_rotate": "Rotar entradas",
+    "overlay.lt_empty": "Sin entradas",
+    "overlay.catalog_desc_lower_third": "Barra de nombre inferior"
+}

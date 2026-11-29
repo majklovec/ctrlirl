@@ -20,8 +20,8 @@ project-scoped file endpoint.
 - Element plugin contract: [`server/core/overlay_element.ts`](../server/core/overlay_element.ts)
   (schema half) and [`shared/ui/overlay/element.ts`](../shared/ui/overlay/element.ts)
   (browser half)
-- Elements: [`overlay_elements/elements/`](../server/pages/overlays/modules/overlay_elements/elements/).
-  The [chat element](../server/pages/overlays/modules/overlay_elements/elements/chat/)
+- Elements: [`overlays/elements/`](../server/pages/overlays/elements/).
+  The [chat element](../server/pages/overlays/elements/chat/)
   uses the channel feed from the dashboard's chat module.
 - Server: [`server/pages/overlays/backend/`](../server/pages/overlays/backend/)
 
@@ -297,9 +297,13 @@ names one. Any module under a root listed in [`shared/paths.ts`](../shared/paths
 can contribute elements; a new type never touches `server/pages/overlays/overlay.ts`,
 `overlays/overlay_render.tsx`, the editor (`overlays/overlay_update.tsx`, `overlays/editor/*`) or the runtime page (`overlays/overlay_view.tsx`).
 
-For a built-in element, use [`overlay_elements/elements/<type>/index.tsx`](../server/pages/overlays/modules/overlay_elements/elements/),
+For a built-in element, use [`overlays/elements/<type>/index.tsx`](../server/pages/overlays/elements/),
 keep element-specific helpers alongside it, and add its definition to the
-[built-in registry](../server/pages/overlays/modules/overlay_elements/overlay_elements.tsx).
+[built-in registry](../server/pages/overlays/frontend/overlay_elements.tsx).
+Only element directories belong under `elements/`; each owns its
+`i18n/<lang>.json` catalogs. Shared helpers and shared translation keys live
+under [`lib/`](../server/pages/overlays/lib/). Page UI catalogs live in
+`frontend/i18n/`; backend registrations live in `backend/`.
 Templates and WebRTC live beside the built-ins in `elements/templates/` and
 `elements/webrtc/`, with their own registrations and translation catalogs.
 

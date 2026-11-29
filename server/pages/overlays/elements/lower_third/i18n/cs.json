@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Spodní titulek",
+    "overlay.lt_entries": "Položky",
+    "overlay.lt_name": "Jméno",
+    "overlay.lt_topic": "Téma",
+    "overlay.lt_add_entry": "Přidat položku",
+    "overlay.lt_rotate": "Rotovat položky",
+    "overlay.lt_empty": "Žádné položky",
+    "overlay.catalog_desc_lower_third": "Pásová lišta jména"
+}

@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "Колесо фортуны",
+    "overlay.sw_duration": "Длит. вращения (мс)",
+    "overlay.sw_prizes": "Призы",
+    "overlay.sw_prize": "Приз",
+    "overlay.sw_add_prize": "Добавить приз",
+    "overlay.catalog_desc_spin_wheel": "Колесо фортуны для выбора победителя"
+}

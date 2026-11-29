@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "视频",
+    "overlay.missing_video": "未选择视频",
+    "overlay.video_autoplay": "自动播放",
+    "overlay.video_loop": "循环",
+    "overlay.video_muted": "静音",
+    "overlay.video_volume": "音量",
+    "overlay.catalog_desc_video": "视频文件，循环或按需"
+}

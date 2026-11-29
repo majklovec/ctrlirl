@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "边框",
+    "overlay.frame_color": "边框颜色",
+    "overlay.frame_width": "边框宽度（像素）",
+    "overlay.frame_style": "边框样式",
+    "overlay.frame_radius": "圆角（像素）",
+    "overlay.frame_label": "角落标签",
+    "overlay.frame_label_color": "标签颜色",
+    "overlay.frame_label_size": "标签大小",
+    "overlay.catalog_desc_frame": "围绕空白区域的边框"
+}

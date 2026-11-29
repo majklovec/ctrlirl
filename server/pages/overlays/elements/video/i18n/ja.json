@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "動画",
+    "overlay.missing_video": "動画が選択されていません",
+    "overlay.video_autoplay": "自動再生",
+    "overlay.video_loop": "ループ",
+    "overlay.video_muted": "ミュート",
+    "overlay.video_volume": "音量",
+    "overlay.catalog_desc_video": "動画ファイル、ループまたはオンデマンド"
+}

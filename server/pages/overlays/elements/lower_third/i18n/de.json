@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Untertitel",
+    "overlay.lt_entries": "Einträge",
+    "overlay.lt_name": "Name",
+    "overlay.lt_topic": "Thema",
+    "overlay.lt_add_entry": "Eintrag hinzufügen",
+    "overlay.lt_rotate": "Einträge rotieren",
+    "overlay.lt_empty": "Keine Einträge",
+    "overlay.catalog_desc_lower_third": "Lower-Third-Namensbalken"
+}

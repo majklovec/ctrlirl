@@ -1,0 +1,15 @@
+{
+    "overlay.add_weather": "Počasí",
+    "overlay.weather_latitude": "Zeměpisná šířka",
+    "overlay.weather_longitude": "Zeměpisná délka",
+    "overlay.weather_place": "Název místa",
+    "overlay.weather_format": "Formát",
+    "overlay.weather_refresh": "Obnovit (s)",
+    "overlay.weather_show_temp": "Teplota",
+    "overlay.weather_show_wind": "Vítr",
+    "overlay.weather_show_humidity": "Vlhkost",
+    "overlay.weather_geo_use": "Použít mou polohu",
+    "overlay.weather_geo_locating": "Určování polohy…",
+    "overlay.weather_geo_error": "Poloha není k dispozici",
+    "overlay.catalog_desc_weather": "Aktuální počasí pro město"
+}

@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "カウントダウン",
+    "overlay.cd_mode": "モード",
+    "overlay.cd_mode.duration": "時間",
+    "overlay.cd_mode.clock": "時刻",
+    "overlay.cd_duration": "時間（秒）",
+    "overlay.cd_target": "目標時刻",
+    "overlay.cd_label_done": "終了ラベル",
+    "overlay.catalog_desc_countdown": "日付と時刻までのカウントダウン"
+}

@@ -22,7 +22,11 @@
 import { describe, expect, test } from "bun:test";
 import { type Dirent, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { MODULE_ROOTS } from "../shared/paths";
+import {
+	MODULE_ROOTS,
+	OVERLAY_ELEMENT_ROOT,
+	OVERLAY_PAGE_ROOT,
+} from "../shared/paths";
 import { registeredRoleIds } from "../shared/registry";
 
 const ROOT = resolve(import.meta.dir, "..");
@@ -37,6 +41,10 @@ interface Side {
 interface Layout {
 	/** Directories scanned for module entry points. */
 	moduleRoots: readonly string[];
+	/** Additional source trees owned by a registered module. */
+	moduleSourceRoots: readonly { module: string; root: string }[];
+	/** Registration files kept alongside page code rather than in a module directory. */
+	moduleSourceFiles: readonly { module: string; file: string }[];
 	/** Core code: must not import any module. */
 	coreRoots: string[];
 	/** Code that only ever runs in the browser (in addition to every .tsx file). */
@@ -53,6 +61,24 @@ interface Layout {
 
 const LAYOUT: Layout = {
 	moduleRoots: MODULE_ROOTS,
+	moduleSourceRoots: [
+		{ module: OVERLAY_PAGE_ROOT, root: OVERLAY_ELEMENT_ROOT },
+		{ module: OVERLAY_PAGE_ROOT, root: `${OVERLAY_PAGE_ROOT}/lib` },
+	],
+	moduleSourceFiles: [
+		{
+			module: OVERLAY_PAGE_ROOT,
+			file: `${OVERLAY_PAGE_ROOT}/backend/backend.ts`,
+		},
+		{
+			module: OVERLAY_PAGE_ROOT,
+			file: `${OVERLAY_PAGE_ROOT}/backend/overlay_schema.ts`,
+		},
+		{
+			module: OVERLAY_PAGE_ROOT,
+			file: `${OVERLAY_PAGE_ROOT}/frontend/overlay_elements.tsx`,
+		},
+	],
 	coreRoots: [
 		"client/backend",
 		"client/frontend",
@@ -107,22 +133,39 @@ const MODULE_ENTRIES = [
 	"overlay_elements.tsx",
 ];
 
-// Only registered directories are modules: built-in element folders still
-// belong to overlay_elements. Prefer a nested module over its parent.
+// Prefer independent registrations over the built-in element collection.
 const MODULE_DIRS = LAYOUT.moduleRoots
 	.flatMap((root) =>
 		readdirSync(join(ROOT, root), { withFileTypes: true })
 			.filter((entry) => entry.isDirectory())
 			.map((entry) => `${root}/${entry.name}`)
+			.filter(
+				(dir) =>
+					!LAYOUT.moduleSourceFiles.some(({ file }) => dirname(file) === dir),
+			)
 			.filter((dir) =>
 				MODULE_ENTRIES.some((entry) => existsSync(join(ROOT, dir, entry))),
 			),
 	)
 	.sort((a, b) => b.length - a.length);
 
+const MODULE_SOURCES = [
+	...sourcesUnder([
+		...MODULE_DIRS,
+		...LAYOUT.moduleSourceRoots.map(({ root }) => root),
+	]),
+	...LAYOUT.moduleSourceFiles.map(({ file }) => join(ROOT, file)),
+];
+
 function moduleOf(file: string): string | undefined {
-	return MODULE_DIRS.find(
-		(dir) => file === join(ROOT, dir) || isUnder(file, dir),
+	return (
+		MODULE_DIRS.find((dir) => file === join(ROOT, dir) || isUnder(file, dir)) ??
+		LAYOUT.moduleSourceFiles.find(
+			({ file: source }) =>
+				file === join(ROOT, source) ||
+				file === join(ROOT, source.replace(/\.(ts|tsx)$/, "")),
+		)?.module ??
+		LAYOUT.moduleSourceRoots.find(({ root }) => isUnder(file, root))?.module
 	);
 }
 
@@ -172,7 +215,7 @@ describe("architectural boundaries", () => {
 
 	test("a module never imports another module", () => {
 		const offenders: string[] = [];
-		for (const file of sourcesUnder(LAYOUT.moduleRoots)) {
+		for (const file of MODULE_SOURCES) {
 			const own = moduleOf(file);
 			for (const imp of importsOf(file)) {
 				const other = moduleOf(imp.target);
@@ -201,7 +244,7 @@ describe("architectural boundaries", () => {
 			},
 		];
 		const offenders: string[] = [];
-		for (const file of sourcesUnder(LAYOUT.moduleRoots)) {
+		for (const file of MODULE_SOURCES) {
 			const src = stripComments(readFileSync(file, "utf8"));
 			for (const { name, re } of patterns)
 				if (re.test(src)) offenders.push(`${relative(ROOT, file)}: ${name}`);
@@ -212,7 +255,7 @@ describe("architectural boundaries", () => {
 	test("browser code never imports backend code at runtime", () => {
 		const browserFiles = new Set<string>([
 			...sourcesUnder(LAYOUT.browserRoots),
-			...sourcesUnder([...LAYOUT.moduleRoots, "shared"]).filter((f) =>
+			...[...MODULE_SOURCES, ...sourcesUnder(["shared"])].filter((f) =>
 				f.endsWith(".tsx"),
 			),
 		]);
@@ -236,8 +279,8 @@ describe("architectural boundaries", () => {
 
 	test("a module reaches the core only through shared/ at runtime", () => {
 		const offenders: string[] = [];
-		for (const file of sourcesUnder(LAYOUT.moduleRoots)) {
-			const own = moduleOf(file) as string;
+		for (const file of MODULE_SOURCES) {
+			const own = moduleOf(file);
 			for (const imp of importsOf(file)) {
 				if (imp.typeOnly) continue;
 				if (moduleOf(imp.target) === own) continue;

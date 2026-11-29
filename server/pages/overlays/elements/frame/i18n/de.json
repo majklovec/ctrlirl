@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Rahmen",
+    "overlay.frame_color": "Randfarbe",
+    "overlay.frame_width": "Randbreite (px)",
+    "overlay.frame_style": "Randstil",
+    "overlay.frame_radius": "Eckenradius (px)",
+    "overlay.frame_label": "Ecken-Label",
+    "overlay.frame_label_color": "Label-Farbe",
+    "overlay.frame_label_size": "Label-Größe",
+    "overlay.catalog_desc_frame": "Rahmen um einen freien Bereich"
+}

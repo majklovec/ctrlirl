@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "Roue",
+    "overlay.sw_duration": "Durée de la rotation (ms)",
+    "overlay.sw_prizes": "Lots",
+    "overlay.sw_prize": "Lot",
+    "overlay.sw_add_prize": "Ajouter un lot",
+    "overlay.catalog_desc_spin_wheel": "Roue de la fortune pour choisir un gagnant"
+}

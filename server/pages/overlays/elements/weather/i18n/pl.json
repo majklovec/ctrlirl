@@ -1,0 +1,15 @@
+{
+    "overlay.add_weather": "Pogoda",
+    "overlay.weather_latitude": "Szerokość geograficzna",
+    "overlay.weather_longitude": "Długość geograficzna",
+    "overlay.weather_place": "Nazwa miejsca",
+    "overlay.weather_format": "Format",
+    "overlay.weather_refresh": "Odśwież (s)",
+    "overlay.weather_show_temp": "Temperatura",
+    "overlay.weather_show_wind": "Wiatr",
+    "overlay.weather_show_humidity": "Wilgotność",
+    "overlay.weather_geo_use": "Użyj mojej lokalizacji",
+    "overlay.weather_geo_locating": "Ustalanie lokalizacji…",
+    "overlay.weather_geo_error": "Lokalizacja niedostępna",
+    "overlay.catalog_desc_weather": "Aktualna pogoda dla miasta"
+}

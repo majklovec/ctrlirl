@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "Video",
+    "overlay.missing_video": "není vybráno žádné video",
+    "overlay.video_autoplay": "Autoplay",
+    "overlay.video_loop": "Smyčka",
+    "overlay.video_muted": "Ztlumeno",
+    "overlay.video_volume": "Hlasitost",
+    "overlay.catalog_desc_video": "Video, smyčka nebo na vyžádání"
+}

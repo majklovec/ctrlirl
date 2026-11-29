@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Obiettivo",
+    "overlay.gl_target": "Obiettivo",
+    "overlay.gl_value": "Valore",
+    "overlay.gl_show_value": "Mostra valore",
+    "overlay.gl_fill": "Riempimento",
+    "overlay.gl_track": "Binario",
+    "overlay.catalog_desc_goal": "Barra obiettivo con avanzamento"
+}

@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Рамка",
+    "overlay.frame_color": "Цвет рамки",
+    "overlay.frame_width": "Ширина рамки (px)",
+    "overlay.frame_style": "Стиль рамки",
+    "overlay.frame_radius": "Скругление (px)",
+    "overlay.frame_label": "Подпись в углу",
+    "overlay.frame_label_color": "Цвет подписи",
+    "overlay.frame_label_size": "Размер подписи",
+    "overlay.catalog_desc_frame": "Рамка вокруг свободной области"
+}

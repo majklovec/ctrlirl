@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Cel",
+    "overlay.gl_target": "Cel",
+    "overlay.gl_value": "Wartość",
+    "overlay.gl_show_value": "Pokaż wartość",
+    "overlay.gl_fill": "Wypełnienie",
+    "overlay.gl_track": "Tor",
+    "overlay.catalog_desc_goal": "Pasek celu z postępem"
+}

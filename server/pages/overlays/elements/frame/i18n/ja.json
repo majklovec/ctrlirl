@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "フレーム",
+    "overlay.frame_color": "枠の色",
+    "overlay.frame_width": "枠の太さ (px)",
+    "overlay.frame_style": "枠のスタイル",
+    "overlay.frame_radius": "角の丸み (px)",
+    "overlay.frame_label": "角のラベル",
+    "overlay.frame_label_color": "ラベルの色",
+    "overlay.frame_label_size": "ラベルのサイズ",
+    "overlay.catalog_desc_frame": "空き領域の周囲のフレーム"
+}

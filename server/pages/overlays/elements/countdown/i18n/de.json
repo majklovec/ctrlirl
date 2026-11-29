@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "Countdown",
+    "overlay.cd_mode": "Modus",
+    "overlay.cd_mode.duration": "Dauer",
+    "overlay.cd_mode.clock": "Uhrzeit",
+    "overlay.cd_duration": "Dauer (s)",
+    "overlay.cd_target": "Zielzeit",
+    "overlay.cd_label_done": "Fertig-Text",
+    "overlay.catalog_desc_countdown": "Countdown zu Datum und Uhrzeit"
+}

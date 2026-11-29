@@ -6,14 +6,14 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import type { TickerDirection } from "../server/pages/overlays/modules/overlay_elements/elements/ticker";
+import type { TickerDirection } from "../server/pages/overlays/elements/ticker";
 import type {
 	ElementContext,
 	OverlayElement,
 } from "../shared/ui/overlay/element";
 
 let m: typeof import("mithril");
-let tickerElement: typeof import("../server/pages/overlays/modules/overlay_elements/elements/ticker").tickerElement;
+let tickerElement: typeof import("../server/pages/overlays/elements/ticker").tickerElement;
 let root: HTMLElement | undefined;
 const savedGlobals: [string, unknown][] = [];
 const bundleFile = new URL(
@@ -42,7 +42,7 @@ beforeAll(async () => {
 	const bundle = await Bun.build({
 		entrypoints: [
 			new URL(
-				"../server/pages/overlays/modules/overlay_elements/elements/ticker/index.tsx",
+				"../server/pages/overlays/elements/ticker/index.tsx",
 				import.meta.url,
 			).pathname,
 		],

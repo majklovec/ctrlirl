@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "大转盘",
+    "overlay.sw_duration": "旋转时长（毫秒）",
+    "overlay.sw_prizes": "奖品",
+    "overlay.sw_prize": "奖品",
+    "overlay.sw_add_prize": "添加奖品",
+    "overlay.catalog_desc_spin_wheel": "幸运转盘选择获胜者"
+}

@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "Hervorgehoben",
+    "overlay.ft_kind": "Hervorheben",
+    "overlay.ft_kind.message": "Letzte Nachricht",
+    "overlay.ft_kind.user": "Letzter Nutzer",
+    "overlay.ft_message": "Hervorgehobene Nachricht",
+    "overlay.ft_user": "Hervorgehobener Nutzer",
+    "overlay.ft_waiting": "Warte auf den Chat…",
+    "overlay.catalog_desc_featured": "Hervorheben von Chat-Benutzern"
+}

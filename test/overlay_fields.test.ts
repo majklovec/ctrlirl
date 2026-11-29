@@ -40,7 +40,7 @@ let win: TestWindow;
 let restoreDom: (() => void) | undefined;
 let mithril: typeof import("mithril");
 let getRoot: () => HTMLElement;
-let eventLinkRows: typeof import("../server/pages/overlays/modules/overlay_elements/lib/event_link").eventLinkRows;
+let eventLinkRows: typeof import("../server/pages/overlays/lib/event_link").eventLinkRows;
 let bindableForm: (attrs: {
 	element: FakeEl;
 	mutate: Mutate;
@@ -62,7 +62,7 @@ beforeAll(async () => {
 	const fields = await import("../shared/ui/overlay/fields");
 	bindableForm = fields.bindableForm as unknown as typeof bindableForm;
 	({ eventLinkRows } = await import(
-		"../server/pages/overlays/modules/overlay_elements/lib/event_link"
+		"../server/pages/overlays/lib/event_link"
 	));
 	mithril = (await import("mithril")).default;
 	getRoot = () => {

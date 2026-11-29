@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Meta",
+    "overlay.gl_target": "Meta",
+    "overlay.gl_value": "Valor",
+    "overlay.gl_show_value": "Mostrar valor",
+    "overlay.gl_fill": "Preenchimento",
+    "overlay.gl_track": "Pista",
+    "overlay.catalog_desc_goal": "Barra de objetivo com progresso"
+}

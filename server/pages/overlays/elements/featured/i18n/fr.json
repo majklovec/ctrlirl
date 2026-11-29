@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "Mis en avant",
+    "overlay.ft_kind": "Mettre en avant",
+    "overlay.ft_kind.message": "Dernier message",
+    "overlay.ft_kind.user": "Dernier utilisateur",
+    "overlay.ft_message": "Message mis en avant",
+    "overlay.ft_user": "Utilisateur mis en avant",
+    "overlay.ft_waiting": "En attente du chat…",
+    "overlay.catalog_desc_featured": "Mettre en avant des utilisateurs du chat"
+}

@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "Destacado",
+    "overlay.ft_kind": "Destacar",
+    "overlay.ft_kind.message": "Último mensaje",
+    "overlay.ft_kind.user": "Último usuario",
+    "overlay.ft_message": "Mensaje destacado",
+    "overlay.ft_user": "Usuario destacado",
+    "overlay.ft_waiting": "Esperando el chat…",
+    "overlay.catalog_desc_featured": "Resalta usuarios destacados del chat"
+}

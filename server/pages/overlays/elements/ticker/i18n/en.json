@@ -1,0 +1,15 @@
+{
+    "overlay.add_ticker": "Ticker",
+    "overlay.ticker_items": "Items",
+    "overlay.ticker_item": "Item",
+    "overlay.ticker_item_ph": "Message text…",
+    "overlay.ticker_add_item": "Add item",
+    "overlay.ticker_direction": "Direction",
+    "overlay.ticker_direction.left": "Left",
+    "overlay.ticker_direction.up": "Up",
+    "overlay.ticker_direction.down": "Down",
+    "overlay.ticker_speed": "Speed (px/s)",
+    "overlay.ticker_padding": "Padding (px)",
+    "overlay.ticker_label": "Label",
+    "overlay.ticker_separator": "Separator"
+}

@@ -1,0 +1,9 @@
+{
+    "overlay.add_credits": "Титры",
+    "overlay.cr_entries": "Титры",
+    "overlay.cr_name": "Имя",
+    "overlay.cr_role": "Роль",
+    "overlay.cr_add": "Добавить",
+    "overlay.cr_speed": "Скорость (строк/с)",
+    "overlay.catalog_desc_credits": "Прокручиваемые титры"
+}

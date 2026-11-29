@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Cíl",
+    "overlay.gl_target": "Cíl",
+    "overlay.gl_value": "Hodnota",
+    "overlay.gl_show_value": "Zobrazit hodnotu",
+    "overlay.gl_fill": "Vyplňení",
+    "overlay.gl_track": "Písmo",
+    "overlay.catalog_desc_goal": "Cílová lišta s průběhem"
+}

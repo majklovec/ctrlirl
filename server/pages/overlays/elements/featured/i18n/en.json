@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "Featured",
+    "overlay.ft_kind": "Feature",
+    "overlay.ft_kind.message": "Latest message",
+    "overlay.ft_kind.user": "Latest user",
+    "overlay.ft_message": "Featured message",
+    "overlay.ft_user": "Featured user",
+    "overlay.ft_waiting": "Waiting for chat…",
+    "overlay.catalog_desc_featured": "Highlight featured chat users"
+}

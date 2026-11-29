@@ -1,0 +1,9 @@
+{
+    "overlay.add_credits": "Creditrolle",
+    "overlay.cr_entries": "Creditrolle",
+    "overlay.cr_name": "Name",
+    "overlay.cr_role": "Rolle",
+    "overlay.cr_add": "Person hinzufügen",
+    "overlay.cr_speed": "Tempo (Zeilen/s)",
+    "overlay.catalog_desc_credits": "Hintergrundtitel-Scroll"
+}

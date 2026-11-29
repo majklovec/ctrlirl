@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "倒计时",
+    "overlay.cd_mode": "模式",
+    "overlay.cd_mode.duration": "时长",
+    "overlay.cd_mode.clock": "时钟时间",
+    "overlay.cd_duration": "时长（秒）",
+    "overlay.cd_target": "目标时间",
+    "overlay.cd_label_done": "结束标签",
+    "overlay.catalog_desc_countdown": "倒计时到指定日期和时间"
+}

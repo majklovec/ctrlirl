@@ -1,0 +1,9 @@
+{
+    "overlay.add_credits": "字幕滚动",
+    "overlay.cr_entries": "字幕条目",
+    "overlay.cr_name": "姓名",
+    "overlay.cr_role": "角色",
+    "overlay.cr_add": "添加人员",
+    "overlay.cr_speed": "速度（行/秒）",
+    "overlay.catalog_desc_credits": "滚动字幕"
+}

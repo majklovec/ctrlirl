@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "Zvýraznené",
+    "overlay.ft_kind": "Zvýrazniť",
+    "overlay.ft_kind.message": "Posledná správa",
+    "overlay.ft_kind.user": "Posledný používateľ",
+    "overlay.ft_message": "Zvýraznená správa",
+    "overlay.ft_user": "Zvýraznený používateľ",
+    "overlay.ft_waiting": "Čaká na chat…",
+    "overlay.catalog_desc_featured": "Zvýraznite používateľov chatu"
+}

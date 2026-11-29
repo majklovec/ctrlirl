@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Rámeček",
+    "overlay.frame_color": "Barva rámečku",
+    "overlay.frame_width": "Šířka rámečku (px)",
+    "overlay.frame_style": "Styl rámečku",
+    "overlay.frame_radius": "Zaokruhlení rohů (px)",
+    "overlay.frame_label": "Štítek v rohu",
+    "overlay.frame_label_color": "Barva štítku",
+    "overlay.frame_label_size": "Velikost štítku",
+    "overlay.catalog_desc_frame": "Rámek kolem volné oblasti"
+}

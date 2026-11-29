@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "Cieľ",
+    "overlay.gl_target": "Cieľ",
+    "overlay.gl_value": "Hodnota",
+    "overlay.gl_show_value": "Zobraziť hodnotu",
+    "overlay.gl_fill": "Vyplnenie",
+    "overlay.gl_track": "Dráha",
+    "overlay.catalog_desc_goal": "Cieľový pás s postupom"
+}

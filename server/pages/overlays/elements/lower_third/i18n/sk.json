@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Spodný titulok",
+    "overlay.lt_entries": "Položky",
+    "overlay.lt_name": "Meno",
+    "overlay.lt_topic": "Téma",
+    "overlay.lt_add_entry": "Pridať položku",
+    "overlay.lt_rotate": "Rotovať položky",
+    "overlay.lt_empty": "Žiadne položky",
+    "overlay.catalog_desc_lower_third": "Pásový pás s menom"
+}

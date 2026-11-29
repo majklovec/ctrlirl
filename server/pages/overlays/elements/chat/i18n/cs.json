@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "Ztmavování textu",
+    "overlay.fade_direction.bottom": "Dolů",
+    "overlay.fade_direction.off": "Vypnuto",
+    "overlay.fade_direction.top": "Nahoru",
+    "overlay.fade_size": "Velikost ztmavování (px)",
+    "overlay.line_height": "Výška řádku",
+    "overlay.message_spacing": "Odstup mezi zprávami (px)",
+    "overlay.text_align": "Zarovnání textu",
+    "overlay.text_align.center": "Na střed",
+    "overlay.text_align.justify": "Zarovnat do blok",
+    "overlay.text_align.left": "Vlevo",
+    "overlay.text_align.right": "Vpravo",
+    "overlay.add_chat": "Chat",
+    "overlay.catalog_desc_chat": "Živý chat z vašich platforem"
+}

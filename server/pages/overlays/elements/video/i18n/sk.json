@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "Video",
+    "overlay.missing_video": "nie je vybrané žiadne video",
+    "overlay.video_autoplay": "Autoplay",
+    "overlay.video_loop": "Cyklus",
+    "overlay.video_muted": "Bez zvuku",
+    "overlay.video_volume": "Hlasitosť",
+    "overlay.catalog_desc_video": "Videosúbor, slučka alebo na vyžiadanie"
+}

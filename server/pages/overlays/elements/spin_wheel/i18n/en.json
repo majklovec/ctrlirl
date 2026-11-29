@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "Spin Wheel",
+    "overlay.sw_duration": "Spin duration (ms)",
+    "overlay.sw_prizes": "Prizes",
+    "overlay.sw_prize": "Prize",
+    "overlay.sw_add_prize": "Add prize",
+    "overlay.catalog_desc_spin_wheel": "Spin the wheel to pick a winner"
+}

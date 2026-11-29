@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "Wyróżnione",
+    "overlay.ft_kind": "Wyróżniać",
+    "overlay.ft_kind.message": "Ostatnia wiadomość",
+    "overlay.ft_kind.user": "Ostatni użytkownik",
+    "overlay.ft_message": "Wyróżniona wiadomość",
+    "overlay.ft_user": "Wyróżniony użytkownik",
+    "overlay.ft_waiting": "Oczekiwanie na czat…",
+    "overlay.catalog_desc_featured": "Wyróżniaj użytkowników czatu"
+}

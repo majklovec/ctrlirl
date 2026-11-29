@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "Compte à rebours",
+    "overlay.cd_mode": "Mode",
+    "overlay.cd_mode.duration": "Durée",
+    "overlay.cd_mode.clock": "Heure",
+    "overlay.cd_duration": "Durée (s)",
+    "overlay.cd_target": "Heure cible",
+    "overlay.cd_label_done": "Libellé terminé",
+    "overlay.catalog_desc_countdown": "Compte à rebours vers une date et heure"
+}

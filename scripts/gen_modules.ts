@@ -5,9 +5,8 @@
 // Each file lists paths only — it never imports a module — so a broken module
 // cannot break the generator:
 //
-// Modules live under the roots listed in shared/paths.ts (MODULE_ROOTS:
-// client/modules plus the page slices' server/pages/<page>/modules); every
-// manifest spans them unless it specifies narrower roots.
+// Modules live under the roots listed in shared/paths.ts (MODULE_ROOTS).
+// Every manifest spans them unless it specifies narrower roots.
 //
 //   generated/modules.frontend.ts — device frontend registrations.
 //   generated/widgets.frontend.ts — server widget frontend registrations.

@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "Затухание текста",
+    "overlay.fade_direction.bottom": "Снизу",
+    "overlay.fade_direction.off": "Выкл",
+    "overlay.fade_direction.top": "Сверху",
+    "overlay.fade_size": "Размер затухания (px)",
+    "overlay.line_height": "Межстрочный интервал",
+    "overlay.message_spacing": "Отступ между сообщениями (px)",
+    "overlay.text_align": "Выравнивание текста",
+    "overlay.text_align.center": "По центру",
+    "overlay.text_align.justify": "По ширине",
+    "overlay.text_align.left": "Слева",
+    "overlay.text_align.right": "Справа",
+    "overlay.add_chat": "Чат",
+    "overlay.catalog_desc_chat": "Живой чат с ваших платформ"
+}

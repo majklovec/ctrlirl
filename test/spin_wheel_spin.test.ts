@@ -28,7 +28,7 @@ import type { ElementContext, OverlayElement } from "../shared/ui/overlay/elemen
  */
 
 type Def = typeof import(
-	"../server/pages/overlays/modules/overlay_elements/elements/spin_wheel"
+	"../server/pages/overlays/elements/spin_wheel"
 )["spinWheelElement"];
 
 interface RecordedSpin {
@@ -64,7 +64,7 @@ beforeAll(async () => {
 	mithril = (await import("mithril")).default;
 	def = (
 		await import(
-			"../server/pages/overlays/modules/overlay_elements/elements/spin_wheel"
+			"../server/pages/overlays/elements/spin_wheel"
 		)
 	).spinWheelElement;
 }, 15000);

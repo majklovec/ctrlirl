@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Ramka",
+    "overlay.frame_color": "Kolor ramki",
+    "overlay.frame_width": "Szerokość ramki (px)",
+    "overlay.frame_style": "Styl ramki",
+    "overlay.frame_radius": "Zaokrąglenie (px)",
+    "overlay.frame_label": "Etykieta w rogu",
+    "overlay.frame_label_color": "Kolor etykiety",
+    "overlay.frame_label_size": "Rozmiar etykiety",
+    "overlay.catalog_desc_frame": "Ramka wokół wolnego obszaru"
+}

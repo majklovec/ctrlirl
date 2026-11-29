@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "Video",
+    "overlay.missing_video": "no video selected",
+    "overlay.video_autoplay": "Autoplay",
+    "overlay.video_loop": "Loop",
+    "overlay.video_muted": "Muted",
+    "overlay.video_volume": "Volume",
+    "overlay.catalog_desc_video": "Video file, looped or on demand"
+}

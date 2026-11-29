@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "Odliczanie",
+    "overlay.cd_mode": "Tryb",
+    "overlay.cd_mode.duration": "Czas",
+    "overlay.cd_mode.clock": "Godzina",
+    "overlay.cd_duration": "Czas (s)",
+    "overlay.cd_target": "Godzina docelowa",
+    "overlay.cd_label_done": "Etykieta po zakończeniu",
+    "overlay.catalog_desc_countdown": "Odlicznik do daty i godziny"
+}

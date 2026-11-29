@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "文字淡出",
+    "overlay.fade_direction.bottom": "底部",
+    "overlay.fade_direction.off": "关闭",
+    "overlay.fade_direction.top": "顶部",
+    "overlay.fade_size": "淡出大小 (px)",
+    "overlay.line_height": "行高",
+    "overlay.message_spacing": "消息间距 (px)",
+    "overlay.text_align": "文本对齐",
+    "overlay.text_align.center": "居中",
+    "overlay.text_align.justify": "两端对齐",
+    "overlay.text_align.left": "左对齐",
+    "overlay.text_align.right": "右对齐",
+    "overlay.add_chat": "聊天",
+    "overlay.catalog_desc_chat": "来自您平台的实时聊天"
+}

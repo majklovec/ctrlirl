@@ -19,13 +19,13 @@ import { describe, expect, test } from "bun:test";
 };
 
 const { spinWheelElement } = await import(
-    "../server/pages/overlays/modules/overlay_elements/elements/spin_wheel"
+    "../server/pages/overlays/elements/spin_wheel"
 );
 const { DEFAULT_ALERT_PROPS } = await import(
-    "../server/pages/overlays/modules/overlay_elements/elements/alerts"
+    "../server/pages/overlays/elements/alerts"
 );
 const { DEFAULT_SPIN_WHEEL_PROPS } = await import(
-    "../server/pages/overlays/modules/overlay_elements/elements/spin_wheel"
+    "../server/pages/overlays/elements/spin_wheel"
 );
 const { parseElementInput } = await import(
     "../server/pages/overlays/overlay"

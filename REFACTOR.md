@@ -29,7 +29,7 @@ server/
 └─ pages/                      # the pluggable vertical slices
    ├─ devices/     index.ts, backend/{registry,routes}.ts, frontend/{menu,device_list}.tsx, pages/device_list.html
    ├─ dashboards/ index.ts, backend/{registry,routes}.ts, frontend/*, pages/dashboard_*.html
-   ├─ overlays/   index.ts, backend/{registry,routes}.ts, frontend/* (+overlay.css), pages/overlay_*.html
+   ├─ overlays/   index.ts, backend/, frontend/, pages/, lib/, elements/<type>/
    └─ assets/     index.ts, backend/{registry,routes}.ts, frontend/*, pages/assets_list.html
 ```
 
@@ -161,36 +161,34 @@ were left alone.
 ## Module relocation
 
 The control server's widget/overlay modules now live inside the page slice that
-consumes them — they are discovered by the same flat registry as before
-(`shared/registry.ts`), just from a per-page directory. `server/modules/` is
-deleted; the device modules (`client/modules/`) are untouched (a separate
-process). `shared/paths.ts` `MODULE_ROOTS` gains the two page-module roots, and
-`test/boundaries.test.ts` `LAYOUT.moduleRoots` mirrors it so the isolation
-invariants still hold.
+consumes them and use the same registry (`shared/registry.ts`).
+The dashboards keep a `modules/` directory for their widgets. Overlays no
+longer has a single-module wrapper. Only individual element directories
+live under `elements/`, each with its own translation catalogs. Shared
+helpers and shared keys live under `lib/`; page UI translations and the
+browser registration live under `frontend/`, and backend registrations
+live under `backend/`. No extra built-in wrapper is needed.
+Device modules still live in `client/modules/`.
 
 | Old | New | Consumed by |
 | --- | --- | --- |
 | `server/modules/chat/` | `server/pages/dashboards/modules/chat/` | dashboards widget + overlays chat elements + device chat route |
 | `server/modules/deck/` | `server/pages/dashboards/modules/deck/` | dashboards (Buttons widget) |
 | `server/modules/stats/` | `server/pages/dashboards/modules/stats/` | dashboards (Stats widget) |
-| `server/modules/overlay_elements/` | `server/pages/overlays/modules/overlay_elements/` | overlays (built-in elements) |
-| `server/modules/overlay_templates/` | `server/pages/overlays/modules/overlay_elements/elements/templates/` | overlays (template catalog) |
+| `server/modules/overlay_elements/` | `server/pages/overlays/{backend,frontend,lib,elements}/` | overlays (built-in support and element implementations) |
+| `server/modules/overlay_templates/` | `server/pages/overlays/elements/templates/` | overlays (template catalog) |
 
 Mechanics:
 
-- Every `../../..` (root-bound) import inside a moved module gains two levels
-  (`../../../../..`) — modules moved from depth 3 to depth 5.
-- Discovery is manifest-driven: `scripts/gen_modules.ts` globs
-  `${root}/*/<file>` across `MODULE_ROOTS`. The nested `overlay_elements/elements`
-  root lets templates and WebRTC keep their own entry points, translations and
-  module pages without flattening their code into the built-in registry.
-- Page-slice code never imports its colocated modules directly — they reach
-  pages only through the global registry and the generated manifests, so
-  `test/pages_boundaries.test.ts` and `test/boundraries...` stay green with no
-  rule changes.
-- A page that gains a module adds `server/pages/<id>/modules` to
-  `MODULE_ROOTS` (one line) — the scan, i18n merge, and generators all pick
-  it up.
+- `MODULE_ROOTS` in `shared/paths.ts` lists the roots for source discovery,
+  catalogs, HTML pages, and the generated manifests. Overlays scans its page
+  root for backend/browser registrations and shared/page catalogs, and
+  `elements/` for element catalogs and the template and WebRTC registrations.
+  WebRTC keeps its sender HTML and translations alongside its code.
+- The boundary tests distinguish the built-in registration files from their
+  neighboring page code and assign `elements/` and `lib/` to that registration.
+  Templates and WebRTC remain independent modules. The overlay page still
+  accesses registered elements through the module and manifest APIs.
 
 ## Subdirectory naming
 
@@ -245,7 +243,7 @@ in the same cascade order as before (only the paths changed). Module CSS
 
 ## Overlay implementation splits
 
-- `server/pages/overlays/modules/overlay_elements/elements/live_map/index.tsx`
+- `server/pages/overlays/elements/live_map/index.tsx`
   owns Leaflet runtime state and rendering; prop normalization, history
   rendering, and editor controls live in the adjacent `live_map_props.ts`,
   `live_map_history.ts`, and `live_map_form.tsx`.

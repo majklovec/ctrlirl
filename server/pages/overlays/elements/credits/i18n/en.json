@@ -1,0 +1,9 @@
+{
+    "overlay.add_credits": "Credits",
+    "overlay.cr_entries": "Credits",
+    "overlay.cr_name": "Name",
+    "overlay.cr_role": "Role",
+    "overlay.cr_add": "Add person",
+    "overlay.cr_speed": "Speed (lines/s)",
+    "overlay.catalog_desc_credits": "Scrolling credits roll"
+}

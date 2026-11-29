@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Bande basse",
+    "overlay.lt_entries": "Entrées",
+    "overlay.lt_name": "Nom",
+    "overlay.lt_topic": "Sujet",
+    "overlay.lt_add_entry": "Ajouter",
+    "overlay.lt_rotate": "Alterner les entrées",
+    "overlay.lt_empty": "Aucune entrée",
+    "overlay.catalog_desc_lower_third": "Bandeau nom en bas"
+}

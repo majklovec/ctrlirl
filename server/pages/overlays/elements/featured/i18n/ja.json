@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "注目",
+    "overlay.ft_kind": "表示内容",
+    "overlay.ft_kind.message": "最新のメッセージ",
+    "overlay.ft_kind.user": "最新ユーザー",
+    "overlay.ft_message": "注目メッセージ",
+    "overlay.ft_user": "注目ユーザー",
+    "overlay.ft_waiting": "チャット待ち…",
+    "overlay.catalog_desc_featured": "チャットユーザーをハイライト"
+}

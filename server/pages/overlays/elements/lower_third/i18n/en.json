@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Lower Third",
+    "overlay.lt_entries": "Entries",
+    "overlay.lt_name": "Name",
+    "overlay.lt_topic": "Topic",
+    "overlay.lt_add_entry": "Add entry",
+    "overlay.lt_rotate": "Rotate entries",
+    "overlay.lt_empty": "No entries",
+    "overlay.catalog_desc_lower_third": "Lower-third name bar"
+}

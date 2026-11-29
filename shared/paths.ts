@@ -48,15 +48,16 @@ export const installModuleRoot = (): string => appBasePath("client/modules");
  */
 export const DEVICE_MODULE_ROOT = "client/modules";
 
-/** Built-in elements, plus self-contained element modules with their own registrations. */
-export const OVERLAY_ELEMENT_ROOT =
-    "server/pages/overlays/modules/overlay_elements/elements";
+export const OVERLAY_PAGE_ROOT = "server/pages/overlays";
+
+/** Element implementations only; templates and WebRTC register independently. */
+export const OVERLAY_ELEMENT_ROOT = `${OVERLAY_PAGE_ROOT}/elements`;
 
 /** Roots scanned for conventional module entry points, locales and HTML pages. */
 export const MODULE_ROOTS = [
     DEVICE_MODULE_ROOT,
     "server/pages/dashboards/modules",
-    "server/pages/overlays/modules",
+    OVERLAY_PAGE_ROOT,
     OVERLAY_ELEMENT_ROOT,
 ] as const;
 

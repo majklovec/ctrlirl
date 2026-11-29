@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "В центре внимания",
+    "overlay.ft_kind": "Показывать",
+    "overlay.ft_kind.message": "Последнее сообщение",
+    "overlay.ft_kind.user": "Последний пользователь",
+    "overlay.ft_message": "Сообщение в фокусе",
+    "overlay.ft_user": "Пользователь в фокусе",
+    "overlay.ft_waiting": "Ожидание чата…",
+    "overlay.catalog_desc_featured": "Подсветка пользователей чата"
+}

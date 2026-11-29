@@ -1,0 +1,15 @@
+{
+    "overlay.add_weather": "天气",
+    "overlay.weather_latitude": "纬度",
+    "overlay.weather_longitude": "经度",
+    "overlay.weather_place": "地点名称",
+    "overlay.weather_format": "样式",
+    "overlay.weather_refresh": "刷新间隔（秒）",
+    "overlay.weather_show_temp": "温度",
+    "overlay.weather_show_wind": "风速",
+    "overlay.weather_show_humidity": "湿度",
+    "overlay.weather_geo_use": "使用我的位置",
+    "overlay.weather_geo_locating": "正在定位…",
+    "overlay.weather_geo_error": "位置不可用",
+    "overlay.catalog_desc_weather": "某城市的当前天气"
+}

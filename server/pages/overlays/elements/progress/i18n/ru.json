@@ -1,0 +1,6 @@
+{
+    "overlay.add_progress": "Прогресс",
+    "overlay.background": "Цвет фона",
+    "overlay.value": "Значение",
+    "overlay.catalog_desc_progress": "Полоса прогресса, привязанная к переменной"
+}

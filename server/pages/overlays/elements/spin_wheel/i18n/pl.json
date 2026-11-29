@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "Kółko Fortuny",
+    "overlay.sw_duration": "Czas obrotu (ms)",
+    "overlay.sw_prizes": "Nagrody",
+    "overlay.sw_prize": "Nagroda",
+    "overlay.sw_add_prize": "Dodaj nagrodę",
+    "overlay.catalog_desc_spin_wheel": "Kolo fortuny do wyboru zwycięzcy"
+}

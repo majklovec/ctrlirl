@@ -1,0 +1,15 @@
+{
+    "overlay.add_weather": "Tiempo",
+    "overlay.weather_latitude": "Latitud",
+    "overlay.weather_longitude": "Longitud",
+    "overlay.weather_place": "Nombre del lugar",
+    "overlay.weather_format": "Formato",
+    "overlay.weather_refresh": "Actualizar (s)",
+    "overlay.weather_show_temp": "Temperatura",
+    "overlay.weather_show_wind": "Viento",
+    "overlay.weather_show_humidity": "Humedad",
+    "overlay.weather_geo_use": "Usar mi ubicación",
+    "overlay.weather_geo_locating": "Localizando…",
+    "overlay.weather_geo_error": "Ubicación no disponible",
+    "overlay.catalog_desc_weather": "Tiempo actual de una ciudad"
+}

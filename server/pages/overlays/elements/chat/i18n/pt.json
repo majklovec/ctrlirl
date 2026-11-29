@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "Desvanecer texto",
+    "overlay.fade_direction.bottom": "Em baixo",
+    "overlay.fade_direction.off": "Desativado",
+    "overlay.fade_direction.top": "Em cima",
+    "overlay.fade_size": "Tamanho do desvanecimento (px)",
+    "overlay.line_height": "Altura da linha",
+    "overlay.message_spacing": "Espaçamento entre mensagens (px)",
+    "overlay.text_align": "Alinhamento do texto",
+    "overlay.text_align.center": "Centro",
+    "overlay.text_align.justify": "Justificar",
+    "overlay.text_align.left": "Esquerda",
+    "overlay.text_align.right": "Direita",
+    "overlay.add_chat": "Chat",
+    "overlay.catalog_desc_chat": "Chat ao vivo das suas plataformas"
+}

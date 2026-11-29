@@ -80,7 +80,7 @@ beforeAll(async () => {
 	const result = await Bun.build({
 		entrypoints: [
 			new URL(
-				"../server/pages/overlays/modules/overlay_elements/elements/templates/element.tsx",
+				"../server/pages/overlays/elements/templates/element.tsx",
 				import.meta.url,
 			).pathname,
 		],

@@ -15,17 +15,19 @@
  *      generated manifests — never a page's code.
  */
 import { describe, expect, test } from "bun:test";
-import { type Dirent, readdirSync, readFileSync } from "node:fs";
+import { type Dirent, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { assertPageModule } from "../server/core/registry";
-import { OVERLAY_ELEMENT_ROOT } from "../shared/paths";
+import { OVERLAY_ELEMENT_ROOT, OVERLAY_PAGE_ROOT } from "../shared/paths";
 
 const ROOT = resolve(import.meta.dir, "..");
 const PAGES_ROOT = "server/pages";
 const ELEMENT_CATALOG_DIRS = [
-    "server/pages/overlays/modules/overlay_elements/i18n",
-    `${OVERLAY_ELEMENT_ROOT}/templates/i18n`,
-    `${OVERLAY_ELEMENT_ROOT}/webrtc/i18n`,
+    `${OVERLAY_PAGE_ROOT}/lib/i18n`,
+    `${OVERLAY_PAGE_ROOT}/frontend/i18n`,
+    ...readdirSync(join(ROOT, OVERLAY_ELEMENT_ROOT), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => `${OVERLAY_ELEMENT_ROOT}/${entry.name}/i18n`),
     "server/pages/dashboards/modules/chat/i18n",
 ];
 
@@ -99,6 +101,33 @@ const describeOffender = (file: string, imp: Import): string =>
     `${relative(ROOT, file)}:${imp.line} → ${imp.spec}`;
 
 describe("page slices", () => {
+    test("overlay support lives in lib, backend and frontend without a wrapper", () => {
+        expect(existsSync(join(ROOT, OVERLAY_PAGE_ROOT, "builtins"))).toBe(false);
+        for (const file of [
+            "lib/schema_utils.ts",
+            "backend/backend.ts",
+            "backend/overlay_schema.ts",
+            "frontend/overlay_elements.tsx",
+        ]) {
+            expect(existsSync(join(ROOT, OVERLAY_PAGE_ROOT, file)), file).toBe(true);
+        }
+    });
+
+    test("overlays/elements contains only element directories", () => {
+        const root = join(ROOT, OVERLAY_ELEMENT_ROOT);
+        const offenders = readdirSync(root, { withFileTypes: true })
+            .filter(
+                (entry) =>
+                    !entry.isDirectory() ||
+                    !["index.tsx", "overlay_elements.tsx"].some((file) =>
+                        existsSync(join(root, entry.name, file)),
+                    ),
+            )
+            .map((entry) => entry.name)
+            .sort();
+        expect(offenders).toEqual([]);
+    });
+
     test("every page directory is a valid PageModule (id === directory)", async () => {
         expect(PAGE_DIRS.length).toBeGreaterThan(0);
         for (const id of PAGE_DIRS) {
@@ -168,6 +197,48 @@ describe("page slices", () => {
  *      catalogue — the stale-key detector that catches a missing translation.
  */
 describe("dynamic form boundaries", () => {
+    const elementSources = [OVERLAY_ELEMENT_ROOT, `${OVERLAY_PAGE_ROOT}/lib`].flatMap(
+        (dir) => walk(join(ROOT, dir)),
+    );
+
+    test("element-specific labels and descriptions live with their element", () => {
+        const readKeys = (dir: string): Set<string> => {
+            const catalog = JSON.parse(
+                readFileSync(join(ROOT, dir, "i18n/en.json"), "utf8"),
+            );
+            return new Set(Object.keys(catalog));
+        };
+        const sharedKeys = readKeys(`${OVERLAY_PAGE_ROOT}/lib`);
+        const catalogKeys = new Set(
+            ELEMENT_CATALOG_DIRS.flatMap((dir) =>
+                [...readKeys(dirname(dir))],
+            ),
+        );
+        const entries = readdirSync(join(ROOT, OVERLAY_ELEMENT_ROOT), {
+            withFileTypes: true,
+        });
+        for (const entry of entries) {
+            if (!entry.isDirectory()) continue;
+            const dir = `${OVERLAY_ELEMENT_ROOT}/${entry.name}`;
+            const ownKeys = readKeys(dir);
+            expect(ownKeys.size, dir).toBeGreaterThan(0);
+            const index = join(ROOT, dir, "index.tsx");
+            if (!existsSync(index)) continue;
+            const name = entry.name === "alerts" ? "alert" : entry.name;
+            const description = `overlay.catalog_desc_${name}`;
+            if (catalogKeys.has(description)) {
+                expect(ownKeys.has(description), dir).toBe(true);
+            }
+            for (const match of readFileSync(index, "utf8").matchAll(/labelKey:\s*"([^"]+)"/g)) {
+                if (!match[1].startsWith("overlay.") || !catalogKeys.has(match[1])) continue;
+                expect(
+                    ownKeys.has(match[1]) || sharedKeys.has(match[1]),
+                    `${dir}: ${match[1]}`,
+                ).toBe(true);
+            }
+        }
+    });
+
     test("dynamic_form.tsx is a shared leaf (no runtime import from server/)", () => {
         const file = join(ROOT, "shared/ui/components/dynamic_form.tsx");
         const offenders: string[] = [];
@@ -192,7 +263,7 @@ describe("dynamic form boundaries", () => {
 
     test("element editors are leaf UI (no runtime import from another page)", () => {
         const offenders: string[] = [];
-        for (const file of walk(join(ROOT, OVERLAY_ELEMENT_ROOT))) {
+        for (const file of elementSources) {
             const own = pageOf(file);
             for (const imp of importsOf(file)) {
                 if (imp.typeOnly) continue;
@@ -239,7 +310,7 @@ describe("dynamic form boundaries", () => {
             );
         const union = new Set(ELEMENT_CATALOG_DIRS.flatMap(en));
         const offenders: string[] = [];
-        for (const file of walk(join(ROOT, OVERLAY_ELEMENT_ROOT)))
+        for (const file of elementSources)
             for (const m of stripComments(readFileSync(file, "utf8")).matchAll(
                 /labelKey:\s*"([^"]+)"/g,
             ))

@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "Odpočet",
+    "overlay.cd_mode": "Režim",
+    "overlay.cd_mode.duration": "Délka",
+    "overlay.cd_mode.clock": "Hodinové cíle",
+    "overlay.cd_duration": "Délka (s)",
+    "overlay.cd_target": "Cílový čas",
+    "overlay.cd_label_done": "Popisek hotovo",
+    "overlay.catalog_desc_countdown": "Odpovídání do data a času"
+}

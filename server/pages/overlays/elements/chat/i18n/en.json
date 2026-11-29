@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "Text fade-out",
+    "overlay.fade_direction.bottom": "Bottom",
+    "overlay.fade_direction.off": "Off",
+    "overlay.fade_direction.top": "Top",
+    "overlay.fade_size": "Fade-out size (px)",
+    "overlay.line_height": "Line height",
+    "overlay.message_spacing": "Message spacing (px)",
+    "overlay.text_align": "Text alignment",
+    "overlay.text_align.center": "Center",
+    "overlay.text_align.justify": "Justify",
+    "overlay.text_align.left": "Left",
+    "overlay.text_align.right": "Right",
+    "overlay.add_chat": "Chat",
+    "overlay.catalog_desc_chat": "Live chat from your platforms"
+}

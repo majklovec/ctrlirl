@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Marco",
+    "overlay.frame_color": "Color del borde",
+    "overlay.frame_width": "Ancho del borde (px)",
+    "overlay.frame_style": "Estilo del borde",
+    "overlay.frame_radius": "Radio de esquinas (px)",
+    "overlay.frame_label": "Etiqueta en la esquina",
+    "overlay.frame_label_color": "Color de la etiqueta",
+    "overlay.frame_label_size": "Tamaño de la etiqueta",
+    "overlay.catalog_desc_frame": "Marco alrededor de un área libre"
+}

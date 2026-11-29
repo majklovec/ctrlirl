@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Cornice",
+    "overlay.frame_color": "Colore cornice",
+    "overlay.frame_width": "Spessore cornice (px)",
+    "overlay.frame_style": "Stile cornice",
+    "overlay.frame_radius": "Raggio angoli (px)",
+    "overlay.frame_label": "Etichetta d'angolo",
+    "overlay.frame_label_color": "Colore etichetta",
+    "overlay.frame_label_size": "Dimensione etichetta",
+    "overlay.catalog_desc_frame": "Cornice attorno a un'area libera"
+}

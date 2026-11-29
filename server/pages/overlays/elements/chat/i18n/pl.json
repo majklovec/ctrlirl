@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "Przyciemnianie tekstu",
+    "overlay.fade_direction.bottom": "Na dole",
+    "overlay.fade_direction.off": "Wyłączone",
+    "overlay.fade_direction.top": "Na górze",
+    "overlay.fade_size": "Rozmiar przyciemniania (px)",
+    "overlay.line_height": "Wysokość wiersza",
+    "overlay.message_spacing": "Odstęp między wiadomościami (px)",
+    "overlay.text_align": "Wyrównanie tekstu",
+    "overlay.text_align.center": "Do środka",
+    "overlay.text_align.justify": "Justowane",
+    "overlay.text_align.left": "Do lewej",
+    "overlay.text_align.right": "Do prawej",
+    "overlay.add_chat": "Czat",
+    "overlay.catalog_desc_chat": "Czat na żywo z Twoich platform"
+}

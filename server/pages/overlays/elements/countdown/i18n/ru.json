@@ -1,0 +1,10 @@
+{
+    "overlay.add_countdown": "Обратный отсчёт",
+    "overlay.cd_mode": "Режим",
+    "overlay.cd_mode.duration": "Длительность",
+    "overlay.cd_mode.clock": "По часам",
+    "overlay.cd_duration": "Длит. (с)",
+    "overlay.cd_target": "Целевое время",
+    "overlay.cd_label_done": "Подпись «готово»",
+    "overlay.catalog_desc_countdown": "Обратный отсчёт до даты и времени"
+}

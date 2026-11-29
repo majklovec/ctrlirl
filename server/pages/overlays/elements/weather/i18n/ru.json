@@ -1,0 +1,15 @@
+{
+    "overlay.add_weather": "Погода",
+    "overlay.weather_latitude": "Широта",
+    "overlay.weather_longitude": "Долгота",
+    "overlay.weather_place": "Название места",
+    "overlay.weather_format": "Формат",
+    "overlay.weather_refresh": "Обновл. (с)",
+    "overlay.weather_show_temp": "Температура",
+    "overlay.weather_show_wind": "Ветер",
+    "overlay.weather_show_humidity": "Влажность",
+    "overlay.weather_geo_use": "Использовать моё местоположение",
+    "overlay.weather_geo_locating": "Определение местоположения…",
+    "overlay.weather_geo_error": "Местоположение недоступно",
+    "overlay.catalog_desc_weather": "Текущая погода для города"
+}

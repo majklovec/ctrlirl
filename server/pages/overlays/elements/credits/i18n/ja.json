@@ -1,0 +1,9 @@
+{
+    "overlay.add_credits": "スタッフロール",
+    "overlay.cr_entries": "クレジット",
+    "overlay.cr_name": "名前",
+    "overlay.cr_role": "役職",
+    "overlay.cr_add": "追加",
+    "overlay.cr_speed": "速度（行/秒）",
+    "overlay.catalog_desc_credits": "スクロールクレジット"
+}

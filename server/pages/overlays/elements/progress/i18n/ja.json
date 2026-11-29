@@ -1,0 +1,6 @@
+{
+    "overlay.add_progress": "プログレス",
+    "overlay.background": "トラックの色",
+    "overlay.value": "値",
+    "overlay.catalog_desc_progress": "変数にバインドされたプログレスバー"
+}

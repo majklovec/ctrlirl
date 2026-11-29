@@ -1,0 +1,16 @@
+{
+    "overlay.fade_direction": "Text ausblenden",
+    "overlay.fade_direction.bottom": "Unten",
+    "overlay.fade_direction.off": "Aus",
+    "overlay.fade_direction.top": "Oben",
+    "overlay.fade_size": "Größe des Ausblendens (px)",
+    "overlay.line_height": "Zeilenhöhe",
+    "overlay.message_spacing": "Abstand zwischen Nachrichten (px)",
+    "overlay.text_align": "Textausrichtung",
+    "overlay.text_align.center": "Zentriert",
+    "overlay.text_align.justify": "Blocksatz",
+    "overlay.text_align.left": "Links",
+    "overlay.text_align.right": "Rechts",
+    "overlay.add_chat": "Chat",
+    "overlay.catalog_desc_chat": "Live-Chat von Ihren Plattformen"
+}

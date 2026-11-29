@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "ローワーサード",
+    "overlay.lt_entries": "エントリ",
+    "overlay.lt_name": "名前",
+    "overlay.lt_topic": "トピック",
+    "overlay.lt_add_entry": "追加",
+    "overlay.lt_rotate": "エントリを回転",
+    "overlay.lt_empty": "エントリなし",
+    "overlay.catalog_desc_lower_third": "ローサーthirdの名前バー"
+}

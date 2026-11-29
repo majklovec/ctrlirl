@@ -33,13 +33,15 @@ cases.
 │       ├── broadcaster/
 │       └── ssh/
 ├── server/                   # the control server
-│   ├── backend/              # auth, devices, dashboards, overlays
-│   ├── frontend/             # control-server web UI pages
-│   └── modules/              # widget modules (run on the server / in the dashboard)
-│       ├── stats/            # channel widget modules
-│       ├── chat/             # … also contributes the chat overlay element
-│       ├── deck/             # fleet dashboard widget (virtual StreamDeck across devices)
-│       └── overlay_elements/ # the built-in OBS overlay elements (plugins only, no backend)
+│   ├── core/                 # auth, routing, and the page registry
+│   ├── shell/                # common web UI
+│   └── pages/
+│       ├── dashboards/modules/ # stats, chat, and deck widgets
+│       └── overlays/
+│           ├── backend/     # backend and schema registrations, page routes
+│           ├── frontend/    # browser registration, page UI and its catalogs
+│           ├── lib/         # shared element helpers and keys
+│           └── elements/     # one directory per element, including templates and WebRTC
 ├── shared/                   # helpers, contracts, the UI kit (shared/ui), CSS, assets
 └── generated/                # gitignored generated manifests / embedded assets
     ├── frontend-assets.ts
@@ -98,7 +100,7 @@ A module ships:
     plugins for the OBS overlay editor (the environment-free schema and the
     browser half); see [docs/overlays.md](../../docs/overlays.md#adding-a-new-element-type).
     A directory may contribute only these (no `backend.ts`), like
-    `server/pages/overlays/modules/overlay_elements/`.
+    `server/pages/overlays/elements/templates/`.
 -   any number of private helpers (`switcher_engine.ts`, `routing.ts`, …).
 
 Modules may import the dependency-free helpers in `shared/` (`args`, `params`,

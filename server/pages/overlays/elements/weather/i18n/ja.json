@@ -1,0 +1,15 @@
+{
+    "overlay.add_weather": "天気",
+    "overlay.weather_latitude": "緯度",
+    "overlay.weather_longitude": "経度",
+    "overlay.weather_place": "場所名",
+    "overlay.weather_format": "形式",
+    "overlay.weather_refresh": "更新間隔（秒）",
+    "overlay.weather_show_temp": "温度",
+    "overlay.weather_show_wind": "風速",
+    "overlay.weather_show_humidity": "湿度",
+    "overlay.weather_geo_use": "自分の位置を使う",
+    "overlay.weather_geo_locating": "位置を取得中…",
+    "overlay.weather_geo_error": "位置を取得できません",
+    "overlay.catalog_desc_weather": "街の現在の天気"
+}

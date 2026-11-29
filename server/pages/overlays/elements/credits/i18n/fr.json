@@ -1,0 +1,9 @@
+{
+    "overlay.add_credits": "Générique",
+    "overlay.cr_entries": "Générique",
+    "overlay.cr_name": "Nom",
+    "overlay.cr_role": "Rôle",
+    "overlay.cr_add": "Ajouter une personne",
+    "overlay.cr_speed": "Vitesse (lignes/s)",
+    "overlay.catalog_desc_credits": "Rouleau de crédits défilant"
+}

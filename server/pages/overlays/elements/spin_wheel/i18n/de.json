@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "Glücksrad",
+    "overlay.sw_duration": "Drehdauer (ms)",
+    "overlay.sw_prizes": "Preise",
+    "overlay.sw_prize": "Preis",
+    "overlay.sw_add_prize": "Preis hinzufügen",
+    "overlay.catalog_desc_spin_wheel": "Glücksrad zur Gewinnerauswahl"
+}

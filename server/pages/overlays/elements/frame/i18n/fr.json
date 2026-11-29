@@ -1,0 +1,11 @@
+{
+    "overlay.add_frame": "Cadre",
+    "overlay.frame_color": "Couleur du cadre",
+    "overlay.frame_width": "Épaisseur du cadre (px)",
+    "overlay.frame_style": "Style du cadre",
+    "overlay.frame_radius": "Rayon des coins (px)",
+    "overlay.frame_label": "Étiquette d'angle",
+    "overlay.frame_label_color": "Couleur de l'étiquette",
+    "overlay.frame_label_size": "Taille de l'étiquette",
+    "overlay.catalog_desc_frame": "Cadre autour d'une zone libre"
+}

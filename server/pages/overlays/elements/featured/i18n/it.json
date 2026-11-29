@@ -1,0 +1,10 @@
+{
+    "overlay.add_featured": "In evidenza",
+    "overlay.ft_kind": "Evidenziare",
+    "overlay.ft_kind.message": "Ultimo messaggio",
+    "overlay.ft_kind.user": "Ultimo utente",
+    "overlay.ft_message": "Messaggio in evidenza",
+    "overlay.ft_user": "Utente in evidenza",
+    "overlay.ft_waiting": "In attesa della chat…",
+    "overlay.catalog_desc_featured": "Evidenzia gli utenti in evidenza della chat"
+}

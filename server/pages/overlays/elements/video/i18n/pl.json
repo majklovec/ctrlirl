@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "Wideo",
+    "overlay.missing_video": "nie wybrano wideo",
+    "overlay.video_autoplay": "Odtwarzanie automatyczne",
+    "overlay.video_loop": "Pętla",
+    "overlay.video_muted": "Wyciszony",
+    "overlay.video_volume": "Głośność",
+    "overlay.catalog_desc_video": "Plik wideo, pętla lub na żądanie"
+}

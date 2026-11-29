@@ -89,6 +89,21 @@ describe("entity pages", () => {
 		expect(unserved).toEqual([]);
 	});
 
+	test("the WebRTC sender page is discovered alongside its element", () => {
+		const senderPages = frontendPageEntries().filter(
+			({ name }) => name === "webrtc_send",
+		);
+		expect(senderPages).toEqual([
+			{
+				name: "webrtc_send",
+				path: join(
+					ROOT,
+					"server/pages/overlays/elements/webrtc/pages/webrtc_send.html",
+				),
+			},
+		]);
+	});
+
 	test("only grid dashboard pages load the GridStack stylesheet", async () => {
 		const entries = frontendPageEntries();
 		const { outputs } = await buildFrontend(entries);

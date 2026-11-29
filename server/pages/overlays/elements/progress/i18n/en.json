@@ -1,0 +1,6 @@
+{
+    "overlay.add_progress": "Progress",
+    "overlay.background": "Track color",
+    "overlay.value": "Value",
+    "overlay.catalog_desc_progress": "Progress bar bound to a variable"
+}

@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Lower third",
+    "overlay.lt_entries": "Voci",
+    "overlay.lt_name": "Nome",
+    "overlay.lt_topic": "Tema",
+    "overlay.lt_add_entry": "Aggiungi voce",
+    "overlay.lt_rotate": "Ruota le voci",
+    "overlay.lt_empty": "Nessuna voce",
+    "overlay.catalog_desc_lower_third": "Banda nome in basso"
+}

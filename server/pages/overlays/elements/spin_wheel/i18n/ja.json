@@ -1,0 +1,8 @@
+{
+    "overlay.add_spin_wheel": "ルーレット",
+    "overlay.sw_duration": "回転時間 (ms)",
+    "overlay.sw_prizes": "景品",
+    "overlay.sw_prize": "景品",
+    "overlay.sw_add_prize": "景品を追加",
+    "overlay.catalog_desc_spin_wheel": "勝者を選ぶルーレット"
+}

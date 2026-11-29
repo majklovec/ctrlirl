@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "Vidéo",
+    "overlay.missing_video": "aucune vidéo sélectionnée",
+    "overlay.video_autoplay": "Lecture automatique",
+    "overlay.video_loop": "Boucle",
+    "overlay.video_muted": "Muette",
+    "overlay.video_volume": "Volume",
+    "overlay.catalog_desc_video": "Fichier vidéo, en boucle ou à la demande"
+}

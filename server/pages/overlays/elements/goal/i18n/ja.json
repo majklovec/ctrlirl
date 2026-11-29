@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "目標",
+    "overlay.gl_target": "目標値",
+    "overlay.gl_value": "現在値",
+    "overlay.gl_show_value": "数値を表示",
+    "overlay.gl_fill": "塗り色",
+    "overlay.gl_track": "トラック",
+    "overlay.catalog_desc_goal": "進捗付きの目標バー"
+}

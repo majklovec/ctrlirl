@@ -1,0 +1,9 @@
+{
+    "overlay.add_goal": "目标进度",
+    "overlay.gl_target": "目标值",
+    "overlay.gl_value": "当前值",
+    "overlay.gl_show_value": "显示数值",
+    "overlay.gl_fill": "进度颜色",
+    "overlay.gl_track": "轨道颜色",
+    "overlay.catalog_desc_goal": "带进度的目标条"
+}

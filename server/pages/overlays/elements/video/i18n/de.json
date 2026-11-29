@@ -1,0 +1,9 @@
+{
+    "overlay.add_video": "Video",
+    "overlay.missing_video": "kein Video ausgewählt",
+    "overlay.video_autoplay": "Autoplay",
+    "overlay.video_loop": "Schleife",
+    "overlay.video_muted": "Stumm",
+    "overlay.video_volume": "Lautstärke",
+    "overlay.catalog_desc_video": "Videodatei, Schleife oder auf Abruf"
+}

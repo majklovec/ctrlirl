@@ -1,0 +1,10 @@
+{
+    "overlay.add_lower_third": "Pasek dolny",
+    "overlay.lt_entries": "Wpisy",
+    "overlay.lt_name": "Nazwa",
+    "overlay.lt_topic": "Temat",
+    "overlay.lt_add_entry": "Dodaj wpis",
+    "overlay.lt_rotate": "Rotuj wpisy",
+    "overlay.lt_empty": "Brak wpisów",
+    "overlay.catalog_desc_lower_third": "Pasek z nazwiskiem"
+}
