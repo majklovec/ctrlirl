@@ -35,6 +35,7 @@ import log from "./log";
 import type {
 	CeraBalancer,
 	EncoderDeviceSummary,
+	EncoderSink,
 	EncoderState,
 	EncoderStatus,
 	Pipeline,
@@ -54,6 +55,7 @@ const encoderIcon = () => (
 );
 
 interface EncoderFields {
+	sink: EncoderSink;
 	pipeline: string;
 	minBitrate: string;
 	maxBitrate: string;
@@ -158,6 +160,7 @@ function encoderState(host: DeviceCard): EncoderCardState {
 	if (!state) {
 		state = {
 			fields: {
+				sink: "srtla",
 				pipeline: "",
 				minBitrate: "",
 				maxBitrate: "",
@@ -250,7 +253,7 @@ const encoderSummaryColumns = [
 			const { encoder, activeLinks } = device as EncoderDeviceSummary;
 			if (!encoder) return "—";
 			if (hasEncoderIssue(encoder)) return <EncoderIssueBadge e={encoder} />;
-			if (activeLinks === 0)
+			if (encoder.config?.sink !== "srt" && activeLinks === 0)
 				return <Badge text={t("dev.badge.no_links")} kind="warn" />;
 			return <Badge text={t("dev.badge.live")} kind="on" />;
 		},
@@ -261,9 +264,13 @@ const encoderSummaryColumns = [
 		available: () => true,
 		header: () => t("mgmt.th_bitrate"),
 		cell: (device: DeviceSummary) => {
-			const { bitrate, maxBitrate } = device as EncoderDeviceSummary;
+			const { encoder, bitrate, maxBitrate } = device as EncoderDeviceSummary;
 			const live =
-				device.online && bitrate !== undefined ? formatBitrate(bitrate) : null;
+				device.online &&
+				encoder?.config?.sink !== "srt" &&
+				bitrate !== undefined
+					? formatBitrate(bitrate)
+					: null;
 			const max =
 				maxBitrate !== undefined
 					? t("dev.max_value", {
@@ -315,6 +322,7 @@ function syncEncoderForm(host: DeviceCard, status: EncoderStatus): void {
 	if (state.role !== status.role) touched.clear();
 	state.role = status.role;
 
+	if (!touched.has("sink")) fields.sink = config?.sink ?? "srtla";
 	fields.encHost = prefillString(
 		fields.encHost,
 		stream?.remoteHost ?? config?.host,
@@ -433,6 +441,7 @@ function encoderStart(host: DeviceCard): void {
 	const pipeline = selectedPipeline(host);
 	if (!fields.encHost || !fields.encPort) return;
 	host.press("encoder-start", "stream.start", {
+		sink: fields.sink,
 		pipeline: fields.pipeline,
 		minBitrate: optionalNumber(fields.minBitrate),
 		maxBitrate: optionalNumber(fields.maxBitrate),
@@ -617,6 +626,7 @@ function statusRows(
 			status.encoderName ?? (status.ceracoder ? "ceracoder" : "belacoder"),
 		],
 		[t("dev.row.pipeline"), cfg?.pipeline],
+		[t("dev.field.output_transport"), (cfg?.sink ?? "srtla").toUpperCase()],
 		[
 			t("dev.row.target"),
 			e.running && stream ? `${stream.remoteHost}:${stream.remotePort}` : null,
@@ -781,7 +791,25 @@ export function encoderCardBody(
 						}
 					/>
 				</FieldGroup>
-				<FieldGroup legend={t("dev.group.srt")}>
+				<FieldGroup legend={t("dev.group.output")}>
+					<Field
+						label={t("dev.field.output_transport")}
+						control={
+							<Select
+								target={fields}
+								prop="sink"
+								disabled={status.state.encoder.running}
+								onChange={() => touched.add("sink")}
+							>
+								<Options
+									pairs={[
+										["srt", "SRT"],
+										["srtla", "SRTLA"],
+									]}
+								/>
+							</Select>
+						}
+					/>
 					<Field
 						label={t("dev.field.stream_host")}
 						control={
@@ -794,7 +822,7 @@ export function encoderCardBody(
 						}
 					/>
 					<Field
-						label={t("dev.field.stream_srtla_port")}
+						label={t("dev.field.output_port")}
 						control={
 							<Input
 								target={fields}
@@ -826,29 +854,31 @@ export function encoderCardBody(
 						}
 					/>
 					<Break />
-					<Field
-						label={t("dev.scheduler")}
-						control={
-							<select
-								disabled={host.pending("srtla-mode")}
-								value={modeValue(host)}
-								onchange={(e: Event) =>
-									void setOption(
-										host,
-										"mode",
-										(e.target as HTMLSelectElement).value,
-									)
-								}
-							>
-								<Options
-									pairs={[
-										["enhanced", t("dev.scheduler_enhanced")],
-										["classic", t("dev.scheduler_classic")],
-									]}
-								/>
-							</select>
-						}
-					/>
+					{fields.sink === "srtla" && (
+						<Field
+							label={t("dev.scheduler")}
+							control={
+								<select
+									disabled={host.pending("srtla-mode")}
+									value={modeValue(host)}
+									onchange={(e: Event) =>
+										void setOption(
+											host,
+											"mode",
+											(e.target as HTMLSelectElement).value,
+										)
+									}
+								>
+									<Options
+										pairs={[
+											["enhanced", t("dev.scheduler_enhanced")],
+											["classic", t("dev.scheduler_classic")],
+										]}
+									/>
+								</select>
+							}
+						/>
+					)}
 				</FieldGroup>
 				<Break />
 				{streamButtons(host)}

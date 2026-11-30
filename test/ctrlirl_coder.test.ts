@@ -31,7 +31,7 @@ record(args);
 setInterval(() => {}, 1000);
 `;
 
-test("stream.start runs ctrlirl-coder's SRTLA sink and reloads it on SIGHUP", async () => {
+test("stream.start selects ctrlirl-coder's native sinks and reloads their settings", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ctrlirl-encoder-test-"));
     const binary = join(dir, "test-encoder");
     const uplinks = join(dir, "uplinks.txt");
@@ -65,9 +65,10 @@ test("stream.start runs ctrlirl-coder's SRTLA sink and reloads it on SIGHUP", as
             }
 
             let uplinksChanged;
+            let ensureCount = 0;
             const uplinks = {
                 file: () => env.TEST_UPLINKS,
-                ensure: async () => {},
+                ensure: async () => { ensureCount++; },
                 onChanged(handler) { uplinksChanged = handler; return () => { uplinksChanged = undefined; }; },
                 add: async () => {}, remove: async () => {}, list: () => [],
             };
@@ -82,10 +83,11 @@ test("stream.start runs ctrlirl-coder's SRTLA sink and reloads it on SIGHUP", as
             };
             const pushed = [];
             encoderModule.bind(core);
-            await encoderModule.start({
+            const ctx = {
                 core, config: {}, log() {},
                 emit: (event, value, opts) => pushed.push({ event, value, opts }),
-            });
+            };
+            await encoderModule.start(ctx);
             data().ceracoder = { ...coderConfig(), balancer: "aimd", minBitrate: 700 };
 
             const streamid = '#!::r=foo"bar\\\\baz,m=publish';
@@ -158,11 +160,72 @@ test("stream.start runs ctrlirl-coder's SRTLA sink and reloads it on SIGHUP", as
                 await encoderModule.stop();
             }
 
+            await encoderModule.start(ctx);
             await writeFile(env.TEST_UPLINKS, "");
             await assert.rejects(
                 encoderModule.dispatch("stream.start", { pipeline: "audio_only", remoteHost: "relay.example" }),
                 /uplink/i,
             );
+            const ensured = ensureCount;
+            for (const [host, uri] of [
+                ["destination.example", "srt://destination.example:9000"],
+                ["2001:db8::1", "srt://[2001:db8::1]:9000"],
+                ["[2001:db8::1]", "srt://[2001:db8::1]:9000"],
+            ]) {
+                const before = (await waitForEvents(4)).length;
+                try {
+                    const started = await encoderModule.dispatch("stream.start", {
+                        pipeline: "audio_only", sink: "srt", remoteHost: host, remotePort: 9000,
+                        latency: 1800, streamid,
+                    });
+                    await waitForEvents(before + 1);
+                    const direct = Bun.TOML.parse(await config.text());
+                    assert.equal(direct.sink, "srt");
+                    assert.deepEqual(direct.srt, { uri, latency: 1800, streamid });
+                    assert.equal(direct.srtla, undefined);
+                    assert.equal(ensureCount, ensured, "direct SRT must not reconcile bonding");
+                    assert.equal(started.encoder.running, true);
+                    assert.equal(started.encoder.config.sink, "srt");
+                    assert.equal(started.srtla.running, false);
+                    assert.deepEqual((await encoderModule.status()).srtlaControl, { supported: false, connected: false });
+                    assert.equal((await encoderModule.dispatch("stream.stats", {})).stats, null);
+
+                    await uplinksChanged();
+                    assert.deepEqual(await encoderModule.dispatch("stream.reload", {}), { reloaded: false });
+                    assert.equal((await encoderModule.dispatch("stream.options", { mode: "enhanced" })).applied, false);
+                    assert.equal((await waitForEvents(before + 1)).length, before + 1);
+
+                    await encoderModule.dispatch("encoder.bitrate", { minBitrate: 800, maxBitrate: 4000 });
+                    const events = await waitForEvents(before + 2);
+                    assert.equal(events.at(-1).sink, "srt");
+                    assert.equal(events.at(-1).srt.uri, uri);
+                    assert.equal(events.at(-1).general.max_bitrate, 4000);
+                } finally {
+                    await encoderModule.dispatch("encoder.stop", {});
+                }
+            }
+            try {
+                const before = (await waitForEvents(4)).length;
+                assert.equal(await encoderModule.resume(), true);
+                await waitForEvents(before + 1);
+                assert.equal(Bun.TOML.parse(await config.text()).sink, "srt");
+                assert.equal(ensureCount, ensured);
+            } finally {
+                await encoderModule.stop();
+            }
+            await writeFile(env.TEST_UPLINKS, "10.0.0.2\\n");
+            try {
+                await encoderModule.dispatch("stream.start", {
+                    pipeline: "audio_only", sink: "srtla", remoteHost: "relay.example", remotePort: 6001,
+                });
+                const bonded = Bun.TOML.parse(await config.text());
+                assert.equal(bonded.sink, "srtla");
+                assert.equal(bonded.srt.uri, undefined);
+                assert.deepEqual(bonded.srtla.uplink_ips, ["10.0.0.2"]);
+                assert.equal((await encoderModule.status()).state.srtla.running, true);
+            } finally {
+                await encoderModule.stop();
+            }
         `;
         const proc = Bun.spawn([process.execPath, "-e", driver], {
             env: {

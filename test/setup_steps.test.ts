@@ -19,9 +19,15 @@ test("the wizard includes setup contributions of default-enabled modules", () =>
 
 test("encoder setup renders before inputs are loaded and keeps wire defaults", () => {
 	const [encoder] = setupStepsForRole("encoder");
-	expect(encoder.render("encoder", setupInfo)).toBeDefined();
+	const rendered = encoder.render("encoder", setupInfo);
+	expect(rendered).toBeDefined();
+	expect(JSON.stringify(rendered)).toContain('"prop":"sink"');
+	expect(JSON.stringify(rendered)).toContain(
+		'"pairs":[["srt","SRT"],["srtla","SRTLA"]]',
+	);
 	expect(encoder.isValid("encoder")).toBe(false);
 	expect(encoder.config("encoder")).toMatchObject({
+		sink: "srtla",
 		encoderPort: 6000,
 		remotePort: 6000,
 		remoteHost: "",

@@ -1,9 +1,8 @@
 /*
  * Encoder module: ctrlirl-coder management — the encoder process
  * (./encoder), pipeline and audio-source discovery (./sources), pipeline files
- * and GitHub pipeline repositories (./pipelines, ./pipeline-repos), and SRTLA
- * streaming: ctrlirl-coder bonds the stream over the network module's uplinks
- * and sends it to the relay (or a direct destination).
+ * and GitHub pipeline repositories (./pipelines, ./pipeline-repos), and native
+ * SRT / SRTLA streaming. The bonded output uses the network module's uplinks.
  *
  * Persisted sections: `encoder` (last used config), `ceracoder`,
  * `pipelineRepositories`. Live process state is module-local.
@@ -61,7 +60,7 @@ async function startChecked<T>(start: () => Promise<T>): Promise<T> {
 }
 
 /**
- * SRTLA destination for the encoder's outbound leg. The request's `remoteHost`
+ * Receiver destination for the encoder's outbound leg. The request's `remoteHost`
  * / `remotePort` win (so the UI can aim at a final destination directly);
  * otherwise the `ENCODER_DESTINATION_HOST` / `ENCODER_DESTINATION_PORT` env vars
  * apply, defaulting to the relay on UDP 6000.
@@ -146,6 +145,7 @@ const sinkSettings = async (): Promise<CoderSrtla> => ({
 
 /** Re-read uplinks + scheduler into the running encoder (SIGHUP); false when not streaming. */
 async function reloadSrtla(): Promise<boolean> {
+    if (!srtlaState().running) return false;
     const applied = await encoder().reconfigure(await sinkSettings());
     if (applied) {
         leg = {
@@ -171,7 +171,7 @@ async function setStreamOptions(
     return { options: streamOptions() ?? {}, applied };
 }
 
-/** Start ctrlirl-coder sending the SRTLA stream to `target` over the bonded uplinks. */
+/** Start ctrlirl-coder with its native SRT or bonded SRTLA output. */
 async function startStream(
     target: SrtlaTarget,
     cfg: EncoderConfig,
@@ -190,16 +190,24 @@ async function startStream(
     await core.saveState();
     await encoder().validate(cfg);
 
-    await uplinksImpl().ensure();
-    await encoder().start(cfg, await sinkSettings());
-    leg = {
-        running: true,
-        remoteHost: target.remoteHost,
-        remotePort: target.remotePort,
-        startedAt: Date.now(),
-        reloadCount: 0,
-    };
-    stats.start(CODER_API);
+    const bonded = cfg.sink !== "srt";
+    if (bonded) await uplinksImpl().ensure();
+    await encoder().start(
+        cfg,
+        bonded
+            ? await sinkSettings()
+            : { uplinkIps: [], mode: streamMode() },
+    );
+    leg = bonded
+        ? {
+              running: true,
+              remoteHost: target.remoteHost,
+              remotePort: target.remotePort,
+              startedAt: Date.now(),
+              reloadCount: 0,
+          }
+        : { running: false };
+    stats.start(bonded ? CODER_API : undefined);
 }
 
 async function stopStream(): Promise<void> {
@@ -223,7 +231,7 @@ async function dispatch(method: string, p: Params): Promise<unknown> {
             return { encoder: encoder().status() };
         case "encoder.stop":
             core.cancelAutostart();
-            await encoder().stop();
+            await stopStream();
             return { encoder: encoder().status() };
         case "encoder.bitrate": {
             if (p.minBitrate === undefined && p.maxBitrate === undefined)
@@ -364,7 +372,7 @@ const encoderModule: BackendModule<ModuleCore> = {
     },
     dispatch,
 
-    /** Autostart: the last encoder config into the saved SRTLA stream. */
+    /** Autostart: the last encoder config and its selected output transport. */
     async resume() {
         const cfg = data().encoder;
         const stream = data().stream;
@@ -403,7 +411,7 @@ const encoderModule: BackendModule<ModuleCore> = {
             audioSources: await listAudioSources(),
         };
     },
-    /** Setup wizard (encoder): the SRTLA destination.
+    /** Setup wizard (encoder): the transport and receiver destination.
      * The core only invokes `setup` for a role that runs this module. */
     async setup(p: Params, role: Role) {
         const { remoteHost, remotePort } = encoderDestination(p);

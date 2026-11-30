@@ -16,6 +16,7 @@ import { attemptedSteps } from "../../../shared/setup_progress";
 import { BITRATE_KBPS, type EncoderSetupInfo } from "./types";
 
 const setupFields = {
+	sink: "srtla",
 	pipeline: "",
 	minBitrate: String(BITRATE_KBPS.min),
 	maxBitrate: "5000",
@@ -64,6 +65,19 @@ const encoderSetupStep: ModuleSetupStep = {
 		const invalidBitrate = attempted && !bitratesValid();
 		return (
 			<>
+				<Field
+					label={t("dev.field.output_transport")}
+					control={
+						<Select target={setupFields} prop="sink">
+							<Options
+								pairs={[
+									["srt", "SRT"],
+									["srtla", "SRTLA"],
+								]}
+							/>
+						</Select>
+					}
+				/>
 				<Field
 					label={t("dev.row.pipeline")}
 					required={true}
@@ -141,7 +155,7 @@ const encoderSetupStep: ModuleSetupStep = {
 					}
 				/>
 				<Field
-					label={t("dev.field.stream_srtla_port")}
+					label={t("dev.field.output_port")}
 					required={true}
 					invalid={attempted && !inRange(setupFields.encoderPort, 1, 65535)}
 					control={
@@ -191,7 +205,7 @@ const encoderSetupStep: ModuleSetupStep = {
 			delay: Number(setupFields.delay),
 			encoderPort: Number(setupFields.encoderPort),
 			latency: Number(setupFields.latency),
-			// The SRTLA destination the backend stores as the stream target.
+			// The destination the backend stores as the stream target.
 			remoteHost: setupFields.encoderHost,
 			remotePort: Number(setupFields.encoderPort),
 		};

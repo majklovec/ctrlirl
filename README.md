@@ -59,7 +59,7 @@ These run on the box, under `client/modules/`.
 
 | Module             | Description                                                                                                                                          |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `encoder`          | Starts and supervises `ctrlirl-coder`, which bonds the uplinks with its built-in SRTLA sender. Pipeline discovery, automatic restart, live bitrate. |
+| `encoder`          | Starts and supervises `ctrlirl-coder` with selectable native SRT or bonded SRTLA output. Pipeline discovery, automatic restart, live bitrate. |
 | `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                 |
 | `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the SRTLA uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`. |
 | `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions. Provides `modems.source`.                                    |

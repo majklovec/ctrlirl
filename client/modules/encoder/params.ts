@@ -9,7 +9,7 @@ import {
 } from "../../../shared/params";
 import { data } from "./core";
 import { AUDIO_CODECS, AUDIO_DEFAULT } from "./sources";
-import { BITRATE_KBPS, type EncoderConfig } from "./types";
+import { BITRATE_KBPS, ENCODER_SINKS, type EncoderConfig } from "./types";
 
 /** Min / max bitrate (kbps), defaulting to the last used values; `minFirst` sets which is validated first. */
 export function parseBitrates(
@@ -63,6 +63,7 @@ export function parseEncoderConfig(
     if (p.bitrateOverlay !== undefined) requireBoolean(p, "bitrateOverlay");
     const { minBitrate, maxBitrate } = parseBitrates(p);
     return {
+        sink: oneOf(p.sink ?? prev?.sink ?? "srtla", "sink", ENCODER_SINKS),
         pipeline: requireString(p, "pipeline"),
         host,
         port,

@@ -379,10 +379,27 @@ describe("encoder parameter parsing", () => {
             ),
         ).toEqual({
             ...config,
+            sink: "srtla",
             pipeline: "new",
             host: "host",
             port: "1234",
             streamid: undefined,
         });
+    });
+
+    test("selects native coder sinks and preserves the saved selection", () => {
+        encoderDevice();
+        state.data = { ...originalData, encoder: undefined };
+        const params = { pipeline: "test" };
+        expect(parseEncoderConfig(params, "host", "6000").sink).toBe("srtla");
+        const direct = parseEncoderConfig({ ...params, sink: "srt" }, "host", "9000");
+        expect(direct.sink).toBe("srt");
+        state.data.encoder = direct;
+        expect(parseEncoderConfig(params, "host", "9000").sink).toBe("srt");
+        expect(parseEncoderConfig({ ...params, sink: "srtla" }, "host", "6000").sink).toBe("srtla");
+        for (const sink of ["rtmp", "", 123]) {
+            expect(() => parseEncoderConfig({ ...params, sink }, "host", "6000"))
+                .toThrow("sink must be one of srt, srtla");
+        }
     });
 });

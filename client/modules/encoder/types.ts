@@ -34,11 +34,16 @@ export interface AudioSource {
     name: string;
 }
 
-/** Complete encoder start / restart configuration (`encoder.start` params; the last used one is kept in state). */
+/** Native ctrlirl-coder output paths. */
+export const ENCODER_SINKS = ["srt", "srtla"] as const;
+export type EncoderSink = (typeof ENCODER_SINKS)[number];
+
+/** Complete stream start / restart configuration; the last used one is kept in state. */
 export interface EncoderConfig {
+    sink?: EncoderSink; // absent on legacy devices: SRTLA
     pipeline: string;
-    host: string; // SRTLA receiver host
-    port: string; // SRTLA receiver port
+    host: string; // SRT or SRTLA receiver host
+    port: string; // receiver port
     minBitrate: number; // kbps
     maxBitrate: number; // kbps
     latency: number; // SRT latency, ms

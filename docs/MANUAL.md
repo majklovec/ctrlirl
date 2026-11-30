@@ -246,6 +246,8 @@ Optional connection to a central server:
 
 Encoder-specific fields for the capture pipeline:
 
+-   **Output transport** — **SRT** sends directly to an SRT receiver using the system route; **SRTLA** (default) bonds the selected uplinks to an SRTLA receiver. Both use ctrlirl-coder's native output, not a separate sender. Stop the stream before changing transport.
+-   **Stream host / port** — the receiver's hostname or IP and listening port for the selected transport. An SRT receiver and an SRTLA receiver are not interchangeable.
 -   **Pipeline** — one of the GStreamer pipeline files under `--pipelines`, grouped by subdirectory (e.g. `generic/h265_v4l_mjpeg_1080p`). The list is preselected from disk; see [Encoder options](#8-encoder-options-explained) for what the rest of the fields mean.
 -   **Min / Max bitrate (kbps)** — the live video bitrate window (defaults 300 / 5000).
 -   **Audio source** — which ALSA audio card to capture ("Pipeline default" keeps whatever the pipeline says).
@@ -254,6 +256,14 @@ Encoder-specific fields for the capture pipeline:
 -   **SRT latency (ms)** — SRT transmission latency (default 2000).
 -   **Stream ID** (optional) — the SRT stream ID announced to the receiver.
 -   **Bitrate overlay** — draws the current bitrate on the stream.
+
+The encoder card offers the same transport selection. The saved selection is
+restored by autostart; older configurations without a selection keep SRTLA.
+`stream.start` accepts `sink: "srt"` or `sink: "srtla"` and the existing
+`remoteHost` / `remotePort` fields. Ctrlirl writes `sink` and `[srt].uri` for
+direct SRT, or `[srtla].receiver_host`, `receiver_port` and `uplink_ips` for
+SRTLA. Latency, stream ID and bitrate control apply to both; the scheduler,
+uplink reloads and per-link telemetry apply only to SRTLA.
 
 ![Wizard: encoder](screenshots/06-wizard-encoder.png)
 
