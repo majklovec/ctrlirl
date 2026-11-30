@@ -1,3 +1,11 @@
+# [12.1.0](https://github.com/majklovec/ctrlirl/compare/v12.0.0...v12.1.0) (2026-11-30)
+
+
+### Features
+
+* **led:** add board LED module ([d8fb6bb](https://github.com/majklovec/ctrlirl/commit/d8fb6bba09a084b0b12eb67a0a3d735b69d9d472))
+* **software_update:** add apt update module ([13b4b4e](https://github.com/majklovec/ctrlirl/commit/13b4b4e0852ec473ea6aa6b0751f2e408c481292))
+
 # [12.0.0](https://github.com/majklovec/ctrlirl/compare/v11.1.1...v12.0.0) (2026-11-30)
 
 
