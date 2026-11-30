@@ -1,3 +1,15 @@
+# [12.3.0](https://github.com/majklovec/ctrlirl/compare/v12.2.0...v12.3.0) (2026-11-30)
+
+
+### Features
+
+* add Sentry error reporting to client and server ([7ec2976](https://github.com/majklovec/ctrlirl/commit/7ec29762cf3fb43f60e03233eda1d8d28514d20c))
+* default Sentry release to package name@version ([7ff842c](https://github.com/majklovec/ctrlirl/commit/7ff842c91d924a221d151500c449d6769893e031))
+* enable Sentry channel tracing in binaries and Docker ([5f1a9dd](https://github.com/majklovec/ctrlirl/commit/5f1a9dd6efbc1975c86d75937a67b71b2b468194))
+* log when Sentry error reporting is enabled ([0610770](https://github.com/majklovec/ctrlirl/commit/0610770b0c1005a80f9f4e910e1c766d0845038c))
+* **logging:** route module console output through the section logger ([b574260](https://github.com/majklovec/ctrlirl/commit/b574260cae62ee6fc6e60b8d78f8009d9652cab2))
+* **sentry:** include the role in the Sentry release ([80c6d65](https://github.com/majklovec/ctrlirl/commit/80c6d651109754662565d7531b44bafb840c9d4a))
+
 # [12.2.0](https://github.com/majklovec/ctrlirl/compare/v12.1.0...v12.2.0) (2026-11-30)
 
 
