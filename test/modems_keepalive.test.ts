@@ -13,6 +13,7 @@ import {
 	modemActiveNetworkIface,
 } from "../client/modules/modems/modems";
 import type { ModemInfo } from "../client/modules/modems/types";
+import { getLogSink, setLogSink } from "../shared/log_registry";
 
 const modem = (index: number, state: string): ModemInfo => ({
 	index,
@@ -55,7 +56,11 @@ describe("UDP modem keepalive", () => {
 	});
 
 	test("only sends on connected modems and reports failures independently", async () => {
-		const warn = spyOn(console, "warn").mockImplementation(() => {});
+		const warns: string[] = [];
+		const prevSink = getLogSink();
+		setLogSink((_s, level, msg) => {
+			if (level === "warn") warns.push(msg);
+		});
 		try {
 			const sent: string[] = [];
 			const emitted: unknown[][] = [];
@@ -94,9 +99,9 @@ describe("UDP modem keepalive", () => {
 					{ retain: true },
 				],
 			]);
-			expect(warn).toHaveBeenCalledTimes(2);
+			expect(warns).toHaveLength(2);
 		} finally {
-			warn.mockRestore();
+			if (prevSink) setLogSink(prevSink);
 		}
 	});
 

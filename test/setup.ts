@@ -1,5 +1,6 @@
 import { afterAll } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
+import "../shared/log_sink";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 

@@ -23,19 +23,23 @@ import { join } from "node:path";
 import { cli } from "../../../shared/args";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 import { ipQuery } from "../../../shared/ip";
+import { sectionLogger } from "../../../shared/logger";
 import { errorMessage } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import { leaselessGateway, networkCidr } from "./route_addresses";
 import type { Iface, NetworkInterfaces, ReconfigureResult } from "./types";
+
+const log = sectionLogger("srtla");
+
 export { setIpQueryForTest } from "../../../shared/ip";
 export { leaselessGateway } from "./route_addresses";
 
 export const { uplinks: UPLINKS_FILE } = cli({
-    uplinks: {
-        type: "string",
-        env: "UPLINKS_FILE",
-        default: join(tmpdir(), "srtla_ips.txt"),
-    },
+	uplinks: {
+		type: "string",
+		env: "UPLINKS_FILE",
+		default: join(tmpdir(), "srtla_ips.txt"),
+	},
 }).parseSync();
 const FAILOVER_INTERVAL_MS = 2000;
 const CONNECTIVITY_HOST = "www.gstatic.com";
@@ -46,8 +50,8 @@ let core: ModuleCore;
 let netIfaces: NetworkInterfaces;
 
 export function bindSrtlaCore(c: ModuleCore, net: NetworkInterfaces): void {
-    core = c;
-    netIfaces = net;
+	core = c;
+	netIfaces = net;
 }
 
 const TABLE_BASE = 100;
@@ -58,20 +62,20 @@ const SOURCE_RULE_PRIORITY = 100;
 
 /** A FIFO lock: the returned runner executes its operations one at a time. */
 function serialLock(): <T>(operation: () => Promise<T>) => Promise<T> {
-    let queue: Promise<void> = Promise.resolve();
-    return async (operation) => {
-        const previous = queue;
-        let release!: () => void;
-        queue = new Promise<void>((resolve) => {
-            release = resolve;
-        });
-        await previous;
-        try {
-            return await operation();
-        } finally {
-            release();
-        }
-    };
+	let queue: Promise<void> = Promise.resolve();
+	return async (operation) => {
+		const previous = queue;
+		let release!: () => void;
+		queue = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await previous;
+		try {
+			return await operation();
+		} finally {
+			release();
+		}
+	};
 }
 
 const withRoutingLock = serialLock();
@@ -81,11 +85,11 @@ const withUplinksLock = serialLock();
 
 /** Dry-run aware `ip` (the core prints instead of running under --dry-run). */
 const ip = (args: string[], ignoreError = false): Promise<string> =>
-    core.run("ip", args, ignoreError);
+	core.run("ip", args, ignoreError);
 
 async function getGateway(iface: string): Promise<string | null> {
-    const out = await ip(["route", "show", "default", "dev", iface], true);
-    return out.match(/via\s+(\S+)/)?.[1] ?? null;
+	const out = await ip(["route", "show", "default", "dev", iface], true);
+	return out.match(/via\s+(\S+)/)?.[1] ?? null;
 }
 
 /** Gateway from the ISC `dhclient` lease, the router the server actually
@@ -95,89 +99,89 @@ async function getGateway(iface: string): Promise<string | null> {
  * bearer. Returns the first `option routers` of the newest lease for
  * `address` (`null` when the file is absent or has no matching lease). */
 async function dhcpLeaseGateway(
-    iface: string,
-    address: string,
+	iface: string,
+	address: string,
 ): Promise<string | null> {
-    const text = await Bun.file(`/var/lib/dhcp/dhclient.${iface}.leases`)
-        .text()
-        .catch(() => null);
-    if (!text) return null;
-    const addrRe = new RegExp(
-        `fixed-address\\s+${address.replace(/\./g, "\\.")}\\s*;`,
-    );
-    // dhclient appends the newest lease last; walk blocks and keep the last match.
-    let routers: string | null = null;
-    for (const block of text.split(/^lease\s*\{/m)) {
-        if (!addrRe.test(block)) continue;
-        const match = block.match(/option\s+routers\s+([0-9.]+)/);
-        if (match) routers = match![1];
-    }
-    return routers;
+	const text = await Bun.file(`/var/lib/dhcp/dhclient.${iface}.leases`)
+		.text()
+		.catch(() => null);
+	if (!text) return null;
+	const addrRe = new RegExp(
+		`fixed-address\\s+${address.replace(/\./g, "\\.")}\\s*;`,
+	);
+	// dhclient appends the newest lease last; walk blocks and keep the last match.
+	let routers: string | null = null;
+	for (const block of text.split(/^lease\s*\{/m)) {
+		if (!addrRe.test(block)) continue;
+		const match = block.match(/option\s+routers\s+([0-9.]+)/);
+		if (match) routers = match![1];
+	}
+	return routers;
 }
 
 // ----------------------------------------------------------------------
 // Routing tables
 // ----------------------------------------------------------------------
 interface RoutePlanEntry {
-    iface: string;
-    ip: string;
-    prefix: number;
-    gateway: string | null;
-    table: number;
+	iface: string;
+	ip: string;
+	prefix: number;
+	gateway: string | null;
+	table: number;
 }
 
 async function cleanupTables(count: number): Promise<void> {
-    const safe = Math.min(count, TUNNEL_TABLE_BASE - TABLE_BASE);
-    for (let i = 0; i < safe; i++) {
-        const table = String(TABLE_BASE + i);
-        await ip(["rule", "del", "lookup", table], true);
-        await ip(["route", "flush", "table", table], true);
-    }
+	const safe = Math.min(count, TUNNEL_TABLE_BASE - TABLE_BASE);
+	for (let i = 0; i < safe; i++) {
+		const table = String(TABLE_BASE + i);
+		await ip(["rule", "del", "lookup", table], true);
+		await ip(["route", "flush", "table", table], true);
+	}
 }
 
 async function setupSourceRouting({
-    iface,
-    ip: addr,
-    prefix,
-    gateway,
-    table,
+	iface,
+	ip: addr,
+	prefix,
+	gateway,
+	table,
 }: RoutePlanEntry): Promise<void> {
-    const tableStr = String(table);
-    const network = networkCidr(addr, prefix);
-    // High priority so this source's table is consulted before NetworkManager's
-    // per-interface rules (near 32760) would otherwise bypass it.
-    await ip([
-        "rule",
-        "add",
-        "from",
-        addr,
-        "lookup",
-        tableStr,
-        "priority",
-        String(SOURCE_RULE_PRIORITY),
-    ]);
-    await ip([
-        "route",
-        "add",
-        network,
-        "dev",
-        iface,
-        "scope",
-        "link",
-        "table",
-        tableStr,
-    ]);
-    await ip([
-        "route",
-        "add",
-        "default",
-        ...(gateway ? ["via", gateway] : []),
-        "dev",
-        iface,
-        "table",
-        tableStr,
-    ]);
-    await ip(["route", "add", network, "dev", iface, "scope", "link"], true);
+	const tableStr = String(table);
+	const network = networkCidr(addr, prefix);
+	// High priority so this source's table is consulted before NetworkManager's
+	// per-interface rules (near 32760) would otherwise bypass it.
+	await ip([
+		"rule",
+		"add",
+		"from",
+		addr,
+		"lookup",
+		tableStr,
+		"priority",
+		String(SOURCE_RULE_PRIORITY),
+	]);
+	await ip([
+		"route",
+		"add",
+		network,
+		"dev",
+		iface,
+		"scope",
+		"link",
+		"table",
+		tableStr,
+	]);
+	await ip([
+		"route",
+		"add",
+		"default",
+		...(gateway ? ["via", gateway] : []),
+		"dev",
+		iface,
+		"table",
+		tableStr,
+	]);
+	await ip(["route", "add", network, "dev", iface, "scope", "link"], true);
 }
 
 // Highest number of tables we have ever populated, so shrinking selections
@@ -191,9 +195,9 @@ let lastAppliedPlanEntries: RoutePlanEntry[] = [];
 const TUNNEL_TABLE_BASE = 201;
 
 const isManagedTable = (table: number): boolean =>
-    table >= TABLE_BASE &&
-    table < TUNNEL_TABLE_BASE &&
-    table < TABLE_BASE + Math.max(managedTableCount, 1);
+	table >= TABLE_BASE &&
+	table < TUNNEL_TABLE_BASE &&
+	table < TABLE_BASE + Math.max(managedTableCount, 1);
 
 /**
  * Seed `managedTableCount` from the live `ip rule` tables. After a process
@@ -202,51 +206,48 @@ const isManagedTable = (table: number): boolean =>
  * re-apply — recognising them keeps the monitor quiet.
  */
 export async function seedManagedTableCount(): Promise<void> {
-    try {
-        const rules = await ipQuery(["rule", "show"]);
-        for (const match of rules.matchAll(/\blookup (\d+)\b/g)) {
-            const table = parseInt(match[1], 10);
-            // Never count tunnel egress tables (201+) — they belong to the
-            // udpip transport, not to our source-routing tables.
-            if (table >= TABLE_BASE && table < TUNNEL_TABLE_BASE)
-                managedTableCount = Math.max(
-                    managedTableCount,
-                    table - TABLE_BASE + 1,
-                );
-        }
-    } catch {}
+	try {
+		const rules = await ipQuery(["rule", "show"]);
+		for (const match of rules.matchAll(/\blookup (\d+)\b/g)) {
+			const table = parseInt(match[1], 10);
+			// Never count tunnel egress tables (201+) — they belong to the
+			// udpip transport, not to our source-routing tables.
+			if (table >= TABLE_BASE && table < TUNNEL_TABLE_BASE)
+				managedTableCount = Math.max(managedTableCount, table - TABLE_BASE + 1);
+		}
+	} catch {}
 }
 
 async function routingIntact(plan: RoutePlanEntry[]): Promise<boolean> {
-    const rules = await ipQuery(["rule", "show"]);
-    for (const p of plan) {
-        if (
-            !new RegExp(
-                `from ${p.ip.replace(/\./g, "\\.")} lookup ${p.table}\\b`,
-            ).test(rules)
-        )
-            return false;
-        const routes = await ipQuery(["route", "show", "table", String(p.table)]);
-        if (!/^default\b/m.test(routes)) return false;
-    }
-    return true;
+	const rules = await ipQuery(["rule", "show"]);
+	for (const p of plan) {
+		if (
+			!new RegExp(
+				`from ${p.ip.replace(/\./g, "\\.")} lookup ${p.table}\\b`,
+			).test(rules)
+		)
+			return false;
+		const routes = await ipQuery(["route", "show", "table", String(p.table)]);
+		if (!/^default\b/m.test(routes)) return false;
+	}
+	return true;
 }
 
 async function applyRouting(plan: RoutePlanEntry[]): Promise<boolean> {
-    const signature = JSON.stringify(plan);
-    if (signature === lastAppliedPlan && (await routingIntact(plan))) {
-        lastAppliedPlanEntries = plan;
-        return false;
-    }
+	const signature = JSON.stringify(plan);
+	if (signature === lastAppliedPlan && (await routingIntact(plan))) {
+		lastAppliedPlanEntries = plan;
+		return false;
+	}
 
-    lastAppliedPlan = null;
-    lastAppliedPlanEntries = [];
-    await cleanupTables(Math.max(managedTableCount, plan.length));
-    managedTableCount = Math.max(managedTableCount, plan.length);
-    for (const p of plan) await setupSourceRouting(p);
-    lastAppliedPlan = signature;
-    lastAppliedPlanEntries = plan;
-    return true;
+	lastAppliedPlan = null;
+	lastAppliedPlanEntries = [];
+	await cleanupTables(Math.max(managedTableCount, plan.length));
+	managedTableCount = Math.max(managedTableCount, plan.length);
+	for (const p of plan) await setupSourceRouting(p);
+	lastAppliedPlan = signature;
+	lastAppliedPlanEntries = plan;
+	return true;
 }
 
 // ----------------------------------------------------------------------
@@ -258,230 +259,224 @@ let failoverBusy = false;
 export const isFailoverRunning = (): boolean => failoverTimer !== null;
 
 function probeAddress(
-    address: string,
-    localAddress?: string,
+	address: string,
+	localAddress?: string,
 ): Promise<boolean> {
-    return new Promise((resolve) => {
-        const socket = createConnection({
-            host: address,
-            port: 80,
-            ...(localAddress ? { localAddress } : {}),
-        });
-        let settled = false;
-        let response = "";
-        const finish = (reachable: boolean): void => {
-            if (settled) return;
-            settled = true;
-            socket.destroy();
-            resolve(reachable);
-        };
+	return new Promise((resolve) => {
+		const socket = createConnection({
+			host: address,
+			port: 80,
+			...(localAddress ? { localAddress } : {}),
+		});
+		let settled = false;
+		let response = "";
+		const finish = (reachable: boolean): void => {
+			if (settled) return;
+			settled = true;
+			socket.destroy();
+			resolve(reachable);
+		};
 
-        socket.setTimeout(CONNECTIVITY_TIMEOUT_MS, () => finish(false));
-        socket.once("connect", () => {
-            socket.write(
-                `GET ${CONNECTIVITY_PATH} HTTP/1.1\r\nHost: ${CONNECTIVITY_HOST}\r\nConnection: close\r\n\r\n`,
-            );
-        });
-        socket.on("data", (chunk: Buffer) => {
-            response += chunk.toString("ascii");
-            const lineEnd = response.indexOf("\r\n");
-            if (lineEnd !== -1) {
-                finish(
-                    /^HTTP\/\d(?:\.\d)? 204(?:\s|$)/.test(
-                        response.slice(0, lineEnd),
-                    ),
-                );
-            }
-        });
-        socket.once("error", () => finish(false));
-        socket.once("close", () => finish(false));
-    });
+		socket.setTimeout(CONNECTIVITY_TIMEOUT_MS, () => finish(false));
+		socket.once("connect", () => {
+			socket.write(
+				`GET ${CONNECTIVITY_PATH} HTTP/1.1\r\nHost: ${CONNECTIVITY_HOST}\r\nConnection: close\r\n\r\n`,
+			);
+		});
+		socket.on("data", (chunk: Buffer) => {
+			response += chunk.toString("ascii");
+			const lineEnd = response.indexOf("\r\n");
+			if (lineEnd !== -1) {
+				finish(
+					/^HTTP\/\d(?:\.\d)? 204(?:\s|$)/.test(response.slice(0, lineEnd)),
+				);
+			}
+		});
+		socket.once("error", () => finish(false));
+		socket.once("close", () => finish(false));
+	});
 }
 
 async function checkConnectivity(
-    addresses: string[],
-    localAddress?: string,
+	addresses: string[],
+	localAddress?: string,
 ): Promise<boolean> {
-    if (core.config.DRY_RUN) return true;
-    const results = await Promise.all(
-        addresses.map((address) => probeAddress(address, localAddress)),
-    );
-    return results.some(Boolean);
+	if (core.config.DRY_RUN) return true;
+	const results = await Promise.all(
+		addresses.map((address) => probeAddress(address, localAddress)),
+	);
+	return results.some(Boolean);
 }
 
 async function tableDefaultRoute(table: number): Promise<string | null> {
-    const out = await ip(
-        ["route", "show", "table", String(table), "default"],
-        true,
-    );
-    return out.trim().split("\n")[0]?.trim() || null;
+	const out = await ip(
+		["route", "show", "table", String(table), "default"],
+		true,
+	);
+	return out.trim().split("\n")[0]?.trim() || null;
 }
 
 async function accessPointInterfaces(): Promise<Set<string>> {
-    const output = await core.run("iw", ["dev"], true);
-    return new Set(
-        output.split(/(?=^\s*Interface\s)/m).flatMap((section) => {
-            const iface = section.match(/^\s*Interface\s+(\S+)/m)?.[1];
-            return iface && /^\s*type AP\s*$/m.test(section) ? [iface] : [];
-        }),
-    );
+	const output = await core.run("iw", ["dev"], true);
+	return new Set(
+		output.split(/(?=^\s*Interface\s)/m).flatMap((section) => {
+			const iface = section.match(/^\s*Interface\s+(\S+)/m)?.[1];
+			return iface && /^\s*type AP\s*$/m.test(section) ? [iface] : [];
+		}),
+	);
 }
 
 async function clearMainDefaultRoutes(): Promise<void> {
-    const routes = await ip(["route", "show", "default"], true);
-    const count = routes.trim() ? routes.trim().split("\n").length : 0;
-    for (let i = 0; i < count; i++) {
-        await ip(["route", "del", "default"]);
-    }
+	const routes = await ip(["route", "show", "default"], true);
+	const count = routes.trim() ? routes.trim().split("\n").length : 0;
+	for (let i = 0; i < count; i++) {
+		await ip(["route", "del", "default"]);
+	}
 }
 
 async function enforceDefaultRoute(): Promise<void> {
-    if (failoverBusy || core.config.DRY_RUN) return;
-    failoverBusy = true;
-    try {
-        await withRoutingLock(async () => {
-            let addresses: string[];
-            try {
-                addresses = await resolve4(CONNECTIVITY_HOST);
-            } catch (err: unknown) {
-                console.warn(
-                    `[failover] DNS lookup failed for ${CONNECTIVITY_HOST}: ${errorMessage(err)}`,
-                );
-                return;
-            }
-            if (addresses.length === 0) return;
+	if (failoverBusy || core.config.DRY_RUN) return;
+	failoverBusy = true;
+	try {
+		await withRoutingLock(async () => {
+			let addresses: string[];
+			try {
+				addresses = await resolve4(CONNECTIVITY_HOST);
+			} catch (err: unknown) {
+				log.warn(
+					`[failover] DNS lookup failed for ${CONNECTIVITY_HOST}: ${errorMessage(err)}`,
+				);
+				return;
+			}
+			if (addresses.length === 0) return;
 
-            // Keep the main default on a wired eth* uplink even while it is
-            // healthy: this loop is otherwise reactive (it only fires when
-            // connectivity drops), so without the eth check the default can stay
-            // parked on a modem (usb*/wwan*) forever. Re-evaluate whenever the
-            // current default is not on an eth* interface.
-            const defaultIface = (await defaultRouteDetails())?.iface;
-            const defaultOnEthernet = defaultIface?.startsWith("eth") ?? false;
-            if ((await checkConnectivity(addresses)) && defaultOnEthernet)
-                return;
+			// Keep the main default on a wired eth* uplink even while it is
+			// healthy: this loop is otherwise reactive (it only fires when
+			// connectivity drops), so without the eth check the default can stay
+			// parked on a modem (usb*/wwan*) forever. Re-evaluate whenever the
+			// current default is not on an eth* interface.
+			const defaultIface = (await defaultRouteDetails())?.iface;
+			const defaultOnEthernet = defaultIface?.startsWith("eth") ?? false;
+			if ((await checkConnectivity(addresses)) && defaultOnEthernet) return;
 
-            const selected = netIfaces.selected(await netIfaces.detect());
-            const plan = lastAppliedPlanEntries;
-            if (
-                plan.length !== selected.length ||
-                plan.some(
-                    (entry, idx) =>
-                        entry.iface !== selected[idx]?.iface ||
-                        entry.ip !== selected[idx]?.ip,
-                )
-            ) {
-                return;
-            }
+			const selected = netIfaces.selected(await netIfaces.detect());
+			const plan = lastAppliedPlanEntries;
+			if (
+				plan.length !== selected.length ||
+				plan.some(
+					(entry, idx) =>
+						entry.iface !== selected[idx]?.iface ||
+						entry.ip !== selected[idx]?.ip,
+				)
+			) {
+				return;
+			}
 
-            const seenIps = new Set<string>();
-            const accessPoints = await accessPointInterfaces();
-            // Prefer wired ethernet (eth*) for the main default route: cellular
-            // uplinks are cheaper to conserve and should only take the default
-            // when no ethernet uplink is reachable. Stable sort keeps detection
-            // order within each group, so the first reachable eth* wins.
-            const candidates = selected
-                .flatMap((entry, idx) => {
-                    if (seenIps.has(entry.ip)) return [];
-                    seenIps.add(entry.ip);
-                    if (accessPoints.has(entry.iface)) return [];
-                    const appliedEntry = plan[idx];
-                    return appliedEntry ? [{ entry, appliedEntry }] : [];
-                })
-                .sort(
-                    (a, b) =>
-                        Number(b.entry.iface.startsWith("eth")) -
-                        Number(a.entry.iface.startsWith("eth")),
-                );
-            if (candidates.length === 0) return;
-            const reachability = await Promise.all(
-                candidates.map(({ entry }) =>
-                    checkConnectivity(addresses, entry.ip),
-                ),
-            );
-            const winnerIndex = reachability.findIndex(Boolean);
-            if (winnerIndex === -1) return;
-            const winner = candidates[winnerIndex];
-            if (!winner) return;
+			const seenIps = new Set<string>();
+			const accessPoints = await accessPointInterfaces();
+			// Prefer wired ethernet (eth*) for the main default route: cellular
+			// uplinks are cheaper to conserve and should only take the default
+			// when no ethernet uplink is reachable. Stable sort keeps detection
+			// order within each group, so the first reachable eth* wins.
+			const candidates = selected
+				.flatMap((entry, idx) => {
+					if (seenIps.has(entry.ip)) return [];
+					seenIps.add(entry.ip);
+					if (accessPoints.has(entry.iface)) return [];
+					const appliedEntry = plan[idx];
+					return appliedEntry ? [{ entry, appliedEntry }] : [];
+				})
+				.sort(
+					(a, b) =>
+						Number(b.entry.iface.startsWith("eth")) -
+						Number(a.entry.iface.startsWith("eth")),
+				);
+			if (candidates.length === 0) return;
+			const reachability = await Promise.all(
+				candidates.map(({ entry }) => checkConnectivity(addresses, entry.ip)),
+			);
+			const winnerIndex = reachability.findIndex(Boolean);
+			if (winnerIndex === -1) return;
+			const winner = candidates[winnerIndex];
+			if (!winner) return;
 
-            const currentInterfaces = await netIfaces.detect();
-            if (
-                !currentInterfaces.some(
-                    (iface) =>
-                        iface.iface === winner.entry.iface &&
-                        iface.ip === winner.entry.ip,
-                )
-            ) {
-                return;
-            }
+			const currentInterfaces = await netIfaces.detect();
+			if (
+				!currentInterfaces.some(
+					(iface) =>
+						iface.iface === winner.entry.iface && iface.ip === winner.entry.ip,
+				)
+			) {
+				return;
+			}
 
-            const route = await tableDefaultRoute(winner.appliedEntry.table);
-            if (!route) {
-                console.warn(
-                    `[failover] table ${winner.appliedEntry.table} has no default route`,
-                );
-                return;
-            }
+			const route = await tableDefaultRoute(winner.appliedEntry.table);
+			if (!route) {
+				log.warn(
+					`[failover] table ${winner.appliedEntry.table} has no default route`,
+				);
+				return;
+			}
 
-            const routeArgs = route.split(/\s+/);
-            const deviceIndex = routeArgs.indexOf("dev");
-            if (
-                routeArgs[0] !== "default" ||
-                deviceIndex === -1 ||
-                routeArgs[deviceIndex + 1] !== winner.entry.iface
-            ) {
-                console.warn(
-                    `[failover] unexpected default route in table ${winner.appliedEntry.table}: ${route}`,
-                );
-                return;
-            }
+			const routeArgs = route.split(/\s+/);
+			const deviceIndex = routeArgs.indexOf("dev");
+			if (
+				routeArgs[0] !== "default" ||
+				deviceIndex === -1 ||
+				routeArgs[deviceIndex + 1] !== winner.entry.iface
+			) {
+				log.warn(
+					`[failover] unexpected default route in table ${winner.appliedEntry.table}: ${route}`,
+				);
+				return;
+			}
 
-            // Already in place: re-adding would churn netlink (and re-trigger
-            // the monitor on every tick) for no effect.
-            const main = (await ip(["-4", "route", "show", "default"], true))
-                .split("\n")
-                .find((line) => !line.includes("table"));
-            if (main === route) return;
+			// Already in place: re-adding would churn netlink (and re-trigger
+			// the monitor on every tick) for no effect.
+			const main = (await ip(["-4", "route", "show", "default"], true))
+				.split("\n")
+				.find((line) => !line.includes("table"));
+			if (main === route) return;
 
-            await clearMainDefaultRoutes();
-            await ip(["route", "add", ...routeArgs]);
-            console.log(
-                `[failover] main default route -> ${winner.entry.iface} (table ${winner.appliedEntry.table})`,
-            );
-            core.notifyStateChange();
-        });
-    } finally {
-        failoverBusy = false;
-    }
+			await clearMainDefaultRoutes();
+			await ip(["route", "add", ...routeArgs]);
+			log.info(
+				`[failover] main default route -> ${winner.entry.iface} (table ${winner.appliedEntry.table})`,
+			);
+			core.notifyStateChange();
+		});
+	} finally {
+		failoverBusy = false;
+	}
 }
 
 export function startDefaultRouteFailover(): void {
-    if (failoverTimer) return;
-    failoverTimer = setInterval(() => {
-        void enforceDefaultRoute().catch((err: unknown) =>
-            console.warn("[failover] error:", errorMessage(err)),
-        );
-    }, FAILOVER_INTERVAL_MS);
+	if (failoverTimer) return;
+	failoverTimer = setInterval(() => {
+		void enforceDefaultRoute().catch((err: unknown) =>
+			log.warn(`[failover] error: ${errorMessage(err)}`),
+		);
+	}, FAILOVER_INTERVAL_MS);
 }
 
 export function stopDefaultRouteFailover(): void {
-    if (!failoverTimer) return;
-    clearInterval(failoverTimer);
-    failoverTimer = null;
+	if (!failoverTimer) return;
+	clearInterval(failoverTimer);
+	failoverTimer = null;
 }
 
 /** The main-table default route (iface + source IP) — the failover's anchor. */
 async function defaultRouteDetails(): Promise<{
-    iface: string;
-    ip: string | null;
+	iface: string;
+	ip: string | null;
 } | null> {
-    const route = await ip(["-4", "route", "get", "1.1.1.1"], true);
-    const iface = route.match(/\bdev\s+(\S+)/)?.[1];
-    if (!iface) return null;
-    return {
-        iface,
-        ip: route.match(/\bsrc\s+(\S+)/)?.[1] ?? null,
-    };
+	const route = await ip(["-4", "route", "get", "1.1.1.1"], true);
+	const iface = route.match(/\bdev\s+(\S+)/)?.[1];
+	if (!iface) return null;
+	return {
+		iface,
+		ip: route.match(/\bsrc\s+(\S+)/)?.[1] ?? null,
+	};
 }
 
 // ----------------------------------------------------------------------
@@ -502,138 +497,133 @@ let dryRunUplinks: string | null = null;
  * are detected here.
  */
 async function syncUplinksFile(known?: {
-    all: Iface[];
-    selected: Iface[];
+	all: Iface[];
+	selected: Iface[];
 }): Promise<{ ips: string[]; lines: string[]; changed: boolean }> {
-    return withUplinksLock(async () => {
-        // The IP list needs no modem details: skip the ModemManager lookups.
-        const all = known?.all ?? (await netIfaces.detect([]));
-        const selected = known?.selected ?? netIfaces.selected(all);
-        const ips = selected.map((i) => i.ip);
-        const lines = uplinksLines(
-            ips,
-            all.filter((i) => !selected.includes(i)).map((i) => i.ip),
-        );
-        const content = lines.map((line) => `${line}\n`).join("");
-        const onDisk = await Bun.file(UPLINKS_FILE)
-            .text()
-            .catch(() => null);
-        const previous = core.config.DRY_RUN
-            ? (dryRunUplinks ?? onDisk)
-            : onDisk;
-        const changed = previous !== content;
-        if (!changed) return { ips, lines, changed };
-        if (core.config.DRY_RUN) {
-            dryRunUplinks = content;
-            return { ips, lines, changed };
-        }
-        await core.writeFileAtomic(UPLINKS_FILE, content);
-        console.log(
-            lines.length
-                ? `Uplinks file updated: ${lines.join(", ")}`
-                : "Uplinks file cleared (no interfaces selected)",
-        );
-        return { ips, lines, changed };
-    });
+	return withUplinksLock(async () => {
+		// The IP list needs no modem details: skip the ModemManager lookups.
+		const all = known?.all ?? (await netIfaces.detect([]));
+		const selected = known?.selected ?? netIfaces.selected(all);
+		const ips = selected.map((i) => i.ip);
+		const lines = uplinksLines(
+			ips,
+			all.filter((i) => !selected.includes(i)).map((i) => i.ip),
+		);
+		const content = lines.map((line) => `${line}\n`).join("");
+		const onDisk = await Bun.file(UPLINKS_FILE)
+			.text()
+			.catch(() => null);
+		const previous = core.config.DRY_RUN ? (dryRunUplinks ?? onDisk) : onDisk;
+		const changed = previous !== content;
+		if (!changed) return { ips, lines, changed };
+		if (core.config.DRY_RUN) {
+			dryRunUplinks = content;
+			return { ips, lines, changed };
+		}
+		await core.writeFileAtomic(UPLINKS_FILE, content);
+		log.info(
+			lines.length
+				? `Uplinks file updated: ${lines.join(", ")}`
+				: "Uplinks file cleared (no interfaces selected)",
+		);
+		return { ips, lines, changed };
+	});
 }
 
 /** Sync the uplinks file and tell the SRTLA leg owners when it changed. */
 async function syncUplinksAndNotify(): Promise<string[]> {
-    const { lines, changed } = await syncUplinksFile();
-    if (changed) await fireUplinksChanged();
-    return lines;
+	const { lines, changed } = await syncUplinksFile();
+	if (changed) await fireUplinksChanged();
+	return lines;
 }
 
 const failure = (error: string): ReconfigureResult => ({
-    ok: false,
-    selected: [],
-    uplinksFile: UPLINKS_FILE,
-    ips: [],
-    changed: false,
-    error,
+	ok: false,
+	selected: [],
+	uplinksFile: UPLINKS_FILE,
+	ips: [],
+	changed: false,
+	error,
 });
 
 /** One source-routing table per selected interface, in selection order. */
 function routePlan(selected: Iface[]): Promise<RoutePlanEntry[]> {
-    return Promise.all(
-        selected.map(
-            async (
-                { iface, ip: addr, prefix, gateway: bearerGateway },
-                idx,
-            ) => {
-                // CtrLink TUNs (`rltun<R>_<if>`) carry their /32 peer
-                // address on the netdev itself: every frame emitted on
-                // the TUN reaches the relay leg, so a via-address is
-                // neither needed nor legal. The kernel rejects an
-                // off-link `via` with "Nexthop has invalid gateway" —
-                // e.g. a main-table default parked on the TUN by
-                // NetworkManager — so skip the whole resolution chain
-                // and give the source table a plain `default dev
-                // <tun>` route.
-                const gateway = isCtrlinkTun(iface)
-                    ? null
-                    : // Resolve in priority order:
-                      //  1. the ModemManager bearer gateway (cellular / wwan0),
-                      //  2. an existing main-table default for the interface (ethernet),
-                      //  3. the dhclient lease router (RNDIS/NDIS modem-ethernet — a
-                      //     USB LTE modem on usb0 whose gateway is DHCPed, not in main
-                      //     and has no MM bearer),
-                      //  4. the subnet's first host (.1) as a last resort for a
-                      //     lease-less RNDIS uplink.
-                      bearerGateway ??
-                      (await getGateway(iface)) ??
-                      (await dhcpLeaseGateway(iface, addr)) ??
-                      leaselessGateway(addr, prefix);
-                return {
-                    iface,
-                    ip: addr,
-                    prefix,
-                    gateway,
-                    table: TABLE_BASE + idx,
-                };
-            },
-        ),
-    );
+	return Promise.all(
+		selected.map(
+			async ({ iface, ip: addr, prefix, gateway: bearerGateway }, idx) => {
+				// CtrLink TUNs (`rltun<R>_<if>`) carry their /32 peer
+				// address on the netdev itself: every frame emitted on
+				// the TUN reaches the relay leg, so a via-address is
+				// neither needed nor legal. The kernel rejects an
+				// off-link `via` with "Nexthop has invalid gateway" —
+				// e.g. a main-table default parked on the TUN by
+				// NetworkManager — so skip the whole resolution chain
+				// and give the source table a plain `default dev
+				// <tun>` route.
+				const gateway = isCtrlinkTun(iface)
+					? null
+					: // Resolve in priority order:
+						//  1. the ModemManager bearer gateway (cellular / wwan0),
+						//  2. an existing main-table default for the interface (ethernet),
+						//  3. the dhclient lease router (RNDIS/NDIS modem-ethernet — a
+						//     USB LTE modem on usb0 whose gateway is DHCPed, not in main
+						//     and has no MM bearer),
+						//  4. the subnet's first host (.1) as a last resort for a
+						//     lease-less RNDIS uplink.
+						(bearerGateway ??
+						(await getGateway(iface)) ??
+						(await dhcpLeaseGateway(iface, addr)) ??
+						leaselessGateway(addr, prefix));
+				return {
+					iface,
+					ip: addr,
+					prefix,
+					gateway,
+					table: TABLE_BASE + idx,
+				};
+			},
+		),
+	);
 }
 
 async function reconfigureLocked(): Promise<ReconfigureResult> {
-    let selected: Iface[] = [];
-    let ips: string[] = [];
-    let changed = false;
-    try {
-        const all = await netIfaces.detect();
-        // Convert a legacy include selection to the exclusion form once,
-        // so a newly-appearing interface is bonded by default.
-        await netIfaces.migrateSelection(all);
-        selected = netIfaces.selected(all);
+	let selected: Iface[] = [];
+	let ips: string[] = [];
+	let changed = false;
+	try {
+		const all = await netIfaces.detect();
+		// Convert a legacy include selection to the exclusion form once,
+		// so a newly-appearing interface is bonded by default.
+		await netIfaces.migrateSelection(all);
+		selected = netIfaces.selected(all);
 
-        // Only touch routing when needed: rewriting tables emits netlink
-        // events that would otherwise re-trigger the monitor forever. An
-        // empty selection flushes the managed tables.
-        let routingError: unknown;
-        try {
-            await applyRouting(await routePlan(selected));
-        } catch (err: unknown) {
-            routingError = err;
-        }
-        // The file follows the selection even when the routing failed (an
-        // interface flapping mid-apply at boot, ...): otherwise it would
-        // keep whatever a previous run left behind.
-        ({ ips, changed } = await syncUplinksFile({ all, selected }));
+		// Only touch routing when needed: rewriting tables emits netlink
+		// events that would otherwise re-trigger the monitor forever. An
+		// empty selection flushes the managed tables.
+		let routingError: unknown;
+		try {
+			await applyRouting(await routePlan(selected));
+		} catch (err: unknown) {
+			routingError = err;
+		}
+		// The file follows the selection even when the routing failed (an
+		// interface flapping mid-apply at boot, ...): otherwise it would
+		// keep whatever a previous run left behind.
+		({ ips, changed } = await syncUplinksFile({ all, selected }));
 
-        // Interfaces / modem details may have changed even if the uplinks did not
-        core.notifyStateChange();
-        if (routingError !== undefined) throw routingError;
-        return {
-            ok: true,
-            selected,
-            uplinksFile: UPLINKS_FILE,
-            ips,
-            changed,
-        };
-    } catch (err: unknown) {
-        return { ...failure(errorMessage(err)), selected, ips, changed };
-    }
+		// Interfaces / modem details may have changed even if the uplinks did not
+		core.notifyStateChange();
+		if (routingError !== undefined) throw routingError;
+		return {
+			ok: true,
+			selected,
+			uplinksFile: UPLINKS_FILE,
+			ips,
+			changed,
+		};
+	} catch (err: unknown) {
+		return { ...failure(errorMessage(err)), selected, ips, changed };
+	}
 }
 
 /**
@@ -642,9 +632,9 @@ async function reconfigureLocked(): Promise<ReconfigureResult> {
  * is in place) whenever the file content changed, whoever the caller is.
  */
 export async function reconfigure(): Promise<ReconfigureResult> {
-    const result = await withRoutingLock(reconfigureLocked);
-    if (result.changed) await fireUplinksChanged();
-    return result;
+	const result = await withRoutingLock(reconfigureLocked);
+	if (result.changed) await fireUplinksChanged();
+	return result;
 }
 
 /**
@@ -652,13 +642,12 @@ export async function reconfigure(): Promise<ReconfigureResult> {
  * consumer reads it (a wiped /tmp, a file left by a previous run, ...).
  */
 export async function ensureUplinksFile(): Promise<void> {
-    try {
-        const lines = await syncUplinksAndNotify();
-        if (lines.length === 0)
-            console.warn("No interfaces selected for bonding.");
-    } catch (err: unknown) {
-        console.warn(`Could not sync ${UPLINKS_FILE}: ${errorMessage(err)}`);
-    }
+	try {
+		const lines = await syncUplinksAndNotify();
+		if (lines.length === 0) log.warn("No interfaces selected for bonding.");
+	} catch (err: unknown) {
+		log.warn(`Could not sync ${UPLINKS_FILE}: ${errorMessage(err)}`);
+	}
 }
 
 // ----------------------------------------------------------------------
@@ -672,21 +661,19 @@ const uplinksChangedHandlers = new Set<UplinksChangedHandler>();
 
 /** Register an uplinks-changed handler (`network.uplinks.onChanged`); returns the unsubscribe. */
 export function onUplinksChanged(handler: UplinksChangedHandler): () => void {
-    uplinksChangedHandlers.add(handler);
-    return () => uplinksChangedHandlers.delete(handler);
+	uplinksChangedHandlers.add(handler);
+	return () => uplinksChangedHandlers.delete(handler);
 }
 
 /** Run every registered handler; called whenever the uplinks file content changed. */
 async function fireUplinksChanged(): Promise<void> {
-    await Promise.all(
-        [...uplinksChangedHandlers].map((handler) =>
-            handler().catch((err: unknown) =>
-                console.warn(
-                    `Uplinks-changed handler failed: ${errorMessage(err)}`,
-                ),
-            ),
-        ),
-    );
+	await Promise.all(
+		[...uplinksChangedHandlers].map((handler) =>
+			handler().catch((err: unknown) =>
+				log.warn(`Uplinks-changed handler failed: ${errorMessage(err)}`),
+			),
+		),
+	);
 }
 
 // ----------------------------------------------------------------------
@@ -704,48 +691,48 @@ const extraUplinks = new Map<string, UplinkExtra>();
  * (e.g. an excluded CtrLink TUN the streamer re-registers on every start).
  * Exported as a test seam. */
 export function uplinksLines(
-    ips: string[],
-    unselectedIps: string[] = [],
+	ips: string[],
+	unselectedIps: string[] = [],
 ): string[] {
-    const merged = [
-        ...ips,
-        ...[...extraUplinks.values()]
-            .map((e) => e.source)
-            .filter((source) => !unselectedIps.includes(source)),
-    ];
-    return merged.filter((ip, i, all) => all.indexOf(ip) === i);
+	const merged = [
+		...ips,
+		...[...extraUplinks.values()]
+			.map((e) => e.source)
+			.filter((source) => !unselectedIps.includes(source)),
+	];
+	return merged.filter((ip, i, all) => all.indexOf(ip) === i);
 }
 
 /** Add (or replace, by id) a programmatic uplink; `onChanged` fires when the file changed. */
 export async function addProgrammaticUplink(
-    id: string,
-    source: string,
-    label?: string,
+	id: string,
+	source: string,
+	label?: string,
 ): Promise<void> {
-    if (!id) throw new Error("uplink id is required");
-    if (!/^\d+\.\d+\.\d+\.\d+$/.test(source))
-        throw new Error(`uplink source ${JSON.stringify(source)} is not IPv4`);
-    extraUplinks.set(id, { source, label });
-    await syncUplinksAndNotify();
+	if (!id) throw new Error("uplink id is required");
+	if (!/^\d+\.\d+\.\d+\.\d+$/.test(source))
+		throw new Error(`uplink source ${JSON.stringify(source)} is not IPv4`);
+	extraUplinks.set(id, { source, label });
+	await syncUplinksAndNotify();
 }
 
 /** Remove a programmatic uplink by id; no-op when the id is unknown. */
 export async function removeProgrammaticUplink(id: string): Promise<void> {
-    if (!extraUplinks.delete(id)) return;
-    await syncUplinksAndNotify();
+	if (!extraUplinks.delete(id)) return;
+	await syncUplinksAndNotify();
 }
 
 /** The currently registered programmatic uplinks (stable order by insertion). */
 export function listProgrammaticUplinks(): Array<{
-    id: string;
-    source: string;
-    label?: string;
+	id: string;
+	source: string;
+	label?: string;
 }> {
-    return [...extraUplinks.entries()].map(([id, e]) => ({
-        id,
-        source: e.source,
-        label: e.label,
-    }));
+	return [...extraUplinks.entries()].map(([id, e]) => ({
+		id,
+		source: e.source,
+		label: e.label,
+	}));
 }
 
 // ----------------------------------------------------------------------
@@ -760,32 +747,32 @@ let rtTableIds: Map<string, number> | null = null;
 
 /** Test seam: point the name → ID lookup at a fixture file (null restores the default). */
 export function setRtTablesFileForTest(path: string | null): void {
-    rtTablesFile = path ?? RT_TABLES_FILE;
-    rtTableIds = null;
+	rtTablesFile = path ?? RT_TABLES_FILE;
+	rtTableIds = null;
 }
 
 async function tableIdByName(name: string): Promise<number | undefined> {
-    if (rtTableIds === null) {
-        rtTableIds = new Map();
-        const text = await readFile(rtTablesFile, "utf8").catch(() => "");
-        for (const line of text.split("\n")) {
-            if (line.trimStart().startsWith("#")) continue;
-            const [id, name] = line.trim().split(/\s+/);
-            if (id === undefined || name === undefined) continue;
-            if (/^\d+$/.test(id)) rtTableIds.set(name, parseInt(id, 10));
-        }
-        // An empty read is not cached: the file may appear later, so a
-        // missing mapping is re-read on the next miss.
-        if (rtTableIds.size === 0) rtTableIds = null;
-    }
-    return rtTableIds?.get(name);
+	if (rtTableIds === null) {
+		rtTableIds = new Map();
+		const text = await readFile(rtTablesFile, "utf8").catch(() => "");
+		for (const line of text.split("\n")) {
+			if (line.trimStart().startsWith("#")) continue;
+			const [id, name] = line.trim().split(/\s+/);
+			if (id === undefined || name === undefined) continue;
+			if (/^\d+$/.test(id)) rtTableIds.set(name, parseInt(id, 10));
+		}
+		// An empty read is not cached: the file may appear later, so a
+		// missing mapping is re-read on the next miss.
+		if (rtTableIds.size === 0) rtTableIds = null;
+	}
+	return rtTableIds?.get(name);
 }
 
 /** Whether a netlink route-event line came from one of our source tables. */
 export async function isSelfGeneratedEvent(line: string): Promise<boolean> {
-    const token = line.match(/\btable (\S+)/)?.[1];
-    if (token === undefined) return false;
-    if (/^\d+$/.test(token)) return isManagedTable(parseInt(token, 10));
-    const id = await tableIdByName(token);
-    return id !== undefined && isManagedTable(id);
+	const token = line.match(/\btable (\S+)/)?.[1];
+	if (token === undefined) return false;
+	if (/^\d+$/.test(token)) return isManagedTable(parseInt(token, 10));
+	const id = await tableIdByName(token);
+	return id !== undefined && isManagedTable(id);
 }

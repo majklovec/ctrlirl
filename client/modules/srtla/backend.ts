@@ -20,9 +20,9 @@ import type {
 	Params,
 } from "../../../shared/contracts/backend_module";
 import { t } from "../../../shared/i18n";
+import { sectionLogger } from "../../../shared/logger";
 import type { ModuleCore } from "../../backend/module_core";
 import {
-	UPLINKS_FILE,
 	addProgrammaticUplink,
 	bindSrtlaCore,
 	ensureUplinksFile,
@@ -35,8 +35,11 @@ import {
 	seedManagedTableCount,
 	startDefaultRouteFailover,
 	stopDefaultRouteFailover,
+	UPLINKS_FILE,
 } from "./routing";
 import type { NetworkInterfaces, UplinkEntry } from "./types";
+
+const log = sectionLogger("srtla");
 
 /** Core bag, bound at discovery and re-filled at start. */
 let core: ModuleCore;
@@ -76,9 +79,8 @@ const registration: BackendModule<ModuleCore> = {
 			// unplugged, modem not dialed yet, ...) must keep running — the
 			// monitor re-runs the reconcile on the first interface event and
 			// `ensureUplinksFile` re-syncs the file on first use.
-			console.warn(
-				"Initial SRTLA reconfigure failed (will retry when an interface comes up):",
-				result.error,
+			log.warn(
+				`Initial SRTLA reconfigure failed (will retry when an interface comes up): ${result.error}`,
 			);
 			core.logEvent(
 				"warn",
@@ -86,7 +88,7 @@ const registration: BackendModule<ModuleCore> = {
 				t("log.srtla_reconfigure_failed", { error: result.error }),
 			);
 		} else {
-			console.log(`SRTLA uplinks: ${result.ips.join(", ")}`);
+			log.info(`SRTLA uplinks: ${result.ips.join(", ")}`);
 		}
 		startDefaultRouteFailover();
 	},

@@ -12,7 +12,6 @@
  */
 import dgram from "node:dgram";
 import {
-	isCtrlinkAnnounce,
 	CTRLINK_ANNOUNCE_INTERVAL_MS,
 	CTRLINK_ANNOUNCE_TTL_MS,
 	CTRLINK_BROADCAST_ADDR,
@@ -21,8 +20,11 @@ import {
 	type CtrlinkDiscoveredRelay,
 	type CtrlinkEncoderAnnounce,
 	type CtrlinkSharedEndpoint,
+	isCtrlinkAnnounce,
 } from "../../../shared/ctrlink_discovery";
+import { sectionLogger } from "../../../shared/logger";
 
+const log = sectionLogger("ctrlink_streamer");
 let socket: dgram.Socket | undefined;
 let sweeper: ReturnType<typeof setInterval> | undefined;
 /** Keyed by the relay's STABLE identity (see `relayKey`), not by the
@@ -74,10 +76,8 @@ function emitIfChanged(): void {
 	const sig = signature();
 	if (sig !== lastSig) {
 		lastSig = sig;
-		console.log(
-			`ctrlink_streamer: discovered relays: ${relays.size} ${[
-				...relays.values(),
-			]
+		log.info(
+			`discovered relays: ${relays.size} ${[...relays.values()]
 				.map((r) => `${r.host} [${endpointSummary(r.interfaces)}]`)
 				.join(" | ")}`,
 		);
@@ -105,14 +105,12 @@ export function startDiscovering(
 	stopDiscovering();
 	onChange = onChangeCb;
 	if (opts.dryRun) {
-		console.log("ctrlink_streamer: discovery listen skipped (dry-run)");
+		log.info("discovery listen skipped (dry-run)");
 		return [...relays.values()];
 	}
 	try {
 		const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
-		s.on("error", (e) =>
-			console.warn(`ctrlink_streamer: discovery socket error: ${e.message}`),
-		);
+		s.on("error", (e) => log.warn(`discovery socket error: ${e.message}`));
 		s.on("message", (msg: Buffer): void => {
 			let parsed: unknown;
 			try {
@@ -130,11 +128,9 @@ export function startDiscovering(
 		});
 		s.bind(CTRLINK_DISCOVERY_PORT, "0.0.0.0");
 		socket = s;
-		console.log(
-			`ctrlink_streamer: discovery listen started on 0.0.0.0:${CTRLINK_DISCOVERY_PORT}`,
-		);
+		log.info(`discovery listen started on 0.0.0.0:${CTRLINK_DISCOVERY_PORT}`);
 	} catch (e) {
-		console.warn(`ctrlink_streamer: discovery listen failed: ${String(e)}`);
+		log.warn(`discovery listen failed: ${String(e)}`);
 	}
 	// Periodic TTL sweep: drop relays we stopped hearing (relays with a live
 	// WS are protected — a connected relay must not be reaped on UDP silence).
@@ -177,8 +173,8 @@ function registerRelay(relay: CtrlinkDiscoveredRelay): void {
 	relays.set(key, { ...relay, lastSeen: relay.lastSeen ?? Date.now() });
 	if (!loggedKeys.has(key)) {
 		loggedKeys.add(key);
-		console.log(
-			`ctrlink_streamer: registered relay ${relay.host}${relay.hostname ? ` (${relay.hostname})` : ""} ifaces=[${endpointSummary(relay.interfaces)}]`,
+		log.info(
+			`registered relay ${relay.host}${relay.hostname ? ` (${relay.hostname})` : ""} ifaces=[${endpointSummary(relay.interfaces)}]`,
 		);
 	}
 	emitIfChanged();
@@ -204,7 +200,7 @@ export function sweepStaleRelays(protectedHosts?: () => Set<string>): string[] {
 		}
 	}
 	if (swept.length > 0) {
-		console.log(`ctrlink_streamer: swept stale relay(s): ${swept.join(", ")}`);
+		log.info(`swept stale relay(s): ${swept.join(", ")}`);
 		emitIfChanged();
 	}
 	return swept;
@@ -336,14 +332,12 @@ export function startEncoderAnnouncing(
 ): void {
 	stopEncoderAnnouncing();
 	if (opts.dryRun) {
-		console.log("ctrlink_streamer: encoder announce skipped (dry-run)");
+		log.info("encoder announce skipped (dry-run)");
 		return;
 	}
 	try {
 		const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
-		s.on("error", (e) =>
-			console.warn(`ctrlink_streamer: announce socket error: ${e.message}`),
-		);
+		s.on("error", (e) => log.warn(`announce socket error: ${e.message}`));
 		// Warn only once when the kernel denies the limited broadcast
 		// (EACCES — no CAP_NET_ADMIN); the per-tick unicast fallback below
 		// keeps discovery working, so the rest is noise.
@@ -369,13 +363,13 @@ export function startEncoderAnnouncing(
 				s.send(payload, CTRLINK_DISCOVERY_PORT, CTRLINK_BROADCAST_ADDR, (e) => {
 					if (e && !broadcastDenied) {
 						broadcastDenied = true;
-						console.warn(
-							`ctrlink_streamer: encoder announce broadcast denied (${("code" in e && e.code) || e.message}); unicasting to known relays instead`,
+						log.warn(
+							`encoder announce broadcast denied (${("code" in e && e.code) || e.message}); unicasting to known relays instead`,
 						);
 					}
 				});
 			} catch (e) {
-				console.warn(`ctrlink_streamer: encoder announce failed: ${String(e)}`);
+				log.warn(`encoder announce failed: ${String(e)}`);
 			}
 			// Unicast to every known relay (host + each registry interface)
 			// so relays learn this encoder even when the limited broadcast
@@ -393,9 +387,7 @@ export function startEncoderAnnouncing(
 				s.send(payload, CTRLINK_DISCOVERY_PORT, ip, (e) => {
 					if (e && Date.now() - (lastUnicastWarn.get(ip) ?? 0) > 60_000) {
 						lastUnicastWarn.set(ip, Date.now());
-						console.warn(
-							`ctrlink_streamer: encoder announce to ${ip} failed: ${e.message}`,
-						);
+						log.warn(`encoder announce to ${ip} failed: ${e.message}`);
 					}
 				});
 			}
@@ -406,8 +398,8 @@ export function startEncoderAnnouncing(
 			/* best-effort — unicast relays on the same host still work */
 		}
 		s.bind(0, () => {
-			console.log(
-				`ctrlink_streamer: encoder announce started → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} every ${CTRLINK_ANNOUNCE_INTERVAL_MS}ms`,
+			log.info(
+				`encoder announce started → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} every ${CTRLINK_ANNOUNCE_INTERVAL_MS}ms`,
 			);
 			send();
 			announceTimer = setInterval(send, CTRLINK_ANNOUNCE_INTERVAL_MS);
@@ -415,9 +407,7 @@ export function startEncoderAnnouncing(
 		});
 		announceSocket = s;
 	} catch (e) {
-		console.warn(
-			`ctrlink_streamer: encoder announce failed to start: ${String(e)}`,
-		);
+		log.warn(`encoder announce failed to start: ${String(e)}`);
 		stopEncoderAnnouncing();
 	}
 }
@@ -455,9 +445,7 @@ export function stopDiscovering(): void {
 	const s = socket;
 	socket = undefined;
 	if (had)
-		console.log(
-			`ctrlink_streamer: discovery listen stopped (dropped ${known} known relay(s))`,
-		);
+		log.info(`discovery listen stopped (dropped ${known} known relay(s))`);
 	if (s) {
 		try {
 			s.close();

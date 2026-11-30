@@ -12,9 +12,12 @@
  * connection's relay identity (learned from the first `hello`).
  */
 import {
-	isCtrlinkRelayWsMessage,
 	type CtrlinkRelayWsMessage,
+	isCtrlinkRelayWsMessage,
 } from "../../../shared/ctrlink_discovery";
+import { sectionLogger } from "../../../shared/logger";
+
+const log = sectionLogger("ctrlink_streamer");
 
 /** The WS path relays dial (fixed; the token is a query parameter). */
 export const CTRLINK_RELAY_WS_PATH = "/ctrlink";
@@ -70,7 +73,7 @@ export function startRelayWsServer(
 				if (opts.token !== "") {
 					const given = url.searchParams.get("token") ?? "";
 					if (given !== opts.token) {
-						console.warn("ctrlink_streamer: rejecting relay WS — bad token");
+						log.warn("rejecting relay WS — bad token");
 						return new Response("unauthorized", { status: 401 });
 					}
 				}
@@ -86,8 +89,8 @@ export function startRelayWsServer(
 				open(ws) {
 					const conn = ws.data as RelayWsConn;
 					liveRelays.add(ws);
-					console.log(
-						`ctrlink_streamer: relay WS connected${conn.relayId ? ` (${conn.relayId})` : ""}`,
+					log.info(
+						`relay WS connected${conn.relayId ? ` (${conn.relayId})` : ""}`,
 					);
 				},
 				message(ws, msg) {
@@ -105,9 +108,7 @@ export function startRelayWsServer(
 						return; // not JSON — ignore
 					}
 					if (!isCtrlinkRelayWsMessage(parsed)) {
-						console.warn(
-							"ctrlink_streamer: ignoring malformed relay WS message",
-						);
+						log.warn("ignoring malformed relay WS message");
 						return;
 					}
 					const conn = ws.data;
@@ -130,21 +131,19 @@ export function startRelayWsServer(
 				close(ws) {
 					const conn = ws.data;
 					liveRelays.delete(ws);
-					console.log(
-						`ctrlink_streamer: relay WS closed${conn.relayId ? ` (${conn.relayId})` : ""}`,
+					log.info(
+						`relay WS closed${conn.relayId ? ` (${conn.relayId})` : ""}`,
 					);
 					opts.onClose?.(conn);
 				},
 			},
 		});
-		console.log(
-			`ctrlink_streamer: relay WS server listening on 0.0.0.0:${server.port}${opts.token ? " (token auth)" : ""}`,
+		log.info(
+			`relay WS server listening on 0.0.0.0:${server.port}${opts.token ? " (token auth)" : ""}`,
 		);
 		return server;
 	} catch (e) {
-		console.warn(
-			`ctrlink_streamer: relay WS server failed to start: ${String(e)}`,
-		);
+		log.warn(`relay WS server failed to start: ${String(e)}`);
 		return null;
 	}
 }

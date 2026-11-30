@@ -29,6 +29,7 @@ import {
 	type CtrlinkRelayIface,
 } from "../../../../shared/ctrlink_discovery";
 import { ROLES } from "../../../../shared/registry";
+import { setLogCapture } from "../../../../shared/logger";
 import { rolesWithModule } from "../../../../shared/roles";
 import * as mod from "../backend";
 import {
@@ -452,8 +453,7 @@ describe("relay lifecycle (real loopback UDP)", () => {
 
 	test("announcer falls back to an unbound socket when no segment is bindable", async () => {
 		const logs: string[] = [];
-		const origLog = console.log;
-		console.log = (...a: unknown[]) => logs.push(a.join(" "));
+		setLogCapture((_s, _l, msg, args) => logs.push([msg, ...args].join(" ")));
 		try {
 			// TEST-NET addresses are never local → every per-segment bind
 			// fails and the announcer must fall back to one unbound
@@ -472,11 +472,11 @@ describe("relay lifecycle (real loopback UDP)", () => {
 			expect(logs.some((l) => l.includes("via [default]"))).toBe(true);
 			expect(
 				logs.some((l) =>
-					l.startsWith("ctrlink_relay: advertising host=192.0.2.1"),
+					l.startsWith("advertising host=192.0.2.1 ifaces="),
 				),
 			).toBe(true);
 		} finally {
-			console.log = origLog;
+			setLogCapture(undefined);
 		}
 	});
 
@@ -1565,10 +1565,9 @@ describe("neighbor unicast: ICMP port-unreachable (ECONNREFUSED) handling", () =
 
 	test("a non-encoder neighbor warns once and is skipped", async () => {
 		const logs: string[] = [];
-		const origWarn = console.warn;
-		const origLog = console.log;
-		console.warn = (...a: unknown[]) => logs.push(a.join(" "));
-		console.log = () => {};
+		setLogCapture((_s, level, msg) => {
+			if (level === "warn") logs.push(msg);
+		});
 		const warns = (): string[] =>
 			logs.filter((l) => l.includes(`no discovery listener at ${NEIGHBOR}`));
 		const sends = refusedRecorder();
@@ -1588,16 +1587,12 @@ describe("neighbor unicast: ICMP port-unreachable (ECONNREFUSED) handling", () =
 			expect(sends.filter((ip) => ip === NEIGHBOR)).toHaveLength(2);
 			expect(warns()).toHaveLength(1);
 		} finally {
-			console.warn = origWarn;
-			console.log = origLog;
+			setLogCapture(undefined);
 		}
 	});
 
 	test("the skip list is cleared on stop (a later encoder is re-probed)", async () => {
-		const origWarn = console.warn;
-		const origLog = console.log;
-		console.warn = () => {};
-		console.log = () => {};
+		setLogCapture(() => {});
 		const sends = refusedRecorder();
 		__setNeighborSourceForTest(async () => [NEIGHBOR]);
 		try {
@@ -1612,8 +1607,7 @@ describe("neighbor unicast: ICMP port-unreachable (ECONNREFUSED) handling", () =
 				before,
 			);
 		} finally {
-			console.warn = origWarn;
-			console.log = origLog;
+			setLogCapture(undefined);
 		}
 	});
 });

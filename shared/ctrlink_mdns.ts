@@ -19,6 +19,16 @@
  * can run on a scratch port and coexist with a real 5353.
  */
 import dgram from "node:dgram";
+import { logToSink } from "./log_registry";
+
+// Browser-safe: this file is reachable from the browser-target frontend
+// bundle (shared/frontend.ts), so it cannot import pino directly —
+// `logToSink` is a no-op until the process entry registers a sink
+// (shared/log_sink.ts).
+const log = {
+	info: (msg: string) => logToSink("ctrlink_mdns", "info", msg),
+	warn: (msg: string) => logToSink("ctrlink_mdns", "warn", msg),
+};
 
 export const MDNS_ADDR = "224.0.0.251";
 export const MDNS_PORT_DEFAULT = 5_353;
@@ -239,7 +249,7 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 			]);
 		};
 		s.on("error", (e) => {
-			console.warn(`ctrlink_mdns: advertiser socket error: ${e.message}`);
+			log.warn(`advertiser socket error: ${e.message}`);
 			stop();
 		});
 		// Answer PTR queries for our service type (the browser's re-query).
@@ -254,9 +264,7 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 					if (pkt)
 						s.send(pkt, rinfo.port, rinfo.address, (e) => {
 							if (e && !stopped)
-								console.warn(
-									`ctrlink_mdns: advertiser reply failed: ${e.message}`,
-								);
+								log.warn(`advertiser reply failed: ${e.message}`);
 						});
 					return;
 				}
@@ -282,20 +290,20 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 				const ts = Date.now();
 				s.send(pkt, udpPort, MDNS_ADDR, (e) => {
 					if (e && !stopped)
-						console.warn(`ctrlink_mdns: advertise send failed: ${e.message}`);
+						log.warn(`advertise send failed: ${e.message}`);
 				});
 				opts.onAdvertise?.(ts);
 			};
 			tick();
 			timer = setInterval(tick, MDNS_REFRESH_MS);
 			timer.unref?.();
-			console.log(
-				`ctrlink_mdns: advertising ${instanceName} every ${MDNS_REFRESH_MS}ms`,
+			log.info(
+				`advertising ${instanceName} every ${MDNS_REFRESH_MS}ms`,
 			);
 		});
 		socket = s;
 	} catch (e) {
-		console.warn(`ctrlink_mdns: advertiser failed to start: ${String(e)}`);
+		log.warn(`advertiser failed to start: ${String(e)}`);
 	}
 	const stop = (): void => {
 		if (stopped) return;
@@ -348,7 +356,7 @@ export function startMdnsBrowser(opts: MdnsBrowserOptions): () => void {
 		const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
 		s.on("error", (e) => {
 			if (!stopped)
-				console.warn(`ctrlink_mdns: browser socket error: ${e.message}`);
+				log.warn(`browser socket error: ${e.message}`);
 			stop();
 		});
 		s.on("message", (msg) => {
@@ -390,17 +398,17 @@ export function startMdnsBrowser(opts: MdnsBrowserOptions): () => void {
 			const tick = (): void => {
 				s.send(buildPtrQuery(opts.service), udpPort, MDNS_ADDR, (e) => {
 					if (e && !stopped)
-						console.warn(`ctrlink_mdns: query send failed: ${e.message}`);
+						log.warn(`query send failed: ${e.message}`);
 				});
 			};
 			tick();
 			timer = setInterval(tick, MDNS_REFRESH_MS);
 			timer.unref?.();
-			console.log(`ctrlink_mdns: browsing ${opts.service}`);
+			log.info(`browsing ${opts.service}`);
 		});
 		socket = s;
 	} catch (e) {
-		console.warn(`ctrlink_mdns: browser failed to start: ${String(e)}`);
+		log.warn(`browser failed to start: ${String(e)}`);
 	}
 	const stop = (): void => {
 		if (stopped) return;

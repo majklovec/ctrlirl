@@ -36,6 +36,9 @@ import {
 	type CtrlinkDiscoveredEncoder,
 	isCtrlinkEncoderAnnounce,
 } from "../../../shared/ctrlink_discovery";
+import { sectionLogger } from "../../../shared/logger";
+
+const log = sectionLogger("ctrlink_relay");
 
 /** Run `ip -4 neigh show` and return its stdout (ARP-neighbor refresh). */
 async function ipNeigh(): Promise<string> {
@@ -203,9 +206,7 @@ function openAnnounceSocket(bindIp: string): Promise<AnnounceSocket | null> {
 				finish(e);
 				return;
 			}
-			console.warn(
-				`ctrlink_relay: discovery socket ${bindIp || "(unbound)"} error: ${e.message}`,
-			);
+			log.warn(`discovery socket ${bindIp || "(unbound)"} error: ${e.message}`);
 		});
 		if (bindIp) s.bind(0, bindIp, finish);
 		else s.bind(0, finish);
@@ -230,8 +231,8 @@ function tickAnnounce(buildPayload: () => CtrlinkAnnounce | null): void {
 	const payload = JSON.stringify(announce);
 	udpAnnounceAt = Date.now();
 	const via = announceSockets.map((a) => a.bind || "default").join(", ");
-	console.log(
-		`ctrlink_relay: advertising host=${announce.host} ifaces=[${endpointSummary(announce.interfaces)}] → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} via [${via}]`,
+	log.info(
+		`advertising host=${announce.host} ifaces=[${endpointSummary(announce.interfaces)}] → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} via [${via}]`,
 	);
 	announceSockets.forEach((a, i) => {
 		try {
@@ -245,8 +246,8 @@ function tickAnnounce(buildPayload: () => CtrlinkAnnounce | null): void {
 				if (code === "EACCES") {
 					if (!broadcastRefused) {
 						broadcastRefused = true;
-						console.warn(
-							"ctrlink_relay: discovery broadcast denied (EACCES); falling back to ARP-neighbor unicast",
+						log.warn(
+							"discovery broadcast denied (EACCES); falling back to ARP-neighbor unicast",
 						);
 					}
 					return;
@@ -254,13 +255,13 @@ function tickAnnounce(buildPayload: () => CtrlinkAnnounce | null): void {
 				// The segment's socket is dead (interface vanished): drop it
 				// — the other segments keep advertising.
 				dropDeadSocket(a.s);
-				console.warn(
-					`ctrlink_relay: discovery announce (${a.bind || "default"}) failed: ${e.message}`,
+				log.warn(
+					`discovery announce (${a.bind || "default"}) failed: ${e.message}`,
 				);
 			});
 		} catch (e) {
 			dropDeadSocket(a.s);
-			console.warn(`ctrlink_relay: discovery announce failed: ${String(e)}`);
+			log.warn(`discovery announce failed: ${String(e)}`);
 		}
 	});
 	// Unicast (ARP neighbors + known encoders) goes through the dedicated
@@ -298,8 +299,8 @@ function tickAnnounce(buildPayload: () => CtrlinkAnnounce | null): void {
 					if (code === "ECONNREFUSED") {
 						const t = Date.now();
 						if ((deadNeighborUntil.get(ip) ?? 0) < t - 60_000) {
-							console.warn(
-								`ctrlink_relay: no discovery listener at ${ip}:10333 (port unreachable) — skipping ${DEAD_NEIGHBOR_SKIP_MS / 1000}s`,
+							log.warn(
+								`no discovery listener at ${ip}:10333 (port unreachable) — skipping ${DEAD_NEIGHBOR_SKIP_MS / 1000}s`,
 							);
 						}
 						deadNeighborUntil.set(ip, t + DEAD_NEIGHBOR_SKIP_MS);
@@ -316,9 +317,7 @@ function tickAnnounce(buildPayload: () => CtrlinkAnnounce | null): void {
 					const t2 = Date.now();
 					if (t2 - (lastUnicastWarn.get(ip) ?? 0) < 60_000) return;
 					lastUnicastWarn.set(ip, t2);
-					console.warn(
-						`ctrlink_relay: neighbor unicast ${ip} failed: ${e.message}`,
-					);
+					log.warn(`neighbor unicast ${ip} failed: ${e.message}`);
 				});
 			} catch {
 				/* socket gone mid-tick — next tick retries */
@@ -337,14 +336,10 @@ function tickAnnounce(buildPayload: () => CtrlinkAnnounce | null): void {
 				const now = Date.now();
 				if (now - (lastUnicastWarn.get(ip) ?? 0) < 60_000) return;
 				lastUnicastWarn.set(ip, now);
-				console.warn(
-					`ctrlink_relay: encoder announce to ${ip} failed: ${e.message}`,
-				);
+				log.warn(`encoder announce to ${ip} failed: ${e.message}`);
 			});
 		} catch (e) {
-			console.warn(
-				`ctrlink_relay: encoder unicast announce failed: ${String(e)}`,
-			);
+			log.warn(`encoder unicast announce failed: ${String(e)}`);
 		}
 	}
 }
@@ -366,7 +361,7 @@ export function startAnnouncing(
 ): void {
 	stopAnnouncing();
 	if (opts.dryRun) {
-		console.log("ctrlink_relay: discovery advertise skipped (dry-run)");
+		log.info("ctrlink_relay:discovery advertise skipped (dry-run)");
 		return;
 	}
 	void (async (): Promise<void> => {
@@ -393,12 +388,12 @@ export function startAnnouncing(
 			if (fb) announceSockets = [fb];
 		}
 		if (announceSockets.length === 0) {
-			console.warn("ctrlink_relay: discovery advertise failed to start");
+			log.warn("ctrlink_relay:discovery advertise failed to start");
 			return;
 		}
 		const via = announceSockets.map((a) => a.bind || "default").join(", ");
-		console.log(
-			`ctrlink_relay: discovery advertise started → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} every ${CTRLINK_ANNOUNCE_INTERVAL_MS}ms via [${via}]`,
+		log.info(
+			`discovery advertise started → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} every ${CTRLINK_ANNOUNCE_INTERVAL_MS}ms via [${via}]`,
 		);
 		tickAnnounce(buildPayload);
 		timer = setInterval(
@@ -421,7 +416,7 @@ export function stopAnnouncing(): void {
 	announceSockets = [];
 	neighborCache = undefined;
 	deadNeighborUntil.clear();
-	if (had) console.log("ctrlink_relay: discovery advertise stopped");
+	if (had) log.info("ctrlink_relay:discovery advertise stopped");
 	for (const a of socks) {
 		try {
 			a.s.close();
@@ -510,16 +505,14 @@ export function startListeningForEncoders(
 ): void {
 	stopListeningForEncoders();
 	if (opts.dryRun) {
-		console.log("ctrlink_relay: encoder discovery listen skipped (dry-run)");
+		log.info("ctrlink_relay:encoder discovery listen skipped (dry-run)");
 		return;
 	}
 	encoderCb = cb;
 	try {
 		const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
 		s.on("error", (e) =>
-			console.warn(
-				`ctrlink_relay: encoder-discovery socket error: ${e.message}`,
-			),
+			log.warn(`encoder-discovery socket error: ${e.message}`),
 		);
 		s.on("message", (msg) => {
 			let parsed: unknown;
@@ -542,21 +535,17 @@ export function startListeningForEncoders(
 			encoderCb?.(e);
 		});
 		s.bind(CTRLINK_DISCOVERY_PORT, "0.0.0.0", () => {
-			console.log(
-				`ctrlink_relay: encoder discovery listening on :${CTRLINK_DISCOVERY_PORT}`,
-			);
+			log.info(`encoder discovery listening on :${CTRLINK_DISCOVERY_PORT}`);
 		});
 		encoderSocket = s;
 		const sweep = (): void => {
 			for (const id of sweepEncoders())
-				console.log(`ctrlink_relay: encoder ${id} expired (no announce)`);
+				log.info(`encoder ${id} expired (no announce)`);
 		};
 		encoderSweepTimer = setInterval(sweep, CTRLINK_ANNOUNCE_INTERVAL_MS);
 		encoderSweepTimer.unref?.();
 	} catch (e) {
-		console.warn(
-			`ctrlink_relay: encoder discovery listen failed: ${String(e)}`,
-		);
+		log.warn(`encoder discovery listen failed: ${String(e)}`);
 		stopListeningForEncoders();
 	}
 }

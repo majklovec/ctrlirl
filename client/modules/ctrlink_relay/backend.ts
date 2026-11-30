@@ -72,6 +72,7 @@ import {
 	startMdnsAdvertiser,
 	startMdnsBrowser,
 } from "../../../shared/ctrlink_mdns";
+import { sectionLogger } from "../../../shared/logger";
 import {
 	ApiError,
 	optionalStringList,
@@ -96,7 +97,10 @@ import {
 	ifaceAddress as getIfaceAddress,
 	nameEligible,
 } from "./interfaces";
-import log from "./log";
+import logWording from "./log";
+
+const log = sectionLogger("ctrlink_relay");
+
 import { createRelayRateSampler } from "./rate_sampler";
 import { carrierUp, ifaceNetdevExists, linkSpeed } from "./sysfs";
 import type {
@@ -299,9 +303,7 @@ export async function refreshDirectIfaces(): Promise<void> {
 		directIfaces.clear();
 		for (const name of next) directIfaces.add(name);
 		if (prev !== [...directIfaces].join(","))
-			console.log(
-				`[ctrlink_relay] directly-connected ifaces: [${[...directIfaces].join(", ")}]`,
-			);
+			log.info(`directly-connected ifaces: [${[...directIfaces].join(", ")}]`);
 	} catch {
 		/* core unbound / lookup failed — keep the previous mapping */
 	}
@@ -1136,12 +1138,12 @@ function resnapshotStaleChannels(): void {
 		st.announcedSig = liveSig;
 		try {
 			st.ws.send(frame);
-			console.log(
-				`ctrlink_relay: re-sent full snapshot to encoder ${encoderId} (${ifaces.length} iface(s)) — startup snapshot was stale`,
+			log.info(
+				`ctrlink_relayre-sent full snapshot to encoder ${encoderId} (${ifaces.length} iface(s)) — startup snapshot was stale`,
 			);
 		} catch (e) {
-			console.warn(
-				`ctrlink_relay: snapshot re-send to ${encoderId} failed: ${errorMessage(e)}`,
+			log.warn(
+				`ctrlink_relaysnapshot re-send to ${encoderId} failed: ${errorMessage(e)}`,
 			);
 		}
 	}
@@ -1231,8 +1233,8 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
 			}
 		}, CTRLINK_ANNOUNCE_INTERVAL_MS);
 		st.hbeat.unref?.();
-		console.log(
-			`ctrlink_relay: WS connected to encoder ${e.encoderId} — snapshot sent (${ifaces.length} iface(s))`,
+		log.info(
+			`ctrlink_relayWS connected to encoder ${e.encoderId} — snapshot sent (${ifaces.length} iface(s))`,
 		);
 		// The link state surfaced on the card changed — refresh it now
 		// (don't wait for the next announce tick).
@@ -1262,8 +1264,8 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
 		core.notifyStateChange();
 		void writeStatusFile();
 		if (knownEncoders().some((x) => x.encoderId === e.encoderId)) {
-			console.warn(
-				`ctrlink_relay: WS to encoder ${e.encoderId} lost (${why}) — retrying in ${ENCODER_WS_RECONNECT_MS / 1000}s`,
+			log.warn(
+				`ctrlink_relayWS to encoder ${e.encoderId} lost (${why}) — retrying in ${ENCODER_WS_RECONNECT_MS / 1000}s`,
 			);
 			st.timer = setTimeout(() => {
 				// Dial the freshest registry entry (its ip/port/token can
@@ -1405,9 +1407,7 @@ export function pushIfaceEvents(
 			try {
 				if (st.ws.readyState === WebSocket.OPEN) st.ws.send(msg);
 			} catch (e) {
-				console.warn(
-					`ctrlink_relay: WS send to ${key} failed: ${errorMessage(e)}`,
-				);
+				log.warn(`ctrlink_relayWS send to ${key} failed: ${errorMessage(e)}`);
 			}
 		}
 	}
@@ -1500,10 +1500,7 @@ function startDiscovery(): void {
 	if (!encoderSweep) {
 		encoderSweep = setInterval(() => {
 			void runEncoderSweep().catch((err: unknown) =>
-				console.warn(
-					"[ctrlink_relay] encoder discovery sweep failed:",
-					errorMessage(err),
-				),
+				log.warn(`encoder discovery sweep failed: ${errorMessage(err)}`),
 			);
 		}, CTRLINK_ANNOUNCE_INTERVAL_MS);
 		encoderSweep.unref?.();
@@ -1598,7 +1595,7 @@ const registration: BackendModule<ModuleCore> = {
 		interfaceNameOverrides: {},
 		logLevel: "info",
 	},
-	log,
+	log: logWording,
 	bind(c) {
 		core = c;
 		netIfaces = requireCapability<NetworkInterfaces>("network.interfaces");

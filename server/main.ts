@@ -9,6 +9,9 @@
 // module loads (no-op without SENTRY_DSN). Works for `bun run` and the
 // compiled binary alike.
 import "./instrument";
+// Point the shared log sink at pino (no-op in the browser bundle, which
+// never imports this file).
+import "../shared/log_sink";
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { cli, integer } from "../shared/args";

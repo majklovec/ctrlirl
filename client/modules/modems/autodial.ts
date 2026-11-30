@@ -1,6 +1,7 @@
 import { errorMessage } from "../../../shared/util";
 import type { ModemInfo } from "./types";
 
+import { log } from "./log_client";
 const AUTO_DIAL_MS = 5_000;
 
 interface AutodialDependencies {
@@ -31,9 +32,7 @@ export function createModemAutodial(deps: AutodialDependencies) {
 				if (!dialReady(modem.state)) continue;
 				const uuid = await deps.ensureGsmConn(modem);
 				if (!uuid || (await deps.gsmConnActive(uuid))) continue;
-				console.log(
-					`[modems] bringing up gsm connection ${uuid} for modem ${modem.index}`,
-				);
+				log.info(`bringing up gsm connection ${uuid} for modem ${modem.index}`);
 				await deps.activateGsmConn(uuid);
 			}
 		} finally {
@@ -43,14 +42,14 @@ export function createModemAutodial(deps: AutodialDependencies) {
 
 	function runTick(): void {
 		void tick().catch((err: unknown) =>
-			console.warn("[modems] autodial error:", errorMessage(err)),
+			log.warn(`autodial error: ${errorMessage(err)}`),
 		);
 	}
 
 	return {
 		start(): void {
 			if (timer) return;
-			console.log(`[modems] auto-dial loop started (every ${AUTO_DIAL_MS}ms)`);
+			log.info(`auto-dial loop started (every ${AUTO_DIAL_MS}ms)`);
 			runTick();
 			timer = setInterval(runTick, AUTO_DIAL_MS);
 		},

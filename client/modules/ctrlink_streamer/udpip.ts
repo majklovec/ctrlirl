@@ -26,6 +26,10 @@ import {
 	removeVifSourceRoute,
 	vifSourceTable,
 } from "@ctrlirl/udp-relay";
+import { sectionLogger } from "../../../shared/logger";
+
+const log = sectionLogger("ctrlink_streamer");
+
 import type {
 	CommandRunner,
 	VirtualInterface,
@@ -173,7 +177,7 @@ export async function reconcileEncoderTunnels(
 			await ensureVif(uplink, d.spec, d.relayId, d.relayIndex);
 		}
 	} catch (e) {
-		console.warn(`ctrlink_streamer udpip: reconcile failed: ${String(e)}`);
+		log.warn(`reconcile failed: ${String(e)}`);
 	} finally {
 		inFlight = false;
 	}
@@ -185,7 +189,9 @@ export async function reconcileEncoderTunnels(
  * not the private `10.200.x.2` vif IP: if it bound to the vif IP, the relay
  * would have no route back to it and replies (keepalives + data) would vanish.
  */
-async function transportSourceIp(endpoint: string): Promise<string | undefined> {
+async function transportSourceIp(
+	endpoint: string,
+): Promise<string | undefined> {
 	try {
 		const { stdout } = await commandRunner("ip", "route", "get", endpoint);
 		const m = stdout.match(/\bsrc (\d+\.\d+\.\d+\.\d+)/);
@@ -222,7 +228,11 @@ async function ensureVif(
 	await vif.start();
 
 	// Per-vif source route (+ the outer-UDP transport-isolation route).
-	await applyVifSourceRoute(commandRunner, { name, vifIp: spec.peerAddr, table });
+	await applyVifSourceRoute(commandRunner, {
+		name,
+		vifIp: spec.peerAddr,
+		table,
+	});
 	await commandRunner(
 		"ip",
 		"route",
@@ -246,8 +256,8 @@ async function ensureVif(
 		port: spec.udpPort,
 		vif,
 	});
-	console.log(
-		`ctrlink_streamer udpip: ${name} up (${spec.peerAddr}) → relay ${spec.endpoint}:${spec.udpPort}`,
+	log.info(
+		`${name} up (${spec.peerAddr}) → relay ${spec.endpoint}:${spec.udpPort}`,
 	);
 }
 

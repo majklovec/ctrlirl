@@ -40,6 +40,9 @@
 // module loads (no-op without SENTRY_DSN). Works for `bun run` and the
 // compiled binary alike.
 import "../instrument";
+// Point the shared log sink at pino (no-op in the browser bundle, which
+// never imports this file).
+import "../../shared/log_sink";
 import { ensureGeneratedManifests } from "../../shared/generated_manifests";
 import { logger } from "../../shared/logger";
 

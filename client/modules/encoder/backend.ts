@@ -21,6 +21,7 @@ import type {
 	Uplinks,
 } from "../../../shared/contracts/module_capabilities";
 import { t } from "../../../shared/i18n";
+import { sectionLogger } from "../../../shared/logger";
 import {
 	ApiError,
 	oneOf,
@@ -34,7 +35,7 @@ import type { ModuleCore } from "../../backend/module_core";
 import { CODER_API } from "./config";
 import { bindCore, core, data } from "./core";
 import { type CoderSrtla, coderConfig, encoder } from "./encoder";
-import log from "./log";
+import logWording from "./log";
 import { parseBitrates, parseEncoderConfig } from "./params";
 import { pipelineMethod, repositories } from "./pipeline_rpc";
 import { listAudioSources, listPipelines } from "./sources";
@@ -49,6 +50,8 @@ import {
 	type SrtlaState,
 	type SrtlaTarget,
 } from "./types";
+
+const log = sectionLogger("encoder");
 
 /** Map a start failure to a status code: conflicts 409, bad pipeline / audio 400, else 500. */
 async function startChecked<T>(start: () => Promise<T>): Promise<T> {
@@ -330,7 +333,7 @@ const encoderModule: BackendModule<ModuleCore> = {
 		"pipelines.repositories.updateAll",
 	],
 	events: ["stream.stats"],
-	log,
+	log: logWording,
 	bind: bindCore,
 	async start(ctx: ModuleStartContext<ModuleCore>) {
 		bindCore(ctx.core);
@@ -379,7 +382,7 @@ const encoderModule: BackendModule<ModuleCore> = {
 		uplinksUnsub?.();
 		uplinksUnsub = uplinksImpl().onChanged(async () => {
 			if (await reloadSrtla())
-				console.log("Uplinks changed — SRTLA uplinks reloaded");
+				log.info("Uplinks changed — SRTLA uplinks reloaded");
 		});
 	},
 	stop: async () => {

@@ -44,6 +44,51 @@ export const logger = pino(
 		: undefined,
 );
 
-/** Child logger with a fixed `section` binding (the event-log section name). */
-export const sectionLogger = (section: string): pino.Logger =>
-	logger.child({ section });
+/**
+ * A fixed-`section` child logger. Emissions pass through
+ * `setLogCapture` when a capture is installed (tests), otherwise straight
+ * to pino. The cached map keeps a stable identity per section.
+ */
+export type SectionLevel = "debug" | "info" | "warn" | "error";
+type SectionEmit = (msg: string, ...args: unknown[]) => void;
+export type SectionLogger = {
+	debug: SectionEmit;
+	info: SectionEmit;
+	warn: SectionEmit;
+	error: SectionEmit;
+};
+export type LogCapture = (
+	section: string,
+	level: SectionLevel,
+	msg: string,
+	args: unknown[],
+) => void;
+let logCapture: LogCapture | undefined;
+/** Install a capture that intercepts every `sectionLogger` emission. */
+export const setLogCapture = (capture: LogCapture | undefined): void => {
+	logCapture = capture;
+};
+const sectionLoggers = new Map<string, SectionLogger>();
+export const sectionLogger = (section: string): SectionLogger => {
+	let api = sectionLoggers.get(section);
+	if (!api) {
+		const real = logger.child({ section });
+		const make =
+			(level: SectionLevel) =>
+			(msg: string, ...args: unknown[]): void => {
+				if (logCapture) {
+					logCapture(section, level, msg, args);
+					return;
+				}
+				(real[level] as (m: string, ...a: unknown[]) => void)(msg, ...args);
+			};
+		api = {
+			debug: make("debug"),
+			info: make("info"),
+			warn: make("warn"),
+			error: make("error"),
+		};
+		sectionLoggers.set(section, api);
+	}
+	return api;
+};

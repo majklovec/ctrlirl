@@ -19,6 +19,8 @@
 /** Preferred Czech voice names, best first (substring match against
  * `SpeechSynthesisVoice.name`). Empty `ttsVoice` config falls back to the
  * first match, then to the first Czech voice. */
+import { logToSink } from "../../../../../shared/log_registry";
+
 const PREFERRED = [
 	"klatt3",
 	"klatt4",
@@ -129,8 +131,8 @@ function pickVoice(preferred: string): SpeechSynthesisVoice | undefined {
 		return czech[0];
 	}
 
-	const hit = voices.find(
-		(v) => v.name.toLowerCase().includes(want.toLowerCase()),
+	const hit = voices.find((v) =>
+		v.name.toLowerCase().includes(want.toLowerCase()),
 	);
 	return hit ?? voice; // a voice that vanished since saving keeps the speech going
 }
@@ -149,11 +151,13 @@ export async function initTts(preferred = ""): Promise<boolean> {
 	voices = await ensureVoices();
 	voice = pickVoice(preferred);
 	if (voice) {
-		console.log(
-			`[chat-tts] Hlas (${preferred ? "dle konfigurace" : "výchozí"}): ${voice.name} [${voice.lang}]`,
+		logToSink(
+			"chat-tts",
+			"info",
+			`Hlas (${preferred ? "dle konfigurace" : "výchozí"}): ${voice.name} [${voice.lang}]`,
 		);
 	} else {
-		console.warn("[chat-tts] Žádný český hlas není k dispozici.");
+		logToSink("chat-tts", "warn", "Žádný český hlas není k dispozici.");
 	}
 	return isReady();
 }

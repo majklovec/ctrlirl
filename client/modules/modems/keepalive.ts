@@ -11,6 +11,7 @@ import { errorMessage } from "../../../shared/util";
 import { sendKeepalive } from "./keepalive_udp";
 import type { ModemInfo, ModemKeepalive, ModemKeepaliveEvent } from "./types";
 
+import { log } from "./log_client";
 export const KEEPALIVE_EVENT = "modems.keepalive";
 const {
 	"modem-keepalive-ms": KEEPALIVE_INTERVAL_MS,
@@ -64,9 +65,8 @@ export async function keepaliveTick(deps: KeepaliveDeps): Promise<void> {
 				await (deps.send ?? sendKeepalive)(iface, target, port);
 				return { index: modem.index, iface, ok: true, at: now() };
 			} catch (err: unknown) {
-				console.warn(
-					`[modems] keepalive for modem #${modem.index} failed:`,
-					errorMessage(err),
+				log.warn(
+					`keepalive for modem #${modem.index} failed: ${errorMessage(err)}`,
 				);
 				return { index: modem.index, iface, ok: false, at: now() };
 			}
@@ -101,14 +101,14 @@ export function startModemKeepalive(deps: KeepaliveDeps): void {
 			},
 		})
 			.catch((err: unknown) =>
-				console.warn("[modems] keepalive error:", errorMessage(err)),
+				log.warn(`keepalive error: ${errorMessage(err)}`),
 			)
 			.finally(() => {
 				busy = false;
 			});
 	};
-	console.log(
-		`[modems] UDP keepalive to ${deps.target ?? KEEPALIVE_TARGET}:${deps.port ?? KEEPALIVE_PORT} every ${intervalMs}ms`,
+	log.info(
+		`UDP keepalive to ${deps.target ?? KEEPALIVE_TARGET}:${deps.port ?? KEEPALIVE_PORT} every ${intervalMs}ms`,
 	);
 	tick();
 	timer = setInterval(tick, intervalMs);

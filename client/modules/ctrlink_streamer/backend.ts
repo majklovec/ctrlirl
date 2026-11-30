@@ -51,6 +51,8 @@ import {
 	startMdnsAdvertiser,
 	startMdnsBrowser,
 } from "../../../shared/ctrlink_mdns";
+import { defaultSourceIp } from "../../../shared/ip";
+import { sectionLogger } from "../../../shared/logger";
 import {
 	ApiError,
 	oneOf,
@@ -58,7 +60,6 @@ import {
 	requireBoolean,
 	requireString,
 } from "../../../shared/params";
-import { defaultSourceIp } from "../../../shared/ip";
 import { errorMessage } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import {
@@ -74,7 +75,7 @@ import {
 	stopDiscovering,
 	stopEncoderAnnouncing,
 } from "./discovery";
-import log from "./log";
+import logWording from "./log";
 import {
 	type CtrlinkLogLevel,
 	type CtrlinkStreamerConfig,
@@ -82,22 +83,22 @@ import {
 	type CtrlinkStreamerTunnelStatus,
 	type CtrlinkStreamerView,
 } from "./types";
-import {
-	type RelayWsConn,
-	startRelayWsServer,
-} from "./ws_server";
+
+const log = sectionLogger("ctrlink_streamer");
+
+import type {
+	CtrlinkRelayIface,
+	CtrlinkTunnelSpec,
+} from "../../../shared/ctrlink_discovery";
 import {
 	configureEncoderTunnels,
+	type EncoderTunnelOffer,
 	encoderVifSnapshot,
 	hasEncoderTunnels,
 	reconcileEncoderTunnels,
 	stopEncoderTunnels,
-	type EncoderTunnelOffer,
 } from "./udpip";
-import type {
-	CtrlinkTunnelSpec,
-	CtrlinkRelayIface,
-} from "../../../shared/ctrlink_discovery";
+import { type RelayWsConn, startRelayWsServer } from "./ws_server";
 
 const LOG_LEVELS: readonly CtrlinkLogLevel[] = [
 	"trace",
@@ -303,7 +304,7 @@ async function syncVifUplinks(autoRegister: boolean): Promise<void> {
 			try {
 				await uplinks.remove(id);
 			} catch (e) {
-				console.warn(`ctrlink_streamer: tunnel uplink remove failed: ${e}`);
+				log.warn(`ctrlink_streamertunnel uplink remove failed: ${e}`);
 			}
 			tunnelUplinkIds.delete(ip);
 		}
@@ -317,7 +318,7 @@ async function syncVifUplinks(autoRegister: boolean): Promise<void> {
 			await uplinks.add({ id, source: ip, label: `Ctrlink (${name})` });
 			tunnelUplinkIds.set(ip, id);
 		} catch (e) {
-			console.warn(`ctrlink_streamer: tunnel uplink add failed: ${e}`);
+			log.warn(`ctrlink_streamertunnel uplink add failed: ${e}`);
 		}
 	}
 }
@@ -347,7 +348,7 @@ function syncRegistry(relays: CtrlinkDiscoveredRelay[]): void {
 			});
 		}
 	} catch (e) {
-		console.warn(`ctrlink_streamer: registry sync failed: ${errorMessage(e)}`);
+		log.warn(`ctrlink_streamerregistry sync failed: ${errorMessage(e)}`);
 	}
 }
 
@@ -376,16 +377,16 @@ async function onDiscoveredRelays(
 	// Push immediately so the card lists the discovered relays. This is a
 	// display update and must NOT be gated behind the vif reconcile, which
 	// creates netdevs and can be slow.
-	console.log(
-		`ctrlink_streamer: ${relays.length} relays discovered — notifying + reconciling vifs`,
+	log.info(
+		`${relays.length} relays discovered — notifying + reconciling vifs`,
 	);
 	core.notifyStateChange();
 	// Reconcile the tunnel vif set in the background: a stuck/failed vif never
 	// blocks the UI, and the state is pushed once it settles.
 	void syncEncoderTunnels()
 		.catch((error) => {
-			console.warn(
-				`ctrlink_streamer: vif reconcile after discovery failed: ${errorMessage(error)}`,
+			log.warn(
+				`ctrlink_streamervif reconcile after discovery failed: ${errorMessage(error)}`,
 			);
 		})
 		.finally(() => core.notifyStateChange());
@@ -555,10 +556,7 @@ const wsLivePeers = new Set<string>();
  * interface list wholesale.
  */
 /** Record a relay's full `tunnel` offer set (WS `hello` — replaces prior). */
-function setTunnelOffers(
-	host: string,
-	ifaces: CtrlinkRelayIface[],
-): void {
+function setTunnelOffers(host: string, ifaces: CtrlinkRelayIface[]): void {
 	const specs = ifaces.flatMap(({ ip, tunnel }) =>
 		tunnel === undefined ? [] : [{ ip, spec: tunnel }],
 	);
@@ -595,7 +593,9 @@ function upsertTunnelOffer(
 async function learnTunnelTransportDev(relayHost: string): Promise<void> {
 	if (tunnelTransportDev !== "eth0" || !relayHost) return;
 	try {
-		const out = (await core.run("ip", ["route", "get", relayHost], true)).trim();
+		const out = (
+			await core.run("ip", ["route", "get", relayHost], true)
+		).trim();
 		const m = out.match(/\bdev\s+([A-Za-z0-9_.-]+)/);
 		if (m && m[1] !== "lo") tunnelTransportDev = m[1];
 	} catch {
@@ -745,7 +745,7 @@ const registration: BackendModule<ModuleCore> = {
 		"ctrlink_streamer.encoderInfo",
 	],
 	events: [],
-	log,
+	log: logWording,
 	/**
 	 * `modules.configure`: persist the settings-page fields to the module
 	 * section. The core then restarts the module, so a relay/endpoint change
@@ -762,8 +762,7 @@ const registration: BackendModule<ModuleCore> = {
 		if (typeof patch.autoRegisterUplink === "boolean")
 			next.autoRegisterUplink = patch.autoRegisterUplink;
 		if (typeof patch.tunnel === "boolean") next.tunnel = patch.tunnel;
-		if (typeof patch.wireGuard === "boolean")
-			next.wireGuard = patch.wireGuard;
+		if (typeof patch.wireGuard === "boolean") next.wireGuard = patch.wireGuard;
 		if (typeof patch.runtimeStatusFile === "string")
 			next.runtimeStatusFile = patch.runtimeStatusFile;
 		if (typeof patch.wsPort === "number") next.wsPort = patch.wsPort;
@@ -862,8 +861,7 @@ const registration: BackendModule<ModuleCore> = {
 					);
 				if (p.autoRegisterUplink !== undefined)
 					patch.autoRegisterUplink = requireBoolean(p, "autoRegisterUplink");
-				if (p.tunnel !== undefined)
-					patch.tunnel = requireBoolean(p, "tunnel");
+				if (p.tunnel !== undefined) patch.tunnel = requireBoolean(p, "tunnel");
 				if (p.wireGuard !== undefined)
 					patch.wireGuard = requireBoolean(p, "wireGuard");
 				if (p.runtimeStatusFile !== undefined)
