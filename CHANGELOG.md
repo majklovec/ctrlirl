@@ -1,3 +1,10 @@
+# [12.2.0](https://github.com/majklovec/ctrlirl/compare/v12.1.0...v12.2.0) (2026-11-30)
+
+
+### Features
+
+* **logging:** add Pino logger ([6773f95](https://github.com/majklovec/ctrlirl/commit/6773f95d3e49d60375f8b2383091de50542b7233))
+
 # [12.1.0](https://github.com/majklovec/ctrlirl/compare/v12.0.0...v12.1.0) (2026-11-30)
 
 
