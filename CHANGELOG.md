@@ -1,3 +1,53 @@
+# [12.0.0](https://github.com/majklovec/ctrlirl/compare/v11.1.1...v12.0.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **args:** disable yargs line wrapping ([7869f44](https://github.com/majklovec/ctrlirl/commit/7869f4493782bed2be02eca714a5dced0151786a))
+* **ctrlink-relay:** preserve filter signature ([b515683](https://github.com/majklovec/ctrlirl/commit/b5156833c43475784f80c8c7846393834d98286c))
+* **modems:** restore rejected band labels ([3474a97](https://github.com/majklovec/ctrlirl/commit/3474a97333535d3a164660fe6c65df651a8d2ba6))
+* **modules:** tint toggle by dependency state ([f162168](https://github.com/majklovec/ctrlirl/commit/f162168722fe8acddceb523e79af6a771a858029))
+* **overlays:** wrap simplex noise lookups ([0141b32](https://github.com/majklovec/ctrlirl/commit/0141b32ce9180aecfe80c3924d2ead8826cd0db8))
+* repair project validation baseline ([0d7f740](https://github.com/majklovec/ctrlirl/commit/0d7f7403377c56a2a2024b83b99b0468dc7f7c5b))
+
+
+### Code Refactoring
+
+* **roles:** use per-module enabled states ([3d17b3d](https://github.com/majklovec/ctrlirl/commit/3d17b3da68ee0eb3fa50691c62006462e17f394b))
+
+
+### Features
+
+* **encoder:** add selectable SRT transport ([13b8c0e](https://github.com/majklovec/ctrlirl/commit/13b8c0e845d83026721cde328a121435c8d8e727))
+* **encoder:** migrate to ctrlirl-coder ([feb3c4b](https://github.com/majklovec/ctrlirl/commit/feb3c4b24b8e6118f244784929c3d8c16f8beb7a))
+* **encoder:** use coder's built-in srtla sender ([a12a119](https://github.com/majklovec/ctrlirl/commit/a12a119ec9f1f71570612a404a3387c5f19a2b07))
+* **modules:** move wifi settings into edit panel ([09a9360](https://github.com/majklovec/ctrlirl/commit/09a93603d72111ab4f4df570680864963f427f22))
+* **roles:** add default-enabled modules ([5e6f97e](https://github.com/majklovec/ctrlirl/commit/5e6f97ec55616ac6dbf41b97c3c7f763925f5726))
+
+
+### Performance Improvements
+
+* **assets:** index folders once per render ([eaeae56](https://github.com/majklovec/ctrlirl/commit/eaeae56c28405c924ba76e00814ad883f3e5548d))
+* **assets:** losslessly optimize png images ([9df61dd](https://github.com/majklovec/ctrlirl/commit/9df61dd9df310401249daed6c7e280fbd115422e))
+* **ctrlink-relay:** skip overlapping discovery sweeps ([4cfa95f](https://github.com/majklovec/ctrlirl/commit/4cfa95f423191fa1a18c5a5a1d485ddce4dc5fe1))
+* **frontend:** embed assets as native files ([81d8d88](https://github.com/majklovec/ctrlirl/commit/81d8d88f192dee15e2d4068cee5f1ee1f525b390))
+* **frontend:** isolate server widget imports ([72f4831](https://github.com/majklovec/ctrlirl/commit/72f4831c87d078b86a36305cf3d4db4ee3e761b0))
+* **frontend:** scope GridStack CSS to dashboards ([73dfa2a](https://github.com/majklovec/ctrlirl/commit/73dfa2af37e683238e8e169a5ccc39a71e4c72c8))
+* **mdns:** decode answer names once ([770d860](https://github.com/majklovec/ctrlirl/commit/770d86035dc18037f0f8eecb0a253229f404755e))
+* **obs:** skip overlapping switcher polls ([f9742ca](https://github.com/majklovec/ctrlirl/commit/f9742caf14b9f4660e3ce9624b40a15c9a77aeb3))
+* **process:** avoid spawning which ([14981f1](https://github.com/majklovec/ctrlirl/commit/14981f10ccf37f20d4eab84a30c38a8f612c1385))
+* **process:** cache successful help probes ([0599d4b](https://github.com/majklovec/ctrlirl/commit/0599d4bcb18fdb854f9421524fa036d8e741fa45))
+* **relay:** reuse encoder hello frames ([a30378c](https://github.com/majklovec/ctrlirl/commit/a30378c1f8ac8c3d74787ccf999535f48e7e77da))
+* **remote:** prevent overlapping status polls ([fbf3e57](https://github.com/majklovec/ctrlirl/commit/fbf3e57711d083152d648fad452e263573c4490f))
+* **setup:** load only wizard contributions ([c2aea50](https://github.com/majklovec/ctrlirl/commit/c2aea50240525475688bf52491f80995e1dc9e8e))
+* **systeminfo:** read directories without ls ([c089583](https://github.com/majklovec/ctrlirl/commit/c0895838f9760543fc03136f0e0749c8cc10b9b4))
+
+
+### BREAKING CHANGES
+
+* **roles:** RoleDefinition.requires.modules now uses { name, enabled } entries and removes defaultEnabledModules and optionalModules.
+* **encoder:** remove belacoder/ceracoder support, BITRATE_FILE, and CERACODER_CONF; existing devices must use ctrlirl-coder and remove legacy ENCODER_BIN overrides.
+
 ## [11.1.1](https://github.com/majklovec/ctrlirl/compare/v11.1.0...v11.1.1) (2026-11-28)
 
 
