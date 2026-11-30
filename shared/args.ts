@@ -27,9 +27,7 @@ export type EnvOption = Options & { env?: string };
 const TRUTHY_ENV = /^(1|true|yes|on)$/i;
 
 /** The set env vars of `options` as a yargs config object (keyed by option name). */
-const fromEnv = (
-    options: Record<string, EnvOption>,
-): Record<string, unknown> =>
+const fromEnv = (options: Record<string, EnvOption>): Record<string, unknown> =>
     Object.fromEntries(
         Object.entries(options).flatMap(([key, opt]): [string, unknown][] => {
             const raw =
@@ -75,6 +73,7 @@ const namedCoerce = <O extends Record<string, EnvOption>>(options: O): O =>
 const parser = (args: readonly string[] = argv): Argv =>
     yargs([...args])
         .parserConfiguration({ "boolean-negation": false })
+        .wrap(null)
         .help(false)
         .version(false)
         .fail((msg, err) => {
