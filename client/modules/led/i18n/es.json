@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "Sistema iniciado",
+	"act.led.encoder_running": "Codificador en marcha",
+	"act.led.relay_running": "Relé en marcha",
+	"act.led.idle": "Inactivo",
+	"led.deps_none": "No se encontraron LEDs de la placa (faltan /sys/class/leds/blue_led y /sys/class/leds/green_led)"
+}

@@ -76,6 +76,7 @@ test("stream.start selects ctrlirl-coder's native sinks and reloads their settin
                 config: { DRY_RUN: false }, state: { data: {} },
                 writeFileAtomic, Supervisor, saveState: async () => {},
                 notifyStateChange() {}, logEvent() {}, cancelAutostart() {},
+                hasCapability: () => false,
                 requireCapability: (name) => {
                     assert.equal(name, "network.uplinks");
                     return uplinks;

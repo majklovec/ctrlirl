@@ -105,9 +105,7 @@ export interface NetworkInterfaces {
 	/** Register a "this netlink route event is self-generated" classifier
 	 * (the srtla module classifies its own source-routing tables); returns
 	 * the unsubscribe. */
-	onSelfGeneratedEvent(
-		check: (line: string) => Promise<boolean>,
-	): () => void;
+	onSelfGeneratedEvent(check: (line: string) => Promise<boolean>): () => void;
 	/**
 	 * Start the live interface monitor if it is not already running (e.g. when
 	 * the network module's slice is disabled on this role); no-op otherwise.
@@ -165,6 +163,28 @@ export interface UplinkEntry {
 	source: string;
 	/** Human label for status panels (optional). */
 	label?: string;
+}
+
+/** A trigger name accepted by the Pi board LED sysfs `trigger` files. */
+export type LedTrigger = "none" | "default-on" | "heartbeat";
+
+/** One of the named LED states of the led module (`LedState`). */
+export type LedStateName =
+	| "systemStarted"
+	| "encoderRunning"
+	| "relayRunning"
+	| "idle";
+
+/** The `led.control` capability (led module): drive the board LEDs by
+ * named state (encoder/relay mark their phase on start/stop) or set the
+ * individual triggers directly. Synchronous on purpose — call sites should
+ * stay simple. Throws a 400-class error on unknown triggers/states; the
+ * sysfs failures surface as plain Errors naming the path. */
+export interface LedControl {
+	setBlueTrigger(trigger: LedTrigger): void;
+	setGreenTrigger(trigger: LedTrigger): void;
+	setState(state: LedStateName): void;
+	getStatus(): { blue: string; green: string };
 }
 
 /** The `network.uplinks` capability (srtla module): the bond source-IP

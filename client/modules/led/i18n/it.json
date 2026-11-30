@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "Sistema avviato",
+	"act.led.encoder_running": "Encoder in esecuzione",
+	"act.led.relay_running": "Relay in esecuzione",
+	"act.led.idle": "Inattivo",
+	"led.deps_none": "Nessuna LED della scheda trovata (mancano /sys/class/leds/blue_led e /sys/class/leds/green_led)"
+}

@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "Система запущена",
+	"act.led.encoder_running": "Кодирование работает",
+	"act.led.relay_running": "Релей работает",
+	"act.led.idle": "Ожидание",
+	"led.deps_none": "Светодиоды платы не найдены (нет /sys/class/leds/blue_led и /sys/class/leds/green_led)"
+}

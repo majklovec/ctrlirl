@@ -12,6 +12,7 @@
             { "name": "network",          "enabled": "on" },
             { "name": "srtla",            "enabled": "on" },
             { "name": "modems",           "enabled": "on" },
+            { "name": "led",              "enabled": "optional-on" },
             { "name": "ssh",              "enabled": "optional-on" },
             { "name": "speedtest",        "enabled": "optional-on" },
             { "name": "systeminfo",       "enabled": "optional-on" },
@@ -32,6 +33,7 @@
             "network.interfaces",
             "network.ctrlink",
             "modems.source",
+            "led.control",
             "streamdeck.events"
         ]
     }

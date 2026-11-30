@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "Système démarré",
+	"act.led.encoder_running": "Encodeur en cours",
+	"act.led.relay_running": "Relais en cours",
+	"act.led.idle": "Inactif",
+	"led.deps_none": "Aucune LED de carte trouvée (/sys/class/leds/blue_led et /sys/class/leds/green_led manquants)"
+}

@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "System gestartet",
+	"act.led.encoder_running": "Encoder läuft",
+	"act.led.relay_running": "Relay läuft",
+	"act.led.idle": "Leerlauf",
+	"led.deps_none": "Keine Board-LEDs gefunden (/sys/class/leds/blue_led und /sys/class/leds/green_led fehlen)"
+}

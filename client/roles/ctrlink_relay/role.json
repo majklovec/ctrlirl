@@ -9,6 +9,7 @@
             { "name": "ctrlink_relay", "enabled": "on" },
             { "name": "network",       "enabled": "on" },
             { "name": "modems",        "enabled": "on" },
+            { "name": "led",           "enabled": "optional-on" },
             { "name": "ssh",           "enabled": "optional-on" },
             { "name": "speedtest",     "enabled": "optional-on" },
             { "name": "systeminfo",    "enabled": "optional-on" },
@@ -23,6 +24,7 @@
             "modems.source",
             "network.ctrlink",
             "network.interfaces",
+            "led.control",
             "streamdeck.events"
         ]
     }

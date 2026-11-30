@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "システム起動",
+	"act.led.encoder_running": "エンコーダー動作中",
+	"act.led.relay_running": "リレー動作中",
+	"act.led.idle": "待機",
+	"led.deps_none": "ボードの LED が見つかりません（/sys/class/leds/blue_led と /sys/class/leds/green_led がありません）"
+}

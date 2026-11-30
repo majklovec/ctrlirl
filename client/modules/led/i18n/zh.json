@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "系统已启动",
+	"act.led.encoder_running": "编码器运行中",
+	"act.led.relay_running": "中继运行中",
+	"act.led.idle": "空闲",
+	"led.deps_none": "未找到板载 LED（缺少 /sys/class/leds/blue_led 和 /sys/class/leds/green_led）"
+}

@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "Systém spuštěn",
+	"act.led.encoder_running": "Kódování běží",
+	"act.led.relay_running": "Relé běží",
+	"act.led.idle": "Nečinný",
+	"led.deps_none": "Na desce se nenašly LED indikátory (chybí /sys/class/leds/blue_led a /sys/class/leds/green_led)"
+}

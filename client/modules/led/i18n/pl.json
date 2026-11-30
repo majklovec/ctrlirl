@@ -1,0 +1,8 @@
+{
+	"led.title": "LEDs",
+	"act.led.system_started": "System uruchomiony",
+	"act.led.encoder_running": "Kodowanie działa",
+	"act.led.relay_running": "Relay działa",
+	"act.led.idle": "Bezczynny",
+	"led.deps_none": "Nie znaleziono diod LED na płytce (brak /sys/class/leds/blue_led i /sys/class/leds/green_led)"
+}

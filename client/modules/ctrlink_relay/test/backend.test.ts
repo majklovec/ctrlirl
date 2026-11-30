@@ -159,6 +159,12 @@ function fakeCore(
 		notifyStateChange: () => {},
 		cancelAutostart: () => {},
 		logEvent: () => {},
+		// Capability bus handles: the led module is not loaded in these tests,
+		// so the relay's LED hook is a no-op.
+		hasCapability: () => false,
+		requireCapability: () => {
+			throw new Error("capability not provided in this test");
+		},
 		// Mirrors the real core builder: the roles that run a given module come
 		// from the roles' own module lists (the bridge target is whichever role
 		// runs `ctrlink_streamer`).
