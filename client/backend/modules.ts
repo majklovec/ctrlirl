@@ -7,7 +7,6 @@
  * (shared/contracts/backend_module.ts).
  */
 
-import { argFail } from "../../shared/args";
 import { provideCapability } from "../../shared/capabilities";
 import type {
     BackendModule,
@@ -46,14 +45,14 @@ const DEVICE_MODULES = ALL_MODULES.filter(
     (m) => m.kind === "device",
 ) as Module[];
 
-if (state.settings.role && !isRegisteredRole(state.settings.role))
-    argFail(
-        "config role",
-        state.settings.role,
-        roleDefinitions()
+if (state.settings.role && !isRegisteredRole(state.settings.role)) {
+    console.error(
+        `Invalid config role: "${state.settings.role}" (expected ${roleDefinitions()
             .map((role) => role.id)
-            .join(" | "),
+            .join(" | ")})`,
     );
+    process.exit(2);
+}
 
 // ---------------------------------------------------------------------------
 // Settings slices

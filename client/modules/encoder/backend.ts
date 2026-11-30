@@ -8,7 +8,7 @@
  * `pipelineRepositories`. Live process state is module-local.
  */
 
-import { argEnv, intArgEnv } from "../../../shared/args";
+import { cli, integer } from "../../../shared/args";
 import type {
     BackendModule,
     Emit,
@@ -69,22 +69,27 @@ function encoderDestination(p: Params): {
     remoteHost: string;
     remotePort: string;
 } {
+    const defaults = cli({
+        "encoder-destination-host": {
+            type: "string",
+            env: "ENCODER_DESTINATION_HOST",
+            default: "relay",
+        },
+        "encoder-destination-port": {
+            type: "number",
+            env: "ENCODER_DESTINATION_PORT",
+            default: 6000,
+            coerce: integer(1, 65535),
+        },
+    }).parseSync();
     const hostParam =
         typeof p.remoteHost === "string" ? p.remoteHost.trim() : "";
-    const host =
-        hostParam ||
-        argEnv("--encoder-destination-host", "ENCODER_DESTINATION_HOST", "relay");
+    const host = hostParam || defaults["encoder-destination-host"];
     const remotePort = String(
         optionalInt(
             p,
             "remotePort",
-            intArgEnv(
-                "--encoder-destination-port",
-                "ENCODER_DESTINATION_PORT",
-                6000,
-                1,
-                65535,
-            ),
+            defaults["encoder-destination-port"],
             1,
             65535,
         ),

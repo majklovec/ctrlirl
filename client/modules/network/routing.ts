@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
-import { intArgEnv } from "../../../shared/args";
+import { cli, integer } from "../../../shared/args";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 import { ipQuery } from "../../../shared/ip";
 import { errorMessage, readLines } from "../../../shared/util";
@@ -31,7 +31,14 @@ import type {
 } from "./types";
 export { setIpQueryForTest } from "../../../shared/ip";
 
-const DEBOUNCE_MS = intArgEnv("--debounce-ms", "DEBOUNCE_MS", 1500);
+const { "debounce-ms": DEBOUNCE_MS } = cli({
+    "debounce-ms": {
+        type: "number",
+        env: "DEBOUNCE_MS",
+        default: 1500,
+        coerce: integer(),
+    },
+}).parseSync();
 
 let core: ModuleCore;
 let modems: ModemSource;

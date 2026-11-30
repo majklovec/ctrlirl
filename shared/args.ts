@@ -1,151 +1,89 @@
 /*
- * CLI argument helpers shared by the device client and the control server,
- * backed by yargs. The process argv is parsed once into `parsed`; the
- * helpers below keep the historical resolution semantics:
+ * CLI arguments for the device client, its modules and the control server —
+ * plain yargs. Each consumer declares its own options (yargs `Options`, plus
+ * an optional `env` var name) and parses the shared process argv with them:
  *
- *   `--name value` and `--name=value` forms, string-typed values
- *   (`parse-numbers` is off, so `arg()` keeps returning strings), a
- *   missing value falling back to the caller's default, and invalid
- *   ints/enums exiting with code 2.
+ *   const args = cli({
+ *       port: { type: "number", env: "API_PORT", default: 8085, coerce: integer(1, 65535) },
+ *   }).parseSync();
  *
- * The `*Env` helpers layer the env var between the CLI and the fallback
- * (CLI > env > fallback). `argv`/`flag` read the raw tokens — the install
- * CLI needs the raw words for its positional-command handling.
+ * Resolution is CLI flag > env var > `default`: the env vars are handed to
+ * yargs as a config object (`.config()`), which yargs ranks below the CLI and
+ * above defaults, and which goes through the same type parsing, `coerce` and
+ * `choices` validation as the CLI. Invalid values exit with code 2.
+ *
+ * Parsing is not strict: every consumer sees the whole argv, including the
+ * other modules' options. An undeclared option is read as value-taking, so a
+ * boolean option must be declared wherever a positional may follow it.
  */
-import yargs from "yargs";
+import yargs, { type Argv, type Options } from "yargs";
 
-/** The raw process tokens (no `bun script.ts` prefix) — positional handling. */
+/** The process tokens without the `bun script.ts` prefix. */
 export const argv = Bun.argv.slice(2);
 
-/**
- * The yargs parse of the process argv. Values stay strings
- * (`parse-numbers` off) and option-less flags land as `true`, matching the
- * historical string-based readers below.
- */
-const parsed = yargs(argv)
-    .parserConfiguration({
-        "boolean-negation": false,
-        "parse-numbers": false,
-        "populate--": true,
-    })
-    .exitProcess(false)
-    .help(false)
-    .version(false)
-    .strict(false)
-    .scriptName("")
-    .parseSync() as Record<string, unknown>;
+/** A yargs option backed by an env var. */
+export type EnvOption = Options & { env?: string };
 
-export const flag = (name: string): boolean => argv.includes(name);
+const TRUTHY_ENV = /^(1|true|yes|on)$/i;
 
-export const argFail = (
-    name: string,
-    value: string,
-    expected: string,
-): never => {
-    console.error(
-        `Invalid value for ${name}: "${value}" (expected ${expected})`,
+/** The set env vars of `options` as a yargs config object (keyed by option name). */
+const fromEnv = (
+    options: Record<string, EnvOption>,
+): Record<string, unknown> =>
+    Object.fromEntries(
+        Object.entries(options).flatMap(([key, opt]): [string, unknown][] => {
+            const raw =
+                opt.env === undefined ? undefined : process.env[opt.env];
+            if (raw === undefined) return [];
+            if (opt.type === "boolean")
+                return [[key, TRUTHY_ENV.test(raw.trim())]];
+            // An empty non-string env var (`PORT=`) means unset, not "invalid".
+            if (raw === "" && opt.type !== "string") return [];
+            return [[key, raw]];
+        }),
     );
-    process.exit(2);
-};
 
-/** The yargs value for `--name` (kebab or camel key), undefined when absent. */
-const parsedValue = (name: string): unknown =>
-    parsed[name.startsWith("--") ? name.slice(2) : name];
+/** yargs `coerce` for a bounded integer option. */
+export const integer =
+    (min = 0, max = Number.MAX_SAFE_INTEGER) =>
+    (value: number): number => {
+        if (!Number.isInteger(value) || value < min || value > max)
+            throw new Error(`${value} (expected an integer ${min}-${max})`);
+        return value;
+    };
 
-/** Reads `--name value` or `--name=value`; the overload guarantees a string when a fallback is given. */
-export function arg(name: string): string | undefined;
-export function arg(name: string, fallback: string): string;
-export function arg(name: string, fallback?: string): string | undefined {
-    const value = parsedValue(name);
-    return typeof value === "string" ? value : fallback;
-}
+/** yargs doesn't tell `coerce` its key: name the option in its errors. */
+const namedCoerce = <O extends Record<string, EnvOption>>(options: O): O =>
+    Object.fromEntries(
+        Object.entries(options).map(([key, opt]) => {
+            const coerce = opt.coerce;
+            if (!coerce) return [key, opt];
+            const named = (value: unknown) => {
+                try {
+                    return coerce(value);
+                } catch (err) {
+                    throw new Error(
+                        `Invalid value for --${key}: ${err instanceof Error ? err.message : String(err)}`,
+                    );
+                }
+            };
+            return [key, { ...opt, coerce: named }];
+        }),
+    ) as O;
 
-export const intArg = (
-    name: string,
-    fallback: number,
-    min = 0,
-    max = Number.MAX_SAFE_INTEGER,
-): number => {
-    const raw = arg(name);
-    if (raw === undefined) return fallback;
-    return parseBoundedInt(name, raw, fallback, min, max);
-};
+/** yargs over `args` (the process argv by default), without help/version and with `--no-x` kept literal. */
+const parser = (args: readonly string[] = argv): Argv =>
+    yargs([...args])
+        .parserConfiguration({ "boolean-negation": false })
+        .help(false)
+        .version(false)
+        .fail((msg, err) => {
+            console.error(msg ?? err?.message);
+            process.exit(2);
+        });
 
-export const enumArg = <T extends string>(
-    name: string,
-    allowed: readonly T[],
-    fallback: T,
-): T => {
-    const raw = arg(name);
-    if (raw === undefined) return fallback;
-    return (allowed as readonly string[]).includes(raw)
-        ? (raw as T)
-        : argFail(name, raw, allowed.join(" | "));
-};
-
-function parseBoundedInt(
-    name: string,
-    raw: string,
-    fallback: number,
-    min: number,
-    max: number,
-): number {
-    if (raw === "") return fallback;
-    const n = Number(raw);
-    return Number.isInteger(n) && n >= min && n <= max
-        ? n
-        : argFail(name, raw, `integer ${min}-${max}`);
-}
-
-// ── Unified CLI + env resolution ───────────────────────────────────────────
-// Every role resolves a setting the same way: CLI flag > env var > fallback
-// (the fallback is the config-file value or the default). Use the *Env
-// helpers below instead of inlining `process.env` lookups.
-
-/** True when the env var is set to a truthy value (1/true/yes/on, case-insensitive). */
-export const envFlag = (name: string): boolean => {
-    const v = process.env[name]?.trim().toLowerCase();
-    return v === "1" || v === "true" || v === "yes" || v === "on";
-};
-
-/** Boolean setting: a CLI flag or its env var (truthy values above). */
-export const flagOrEnv = (name: string, envName: string): boolean =>
-    flag(name) || envFlag(envName);
-
-/** String setting: CLI flag > env var > fallback. */
-export function argEnv(name: string, envName: string): string | undefined;
-export function argEnv(name: string, envName: string, fallback: string): string;
-export function argEnv(
-    name: string,
-    envName: string,
-    fallback?: string,
-): string | undefined {
-    return arg(name) ?? process.env[envName] ?? fallback;
-}
-
-/** Integer setting: CLI flag > env var > fallback. */
-export const intArgEnv = (
-    name: string,
-    envName: string,
-    fallback: number,
-    min = 0,
-    max = Number.MAX_SAFE_INTEGER,
-): number => {
-    const raw = arg(name) ?? process.env[envName];
-    if (raw === undefined) return fallback;
-    return parseBoundedInt(name, raw, fallback, min, max);
-};
-
-/** Enum setting: CLI flag > env var > fallback. */
-export const enumArgEnv = <T extends string>(
-    name: string,
-    allowed: readonly T[],
-    envName: string,
-    fallback: T,
-): T => {
-    const raw = arg(name) ?? process.env[envName];
-    if (raw === undefined) return fallback;
-    return (allowed as readonly string[]).includes(raw)
-        ? (raw as T)
-        : argFail(name, raw, allowed.join(" | "));
-};
+/** `parser()` with `options` declared and their env vars applied. */
+export const cli = <O extends Record<string, EnvOption>>(
+    options: O,
+    args?: readonly string[],
+) => parser(args).options(namedCoerce(options)).config(fromEnv(options));

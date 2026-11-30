@@ -20,7 +20,7 @@ import { readFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { argEnv } from "../../../shared/args";
+import { cli } from "../../../shared/args";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 import { ipQuery } from "../../../shared/ip";
 import { errorMessage } from "../../../shared/util";
@@ -30,11 +30,13 @@ import type { Iface, NetworkInterfaces, ReconfigureResult } from "./types";
 export { setIpQueryForTest } from "../../../shared/ip";
 export { leaselessGateway } from "./route_addresses";
 
-export const UPLINKS_FILE = argEnv(
-    "--uplinks",
-    "UPLINKS_FILE",
-    join(tmpdir(), "srtla_ips.txt"),
-);
+export const { uplinks: UPLINKS_FILE } = cli({
+    uplinks: {
+        type: "string",
+        env: "UPLINKS_FILE",
+        default: join(tmpdir(), "srtla_ips.txt"),
+    },
+}).parseSync();
 const FAILOVER_INTERVAL_MS = 2000;
 const CONNECTIVITY_HOST = "www.gstatic.com";
 const CONNECTIVITY_PATH = "/generate_204";

@@ -10,6 +10,7 @@ import type {
     ModuleStartContext,
     Params,
 } from "../../../shared/contracts/backend_module";
+import { cli, integer } from "../../../shared/args";
 import { ApiError } from "../../../shared/params";
 import {
 	captureCommandSync,
@@ -154,45 +155,66 @@ function updateModuleSlice(patch: Record<string, unknown>): void {
     core.state.settings.modules = modules;
 }
 
-function argValue(name: string): string | undefined {
-    const prefix = `${name}=`;
-    const argv = core.config.argv;
-    for (let index = 0; index < argv.length; index += 1) {
-        const arg = argv[index];
-        if (arg === name) return argv[index + 1];
-        if (arg.startsWith(prefix)) return arg.slice(prefix.length);
-    }
-    return undefined;
-}
-
-function firstDefined<T>(
-    ...values: Array<T | undefined | null>
-): T | undefined {
-    return values.find((value) => value !== undefined && value !== null);
-}
-
-function toPort(value: unknown, fallback: number, name: string): number {
-    if (value === undefined || value === null || value === "") return fallback;
-    const port = Number(value);
-    if (!Number.isInteger(port) || port < 1 || port > 65535)
-        throw new Error(`${name} must be a TCP port (1-65535)`);
-    return port;
-}
-
-function toOptionalPort(value: unknown, name: string): number {
-    if (value === undefined || value === null || value === "") return 0;
-    const port = Number(value);
-    if (!Number.isInteger(port) || port < 0 || port > 65535)
-        throw new Error(`${name} must be a TCP port (0-65535, 0 = disabled)`);
-    return port;
-}
-
-function toLatency(value: unknown): number {
-    if (value === undefined || value === null || value === "")
-        return DEFAULTS.srtLatencyMs;
-    const latency = Number(value);
-    if (!Number.isFinite(latency)) return DEFAULTS.srtLatencyMs;
-    return Math.min(30_000, Math.max(50, Math.trunc(latency)));
+/**
+ * The module's CLI options (CLI > env > `defaults` > built-in default),
+ * parsed from `core.config.argv` on each start. Invalid values throw.
+ */
+function parseArgs(defaults: Record<string, unknown> = {}) {
+    return cli(
+        {
+            "srtla-port": {
+                type: "number",
+                env: "SRTLA_PORT",
+                default: DEFAULTS.srtlaPort,
+                coerce: integer(1, 65535),
+            },
+            "srt-port": {
+                type: "number",
+                env: "SRT_PORT",
+                default: DEFAULTS.srtPort,
+                coerce: integer(1, 65535),
+            },
+            "srt-latency-ms": {
+                type: "number",
+                env: "SRT_LATENCY_MS",
+                default: DEFAULTS.srtLatencyMs,
+                coerce: (latency: number) =>
+                    Number.isFinite(latency)
+                        ? Math.min(30_000, Math.max(50, Math.trunc(latency)))
+                        : DEFAULTS.srtLatencyMs,
+            },
+            // 0 = disabled
+            "metrics-port": {
+                type: "number",
+                env: "SRTLA_METRICS_PORT",
+                default: 0,
+                coerce: integer(0, 65535),
+            },
+            "bind-host": {
+                type: "string",
+                env: "SRT_BIND_HOST",
+                default: DEFAULTS.bindHost,
+            },
+            "input-format": {
+                type: "string",
+                env: "INPUT_FORMAT",
+                choices: ["ts", "h264"] as const,
+                default: DEFAULTS.inputFormat,
+            },
+            profiles: {
+                type: "string",
+                env: "PROFILES_DIR",
+                default: DEFAULTS.profilesDir,
+            },
+            "rtmp-url-file": { type: "string", env: "RTMP_URL_FILE" },
+            // RTMP_URL ranks below --rtmp-url-file (see resolveOutputs).
+            "rtmp-url": { type: "string" },
+        },
+        core.config.argv,
+    )
+        .config(defaults)
+        .fail(false)
+        .parseSync();
 }
 
 function asString(value: unknown): string | undefined {
@@ -232,21 +254,16 @@ function resolveOutputs(): OutputSecret[] {
     const stored = data();
     if (stored.outputsConfigured === true) return configuredOutputSecrets();
 
-    const urlFile = firstDefined(
-        argValue("--rtmp-url-file"),
-        process.env.RTMP_URL_FILE,
-    );
-    const dynamicUrl = readFallbackUrlFile(urlFile);
-    const url =
-        argValue("--rtmp-url") ?? dynamicUrl ?? process.env.RTMP_URL ?? "";
+    const args = parseArgs();
+    const dynamicUrl = readFallbackUrlFile(args["rtmp-url-file"]);
+    const url = args["rtmp-url"] ?? dynamicUrl ?? process.env.RTMP_URL ?? "";
     if (url === "") return [];
 
     const keys = Array.isArray(stored.outputKeys) ? stored.outputKeys : [];
     const key =
-        firstDefined(
-            typeof keys[0] === "string" ? keys[0] : undefined,
-            process.env.RTMP_KEY,
-        ) ?? "";
+        (typeof keys[0] === "string" ? keys[0] : undefined) ??
+        process.env.RTMP_KEY ??
+        "";
     return [
         {
             service: srtlaServiceForUrl(url),
@@ -258,58 +275,23 @@ function resolveOutputs(): OutputSecret[] {
 
 function readConfig(): RuntimeConfig {
     const slice = moduleSlice();
-    const profileDir =
-        firstDefined(
-            argValue("--profiles"),
-            process.env.PROFILES_DIR,
-            asString(slice.profilesDir),
-            DEFAULTS.profilesDir,
-        ) ?? DEFAULTS.profilesDir;
-    const rawInputFormat = firstDefined(
-        argValue("--input-format"),
-        process.env.INPUT_FORMAT,
-        DEFAULTS.inputFormat,
-    ) as string;
-    if (rawInputFormat !== "ts" && rawInputFormat !== "h264")
-        throw new Error(
-            `--input-format must be ts or h264 (got ${rawInputFormat})`,
-        );
+    const args = parseArgs(
+        typeof slice.profilesDir === "string"
+            ? { profiles: slice.profilesDir }
+            : {},
+    );
 
     return {
-        srtlaPort: toPort(
-            firstDefined(argValue("--srtla-port"), process.env.SRTLA_PORT),
-            DEFAULTS.srtlaPort,
-            "--srtla-port",
-        ),
-        srtPort: toPort(
-            firstDefined(argValue("--srt-port"), process.env.SRT_PORT),
-            DEFAULTS.srtPort,
-            "--srt-port",
-        ),
-        srtLatencyMs: toLatency(
-            firstDefined(
-                argValue("--srt-latency-ms"),
-                process.env.SRT_LATENCY_MS,
-            ),
-        ),
-        metricsPort: toOptionalPort(
-            firstDefined(
-                argValue("--metrics-port"),
-                process.env.SRTLA_METRICS_PORT,
-            ),
-            "--metrics-port",
-        ),
-        bindHost:
-            firstDefined(
-                argValue("--bind-host"),
-                process.env.SRT_BIND_HOST,
-                DEFAULTS.bindHost,
-            ) ?? DEFAULTS.bindHost,
-        inputFormat: rawInputFormat,
+        srtlaPort: args["srtla-port"],
+        srtPort: args["srt-port"],
+        srtLatencyMs: args["srt-latency-ms"],
+        metricsPort: args["metrics-port"],
+        bindHost: args["bind-host"],
+        inputFormat: args["input-format"],
         profile:
             (typeof slice.profile === "string" ? slice.profile : undefined) ??
             DEFAULTS.profile,
-        profilesDir: profileDir,
+        profilesDir: args.profiles,
         outputs: resolveOutputs(),
     };
 }

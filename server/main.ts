@@ -7,7 +7,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { argEnv, flagOrEnv, intArgEnv } from "../shared/args";
+import { cli, integer } from "../shared/args";
 import { ensureGeneratedManifests } from "../shared/generated_manifests";
 import { appPath } from "../shared/paths";
 
@@ -15,11 +15,52 @@ import { appPath } from "../shared/paths";
 await ensureGeneratedManifests();
 const { createControlServer } = await import("./core/app");
 
-const PORT = intArgEnv("--port", "SERVER_PORT", 8090, 1, 65535);
-const HOST = argEnv("--host", "SERVER_HOST", "0.0.0.0");
-const NO_AUTH = flagOrEnv("--no-auth", "NO_AUTH");
-const DB_FILE = argEnv("--db", "DB_FILE", "database.sqlite");
-const STORAGE_DIR = argEnv("--storage", "STORAGE_DIR", "assets");
+const {
+    port: PORT,
+    host: HOST,
+    "no-auth": NO_AUTH,
+    db: DB_FILE,
+    storage: STORAGE_DIR,
+} = cli({
+    port: {
+        type: "number",
+        env: "SERVER_PORT",
+        default: 8090,
+        coerce: integer(1, 65535),
+        describe: "HTTP port",
+    },
+    host: {
+        type: "string",
+        env: "SERVER_HOST",
+        default: "0.0.0.0",
+        describe: "Bind address",
+    },
+    "no-auth": {
+        type: "boolean",
+        env: "NO_AUTH",
+        default: false,
+        describe: "Disable login (anyone can register and control devices)",
+    },
+    db: {
+        type: "string",
+        env: "DB_FILE",
+        default: "database.sqlite",
+        describe: "SQLite database file",
+    },
+    storage: {
+        type: "string",
+        env: "STORAGE_DIR",
+        default: "assets",
+        describe: "Asset storage directory",
+    },
+})
+    .scriptName("server")
+    .usage(
+        "$0 [options]\n\nEvery option also reads its env var (CLI > env > default).",
+    )
+    .help()
+    .alias("h", "help")
+    .parseSync();
 
 /**
  * A fresh storage dir (a bind-mounted volume in Docker/Nomad) has no overlay

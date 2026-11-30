@@ -5,31 +5,36 @@
  * intended to keep the bearer active. Results are pushed as the retained
  * `modems.keepalive` event.
  */
-import { argEnv, intArgEnv } from "../../../shared/args";
+import { cli, integer } from "../../../shared/args";
 import type { Emit } from "../../../shared/contracts/backend_module";
 import { errorMessage } from "../../../shared/util";
 import { sendKeepalive } from "./keepalive_udp";
 import type { ModemInfo, ModemKeepalive, ModemKeepaliveEvent } from "./types";
 
 export const KEEPALIVE_EVENT = "modems.keepalive";
-const KEEPALIVE_INTERVAL_MS = intArgEnv(
-	"--modem-keepalive-ms",
-	"MODEM_KEEPALIVE_MS",
-	50_000,
-	5_000,
-);
-const KEEPALIVE_TARGET = argEnv(
-	"--modem-keepalive-target",
-	"MODEM_KEEPALIVE_TARGET",
-	"1.1.1.1",
-);
-const KEEPALIVE_PORT = intArgEnv(
-	"--modem-keepalive-port",
-	"MODEM_KEEPALIVE_PORT",
-	53,
-	1,
-	65535,
-);
+const {
+	"modem-keepalive-ms": KEEPALIVE_INTERVAL_MS,
+	"modem-keepalive-target": KEEPALIVE_TARGET,
+	"modem-keepalive-port": KEEPALIVE_PORT,
+} = cli({
+	"modem-keepalive-ms": {
+		type: "number",
+		env: "MODEM_KEEPALIVE_MS",
+		default: 50_000,
+		coerce: integer(5_000),
+	},
+	"modem-keepalive-target": {
+		type: "string",
+		env: "MODEM_KEEPALIVE_TARGET",
+		default: "1.1.1.1",
+	},
+	"modem-keepalive-port": {
+		type: "number",
+		env: "MODEM_KEEPALIVE_PORT",
+		default: 53,
+		coerce: integer(1, 65535),
+	},
+}).parseSync();
 
 interface KeepaliveDeps {
 	detect: () => Promise<ModemInfo[]>;

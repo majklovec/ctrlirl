@@ -17,7 +17,8 @@
  *
  * Core client files (client/backend/):
  *   main.ts         the process: services, modules, signal handling
- *   config.ts       core CLI arguments and derived settings
+ *   config.ts       core settings (parsed CLI options) and derived values
+ *   options.ts      core CLI options (yargs) and their env vars
  *   state.ts        persistent state (config file) — core settings + module sections
  *   modules.ts      module lifecycle: slices, start/stop, RPC ownership, status, setup
  *   module_core.ts  the process-services bag handed to modules

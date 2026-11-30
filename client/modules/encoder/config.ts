@@ -1,23 +1,23 @@
 /* CLI arguments of the encoder module (env fallbacks as before). */
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { argEnv } from "../../../shared/args";
+import { cli } from "../../../shared/args";
 
-const TMP = tmpdir();
+const args = cli({
+    encoder: { type: "string", env: "ENCODER_BIN", default: "" },
+    pipelines: { type: "string", env: "PIPELINES_DIR", default: "./pipeline" },
+    "encoder-conf": { type: "string", env: "ENCODER_CONF", default: "" },
+    "coder-api": {
+        type: "string",
+        env: "CTRLIRL_CODER_API",
+        default: "127.0.0.1:8899",
+    },
+}).parseSync();
 
-export const ENCODER_BIN =
-    argEnv("--encoder", "ENCODER_BIN") || "ctrlirl-coder";
-export const PIPELINES_DIR = argEnv(
-    "--pipelines",
-    "PIPELINES_DIR",
-    "./pipeline",
-);
+// An empty value (e.g. `ENCODER_BIN=` from compose) also selects the default.
+export const ENCODER_BIN = args.encoder || "ctrlirl-coder";
+export const PIPELINES_DIR = args.pipelines;
 export const ENCODER_CONF =
-    argEnv("--encoder-conf", "ENCODER_CONF") ||
-    join(TMP, "ctrlirl-coder.toml");
+    args["encoder-conf"] || join(tmpdir(), "ctrlirl-coder.toml");
 /** ctrlirl-coder's HTTP API (SRTLA telemetry at `/srtla`); "" disables it. */
-export const CODER_API = argEnv(
-    "--coder-api",
-    "CTRLIRL_CODER_API",
-    "127.0.0.1:8899",
-);
+export const CODER_API = args["coder-api"];

@@ -62,8 +62,9 @@ that its role runs.
 A module ships:
 -   `backend.ts` — default-exports a `BackendModule` (see
     [`shared/contracts/backend_module.ts`](../../shared/contracts/backend_module.ts)). Runs in Bun on
-    the host: **no** mithril/DOM. It parses its own CLI arguments
-    (`shared/args`), owns its persisted sections, validates its own RPC
+    the host: **no** mithril/DOM. It declares and parses its own CLI
+    options as yargs options with an `env` fallback (`cli()` from
+    `shared/args`), owns its persisted sections, validates its own RPC
     parameters (`shared/params`) and reaches the process only through the
     `core` bag it is handed.
 -   `frontend.tsx` — optional (only modules with a device-page card, a
