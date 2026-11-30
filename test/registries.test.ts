@@ -157,15 +157,22 @@ describe("module registries", () => {
         ]);
         const moduleIds = new Set(ALL_MODULES.map((module) => module.id));
         for (const definition of definitions)
-            for (const moduleId of [
-                ...definition.requires.modules,
-                ...(definition.requires.defaultEnabledModules ?? []),
-                ...(definition.requires.optionalModules ?? []),
-            ])
+            for (const { name } of definition.requires.modules)
                 expect(
-                    moduleIds.has(moduleId),
-                    `${definition.id} references unknown module ${moduleId}`,
+                    moduleIds.has(name),
+                    `${definition.id} references unknown module ${name}`,
                 ).toBe(true);
+    });
+
+    test("role modules carry a valid enabled state and unique names", () => {
+        const states = new Set(["on", "optional-on", "optional-off"]);
+        for (const definition of roleDefinitions()) {
+            expect(definition.requires.modules.length > 0).toBe(true);
+            const names = definition.requires.modules.map((m) => m.name);
+            expect(new Set(names).size).toBe(names.length);
+            for (const m of definition.requires.modules)
+                expect(states.has(m.enabled), m.enabled).toBe(true);
+        }
     });
 
     test("frontend discovery: directory name matches a registration id", () => {
@@ -378,9 +385,8 @@ describe("module registries", () => {
     });
 });
 
-// Role presets come from module registrations: the encoder module serves the
-// encoder role, the OBS controller defaults on for the dedicated OBS role and
-// remains opt-in elsewhere.
+// Role presets come from the role definitions: each role's `modules` list
+// carries its default state (`on` / `optional-on` are on, `optional-off` off).
 describe("role presets from the registrations", () => {
     test("default modules follow the roles each module serves", () => {
         const on = (role: Parameters<typeof defaultModules>[0]) =>
@@ -388,7 +394,8 @@ describe("role presets from the registrations", () => {
                 .filter(([, slice]) => slice.enabled)
                 .map(([key]) => key)
                 .sort();
-        // The CtrLink streamer runs always on encoders (no start/stop).
+        // The CtrLink streamer runs always on encoders (no start/stop);
+        // ssh/speedtest/systeminfo are default-on, obs/streamdeck/wifi opt-in.
         expect(on("encoder")).toEqual([
             "ctrlink_streamer",
             "encoder",
@@ -400,16 +407,15 @@ describe("role presets from the registrations", () => {
             "systeminfo",
         ]);
         // The relay box runs the network module (iface bonding + detection)
-        // and keeps its modem uplinks dialled (the CtrLink relay itself is
-        // opt-in). speedtest serves every role (no `roles` field) → enabled
-        // everywhere.
+        // and keeps its modem uplinks dialled.
         expect(on("ctrlink_relay")).toEqual([
             "modems",
             "network",
             "speedtest",
+            "ssh",
             "systeminfo",
         ]);
-        expect(on("obs")).toEqual(["obs", "speedtest", "systeminfo"]);
+        expect(on("obs")).toEqual(["obs", "speedtest", "ssh", "systeminfo"]);
     });
 
     test("a module's stored slice key is its id unless it declares a configKey", () => {

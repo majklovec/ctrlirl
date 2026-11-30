@@ -264,39 +264,35 @@ function validateRole(definition: RoleDefinition): void {
     const requires = definition.requires;
     if (requires === undefined || requires === null)
         throw new Error(`role ${id}: requires { modules, capabilities }`);
-    if (!isStringArray(requires.modules) || requires.modules.length === 0)
-        throw new Error(`role ${id}: requires.modules must be a non-empty string array`);
-    if (requires.defaultEnabledModules !== undefined && !isStringArray(requires.defaultEnabledModules))
-        throw new Error(`role ${id}: requires.defaultEnabledModules must be a string array`);
-    if (requires.optionalModules !== undefined && !isStringArray(requires.optionalModules))
-        throw new Error(`role ${id}: requires.optionalModules must be a string array`);
+    if (
+        !Array.isArray(requires.modules) ||
+        requires.modules.length === 0 ||
+        !requires.modules.every(
+            (m) =>
+                typeof m === "object" &&
+                m !== null &&
+                typeof m.name === "string" &&
+                (m.enabled === "on" ||
+                    m.enabled === "optional-on" ||
+                    m.enabled === "optional-off"),
+        )
+    )
+        throw new Error(
+            `role ${id}: requires.modules must be a non-empty array of { name, enabled: "on" | "optional-on" | "optional-off" }`,
+        );
     if (!isStringArray(requires.capabilities))
         throw new Error(`role ${id}: requires.capabilities must be a string array`);
     const provides = definition.provides;
     if (provides === undefined || provides === null || !isStringArray(provides.capabilities))
         throw new Error(`role ${id}: provides.capabilities must be a string array`);
 
-    const defaultEnabled = requires.defaultEnabledModules ?? [];
-    const optional = requires.optionalModules ?? [];
-    const lists: { name: string; ids: readonly string[] }[] = [
-        { name: "requires.modules", ids: requires.modules },
-        { name: "requires.defaultEnabledModules", ids: defaultEnabled },
-        { name: "requires.optionalModules", ids: optional },
-    ];
     const seen = new Set<string>();
-    for (const list of lists)
-        for (const moduleId of list.ids) {
-            if (seen.has(moduleId))
-                throw new Error(
-                    `role ${id}: module ${moduleId} is listed in multiple module lists`,
-                );
-            seen.add(moduleId);
-        }
-    const modules = [
-        ...requires.modules,
-        ...defaultEnabled,
-        ...optional,
-    ];
+    for (const m of requires.modules) {
+        if (seen.has(m.name))
+            throw new Error(`role ${id}: module ${m.name} is listed twice`);
+        seen.add(m.name);
+    }
+    const modules = requires.modules.map((m) => m.name);
     for (const moduleId of modules) {
         const mod = roleModuleMap.get(moduleId);
         if (mod === undefined)

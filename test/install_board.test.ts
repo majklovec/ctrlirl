@@ -121,7 +121,10 @@ describe("board delta merge", () => {
 			id: "ctrlink_streamer",
 			titleKey: "t",
 			order: 1,
-			requires: { modules: ["streamer"], capabilities: [] },
+			requires: {
+				modules: [{ name: "streamer", enabled: "on" }],
+				capabilities: [],
+			},
 			provides: { capabilities: [] },
 		};
 		const plan = await buildPlan(

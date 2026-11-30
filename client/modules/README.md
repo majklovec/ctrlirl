@@ -154,13 +154,13 @@ and mutates its own sections (`data.encoder`, `data.network`, …)
 and calls `core.saveState()`; runtime state (pids, counters) stays in module
 variables. The per-module settings slices (`settings.modules[<configKey>]`)
 are seeded from the role's module list (a module is `enabled` by default when
-the role lists it in `requires.modules` or `requires.defaultEnabledModules`,
-see [Roles](#roles)) + `configDefaults`
+the role lists it with `enabled: "on"` or `"optional-on"`, see
+[Roles](#roles)) + `configDefaults`
 when setup completes and backfilled at every load.
 
 ### Optional modules
 
-A module a role lists in `requires.optionalModules` is **optional**: it is
+A module a role lists with `enabled: "optional-off"` is **optional**: it is
 seeded `enabled: false` and only starts when the user turns it on (Modules
 panel / `modules.configure`, or the setup wizard). The lifecycle is
 `configureModule(id, {enabled, config})` in
@@ -346,14 +346,13 @@ modules consume and register*; a **module never names a role**. Roles live in
 
 A `RoleDefinition` declares:
 
--   `requires.modules` — the **required** modules, enabled by default on this
-    role; their slices seed `enabled: true` on a fresh device and the operator
-    cannot disable them.
--   `requires.defaultEnabledModules` — modules that are enabled by default on
-    this role but **not** required: the operator may disable them from the
-    Modules panel (e.g. `ssh`, `speedtest`, `systeminfo` on `encoder`).
--   `requires.optionalModules` — modules the role can run but that start
-    disabled (opt-in).
+-   `requires.modules` — one entry per module this role runs:
+    `{ "name": "<module id>", "enabled": "on" | "optional-on" | "optional-off" }`.
+    `on` — required, enabled by default, the operator cannot disable it;
+    `optional-on` — enabled by default but the operator may disable it from
+    the Modules panel (e.g. `ssh`, `speedtest`, `systeminfo` on `encoder`);
+    `optional-off` — starts disabled (opt-in). Slices of the enabled-by-default
+    modules seed `enabled: true` on a fresh device.
 -   `requires.capabilities` — the capability names the role's modules
     `services.consumes`; validated to equal the sorted union of `consumes`
     across the role's modules.
@@ -396,9 +395,9 @@ depends on `modems`, and `encoder`, `ctrlink_relay`, `ctrlink_streamer`,
    Optional<boolean>` (its default-on flag per role), `configFields` (+
    `configSchema`/`configDefaults`/`checkDependencies`) and a `title` — see
    [Optional modules](#optional-modules). A module never names a role; to make
-   it run on a role, add its id to that role's `requires.modules`,
-   `requires.defaultEnabledModules` or `requires.optionalModules` in
-   `client/roles/<role>/role.json` (see [Roles](#roles)).
+   it run on a role, add a `{ "name": "<id>", "enabled": "..." }` entry to that
+   role's `requires.modules` in `client/roles/<role>/role.json` (see
+   [Roles](#roles)).
 3. Put the module's translations in `modules/<id>/i18n/<lang>.json` (all
    languages in `shared/languages.ts`) and its wire types in `types.ts`.
 4. **No core edits** — the backend scan picks up the module, and `predev`

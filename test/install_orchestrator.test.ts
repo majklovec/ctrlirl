@@ -57,7 +57,10 @@ function roleWith(mods: readonly string[]): RoleDefinition {
         id: "testrole",
         titleKey: "t",
         order: 1,
-        requires: { modules: mods, capabilities: [] },
+        requires: {
+            modules: mods.map((name) => ({ name, enabled: "on" as const })),
+            capabilities: [],
+        },
         provides: { capabilities: [] },
     };
 }

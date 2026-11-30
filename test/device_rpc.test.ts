@@ -215,7 +215,6 @@ describe("device RPC surface", () => {
         ["obs", "stream.start"],
         ["obs", "encoder.stop"],
         ["obs", "modems.enable"],
-        ["obs", "ssh.status"],
     ] as const)(
         "rejects %s before invoking %s or logging",
         async (role, method) => {

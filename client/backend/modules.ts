@@ -258,37 +258,34 @@ export async function moduleInfos(): Promise<ModuleInfoView[]> {
                 deps = { ok: false, messageKey: "mods.deps_timeout" };
             }
         }
-        const required = def.requires.modules.includes(mod.id);
+        const entryDef = def.requires.modules.find(
+            (m) => m.name === mod.id,
+        );
+        const required = entryDef?.enabled === "on";
         return {
             id: mod.id,
             title: mod.title,
             titleKey: mod.titleKey,
             required,
-            defaultOn:
-                def.requires.modules.includes(mod.id) ||
-                (def.requires.defaultEnabledModules ?? []).includes(mod.id),
+            defaultOn: entryDef?.enabled !== "optional-off",
             optional: !required,
             enabled: slice?.enabled === true,
             fields: infoFields(mod, slice),
             deps,
         };
     };
-    const entries = [
-        ...def.requires.modules.map((id) => moduleById(id)),
-        ...(def.requires.defaultEnabledModules ?? []).map((id) =>
-            moduleById(id),
-        ),
-        ...(def.requires.optionalModules ?? []).map((id) => moduleById(id)),
-    ].filter((m): m is Module => m !== undefined && m.kind === "device");
+    const entries = def.requires.modules
+        .map((m) => moduleById(m.name))
+        .filter((m): m is Module => m !== undefined && m.kind === "device");
     return Promise.all(entries.map((m) => build(m)));
 }
 
-/** True when the active role lists this module as required (not user-toggleable). */
+/** True when the active role lists this module as required (`enabled: "on"`, not user-toggleable). */
 export function isRequiredModule(id: string): boolean {
     const role = effectiveRole();
     const def =
         role === undefined ? undefined : ROLES.find((r) => r.id === role);
-    return def?.requires.modules.includes(id) ?? false;
+    return def?.requires.modules.find((m) => m.name === id)?.enabled === "on";
 }
 
 /**
@@ -302,8 +299,9 @@ export function optionalModuleInfo(): Record<
 > {
     const out: Record<string, readonly ModuleInfoView[]> = {};
     for (const def of roleDefinitions()) {
-        const mods = (def.requires.optionalModules ?? [])
-            .map((id) => moduleById(id))
+        const mods = def.requires.modules
+            .filter((m) => m.enabled === "optional-off")
+            .map((m) => moduleById(m.name))
             .filter((m): m is Module => m !== undefined && m.kind === "device");
         if (mods.length > 0)
             out[def.id] = mods.map((m) => ({
@@ -482,7 +480,11 @@ export async function seedOptionalModules(
     optional: Record<string, unknown>,
 ): Promise<void> {
     const def = ROLES.find((r) => r.id === role);
-    const allowed = new Set(def?.requires.optionalModules ?? []);
+    const allowed = new Set(
+        def?.requires.modules
+            .filter((m) => m.enabled === "optional-off")
+            .map((m) => m.name) ?? [],
+    );
     for (const [id, raw] of Object.entries(optional)) {
         const mod = moduleById(id);
         if (!mod || mod.kind !== "device" || !allowed.has(id))

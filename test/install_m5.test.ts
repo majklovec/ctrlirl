@@ -301,7 +301,10 @@ describe("switchRole (orchestrator + fake bundle)", () => {
         id,
         titleKey: id,
         order: 0,
-        requires: { modules, capabilities: [] },
+        requires: {
+            modules: modules.map((name) => ({ name, enabled: "on" as const })),
+            capabilities: [],
+        },
         provides: { capabilities: [] },
     });
 

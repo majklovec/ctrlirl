@@ -133,7 +133,7 @@ describe("encoder install plan", () => {
         id: "encoder",
         titleKey: "role.encoder",
         order: 1,
-        requires: { modules: ["encoder"], capabilities: [] },
+        requires: { modules: [{ name: "encoder", enabled: "on" }], capabilities: [] },
         provides: { capabilities: [] },
     };
 

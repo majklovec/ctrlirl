@@ -10,6 +10,23 @@ export type Role = string;
  */
 export type RoleInstallSpec = Omit<Partial<ModuleInstallSpec>, "services" | "hooks">;
 
+/**
+ * A module's default state on a role:
+ * - `on` — enabled by default, **required** (the operator cannot disable it)
+ * - `optional-on` — enabled by default, but the operator may disable it
+ * - `optional-off` — disabled by default (opt-in from the Modules panel /
+ *   setup wizard)
+ */
+export type RoleModuleEnabled = "on" | "optional-on" | "optional-off";
+
+/** One module a role runs, with its default enabled state. */
+export interface RoleModule {
+    /** The module id (its directory under `client/modules`). */
+    name: string;
+    /** The module's default state on this role. */
+    enabled: RoleModuleEnabled;
+}
+
 /** A role's declared dependencies and contributions. */
 export interface RoleDefinition {
     id: Role;
@@ -26,16 +43,12 @@ export interface RoleDefinition {
     install?: RoleInstallSpec;
     /** What this role needs from its modules. */
     requires: {
-        /** Modules that run on this role and are enabled by default (all must exist). */
-        modules: readonly string[];
         /**
-         * Modules that run on this role, are enabled by default, but are NOT
-         * required: the operator may disable them. (Contrast: `modules` are
-         * required and not user-toggleable, `optionalModules` are default-off.)
+         * The modules this role runs and each one's default enabled state.
+         * All `name`s must exist. `on` modules are required; the `optional-*`
+         * ones the operator may toggle.
          */
-        defaultEnabledModules?: readonly string[];
-        /** Modules that run on this role but are disabled by default. */
-        optionalModules?: readonly string[];
+        modules: readonly RoleModule[];
         /** Capabilities this role's modules consume; the union of their `services.consumes`. */
         capabilities: readonly string[];
     };

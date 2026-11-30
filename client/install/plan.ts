@@ -33,12 +33,8 @@ export async function buildPlan(
     const board = opts.boardId ?? (await detectBoardId());
     const ordered: ModulePlan[] = [];
 
-    // 1. Every module the role declares (required, default-enabled, optional).
-    const moduleIds = [
-        ...roleDef.requires.modules,
-        ...(roleDef.requires.defaultEnabledModules ?? []),
-        ...(roleDef.requires.optionalModules ?? []),
-    ];
+    // 1. Every module the role declares (in its default-enabled order).
+    const moduleIds = roleDef.requires.modules.map((m) => m.name);
     const deviceRoot = opts.moduleRoot ?? installModuleRoot();
     for (const id of moduleIds) {
         const moduleDir = `${deviceRoot}/${id}`;

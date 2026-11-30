@@ -44,10 +44,11 @@ self-contained evaluator for the subset of JSON Schema the spec uses
 ### `RoleDefinition.requires.modules`, not a top-level `modules`
 
 The handoff sketched role specs with a flat module list. The repo's
-`RoleDefinition` (shared/contracts/roles.ts) carries
-`requires.modules` (+ `requires.optionalModules`); the plan builder
-(`client/install/plan.ts`) reads those. `RoleDefinition.install` (added in
-M2) is the role-wide spec, merged as a synthetic `__role__` plan entry.
+`RoleDefinition` (shared/contracts/roles.ts) carries `requires.modules` —
+one `{ name, enabled }` entry per module (`on` / `optional-on` /
+`optional-off`) — and the plan builder (`client/install/plan.ts`) reads
+`name` from it. `RoleDefinition.install` (added in M2) is the role-wide
+spec, merged as a synthetic `__role__` plan entry.
 
 ### Board detection and the per-board delta layer
 

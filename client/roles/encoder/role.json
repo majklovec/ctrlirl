@@ -7,14 +7,18 @@
     "setupSelectable": true,
     "requires": {
         "modules": [
-            "encoder",
-            "ctrlink_streamer",
-            "network",
-            "srtla",
-            "modems"
+            { "name": "encoder",          "enabled": "on" },
+            { "name": "ctrlink_streamer", "enabled": "on" },
+            { "name": "network",          "enabled": "on" },
+            { "name": "srtla",            "enabled": "on" },
+            { "name": "modems",           "enabled": "on" },
+            { "name": "ssh",              "enabled": "optional-on" },
+            { "name": "speedtest",        "enabled": "optional-on" },
+            { "name": "systeminfo",       "enabled": "optional-on" },
+            { "name": "obs",              "enabled": "optional-off" },
+            { "name": "streamdeck",       "enabled": "optional-off" },
+            { "name": "wifi",             "enabled": "optional-off" }
         ],
-        "defaultEnabledModules": ["ssh", "speedtest", "systeminfo"],
-        "optionalModules": ["obs", "streamdeck", "wifi"],
         "capabilities": [
             "network.uplinks",
             "network.ctrlink",

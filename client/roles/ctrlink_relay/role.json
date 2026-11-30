@@ -5,9 +5,17 @@
     "order": 20,
     "setupSelectable": true,
     "requires": {
-        "modules": ["network", "modems", "ctrlink_relay"],
-        "defaultEnabledModules": ["ssh", "speedtest", "systeminfo"],
-        "optionalModules": ["obs", "streamdeck", "wifi"],
+        "modules": [
+            { "name": "ctrlink_relay", "enabled": "on" },
+            { "name": "network",       "enabled": "on" },
+            { "name": "modems",        "enabled": "on" },
+            { "name": "ssh",           "enabled": "optional-on" },
+            { "name": "speedtest",     "enabled": "optional-on" },
+            { "name": "systeminfo",    "enabled": "optional-on" },
+            { "name": "obs",           "enabled": "optional-off" },
+            { "name": "streamdeck",    "enabled": "optional-off" },
+            { "name": "wifi",          "enabled": "optional-off" }
+        ],
         "capabilities": ["modems.source", "network.interfaces"]
     },
     "provides": {
