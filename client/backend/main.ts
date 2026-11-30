@@ -5,6 +5,7 @@
  */
 import { i18nReady, t } from "../../shared/i18n";
 import { logger } from "../../shared/logger";
+import { initializeSentryClient } from "../instrument";
 import { startApiServer } from "./api";
 import { REMOTE_URL, ROLE } from "./config";
 import { flushLog, logEvent } from "./eventlog";
@@ -15,6 +16,9 @@ async function main(): Promise<void> {
 	await i18nReady;
 	// "none": no role selected — the web UI (setup wizard) is up, no module runs.
 	logger.info(`ctrlirl device (Bun) — role: ${ROLE ?? "none"}`);
+	// Now that the role is resolved, install Sentry (no-op without SENTRY_DSN);
+	// the release embeds the role so reports say which device type crashed.
+	initializeSentryClient(ROLE);
 
 	let shuttingDown = false;
 	const shutdown = async (signal: string) => {

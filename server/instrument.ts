@@ -17,8 +17,11 @@ import * as Sentry from "@sentry/bun";
 import package_json from "../package.json";
 import { logger } from "../shared/logger";
 
+// The server has a single, fixed role ("server"), so it folds straight into
+// the release: `<name>-server@<version>`. SENTRY_RELEASE overrides it.
 const release =
-	process.env.SENTRY_RELEASE ?? `${package_json.name}@${package_json.version}`;
+	process.env.SENTRY_RELEASE ??
+	`${package_json.name}-server@${package_json.version}`;
 
 Sentry.init({
 	dsn: process.env.SENTRY_DSN,
@@ -29,5 +32,8 @@ Sentry.init({
 });
 
 if (process.env.SENTRY_DSN) {
-	logger.info("Sentry error reporting enabled (service: server, release: %s)", release);
+	logger.info(
+		"Sentry error reporting enabled (service: server, release: %s)",
+		release,
+	);
 }

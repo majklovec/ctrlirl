@@ -170,6 +170,6 @@ The device client and the control server log through [Pino](https://getpino.io) 
 The device client and the control server can report uncaught exceptions, unhandled rejections, and any `captureException()` call to [Sentry](https://sentry.io). It is entirely opt-in via environment variables:
 
 -   Set `SENTRY_DSN` in `.env` to enable reporting. Without it, all Sentry code paths are no-ops and nothing changes.
--   Events are tagged with the package `name@version` from `package.json` by default (e.g. `ctrlirl@12.2.0`); `SENTRY_RELEASE` overrides it if you need a custom value. Production runs use `NODE_ENV=production`, so events land in the production environment automatically.
+-   Reports are tagged with a release built from the package name, version, and role — the control server is `name-server@version` (e.g. `ctrlirl-server@12.2.0`), and the device client is `name-<role>@version` (e.g. `ctrlirl-encoder@12.2.0`) — so you can tell at a glance which box reported. `SENTRY_RELEASE` overrides it if you need a custom value. Production runs use `NODE_ENV=production`, so events land in the production environment automatically.
 -   Telemetry is sampled: `tracesSampleRate` is `1.0` in development and `0.2` in production.
 -   Diagnostics-channel-based tracing works everywhere: the dev scripts and the Docker images preload `@sentry/bun/import`, and the compiled binaries get the SDK's build-time transform via [scripts/build_binary.ts](scripts/build_binary.ts). Source-map uploads are not enabled — they need a `SENTRY_AUTH_TOKEN` CI secret.
