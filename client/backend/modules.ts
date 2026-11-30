@@ -210,10 +210,11 @@ export function configureModule(mod: Module, config: Params): void {
 }
 
 /**
- * Per-module info for the web UI's Modules panel: the role's required and
- * optional modules, with their editable fields (secret state masked as
- * `configured`) and the dependency preflight. A preflight that throws or
- * times out never fails the call — it reports `ok: false` (acceptance test).
+ * Per-module info for the web UI's Modules panel: the role's modules (all
+ * three lists — required, default-enabled, optional), with their editable
+ * fields (secret state masked as `configured`) and the dependency preflight.
+ * A preflight that throws or times out never fails the call — it reports
+ * `ok: false` (acceptance test).
  */
 /** The module's editable fields as serialized for the web UI (secret state masked). */
 const infoFields = (
@@ -244,10 +245,7 @@ export async function moduleInfos(): Promise<ModuleInfoView[]> {
     const def =
         role === undefined ? undefined : ROLES.find((r) => r.id === role);
     if (def === undefined) return [];
-    const build = async (
-        mod: Module,
-        required: boolean,
-    ): Promise<ModuleInfoView> => {
+    const build = async (mod: Module): Promise<ModuleInfoView> => {
         const slice = moduleSlice(mod);
         let deps: ModuleInfoView["deps"];
         if (mod.checkDependencies) {
@@ -260,11 +258,15 @@ export async function moduleInfos(): Promise<ModuleInfoView[]> {
                 deps = { ok: false, messageKey: "mods.deps_timeout" };
             }
         }
+        const required = def.requires.modules.includes(mod.id);
         return {
             id: mod.id,
             title: mod.title,
             titleKey: mod.titleKey,
             required,
+            defaultOn:
+                def.requires.modules.includes(mod.id) ||
+                (def.requires.defaultEnabledModules ?? []).includes(mod.id),
             optional: !required,
             enabled: slice?.enabled === true,
             fields: infoFields(mod, slice),
@@ -273,11 +275,12 @@ export async function moduleInfos(): Promise<ModuleInfoView[]> {
     };
     const entries = [
         ...def.requires.modules.map((id) => moduleById(id)),
+        ...(def.requires.defaultEnabledModules ?? []).map((id) =>
+            moduleById(id),
+        ),
         ...(def.requires.optionalModules ?? []).map((id) => moduleById(id)),
     ].filter((m): m is Module => m !== undefined && m.kind === "device");
-    return Promise.all(
-        entries.map((m) => build(m, def.requires.modules.includes(m.id))),
-    );
+    return Promise.all(entries.map((m) => build(m)));
 }
 
 /** True when the active role lists this module as required (not user-toggleable). */
@@ -308,6 +311,7 @@ export function optionalModuleInfo(): Record<
                 title: m.title,
                 titleKey: m.titleKey,
                 required: false,
+                defaultOn: false,
                 optional: true,
                 enabled: false,
                 fields: infoFields(m, undefined),

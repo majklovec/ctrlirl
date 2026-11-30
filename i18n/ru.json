@@ -332,6 +332,7 @@
   "set.description": "После сохранения настройки повторно применяются на сервере управления.",
   "set.hostname": "Имя хоста",
   "set.mod_cancel": "Cancel",
+  "set.mod_default_on": "Default on",
   "set.mod_deps_fail": "A dependency is missing",
   "set.mod_deps_na": "No dependency check",
   "set.mod_deps_ok": "Dependencies satisfied",

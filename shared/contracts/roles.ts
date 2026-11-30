@@ -28,6 +28,12 @@ export interface RoleDefinition {
     requires: {
         /** Modules that run on this role and are enabled by default (all must exist). */
         modules: readonly string[];
+        /**
+         * Modules that run on this role, are enabled by default, but are NOT
+         * required: the operator may disable them. (Contrast: `modules` are
+         * required and not user-toggleable, `optionalModules` are default-off.)
+         */
+        defaultEnabledModules?: readonly string[];
         /** Modules that run on this role but are disabled by default. */
         optionalModules?: readonly string[];
         /** Capabilities this role's modules consume; the union of their `services.consumes`. */

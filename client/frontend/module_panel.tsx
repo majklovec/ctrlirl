@@ -254,7 +254,13 @@ function row(info: ModuleInfoView): m.Vnode {
 			<div class="mp-name">
 				<span class="mp-title">{titleOf(info)}</span>
 				<Badge
-					text={info.required ? t("set.mod_required") : t("set.mod_optional")}
+					text={
+						info.required
+							? t("set.mod_required")
+							: info.defaultOn
+								? t("set.mod_default_on")
+								: t("set.mod_optional")
+					}
 					kind={info.required ? "on" : ""}
 				/>
 			</div>

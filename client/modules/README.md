@@ -154,7 +154,8 @@ and mutates its own sections (`data.encoder`, `data.network`, …)
 and calls `core.saveState()`; runtime state (pids, counters) stays in module
 variables. The per-module settings slices (`settings.modules[<configKey>]`)
 are seeded from the role's module list (a module is `enabled` by default when
-the role lists it in `requires.modules`, see [Roles](#roles)) + `configDefaults`
+the role lists it in `requires.modules` or `requires.defaultEnabledModules`,
+see [Roles](#roles)) + `configDefaults`
 when setup completes and backfilled at every load.
 
 ### Optional modules
@@ -345,8 +346,12 @@ modules consume and register*; a **module never names a role**. Roles live in
 
 A `RoleDefinition` declares:
 
--   `requires.modules` — the modules **enabled by default** on this role; their
-    slices seed `enabled: true` on a fresh device.
+-   `requires.modules` — the **required** modules, enabled by default on this
+    role; their slices seed `enabled: true` on a fresh device and the operator
+    cannot disable them.
+-   `requires.defaultEnabledModules` — modules that are enabled by default on
+    this role but **not** required: the operator may disable them from the
+    Modules panel (e.g. `ssh`, `speedtest`, `systeminfo` on `encoder`).
 -   `requires.optionalModules` — modules the role can run but that start
     disabled (opt-in).
 -   `requires.capabilities` — the capability names the role's modules
@@ -391,8 +396,9 @@ depends on `modems`, and `encoder`, `ctrlink_relay`, `ctrlink_streamer`,
    Optional<boolean>` (its default-on flag per role), `configFields` (+
    `configSchema`/`configDefaults`/`checkDependencies`) and a `title` — see
    [Optional modules](#optional-modules). A module never names a role; to make
-   it run on a role, add its id to that role's `requires.modules` (or
-   `optionalModules`) in `client/roles/<role>/role.json` (see [Roles](#roles)).
+   it run on a role, add its id to that role's `requires.modules`,
+   `requires.defaultEnabledModules` or `requires.optionalModules` in
+   `client/roles/<role>/role.json` (see [Roles](#roles)).
 3. Put the module's translations in `modules/<id>/i18n/<lang>.json` (all
    languages in `shared/languages.ts`) and its wire types in `types.ts`.
 4. **No core edits** — the backend scan picks up the module, and `predev`

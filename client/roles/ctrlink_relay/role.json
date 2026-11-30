@@ -5,13 +5,8 @@
     "order": 20,
     "setupSelectable": true,
     "requires": {
-        "modules": [
-            "network",
-            "modems",
-            "speedtest",
-            "systeminfo",
-            "ctrlink_relay"
-        ],
+        "modules": ["network", "modems", "ctrlink_relay"],
+        "defaultEnabledModules": ["ssh", "speedtest", "systeminfo"],
         "optionalModules": ["obs", "streamdeck", "wifi"],
         "capabilities": ["modems.source", "network.interfaces"]
     },

@@ -51,6 +51,9 @@ export interface ModuleInfoView {
     titleKey?: string;
     /** Listed in the role's `requires.modules` (runs unless the operator disables it). */
     required: boolean;
+    /** True when the role lists it in `requires.modules` or
+     * `requires.defaultEnabledModules` (enabled by default). */
+    defaultOn: boolean;
     /** True when the role lists it in `requires.optionalModules` (default-off). */
     optional: boolean;
     /** The module's current enabled flag. */

@@ -159,6 +159,7 @@ describe("module registries", () => {
         for (const definition of definitions)
             for (const moduleId of [
                 ...definition.requires.modules,
+                ...(definition.requires.defaultEnabledModules ?? []),
                 ...(definition.requires.optionalModules ?? []),
             ])
                 expect(

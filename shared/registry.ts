@@ -266,6 +266,8 @@ function validateRole(definition: RoleDefinition): void {
         throw new Error(`role ${id}: requires { modules, capabilities }`);
     if (!isStringArray(requires.modules) || requires.modules.length === 0)
         throw new Error(`role ${id}: requires.modules must be a non-empty string array`);
+    if (requires.defaultEnabledModules !== undefined && !isStringArray(requires.defaultEnabledModules))
+        throw new Error(`role ${id}: requires.defaultEnabledModules must be a string array`);
     if (requires.optionalModules !== undefined && !isStringArray(requires.optionalModules))
         throw new Error(`role ${id}: requires.optionalModules must be a string array`);
     if (!isStringArray(requires.capabilities))
@@ -274,13 +276,27 @@ function validateRole(definition: RoleDefinition): void {
     if (provides === undefined || provides === null || !isStringArray(provides.capabilities))
         throw new Error(`role ${id}: provides.capabilities must be a string array`);
 
+    const defaultEnabled = requires.defaultEnabledModules ?? [];
     const optional = requires.optionalModules ?? [];
-    for (const duplicate of requires.modules)
-        if (optional.includes(duplicate))
-            throw new Error(
-                `role ${id}: module ${duplicate} is listed in both requires.modules and requires.optionalModules`,
-            );
-    const modules = [...requires.modules, ...optional];
+    const lists: { name: string; ids: readonly string[] }[] = [
+        { name: "requires.modules", ids: requires.modules },
+        { name: "requires.defaultEnabledModules", ids: defaultEnabled },
+        { name: "requires.optionalModules", ids: optional },
+    ];
+    const seen = new Set<string>();
+    for (const list of lists)
+        for (const moduleId of list.ids) {
+            if (seen.has(moduleId))
+                throw new Error(
+                    `role ${id}: module ${moduleId} is listed in multiple module lists`,
+                );
+            seen.add(moduleId);
+        }
+    const modules = [
+        ...requires.modules,
+        ...defaultEnabled,
+        ...optional,
+    ];
     for (const moduleId of modules) {
         const mod = roleModuleMap.get(moduleId);
         if (mod === undefined)

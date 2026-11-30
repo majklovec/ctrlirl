@@ -332,6 +332,7 @@
   "set.description": "Nastavení se po uložení znovu použijí na řídicím serveru.",
   "set.hostname": "Název hostitele",
   "set.mod_cancel": "Zrušit",
+  "set.mod_default_on": "Default on",
   "set.mod_deps_fail": "Chybí závislost",
   "set.mod_deps_na": "Žádná kontrola závislostí",
   "set.mod_deps_ok": "Závislosti jsou splněny",

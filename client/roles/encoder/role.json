@@ -11,11 +11,9 @@
             "ctrlink_streamer",
             "network",
             "srtla",
-            "modems",
-            "ssh",
-            "speedtest",
-            "systeminfo"
+            "modems"
         ],
+        "defaultEnabledModules": ["ssh", "speedtest", "systeminfo"],
         "optionalModules": ["obs", "streamdeck", "wifi"],
         "capabilities": [
             "network.uplinks",

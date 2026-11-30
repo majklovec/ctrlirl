@@ -332,6 +332,7 @@
   "set.description": "Ustawienia zostaną ponownie zastosowane na serwerze sterowania po zapisaniu.",
   "set.hostname": "Nazwa hosta",
   "set.mod_cancel": "Cancel",
+  "set.mod_default_on": "Default on",
   "set.mod_deps_fail": "A dependency is missing",
   "set.mod_deps_na": "No dependency check",
   "set.mod_deps_ok": "Dependencies satisfied",

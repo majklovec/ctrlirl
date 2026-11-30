@@ -5,7 +5,8 @@
     "order": 40,
     "setupSelectable": true,
     "requires": {
-        "modules": ["obs", "speedtest", "systeminfo"],
+        "modules": ["obs"],
+        "defaultEnabledModules": ["ssh", "speedtest", "systeminfo"],
         "optionalModules": ["streamdeck", "wifi"],
         "capabilities": []
     },

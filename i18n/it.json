@@ -332,6 +332,7 @@
   "set.description": "Le impostazioni vengono riapplicate sul server di controllo dopo il salvataggio.",
   "set.hostname": "Nome host",
   "set.mod_cancel": "Cancel",
+  "set.mod_default_on": "Default on",
   "set.mod_deps_fail": "A dependency is missing",
   "set.mod_deps_na": "No dependency check",
   "set.mod_deps_ok": "Dependencies satisfied",
