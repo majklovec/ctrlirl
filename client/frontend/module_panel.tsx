@@ -247,22 +247,12 @@ function row(info: ModuleInfoView): m.Vnode {
 					title={depsTitle(info)}
 					onchange={() => void toggle(info)}
 				/>
-				<span class="mp-toggle-label">
-					{info.enabled ? t("set.mod_on") : t("set.mod_off")}
-				</span>
 			</label>
 			<div class="mp-name">
 				<span class="mp-title">{titleOf(info)}</span>
-				<Badge
-					text={
-						info.required
-							? t("set.mod_required")
-							: info.defaultOn
-								? t("set.mod_default_on")
-								: t("set.mod_optional")
-					}
-					kind={info.required ? "on" : ""}
-				/>
+				{info.required ? (
+					<Badge text={t("set.mod_required")} kind="on" />
+				) : null}
 			</div>
 			{info.fields.length > 0 ? (
 				// Mithril binds events only for lowercase `on*` attributes (a

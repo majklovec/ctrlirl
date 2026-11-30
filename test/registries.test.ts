@@ -38,6 +38,7 @@ const DEVICE_ORDER = [
 	"ctrlink_streamer",
 	"encoder",
 	"obs",
+	"software_update",
 	"speedtest",
 	"srtla",
 	"ssh",

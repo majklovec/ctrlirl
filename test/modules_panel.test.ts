@@ -251,6 +251,7 @@ describe("setup wizard optional-module selection", () => {
         const encoderMods = info.encoder ?? [];
         expect(encoderMods.map((m) => m.id).sort()).toEqual([
             "obs",
+            "software_update",
             "streamdeck",
             "wifi",
         ]);

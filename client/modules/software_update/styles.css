@@ -1,0 +1,75 @@
+.mod-su-card .su-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.5rem 0;
+}
+
+.mod-su-card .su-muted {
+    color: var(--muted);
+    font-size: 0.85em;
+}
+
+.mod-su-card .su-ok,
+.mod-su-card .su-error {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.9em;
+    white-space: pre-wrap;
+}
+
+.mod-su-card .su-ok {
+    background: color-mix(in srgb, var(--ok) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+}
+
+.mod-su-card .su-error {
+    background: color-mix(in srgb, var(--bad) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
+}
+
+/* The live update: one row per phase (download / unpack / set up). */
+.mod-su-card .su-live {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0.75rem 0;
+}
+
+.mod-su-card .su-row {
+    display: grid;
+    grid-template-columns: 6.5rem 3.5rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mod-su-card .su-row-label {
+    color: var(--text);
+}
+
+.mod-su-card .su-row-count {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.mod-su-card .su-bar {
+    height: 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--bg-glow-2);
+    overflow: hidden;
+}
+
+.mod-su-card .su-bar-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width var(--t);
+}
+
+.mod-su-card .su-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}

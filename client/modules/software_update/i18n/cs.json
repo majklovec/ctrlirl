@@ -1,0 +1,18 @@
+{
+    "update.title": "Software Update",
+    "update.run": "Update now",
+    "update.check": "Check now",
+    "update.checking": "Checking for updates…",
+    "update.confirm": "This updates the box's system packages (apt-get dist-upgrade). It can take a while and may reboot the box. Continue?",
+    "update.available": "Available",
+    "update.last_check": "Last check",
+    "update.done": "Update complete",
+    "update.downloading": "Downloading",
+    "update.unpacking": "Unpacking",
+    "update.setting_up": "Setting up",
+    "update.deps_no_apt": "apt-get not found — this box has no package manager to update.",
+    "update.already_running": "An update is already running.",
+    "update.log.started": "Update started",
+    "update.log.checked": "Package list refreshed",
+    "act.update.run": "Update now"
+}

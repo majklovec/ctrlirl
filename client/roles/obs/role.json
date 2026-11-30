@@ -10,7 +10,8 @@
             { "name": "ssh",        "enabled": "optional-on" },
             { "name": "speedtest",  "enabled": "optional-on" },
             { "name": "systeminfo", "enabled": "optional-on" },
-            { "name": "streamdeck", "enabled": "optional-off" },
+            { "name": "software_update", "enabled": "optional-off" },
+            { "name": "streamdeck",  "enabled": "optional-off" },
             { "name": "wifi",       "enabled": "optional-off" }
         ],
         "capabilities": []
