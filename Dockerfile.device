@@ -113,5 +113,5 @@ COPY pipeline ./pipeline
 EXPOSE 8085
 
 # Default entrypoint — override `command` in docker-compose to set the role.
-ENTRYPOINT ["bun", "client/backend/client.ts"]
+ENTRYPOINT ["bun", "--preload", "@sentry/bun/import", "client/backend/client.ts"]
 CMD ["--host", "0.0.0.0", "--port", "8085", "--role", "encoder", "--pipelines", "/app/pipeline"]

@@ -15,9 +15,9 @@
         "validate:install": "bun scripts/validate_install.ts",
         "smoke": "bun scripts/smoke.ts",
         "prebuild:client": "bun scripts/gen_pages.ts && bun scripts/gen_control_server_assets.ts",
-        "build:client": "bun build --compile --minify --sourcemap --format=esm --bytecode ./client/backend/client.ts --outfile dist/client && bun build --compile --minify --sourcemap --format=esm --bytecode ./client/backend/client.ts --outfile dist/client-arm --target=bun-linux-arm64",
+        "build:client": "bun scripts/build_binary.ts client",
         "prebuild:server": "bun scripts/gen_pages.ts && bun scripts/gen_control_server_assets.ts",
-        "build:server": "bun build --compile --minify --sourcemap --format=esm --bytecode ./server/main.ts --outfile dist/server",
+        "build:server": "bun scripts/build_binary.ts server",
         "package:client": "bun scripts/package_client.ts",
         "build:bundle": "bun run build:client && bun run package:client"
     },

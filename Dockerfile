@@ -53,5 +53,5 @@ RUN mkdir -p /app/generated && chown 1000:1000 /app/generated
 EXPOSE 8090
 
 # Default entrypoint — override with `command` in docker-compose
-ENTRYPOINT ["bun", "server/main.ts"]
+ENTRYPOINT ["bun", "--preload", "@sentry/bun/import", "server/main.ts"]
 CMD ["--host", "0.0.0.0", "--port", "8090"]
