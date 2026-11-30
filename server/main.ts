@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { cli, integer } from "../shared/args";
 import { ensureGeneratedManifests } from "../shared/generated_manifests";
 import { appPath } from "../shared/paths";
+import { logger } from "./logger";
 
 // Child-process environment (apt/dpkg, ffmpeg, ...) is pinned: fixed
 // locale, non-interactive dpkg prompts.
@@ -22,51 +23,51 @@ await ensureGeneratedManifests();
 const { createControlServer } = await import("./core/app");
 
 const {
-    port: PORT,
-    host: HOST,
-    "no-auth": NO_AUTH,
-    db: DB_FILE,
-    storage: STORAGE_DIR,
+	port: PORT,
+	host: HOST,
+	"no-auth": NO_AUTH,
+	db: DB_FILE,
+	storage: STORAGE_DIR,
 } = cli({
-    port: {
-        type: "number",
-        env: "SERVER_PORT",
-        default: 8090,
-        coerce: integer(1, 65535),
-        describe: "HTTP port",
-    },
-    host: {
-        type: "string",
-        env: "SERVER_HOST",
-        default: "0.0.0.0",
-        describe: "Bind address",
-    },
-    "no-auth": {
-        type: "boolean",
-        env: "NO_AUTH",
-        default: false,
-        describe: "Disable login (anyone can register and control devices)",
-    },
-    db: {
-        type: "string",
-        env: "DB_FILE",
-        default: "database.sqlite",
-        describe: "SQLite database file",
-    },
-    storage: {
-        type: "string",
-        env: "STORAGE_DIR",
-        default: "assets",
-        describe: "Asset storage directory",
-    },
+	port: {
+		type: "number",
+		env: "SERVER_PORT",
+		default: 8090,
+		coerce: integer(1, 65535),
+		describe: "HTTP port",
+	},
+	host: {
+		type: "string",
+		env: "SERVER_HOST",
+		default: "0.0.0.0",
+		describe: "Bind address",
+	},
+	"no-auth": {
+		type: "boolean",
+		env: "NO_AUTH",
+		default: false,
+		describe: "Disable login (anyone can register and control devices)",
+	},
+	db: {
+		type: "string",
+		env: "DB_FILE",
+		default: "database.sqlite",
+		describe: "SQLite database file",
+	},
+	storage: {
+		type: "string",
+		env: "STORAGE_DIR",
+		default: "assets",
+		describe: "Asset storage directory",
+	},
 })
-    .scriptName("server")
-    .usage(
-        "$0 [options]\n\nEvery option also reads its env var (CLI > env > default).",
-    )
-    .help()
-    .alias("h", "help")
-    .parseSync();
+	.scriptName("server")
+	.usage(
+		"$0 [options]\n\nEvery option also reads its env var (CLI > env > default).",
+	)
+	.help()
+	.alias("h", "help")
+	.parseSync();
 
 /**
  * A fresh storage dir (a bind-mounted volume in Docker/Nomad) has no overlay
@@ -75,29 +76,29 @@ const {
  * already owns — even an emptied one — is never re-seeded.
  */
 function seedOverlayTemplates(destDir: string) {
-    const seedDir = appPath("assets/overlay_templates");
-    if (existsSync(destDir) || !existsSync(seedDir)) return;
-    mkdirSync(destDir, { recursive: true });
-    for (const entry of readdirSync(seedDir, { withFileTypes: true }))
-        if (entry.isFile() && entry.name.endsWith(".html"))
-            copyFileSync(join(seedDir, entry.name), join(destDir, entry.name));
+	const seedDir = appPath("assets/overlay_templates");
+	if (existsSync(destDir) || !existsSync(seedDir)) return;
+	mkdirSync(destDir, { recursive: true });
+	for (const entry of readdirSync(seedDir, { withFileTypes: true }))
+		if (entry.isFile() && entry.name.endsWith(".html"))
+			copyFileSync(join(seedDir, entry.name), join(destDir, entry.name));
 }
 seedOverlayTemplates(join(STORAGE_DIR, "overlay_templates"));
 
 const app = await createControlServer({
-    hostname: HOST,
-    port: PORT,
-    noAuth: NO_AUTH,
-    databaseFile: DB_FILE,
-    storageDir: STORAGE_DIR,
+	hostname: HOST,
+	port: PORT,
+	noAuth: NO_AUTH,
+	databaseFile: DB_FILE,
+	storageDir: STORAGE_DIR,
 });
 
 const port = app.server?.port;
 if (port === undefined)
-    throw new Error("Elysia failed to start the control server");
-console.log(`ctrlirl control server on http://${HOST}:${port}/`);
-console.log(`Relays connect with: --remote ws://<this-host>:${port}/device`);
+	throw new Error("Elysia failed to start the control server");
+logger.info(`ctrlirl control server on http://${HOST}:${port}/`);
+logger.info(`Relays connect with: --remote ws://<this-host>:${port}/device`);
 if (NO_AUTH)
-    console.warn(
-        "WARNING: --no-auth — anyone can register devices and control them.",
-    );
+	logger.warn(
+		"WARNING: --no-auth — anyone can register devices and control them.",
+	);

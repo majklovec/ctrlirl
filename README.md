@@ -157,3 +157,10 @@ Run a role directly:
 ```sh
 sudo bun client/backend/client.ts --role encoder
 ```
+
+## Logging
+
+The device client and the control server log through [Pino](https://getpino.io) to stdout — structured JSON in production, pretty-printed in a development terminal.
+
+-   `LOG_LEVEL` sets the minimum level (`trace | debug | info | warn | error | fatal`); defaults to `debug` in a dev terminal and `info` otherwise.
+-   The web UI's event log (the `--log-file` journal of recorded events) is a separate, operator-facing view — every recorded event also appears in the process log.

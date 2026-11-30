@@ -1,7 +1,7 @@
 import { Elysia } from "elysia";
 import { originAllowed, text, upgradeRequired } from "../../../shared/http";
+import { logger } from "../../../shared/logger";
 import { socketMessage } from "../../../shared/socket_message";
-import { errorMessage } from "../../../shared/util";
 import { authEnabled, sessionFromRequest } from "../auth";
 import { ALLOWED_ORIGINS } from "../config";
 import { handleRequest } from "../methods";
@@ -30,7 +30,7 @@ export function deviceRpcPlugin() {
 					ws.send(await statusEvent());
 					for (const msg of retainedEvents()) ws.send(msg);
 				} catch (err: unknown) {
-					console.error("Initial status failed:", errorMessage(err));
+					logger.error({ err }, "Initial status failed");
 				}
 			},
 			async message(ws, raw) {

@@ -35,6 +35,7 @@ import { randomUUID } from "node:crypto";
 import type { Params } from "../../shared/contracts/backend_module";
 import { LANGUAGES, setCurrentLanguage, t } from "../../shared/i18n";
 import { isLoggedMethod, methodLog } from "../../shared/log_messages";
+import { logger } from "../../shared/logger";
 import {
 	ApiError,
 	checkColor,
@@ -68,9 +69,9 @@ import {
 	moduleById,
 	moduleInfos,
 	moduleSettings,
-	optionalModuleInfo,
 	moduleSetupInfo,
 	moduleStatuses,
+	optionalModuleInfo,
 	restartModule,
 	safeModules,
 	seedOptionalModules,
@@ -178,7 +179,11 @@ async function runRoleInstall(role: Role): Promise<{
 	}
 	if (res.installed)
 		logEvent("info", "Install", t("log.install_done", { role }));
-	return { installed: res.installed, missing: res.missing, skipped: res.skipped };
+	return {
+		installed: res.installed,
+		missing: res.missing,
+		skipped: res.skipped,
+	};
 }
 
 /** Wizard install step: apply the picked role's rules now; the step follows
@@ -430,7 +435,7 @@ export async function handleRequest(
 		});
 	} catch (err: unknown) {
 		const code = err instanceof ApiError ? err.code : 500;
-		if (code >= 500) console.error(`API error (${method || "?"}):`, err);
+		if (code >= 500) logger.error({ err, method: method ?? "?" }, "API error");
 		if (logged) {
 			const { section, action } = methodLog(method);
 			logEvent(

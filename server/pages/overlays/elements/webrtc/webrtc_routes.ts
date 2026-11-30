@@ -7,6 +7,7 @@
 import { type AnyElysia, Elysia } from "elysia";
 import type { ControlRouteContext } from "../../../../../shared/contracts/backend_module";
 import { text } from "../../../../../shared/http";
+import { logger } from "../../../../../shared/logger";
 import {
 	type IceServers,
 	mintTurnCredential,
@@ -51,7 +52,7 @@ async function refreshTurnServers(): Promise<void> {
 			turnServers = [STUN_SERVER, turn];
 		} catch (err) {
 			// Keep the previous (still-valid) set on a minting failure.
-			console.error("[webrtc] failed to mint TURN credential", err);
+			logger.error({ err }, "Failed to mint TURN credential");
 		}
 	} finally {
 		refreshingTurnServers = false;

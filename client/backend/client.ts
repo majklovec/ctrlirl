@@ -37,6 +37,7 @@
  * Module options are documented in the README.
  */
 import { ensureGeneratedManifests } from "../../shared/generated_manifests";
+import { logger } from "../../shared/logger";
 
 // The declarative install surface (handoff §13): `install`/`uninstall`/
 // `reinstall`/`switch-from`/`validate` intercept here, BEFORE the app graph
@@ -44,6 +45,7 @@ import { ensureGeneratedManifests } from "../../shared/generated_manifests";
 // default) auto-installs the role's rules if its state is missing, then
 // falls through to the app.
 import { installCli } from "../install/cli";
+
 // Child-process environment (apt/dpkg during install, ffmpeg, modem tools)
 // is pinned: fixed locale, non-interactive dpkg prompts.
 process.env["LANG"] = "C.UTF-8";
@@ -62,17 +64,15 @@ await ensureGeneratedManifests();
 // per-socket `error` handler in udp_relay (relay.ts / virtual_interface.ts),
 // which consumes network errors at the source.
 process.on("unhandledRejection", (reason: unknown) => {
-    console.error(
-        "[unhandledRejection]",
-        reason instanceof Error
-            ? `${reason.message}\n${reason.stack}`
-            : String(reason),
-    );
+	logger.error(
+		{ reason, err: reason instanceof Error ? reason : undefined },
+		"Unhandled rejection",
+	);
 });
 process.on("uncaughtException", (err: unknown) => {
-    console.error(
-        "[uncaughtException]",
-        err instanceof Error ? `${err.message}\n${err.stack}` : String(err),
-    );
+	logger.error(
+		{ err: err instanceof Error ? err : undefined, reason: err },
+		"Uncaught exception",
+	);
 });
 await import("./main");

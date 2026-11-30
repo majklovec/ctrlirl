@@ -8,6 +8,7 @@ import {
 	mapPoints,
 	overlays as overlaysTable,
 } from "../../../core/schema";
+import { logger } from "../../../logger";
 import {
 	migrateOverlayBlob,
 	normalizeOverlay,
@@ -49,7 +50,7 @@ export function persistOverlay(
 			})
 			.run();
 	} catch (err: unknown) {
-		console.error(`[overlays] persist ${databaseFile}:`, err);
+		logger.error({ err, databaseFile }, "Failed to persist overlay");
 	}
 }
 
@@ -65,7 +66,7 @@ export function pruneOverlay(
 		db.delete(mapPaths).where(eq(mapPaths.overlayId, id)).run();
 		db.delete(overlaysTable).where(eq(overlaysTable.id, id)).run();
 	} catch (err: unknown) {
-		console.error(`[overlays] prune ${databaseFile}:`, err);
+		logger.error({ err, databaseFile }, "Failed to prune overlay");
 	}
 }
 
@@ -134,9 +135,13 @@ function backfillFromLegacy(db: AppDatabase): void {
 					Date.now(),
 				);
 			} catch (err: unknown) {
-				console.warn(
-					`[overlays] dropping a legacy scene on backfill to ${row.owner}:`,
-					err instanceof Error ? err.message : err,
+				logger.warn(
+					{
+						owner: row.owner,
+						err: err instanceof Error ? err : undefined,
+						reason: err,
+					},
+					"Dropping a legacy scene on backfill",
 				);
 			}
 		}
@@ -174,9 +179,13 @@ export function loadOverlayStores(
 				updatedAt: row.updated_at,
 			});
 		} catch (err: unknown) {
-			console.warn(
-				`[overlays] dropping unmigratable overlay ${row.id}:`,
-				err instanceof Error ? err.message : err,
+			logger.warn(
+				{
+					overlayId: row.id,
+					err: err instanceof Error ? err : undefined,
+					reason: err,
+				},
+				"Dropping unmigratable overlay",
 			);
 		}
 	}

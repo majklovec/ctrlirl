@@ -4,7 +4,7 @@
  * (source runs) and imports this.
  */
 import { i18nReady, t } from "../../shared/i18n";
-import { errorMessage } from "../../shared/util";
+import { logger } from "../../shared/logger";
 import { startApiServer } from "./api";
 import { REMOTE_URL, ROLE } from "./config";
 import { flushLog, logEvent } from "./eventlog";
@@ -14,7 +14,7 @@ import { startRemote, stopRemote } from "./remote";
 async function main(): Promise<void> {
 	await i18nReady;
 	// "none": no role selected — the web UI (setup wizard) is up, no module runs.
-	console.log(`=== ctrlirl device (Bun) — role: ${ROLE ?? "none"} ===\n`);
+	logger.info(`ctrlirl device (Bun) — role: ${ROLE ?? "none"}`);
 
 	let shuttingDown = false;
 	const shutdown = async (signal: string) => {
@@ -24,14 +24,14 @@ async function main(): Promise<void> {
 			process.exit(1);
 		}
 		shuttingDown = true;
-		console.log(`\nReceived ${signal}, shutting down...`);
+		logger.info(`Received ${signal}, shutting down`);
 		// Before stopRemote so the control server still receives it
 		logEvent("info", "Service", t("log.stopped_signal", { signal }));
 		stopRemote();
 		// Force-exit if graceful teardown hangs (e.g. a stuck TUN/VIF stop),
 		// so Ctrl+C can always stop the process.
 		const forceExit = setTimeout(() => {
-			console.log("Shut down timed out — forcing exit");
+			logger.warn("Shut down timed out — forcing exit");
 			process.exit(1);
 		}, 8000);
 		forceExit.unref?.();
@@ -42,14 +42,12 @@ async function main(): Promise<void> {
 			try {
 				await stopModules();
 			} catch (e) {
-				console.warn(
-					`[shutdown] module stop failed: ${errorMessage(e)}`,
-				);
+				logger.warn({ err: e }, "Module stop failed");
 			}
 			try {
 				await flushLog();
 			} catch (e) {
-				console.warn(`[shutdown] log flush failed: ${errorMessage(e)}`);
+				logger.warn({ err: e }, "Log flush failed");
 			}
 		} finally {
 			clearTimeout(forceExit);
@@ -73,6 +71,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-	console.error("Fatal error:", err);
+	logger.fatal({ err }, "Fatal error");
 	process.exit(1);
 });
