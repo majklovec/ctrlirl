@@ -14,19 +14,20 @@
  * tag keeps control-server events separable from device events in one project.
  */
 import * as Sentry from "@sentry/bun";
+import package_json from "../package.json";
 import { logger } from "../shared/logger";
+
+const release =
+	process.env.SENTRY_RELEASE ?? `${package_json.name}@${package_json.version}`;
 
 Sentry.init({
 	dsn: process.env.SENTRY_DSN,
 	environment: process.env.NODE_ENV ?? "development",
-	release: process.env.SENTRY_RELEASE,
+	release,
 	tracesSampleRate: process.env.NODE_ENV === "production" ? 0.2 : 1.0,
 	initialScope: { tags: { service: "server" } },
 });
 
 if (process.env.SENTRY_DSN) {
-	logger.info(
-		"Sentry error reporting enabled (service: server, release: %s)",
-		process.env.SENTRY_RELEASE ?? "unknown",
-	);
+	logger.info("Sentry error reporting enabled (service: server, release: %s)", release);
 }
