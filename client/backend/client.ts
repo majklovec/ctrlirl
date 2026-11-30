@@ -36,6 +36,10 @@
  *   CONTROL_SERVER_TOKEN=secret bun client/backend/client.ts --remote wss://ctl.example.com/device
  * Module options are documented in the README.
  */
+// Sentry first: the SDK must hook process-level handlers before any other
+// module loads (no-op without SENTRY_DSN). Works for `bun run` and the
+// compiled binary alike.
+import "../instrument";
 import { ensureGeneratedManifests } from "../../shared/generated_manifests";
 import { logger } from "../../shared/logger";
 

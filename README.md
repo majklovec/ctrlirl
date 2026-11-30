@@ -164,3 +164,12 @@ The device client and the control server log through [Pino](https://getpino.io) 
 
 -   `LOG_LEVEL` sets the minimum level (`trace | debug | info | warn | error | fatal`); defaults to `debug` in a dev terminal and `info` otherwise.
 -   The web UI's event log (the `--log-file` journal of recorded events) is a separate, operator-facing view — every recorded event also appears in the process log.
+
+## Error reporting (Sentry)
+
+The device client and the control server can report uncaught exceptions, unhandled rejections, and any `captureException()` call to [Sentry](https://sentry.io). It is entirely opt-in via environment variables:
+
+-   Set `SENTRY_DSN` in `.env` to enable reporting. Without it, all Sentry code paths are no-ops and nothing changes.
+-   Set `SENTRY_RELEASE` (typically in CI) to tag events with the built version; production runs use `NODE_ENV=production`, so events land in the production environment automatically.
+-   Telemetry is sampled: `tracesSampleRate` is `1.0` in development and `0.2` in production.
+-   The dev scripts (`bun run dev:client` / `dev:server`) preload `@sentry/bun/import` so diagnostics-channel-based tracing works when running from source. Compiled binaries initialize Sentry at startup from the entry point, so uncaught-exception capture works there too; channel-based request tracing in a compiled binary requires a build-time transform and is not wired in yet (same for source-map uploads, which need a `SENTRY_AUTH_TOKEN` CI secret).

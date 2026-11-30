@@ -5,6 +5,10 @@
  *
  * Usage: bun server/main.ts --port 8090
  */
+// Sentry first: the SDK must hook process-level handlers before any other
+// module loads (no-op without SENTRY_DSN). Works for `bun run` and the
+// compiled binary alike.
+import "./instrument";
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { cli, integer } from "../shared/args";
