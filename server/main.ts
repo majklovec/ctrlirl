@@ -11,6 +11,12 @@ import { cli, integer } from "../shared/args";
 import { ensureGeneratedManifests } from "../shared/generated_manifests";
 import { appPath } from "../shared/paths";
 
+// Child-process environment (apt/dpkg, ffmpeg, ...) is pinned: fixed
+// locale, non-interactive dpkg prompts.
+process.env["LANG"] = "C.UTF-8";
+process.env["LANGUAGE"] = "C";
+process.env["DEBIAN_FRONTEND"] = "noninteractive";
+
 // generated/ first: the application graph statically imports the manifests.
 await ensureGeneratedManifests();
 const { createControlServer } = await import("./core/app");

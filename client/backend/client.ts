@@ -44,6 +44,12 @@ import { ensureGeneratedManifests } from "../../shared/generated_manifests";
 // default) auto-installs the role's rules if its state is missing, then
 // falls through to the app.
 import { installCli } from "../install/cli";
+// Child-process environment (apt/dpkg during install, ffmpeg, modem tools)
+// is pinned: fixed locale, non-interactive dpkg prompts.
+process.env["LANG"] = "C.UTF-8";
+process.env["LANGUAGE"] = "C";
+process.env["DEBIAN_FRONTEND"] = "noninteractive";
+
 const outcome = await installCli();
 if (outcome !== "start") process.exit(0);
 
