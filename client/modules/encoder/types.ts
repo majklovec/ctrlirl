@@ -111,6 +111,8 @@ export type EncoderStatus = Status & {
     srtlaControl: SrtlaControlState;
     audioSources: AudioSource[];
     encoderName?: string;
+    /** The running encoder's version, from its API (`system.version`). */
+    encoderVersion?: string;
     ceracoder: CeraConfig | null;
 };
 

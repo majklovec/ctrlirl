@@ -103,6 +103,13 @@ test("encoder card restores, selects and submits native output transport", () =>
 	render();
 	expect(select.disabled).toBe(true);
 
+	status.encoderVersion = "1.7.1";
+	render();
+	expect(root.textContent).toContain("v1.7.1");
+	delete status.encoderVersion;
+	render();
+	expect(root.textContent).not.toContain("v1.7.1");
+
 	const streamColumn = encoderModule.deviceSummaryColumns?.find(
 		(column) => column.id === "stream",
 	);

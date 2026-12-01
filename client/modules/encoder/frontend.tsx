@@ -623,7 +623,11 @@ function statusRows(
 		[t("dev.row.state"), stateBadge(status)],
 		[
 			t("dev.row.encoder"),
-			status.encoderName ?? (status.ceracoder ? "ceracoder" : "belacoder"),
+			[
+				status.encoderName ?? (status.ceracoder ? "ceracoder" : "belacoder"),
+				// A short "v" marker keeps the version visually distinct from a name
+				status.encoderVersion ? ` v${status.encoderVersion}` : "",
+			].join(""),
 		],
 		[t("dev.row.pipeline"), cfg?.pipeline],
 		[t("dev.field.output_transport"), (cfg?.sink ?? "srtla").toUpperCase()],

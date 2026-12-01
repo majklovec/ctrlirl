@@ -14,17 +14,26 @@ if (args.includes("--api-addr")) {
     Bun.serve({
         hostname,
         port: Number(port),
-        fetch: (req) => new URL(req.url).pathname === "/srtla"
-            ? Response.json({
-                mode: "enhanced", active_conns: 1, has_connected: true, failover: false,
-                uplinks: [
-                    { id: 1, ip: "10.0.0.2", rtt_ms: 42, in_flight: 3, window: 20, weight: 0.8,
-                      established: true, timed_out: false, nak_burst: 2, last_activity_ms: 5, bitrate_bps: 125000 },
-                    { id: 2, ip: "10.0.0.3", rtt_ms: 0, in_flight: 0, window: 1, weight: 0,
-                      established: false, timed_out: true, nak_burst: 0, last_activity_ms: 0, bitrate_bps: 0 },
-                ],
-            })
-            : new Response("not found", { status: 404 }),
+        fetch: async (req) => {
+            const url = new URL(req.url);
+            if (url.pathname === "/srtla") {
+                return Response.json({
+                    mode: "enhanced", active_conns: 1, has_connected: true, failover: false,
+                    uplinks: [
+                        { id: 1, ip: "10.0.0.2", rtt_ms: 42, in_flight: 3, window: 20, weight: 0.8,
+                          established: true, timed_out: false, nak_burst: 2, last_activity_ms: 5, bitrate_bps: 125000 },
+                        { id: 2, ip: "10.0.0.3", rtt_ms: 0, in_flight: 0, window: 1, weight: 0,
+                          established: false, timed_out: true, nak_burst: 0, last_activity_ms: 0, bitrate_bps: 0 },
+                    ],
+                });
+            }
+            if (url.pathname === "/rpc" && req.method === "POST") {
+                const body = JSON.parse(await req.text());
+                const result = body.method === "system.version" ? "1.7.1-test" : "pong";
+                return Response.json({ jsonrpc: "2.0", id: body.id, result });
+            }
+            return new Response("not found", { status: 404 });
+        },
     });
 }
 record(args);
@@ -153,6 +162,7 @@ test("stream.start selects ctrlirl-coder's native sinks and reloads their settin
                 assert.deepEqual(await encoderModule.dispatch("stream.stats", {}), frame.value);
 
                 const status = await encoderModule.status();
+                assert.equal(status.encoderVersion, "1.7.1-test");
                 assert.deepEqual(status.srtlaControl, { supported: true, connected: true });
                 assert.equal(status.state.srtla.running, true);
                 assert.equal(status.state.srtla.reloadCount, 2); // uplinks + mode; bitrate is an encoder reload

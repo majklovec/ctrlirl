@@ -32,6 +32,7 @@ import { SRTLA_MODES, srtlaStatsSummary } from "../../../shared/srtla";
 import { errorMessage } from "../../../shared/util";
 import type { Role } from "../../../shared/validate";
 import type { ModuleCore } from "../../backend/module_core";
+import { coderVersion } from "./coder_rpc";
 import { CODER_API } from "./config";
 import { bindCore, core, data } from "./core";
 import { type CoderSrtla, coderConfig, encoder } from "./encoder";
@@ -141,6 +142,8 @@ const ledState = (state: LedStateName): void => {
 const stats = new SrtlaStatsPoller();
 /** Live leg state: target, start time, SIGHUP reloads. */
 let leg: SrtlaState = { running: false };
+/** The running encoder's version, from its API's `system.version`. */
+let encoderVersion: string | undefined;
 
 /** The leg's persisted section (`state.data.stream`). */
 const streamConfig = (): SrtlaConfig | undefined => data().stream;
@@ -232,12 +235,23 @@ async function startStream(
 		: { running: false };
 	stats.start(bonded ? CODER_API : undefined);
 	ledState("encoderRunning");
+	// The report is cosmetic; fire it after start so the API's startup latency
+	// never delays stream.start.
+	void coderVersion()
+		.then((version) => {
+			if (version) {
+				encoderVersion = version;
+				core.notifyStateChange();
+			}
+		})
+		.catch(() => {});
 }
 
 async function stopStream(): Promise<void> {
 	stats.stop();
 	await encoder().stop();
 	leg = { running: false };
+	encoderVersion = undefined;
 	ledState("idle");
 }
 
@@ -422,6 +436,7 @@ const encoderModule: BackendModule<ModuleCore> = {
 			srtlaControl: stats.state(),
 			audioSources: await listAudioSources(),
 			encoderName: "ctrlirl-coder",
+			encoderVersion,
 			ceracoder: coderConfig(),
 			summary: { encoder: state, maxBitrate: state.config?.maxBitrate },
 		};
