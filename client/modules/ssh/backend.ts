@@ -18,6 +18,10 @@ import type { SshHostStatus, SshModuleConfig, SshPasswordReset } from "./types";
 /** Core bag, bound at discovery and re-filled at start (a module never imports the core). */
 let core: ModuleCore;
 
+/** sshd's running state per the last probe — lets the sync `configure` hook
+ * guard password staging the same way the `ssh.set_password` RPC does. */
+let running = false;
+
 const PID_FILE = "/run/sshd.pid";
 
 /** This module's settings slice (created by the core from the role defaults). */
@@ -140,7 +144,7 @@ async function startSsh(
         if (!core.config.DRY_RUN) mkdirSync("/run/sshd", { recursive: true });
         await core.run("sshd", ["-o", `PidFile=${PID_FILE}`]);
     }
-    await waitActive(true);
+    running = await waitActive(true);
     return sshStatus();
 }
 
@@ -161,7 +165,7 @@ async function stopSsh(): Promise<SshHostStatus> {
             await core.run("pkill", ["-x", "sshd"], true);
         }
     }
-    await waitActive(false);
+    running = !(await waitActive(false));
     return sshStatus();
 }
 
@@ -231,6 +235,16 @@ const registration: BackendModule<ModuleCore> = {
     // Every box but an obs-only one has an sshd to manage.
     // No secret fields — the generated password is intentionally visible in
     // the status so the operator can always read it from the UI.
+    // The login account and the password are the module's editable fields —
+    // they give the row its Edit button in the Modules panel and both are
+    // persisted by the dialog's single Save (`modules.configure`). Kept as
+    // visible `text` (not `password`/secret) so the operator can always read
+    // the password from the UI. The start/stop controls join the same dialog
+    // via the settings `editPanel`.
+    configFields: [
+        { name: "user", labelKey: "dev.row.user", type: "text" },
+        { name: "password", labelKey: "dev.row.password", type: "text" },
+    ],
     methods: [
         "ssh.status",
         "ssh.start",
@@ -245,13 +259,31 @@ const registration: BackendModule<ModuleCore> = {
     },
     async start(ctx) {
         core = ctx.core;
+        // Warm the running-state probe so the sync `configure` password guard
+        // knows whether sshd is up before the first status call (autostart).
+        void isActive()
+            .then((a) => {
+                running = a;
+            })
+            .catch(() => {});
     },
     async stop() {},
-    /** `modules.configure`: the enabled flag and the login account. */
+    /** `modules.configure`: the enabled flag, the login account and the
+     * password (staged — it reaches the account when sshd starts). The
+     * active guard is best-effort: `configure` is sync, so it relies on the
+     * running-state probe the module keeps warm (the same source `sshStatus`
+     * serves to the UI). */
     configure(config, s) {
         if (typeof config.enabled === "boolean") s.enabled = config.enabled;
         if (typeof config.user === "string" && config.user.trim())
             s.user = config.user.trim();
+        const user = typeof s.user === "string" && s.user !== "" ? s.user : "root";
+        if (
+            !running &&
+            typeof config.password === "string" &&
+            config.password !== ""
+        )
+            stagePassword(user, config.password);
     },
     async dispatch(method, params) {
         switch (method) {

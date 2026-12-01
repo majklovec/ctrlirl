@@ -280,7 +280,7 @@ Hlavní stránka (`http://<device>:8085/`) zobrazuje kartu pro každou funkci ak
 ### 6.1 Role encoder
 
 ![Hlavní stránka zařízení encoder](screenshots/12-device-main-encoder-cs.png)
-_Role encoder: karty Encoder, Interfaces, Modems a Log (SSH je na [stránce nastavení](#74-ssh))._
+_Role encoder: karty Encoder, Interfaces, Modems a Log (SSH je v panelu [modules](#74-ssh))._
 
 ### 6.2 Karta Encoder
 
@@ -370,11 +370,13 @@ _Spojení s OBS Studio používané modulem obs. Modul se po uložení restartuj
 
 _Spravuje SSH server zařízení: umožňuje jej spustit či zastavit, vybrat přihlašovací účet a nastavit nebo změnit jeho heslo._
 
+Nastavení SSH najdete v panelu **Modules** na stránce nastavení — v řádku SSH klikněte na **Edit**.
+
 -   **User** — přihlašovací účet (výchozí `root`).
--   **Password** — heslo účtu, vždy viditelné (zařízení ho hlásí v čistém tvaru). Upravuje se pouze při zastaveném SSH; uložené hodnoty se na účet projeví spuštěním SSH.
+-   **Password** — heslo účtu, vždy viditelné (zařízení ho hlásí v čistém tvaru). Uložená hodnota se na účet projeví spuštěním SSH.
 -   **Start / Stop** — SSH server.
--   **New password** — vygeneruje nové heslo. _Vygenerovat lze pouze při zastaveném SSH — nejdřív SSH zastavte._
--   **Save** — uloží zadané heslo; na účet se projeví spuštěním SSH.
+-   **New password** — vygeneruje nové heslo a doplní ho do pole **Password**, aby šlo zkopírovat. _Vygenerovat lze pouze při zastaveném SSH — nejdřív SSH zastavte._
+-   **Save** — uloží přihlašovací účet a připraví heslo; na účet se projeví spuštěním SSH.
 
 ---
 

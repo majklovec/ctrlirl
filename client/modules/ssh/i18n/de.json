@@ -9,7 +9,6 @@
     "mlog.done.ssh_password_set": "SSH-Passwort für {{user}} festgelegt",
     "set.ssh_desc": "Verwalten Sie den SSH-Server dieses Geräts - starten und stoppen, Login-Konto wählen, Passwort setzen oder zurücksetzen.",
     "set.ssh_reset_done": "Passwort zurückgesetzt - das neue Passwort für {{user}} wird unten angezeigt.",
-    "set.ssh_saved": "Passwort für {{user}} gespeichert - es wird beim SSH-Start auf dem Konto angewendet.",
     "set.ssh_stop_hint": "Das Passwort kann nur geändert werden, wenn SSH gestoppt ist - es wird beim SSH-Start auf dem Konto angewendet. Stoppen Sie SSH zuerst.",
     "ssh.reset_blocked": "Das Passwort kann nur generiert werden, wenn SSH gestoppt ist - bitte SSH zuerst stoppen."
 }

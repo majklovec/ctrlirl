@@ -49,7 +49,7 @@ describe("settings cards", () => {
 		});
 	}
 
-	test("wifi has no card of its own: it renders inside its Edit dialog", async () => {
+	test("ssh and wifi have no card of their own: they render inside their Edit dialogs", async () => {
 		const modules = await import("../client/frontend/modules");
 		const rpc = { on: () => () => {}, call: async () => ({}) };
 		modules.bind(rpc as never);
@@ -62,7 +62,8 @@ describe("settings cards", () => {
 			.renderModuleCards()
 			.map((v) => (v as { key?: unknown } | null)?.key);
 		expect(keys).not.toContain("wifi");
+		expect(keys).not.toContain("ssh");
 		expect(modules.renderEditPanel("wifi", {})).not.toBeNull();
-		expect(modules.renderEditPanel("ssh", {})).toBeNull();
+		expect(modules.renderEditPanel("ssh", {})).not.toBeNull();
 	});
 });

@@ -189,6 +189,30 @@ describe("device RPC surface", () => {
         expect(response.result?.state).toHaveProperty("encoder");
     });
 
+    test("ssh configure persists the login account and stages the password", async () => {
+        encoderDevice();
+        silenceLog();
+        const res = await request("modules.configure", {
+            id: "ssh",
+            config: { user: "alice", password: "s3cret" },
+        });
+        expect(res.ok).toBe(true);
+        expect(state.settings.modules?.ssh).toMatchObject({
+            user: "alice",
+            password: "s3cret",
+        });
+        // A blank password keeps the staged one (the form omits it on save).
+        const res2 = await request("modules.configure", {
+            id: "ssh",
+            config: { user: "bob", password: "" },
+        });
+        expect(res2.ok).toBe(true);
+        expect(state.settings.modules?.ssh).toMatchObject({
+            user: "bob",
+            password: "s3cret",
+        });
+    });
+
     test("log.clear clears the persistent log", async () => {
         const clear = spyOn(eventlog, "clearLog").mockImplementation(() => {});
         restores.push(() => clear.mockRestore());

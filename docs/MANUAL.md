@@ -289,7 +289,7 @@ The main page (`http://<device>:8085/`) shows one card per capability of the act
 ### 6.1 Encoder device
 
 ![Encoder device main page](screenshots/12-device-main-encoder.png)
-_Encoder device: Encoder, Interfaces, Modems and Log cards (SSH lives on the [settings page](#74-ssh))._
+_Encoder device: Encoder, Interfaces, Modems and Log cards (SSH lives in the [modules panel](#74-ssh))._
 
 ### 6.2 Encoder card
 
@@ -379,11 +379,13 @@ _Connection to OBS Studio used by the obs module. The module is restarted after 
 
 _Manage this box's SSH server — start and stop it, choose the login account, and set or reset its password._
 
+The SSH settings live in the **Modules** panel on the settings page — press **Edit** on the SSH row.
+
 -   **User** — the login account (default `root`).
--   **Password** — the account's password, always visible (the device reports it in the clear). Editable only while SSH is stopped; the staged value is applied to the account when SSH starts.
+-   **Password** — the account's password, always visible (the device reports it in the clear). The staged value is applied to the account when SSH starts.
 -   **Start / Stop** — the SSH server.
--   **New password** — generates a fresh password. _Can be generated only while SSH is stopped — stop SSH first._
--   **Save** — stages the typed password; it is applied to the account when SSH starts.
+-   **New password** — generates a fresh password and fills the **Password** field so it can be copied. _Can be generated only while SSH is stopped — stop SSH first._
+-   **Save** — persists the login account and stages the password; the password is applied to the account when SSH starts.
 
 ---
 
