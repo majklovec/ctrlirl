@@ -7,19 +7,19 @@
     "setupSelectable": true,
     "requires": {
         "modules": [
-            { "name": "encoder",          "enabled": "on" },
+            { "name": "encoder", "enabled": "on" },
             { "name": "ctrlink_streamer", "enabled": "on" },
-            { "name": "network",          "enabled": "on" },
-            { "name": "srtla",            "enabled": "on" },
-            { "name": "modems",           "enabled": "on" },
-            { "name": "led",              "enabled": "optional-on" },
-            { "name": "ssh",              "enabled": "optional-on" },
-            { "name": "speedtest",        "enabled": "optional-on" },
-            { "name": "systeminfo",       "enabled": "optional-on" },
+            { "name": "network", "enabled": "on" },
+            { "name": "srtla", "enabled": "on" },
+            { "name": "modems", "enabled": "on" },
+            { "name": "led", "enabled": "optional-on" },
+            { "name": "ssh", "enabled": "optional-on" },
+            { "name": "speedtest", "enabled": "optional-on" },
+            { "name": "systeminfo", "enabled": "optional-on" },
             { "name": "software_update", "enabled": "optional-off" },
-            { "name": "obs",         "enabled": "optional-off" },
-            { "name": "streamdeck",       "enabled": "optional-off" },
-            { "name": "wifi",             "enabled": "optional-off" }
+            { "name": "obs", "enabled": "optional-off" },
+            { "name": "streamdeck", "enabled": "optional-off" },
+            { "name": "wifi", "enabled": "optional-off" }
         ],
         "capabilities": [
             "network.uplinks",

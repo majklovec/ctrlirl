@@ -73,6 +73,7 @@ import {
 	moduleStatuses,
 	optionalModuleInfo,
 	restartModule,
+	resetModulesForRole,
 	safeModules,
 	seedOptionalModules,
 	setModuleEnabled,
@@ -297,6 +298,11 @@ async function updateSettings(p: Params): Promise<object> {
 
 	state.settings = next;
 	setCurrentLanguage(language);
+	// A role switch rewrites the module config for the new role: required
+	// modules are turned on and modules the role no longer lists are removed
+	// (the device restarts afterwards and starts the new role's set).
+	if (role !== undefined && role !== (current.role ?? ""))
+		resetModulesForRole(role);
 	await saveState();
 	if (changed.length > 0) applyRemoteSettings(remoteUrl ?? "", remoteToken);
 	logEvent(

@@ -176,6 +176,30 @@ describe("device RPC surface", () => {
         expect(response.result?.settings).not.toHaveProperty("remoteToken");
     });
 
+    test("role switch rewrites the module config for the new role", async () => {
+        silenceLog();
+        const modules = defaultModules("ctrlink_relay");
+        modules.speedtest.custom = "kept";
+        state.settings = {
+            ...originalSettings,
+            role: "ctrlink_relay",
+            language: "en",
+            modules,
+        };
+        const response = await request("settings.update", { role: "encoder" });
+        expect(response.ok).toBe(true);
+        expect(state.settings.role).toBe("encoder");
+        const next = state.settings.modules ?? {};
+        // Required modules of the new role are on — even when the previous
+        // role seeded them off.
+        expect(next.encoder?.enabled).toBe(true);
+        expect(next.ctrlink_streamer?.enabled).toBe(true);
+        // A config field of a surviving module is kept.
+        expect(next.speedtest?.custom).toBe("kept");
+        // Modules the new role doesn't list are removed from the config.
+        expect(next.ctrlink_relay).toBeUndefined();
+    });
+
     test("status composes the module fragments", async () => {
         encoderDevice();
         const response = await request("status");

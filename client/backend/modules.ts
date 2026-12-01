@@ -119,6 +119,37 @@ export function ensureModuleSlices(
 	return modules;
 }
 
+/**
+ * Rewrite the persisted module slices after a role switch: modules the new
+ * role requires are turned on, the role's optional modules keep their stored
+ * choice (falling back to the role default), and modules the role no longer
+ * lists are removed from the config. Config fields of surviving modules are
+ * kept. Call before `saveState()` so the next start loads the new role's set.
+ */
+export function resetModulesForRole(role: Role): void {
+    const stored = state.settings.modules ?? {};
+    const def = ROLES.find((r) => r.id === role);
+    const modules: ModulesState = {};
+    for (const entry of def?.requires.modules ?? []) {
+        const mod = moduleById(entry.name);
+        if (!mod || mod.kind !== "device") continue;
+        const key = configKey(mod);
+        let slice = stored[key];
+        if (slice === undefined)
+            for (const legacy of mod.legacyConfigKeys ?? [])
+                if (legacy in stored) {
+                    slice = stored[legacy];
+                    break;
+                }
+        modules[key] = deepMerge(
+            defaultSlice(mod, role),
+            slice as Record<string, unknown> | undefined,
+        );
+        if (entry.enabled === "on") modules[key].enabled = true;
+    }
+    state.settings.modules = modules;
+}
+
 /** The persisted module map for the status; secret strings come back as `{configured}`. */
 export function safeModules(): Record<string, Record<string, unknown>> {
 	const out: Record<string, Record<string, unknown>> = {};
