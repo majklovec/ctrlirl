@@ -1,3 +1,10 @@
+## [12.7.1](https://github.com/majklovec/ctrlirl/compare/v12.7.0...v12.7.1) (2026-12-01)
+
+
+### Performance Improvements
+
+* **encoder:** tune opi5 pip pipeline ([e30c014](https://github.com/majklovec/ctrlirl/commit/e30c0147460bf13f20f60347396c284b6fe28c57))
+
 # [12.7.0](https://github.com/majklovec/ctrlirl/compare/v12.6.1...v12.7.0) (2026-12-01)
 
 
