@@ -1,3 +1,10 @@
+# [12.6.0](https://github.com/majklovec/ctrlirl/compare/v12.5.3...v12.6.0) (2026-12-01)
+
+
+### Features
+
+* **settings:** reset modules on role switch ([b661ad1](https://github.com/majklovec/ctrlirl/commit/b661ad11b2f8489e22bf08774083c9ae2af19d11))
+
 ## [12.5.3](https://github.com/majklovec/ctrlirl/compare/v12.5.2...v12.5.3) (2026-12-01)
 
 
