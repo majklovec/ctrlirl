@@ -1,3 +1,10 @@
+# [12.5.0](https://github.com/majklovec/ctrlirl/compare/v12.4.0...v12.5.0) (2026-12-01)
+
+
+### Features
+
+* **sentry:** forward warn+ pino logs to sentry ([af9f802](https://github.com/majklovec/ctrlirl/commit/af9f802a113bd1502b4be34b7d470a36fdb2eae5))
+
 # [12.4.0](https://github.com/majklovec/ctrlirl/compare/v12.3.0...v12.4.0) (2026-12-01)
 
 
