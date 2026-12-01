@@ -19,8 +19,8 @@ import pino from "pino";
 import pinoPretty from "pino-pretty";
 
 const isDev =
-	(process.env.NODE_ENV === "development" || !process.env.NODE_ENV) &&
-	process.stdout.isTTY === true;
+    (process.env.NODE_ENV === "development" || !process.env.NODE_ENV) &&
+    process.stdout.isTTY === true;
 
 /**
  * Tee of the raw JSON output. pino always writes here; the stream is a plain
@@ -35,53 +35,58 @@ const isDev =
 type OutputListener = (chunk: Buffer) => void;
 const outputListeners = new Set<OutputListener>();
 const output = new Stream.Writable({
-	write(chunk, _enc, cb) {
-		for (const listener of outputListeners) {
-			try {
-				listener(chunk);
-			} catch {
-				// one misbehaving subscriber must not break the log stream
-			}
-		}
-		cb();
-	},
+    write(chunk, _enc, cb) {
+        for (const listener of outputListeners) {
+            try {
+                listener(chunk);
+            } catch {
+                // one misbehaving subscriber must not break the log stream
+            }
+        }
+        cb();
+    },
 });
 
 const processLevel = process.env.LOG_LEVEL ?? (isDev ? "debug" : "info");
 const prettyStream = isDev
-	? pinoPretty({
-			colorize: true,
-			translateTime: "SYS:standard",
-			ignore: "pid,hostname,service,section",
-			// Section travels in the message line ("[led]: …"), not the key block.
-			messageFormat: (log, messageKey) => {
-				const msg = String(log[messageKey] ?? "");
-				return log.section ? `[${log.section}]: ${msg}` : msg;
-			},
-		})
-	: undefined;
+    ? pinoPretty({
+          colorize: true,
+          translateTime: "SYS:standard",
+          ignore: "pid,hostname,service,section",
+          // Section travels in the message line ("[led]: …"), not the key block.
+          messageFormat: (log, messageKey) => {
+              const msg = String(log[messageKey] ?? "");
+              return log.section ? `[${log.section}] ${msg}` : msg;
+          },
+      })
+    : undefined;
 // stdout carries the same view as before: the pretty render in dev TTY
 // mode, JSON lines everywhere else. The in-process tee (which feeds the
 // Sentry bridge) is an additional, invisible destination.
-const destinations: pino.StreamEntry[] = prettyStream !== undefined
-	? [
-			{ stream: prettyStream, level: "debug" },
-			{ stream: output, level: "debug" },
-		]
-	: [
-			{ stream: pino.destination(), level: "debug" },
-			{ stream: output, level: "debug" },
-		];
+const destinations: pino.StreamEntry[] =
+    prettyStream !== undefined
+        ? [
+              { stream: prettyStream, level: "debug" },
+              { stream: output, level: "debug" },
+          ]
+        : [
+              { stream: pino.destination(), level: "debug" },
+              { stream: output, level: "debug" },
+          ];
 export const logger = pino(
-	{
-		level: processLevel,
-		base: { service: "ctrlirl" },
-		redact: {
-			paths: ["req.headers.authorization", "headers.authorization", "token"],
-			censor: "[redacted]",
-		},
-	},
-	pino.multistream(destinations),
+    {
+        level: processLevel,
+        base: { service: "ctrlirl" },
+        redact: {
+            paths: [
+                "req.headers.authorization",
+                "headers.authorization",
+                "token",
+            ],
+            censor: "[redacted]",
+        },
+    },
+    pino.multistream(destinations),
 );
 
 /**
@@ -89,10 +94,10 @@ export const logger = pino(
  * unsubscribe function.
  */
 export const subscribeLoggerOutput = (
-	listener: (chunk: Buffer) => void,
+    listener: (chunk: Buffer) => void,
 ): (() => void) => {
-	outputListeners.add(listener);
-	return () => outputListeners.delete(listener);
+    outputListeners.add(listener);
+    return () => outputListeners.delete(listener);
 };
 
 /**
@@ -103,43 +108,46 @@ export const subscribeLoggerOutput = (
 export type SectionLevel = "debug" | "info" | "warn" | "error";
 type SectionEmit = (msg: string, ...args: unknown[]) => void;
 export type SectionLogger = {
-	debug: SectionEmit;
-	info: SectionEmit;
-	warn: SectionEmit;
-	error: SectionEmit;
+    debug: SectionEmit;
+    info: SectionEmit;
+    warn: SectionEmit;
+    error: SectionEmit;
 };
 export type LogCapture = (
-	section: string,
-	level: SectionLevel,
-	msg: string,
-	args: unknown[],
+    section: string,
+    level: SectionLevel,
+    msg: string,
+    args: unknown[],
 ) => void;
 let logCapture: LogCapture | undefined;
 /** Install a capture that intercepts every `sectionLogger` emission. */
 export const setLogCapture = (capture: LogCapture | undefined): void => {
-	logCapture = capture;
+    logCapture = capture;
 };
 const sectionLoggers = new Map<string, SectionLogger>();
 export const sectionLogger = (section: string): SectionLogger => {
-	let api = sectionLoggers.get(section);
-	if (!api) {
-		const real = logger.child({ section });
-		const make =
-			(level: SectionLevel) =>
-			(msg: string, ...args: unknown[]): void => {
-				if (logCapture) {
-					logCapture(section, level, msg, args);
-					return;
-				}
-				(real[level] as (m: string, ...a: unknown[]) => void)(msg, ...args);
-			};
-		api = {
-			debug: make("debug"),
-			info: make("info"),
-			warn: make("warn"),
-			error: make("error"),
-		};
-		sectionLoggers.set(section, api);
-	}
-	return api;
+    let api = sectionLoggers.get(section);
+    if (!api) {
+        const real = logger.child({ section });
+        const make =
+            (level: SectionLevel) =>
+            (msg: string, ...args: unknown[]): void => {
+                if (logCapture) {
+                    logCapture(section, level, msg, args);
+                    return;
+                }
+                (real[level] as (m: string, ...a: unknown[]) => void)(
+                    msg,
+                    ...args,
+                );
+            };
+        api = {
+            debug: make("debug"),
+            info: make("info"),
+            warn: make("warn"),
+            error: make("error"),
+        };
+        sectionLoggers.set(section, api);
+    }
+    return api;
 };
