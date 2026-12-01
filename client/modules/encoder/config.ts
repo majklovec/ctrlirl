@@ -4,6 +4,9 @@ import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { cli } from "../../../shared/args";
 import { appBasePath } from "../../../shared/paths";
+import { sectionLogger } from "../../../shared/logger";
+
+const log = sectionLogger("encoder");
 
 const args = cli({
     encoder: { type: "string", env: "ENCODER_BIN", default: "" },
@@ -35,13 +38,28 @@ export const DEFAULT_PIPELINES_DIR = join(
  */
 function seedDefaultPipelines(dir: string): void {
     const source = appBasePath("pipeline");
-    if (!existsSync(source)) return;
+    if (!existsSync(source)) {
+        // A bare binary (no app/pipeline sidecar) seeds nothing — make the
+        // empty pipeline list in the wizard explainable from the log.
+        log.warn(
+            `Pipelines directory ${dir} is empty and no built-in pipeline tree ` +
+                `was found at ${source} — deploy the app/ bundle (binary plus ` +
+                `pipeline/ sidecar) for the default pipelines`,
+        );
+        return;
+    }
+    let seeded = 0;
     for (const entry of readdirSync(source)) {
         const dest = join(dir, entry);
         if (!existsSync(dest)) {
             cpSync(join(source, entry), dest, { recursive: true });
+            seeded++;
         }
     }
+    // debug: stdout must stay clean for subprocess consumers (tests).
+    log.debug(
+        `Pipelines dir ${dir}${seeded ? `: seeded ${seeded} group(s) from the build` : ""}`,
+    );
 }
 
 /**
