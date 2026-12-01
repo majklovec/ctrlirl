@@ -263,3 +263,99 @@ test("stream.start selects ctrlirl-coder's native sinks and reloads their settin
         await rm(dir, { recursive: true, force: true });
     }
 }, 20_000);
+
+test("stderr lines are mirrored by level: WARN stays a warning, not an error", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ctrlirl-encoder-test-"));
+    const binary = join(dir, "test-encoder");
+    try {
+        await writeFile(join(dir, "audio_only"), "audiotestsrc ! appsink name=appsink");
+        await writeFile(
+            binary,
+            `#!${process.execPath}
+import { writeFileSync } from "node:fs";
+const out = (line) => writeFileSync(2, line + "\\n");
+setTimeout(() => {
+    out('time=2026-12-01T14:37:58.972Z level=WARN msg="sink stats: read failed" err="srt: not connected"');
+    out('time=2026-12-01T14:38:03.972Z level=ERROR msg="srt: connection failed"');
+    out('failed to open /dev/video0: No such device');
+}, 50);
+setInterval(() => {}, 1000);
+`,
+            { mode: 0o755 },
+        );
+        const driver = `
+            import { writeFileAtomic } from "./client/backend/files";
+            import { Supervisor } from "./client/backend/supervisor";
+            import { data } from "./client/modules/encoder/core";
+            import encoderModule from "./client/modules/encoder/backend";
+            import assert from "node:assert/strict";
+
+            const eventLines = [
+                'time=2026-12-01T14:37:58.972Z level=WARN msg="sink stats: read failed" err="srt: not connected"',
+                'time=2026-12-01T14:38:03.972Z level=ERROR msg="srt: connection failed"',
+                'failed to open /dev/video0: No such device',
+            ];
+            const events = [];
+            const uplinks = {
+                file: () => "/dev/null",
+                ensure: async () => {},
+                onChanged: () => () => {},
+                add: async () => {}, remove: async () => {}, list: () => [],
+            };
+            const core = {
+                config: { DRY_RUN: false }, state: { data: {} },
+                writeFileAtomic, Supervisor, saveState: async () => {},
+                notifyStateChange() {},
+                logEvent: (level, section, message) => events.push({ level, section, message }),
+                cancelAutostart() {},
+                hasCapability: () => false,
+                requireCapability: (name) => {
+                    assert.equal(name, "network.uplinks");
+                    return uplinks;
+                },
+            };
+            encoderModule.bind(core);
+            await encoderModule.start({ core, config: {}, log() {}, emit() {} });
+            try {
+                await encoderModule.dispatch("stream.start", {
+                    pipeline: "audio_only", sink: "srt", remoteHost: "relay.example", remotePort: 6001,
+                });
+                for (let i = 0; i < 500 && events.length < eventLines.length; ++i) {
+                    await Bun.sleep(20);
+                }
+                assert.deepEqual(events, [
+                    { level: "warn", section: "Encoder", message: eventLines[0] },
+                    { level: "error", section: "Encoder", message: eventLines[1] },
+                    { level: "error", section: "Encoder", message: eventLines[2] },
+                ]);
+                // A WARN line must not become the state's last error.
+                assert.equal(
+                    (await encoderModule.status()).state.encoder.lastError,
+                    eventLines[2],
+                );
+            } finally {
+                await encoderModule.stop();
+            }
+        `;
+        const proc = Bun.spawn([process.execPath, "-e", driver], {
+            env: {
+                ...process.env,
+                TMPDIR: dir,
+                PIPELINES_DIR: dir,
+                ENCODER_BIN: binary,
+                ENCODER_CONF: join(dir, "encoder.toml"),
+                CTRLIRL_CODER_API: "",
+            },
+            stdout: "pipe",
+            stderr: "pipe",
+        });
+        const [code, stdout, stderr] = await Promise.all([
+            proc.exited,
+            new Response(proc.stdout).text(),
+            new Response(proc.stderr).text(),
+        ]);
+        if (code !== 0) throw new Error(stdout + stderr);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
+}, 20_000);

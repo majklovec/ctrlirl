@@ -199,9 +199,9 @@ class Encoder {
 
     /**
      * ctrlirl-coder is a Go slog binary: it writes log lines of every level to
-     * stderr (`time=… level=INFO msg=…`), so mirror its level instead of
-     * logging everything as an error. Lines without a level (crashes, shell
-     * errors) stay errors.
+     * stderr (`time=… level=INFO msg=…`), so both the process log and the
+     * event log mirror its level — a WARN line shows up as a warning, not an
+     * error. Lines without a level (crashes, shell errors) stay errors.
      */
     private async pumpStderr(
         stream: ReadableStream<Uint8Array>,
@@ -216,8 +216,11 @@ class Encoder {
             else if (level === "INFO") log.info(`[${this.name}] ${line}`);
             else log.error(`[${this.name}] ${line}`);
             if (ERROR_LINE.test(line) && live.lastError !== line) {
-                live.lastError = line;
-                core.logEvent("error", "Encoder", line);
+                // Mirror the coder's own level in the event log; only real
+                // errors (level=ERROR or level-less crash lines) count as
+                // "last error" for the state badge.
+                if (level !== "WARN") live.lastError = line;
+                core.logEvent(level === "WARN" ? "warn" : "error", "Encoder", line);
                 core.notifyStateChange();
             }
         }
