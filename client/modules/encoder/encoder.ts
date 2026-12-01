@@ -101,6 +101,7 @@ class Encoder {
             await resolvePipeline(cfg.pipeline),
             cfg,
         );
+        log.info(`Pipeline ${cfg.pipeline}:\n${pipeline.content}`);
         await this.writeConfig(cfg);
 
         const args = [

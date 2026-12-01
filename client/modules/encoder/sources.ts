@@ -144,7 +144,7 @@ export async function preparePipeline(
 	file: string,
 	cfg: EncoderConfig,
 	write = true,
-): Promise<{ path: string; managesBitrate: boolean }> {
+): Promise<{ path: string; content: string; managesBitrate: boolean }> {
 	let text = await readFile(file, "utf8");
 	if (!text.trim())
 		throw new Error(`Pipeline is empty: ${relative(pipelinesRoot(), file)}`);
@@ -174,6 +174,7 @@ export async function preparePipeline(
 		await core.writeFileAtomic(PIPELINE_TMP, text);
 	return {
 		path: PIPELINE_TMP,
+		content: text,
 		managesBitrate:
 			/(?:^|\s)name\s*=\s*(?:"venc_(?:bps|kbps)"|'venc_(?:bps|kbps)'|venc_(?:bps|kbps))(?=\s|!|$)/.test(
 				text.replace(/^\s*#[^\n]*/gm, ""),
