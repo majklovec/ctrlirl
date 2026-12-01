@@ -1,3 +1,10 @@
+# [12.9.0](https://github.com/majklovec/ctrlirl/compare/v12.8.0...v12.9.0) (2026-12-01)
+
+
+### Features
+
+* **encoder:** seed pipelines in config dir ([501e5ea](https://github.com/majklovec/ctrlirl/commit/501e5eaee86721dac1d6aa321f2b63fb67fd0553))
+
 # [12.8.0](https://github.com/majklovec/ctrlirl/compare/v12.7.1...v12.8.0) (2026-12-01)
 
 
