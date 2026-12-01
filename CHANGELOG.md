@@ -1,3 +1,10 @@
+# [12.7.0](https://github.com/majklovec/ctrlirl/compare/v12.6.1...v12.7.0) (2026-12-01)
+
+
+### Features
+
+* **encoder:** show running encoder version ([9978f28](https://github.com/majklovec/ctrlirl/commit/9978f287777809f4367e036d592a66088ec1c99b))
+
 ## [12.6.1](https://github.com/majklovec/ctrlirl/compare/v12.6.0...v12.6.1) (2026-12-01)
 
 
