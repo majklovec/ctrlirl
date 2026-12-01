@@ -1,0 +1,8 @@
+{
+	"uvc.title": "Caméras UVC",
+	"uvc.apply": "Appliquer",
+	"uvc.deps_usb": "Couche USB indisponible (libusb requis — le module natif `usb` n'a pas pu être chargé)",
+	"uvc.deps_none": "Aucune caméra UVC connectée",
+	"uvc.no_cameras": "Aucune caméra sur le bus USB",
+	"mlog.done.uvc_set": "Réglage {{control}} appliqué sur la caméra"
+}

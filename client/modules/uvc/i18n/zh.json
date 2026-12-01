@@ -1,0 +1,8 @@
+{
+	"uvc.title": "UVC 摄像头",
+	"uvc.apply": "应用",
+	"uvc.deps_usb": "USB 层不可用（需要 libusb，无法加载原生 `usb` 模块）",
+	"uvc.deps_none": "未连接 UVC 摄像头",
+	"uvc.no_cameras": "USB 总线上没有摄像头",
+	"mlog.done.uvc_set": "已设置摄像头的 {{control}}"
+}

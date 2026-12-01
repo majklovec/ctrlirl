@@ -1,0 +1,12 @@
+{
+	"$schema": "../../../../shared/install/schema.json",
+	"version": 1,
+	"dependencies": ["libusb-1.0-0"],
+	"udev": [
+		{
+			"file": "56-ctrlirl-uvc.rules",
+			"contentFile": "udev/uvc.rules",
+			"trigger": { "subsystem": "usb", "action": "change" }
+		}
+	]
+}

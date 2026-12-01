@@ -1,0 +1,8 @@
+{
+	"uvc.title": "Kamery UVC",
+	"uvc.apply": "Zastosuj",
+	"uvc.deps_usb": "Warstwa USB niedostępna (wymagane libusb — nie udało się załadować natywnego modułu `usb`)",
+	"uvc.deps_none": "Nie podłączono żadnej kamery UVC",
+	"uvc.no_cameras": "Brak kamer na szynie USB",
+	"mlog.done.uvc_set": "Ustawiono {{control}} na kamerze"
+}

@@ -1,0 +1,8 @@
+{
+	"uvc.title": "UVC-Kameras",
+	"uvc.apply": "Anwenden",
+	"uvc.deps_usb": "USB-Ebene nicht verfügbar (libusb erforderlich — natives `usb`-Modul konnte nicht geladen werden)",
+	"uvc.deps_none": "Keine UVC-Kamera angeschlossen",
+	"uvc.no_cameras": "Keine Kameras am USB-Bus",
+	"mlog.done.uvc_set": "{{control}} an der Kamera gesetzt"
+}

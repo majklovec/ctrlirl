@@ -1,0 +1,8 @@
+{
+	"uvc.title": "UVC kamery",
+	"uvc.apply": "Použít",
+	"uvc.deps_usb": "Vrstva USB není k dispozici (vyžaduje libusb — nativní modul `usb` se nepodařilo načíst)",
+	"uvc.deps_none": "Není připojena žádná UVC kamera",
+	"uvc.no_cameras": "Na USB sběrnici nejsou žádné kamery",
+	"mlog.done.uvc_set": "Nastaveno {{control}} na kameře"
+}

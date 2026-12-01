@@ -1,0 +1,8 @@
+{
+	"uvc.title": "Telecamere UVC",
+	"uvc.apply": "Applica",
+	"uvc.deps_usb": "Livello USB non disponibile (richiesto libusb — il modulo nativo `usb` non è stato caricato)",
+	"uvc.deps_none": "Nessuna fotocamera UVC collegata",
+	"uvc.no_cameras": "Nessuna fotocamera sul bus USB",
+	"mlog.done.uvc_set": "Impostato {{control}} sulla fotocamera"
+}

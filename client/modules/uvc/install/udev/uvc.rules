@@ -1,0 +1,3 @@
+# Managed by ctrlirl (uvc). Non-root access to USB video-class (UVC) devices
+# so the client can open the webcams' control endpoints without sudo.
+SUBSYSTEM=="usb", ATTRS{bInterfaceClass}=="0e", TAG+="uaccess"

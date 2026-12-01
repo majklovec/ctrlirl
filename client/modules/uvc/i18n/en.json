@@ -1,0 +1,8 @@
+{
+	"uvc.title": "UVC cameras",
+	"uvc.apply": "Apply",
+	"uvc.deps_usb": "USB layer unavailable (libusb is required — the native `usb` module could not be loaded)",
+	"uvc.deps_none": "No UVC camera connected",
+	"uvc.no_cameras": "No cameras on the USB bus",
+	"mlog.done.uvc_set": "Set {{control}} on camera"
+}

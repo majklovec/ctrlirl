@@ -1,0 +1,8 @@
+{
+	"uvc.title": "Câmeras UVC",
+	"uvc.apply": "Aplicar",
+	"uvc.deps_usb": "Camada USB indisponível (libusb requerido — o módulo nativo `usb` não pôde ser carregado)",
+	"uvc.deps_none": "Nenhuma câmera UVC conectada",
+	"uvc.no_cameras": "Nenhuma câmera no barramento USB",
+	"mlog.done.uvc_set": "Definido {{control}} na câmera"
+}

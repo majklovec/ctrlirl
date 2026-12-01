@@ -154,6 +154,11 @@ describe("device RPC surface", () => {
                 "wifi.disconnect",
                 "wifi.scan",
                 "wifi.status",
+                "uvc.list",
+                "uvc.describe",
+                "uvc.get",
+                "uvc.range",
+                "uvc.set",
             ].sort(),
         );
     });

@@ -49,6 +49,7 @@
         "pino": "^10.4.0",
         "qrcode": "^1.5.4",
         "tiktok-live-connector": "^2.5.0",
+        "usb": "^2.19.2",
         "yargs": "^18.2.0",
         "youtube-chat-next": "^3.1.0"
     }

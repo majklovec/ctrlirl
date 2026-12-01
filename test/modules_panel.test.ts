@@ -253,6 +253,7 @@ describe("setup wizard optional-module selection", () => {
             "obs",
             "software_update",
             "streamdeck",
+            "uvc",
             "wifi",
         ]);
         for (const mod of encoderMods) {

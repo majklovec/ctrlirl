@@ -1,0 +1,8 @@
+{
+	"uvc.title": "UVCカメラ",
+	"uvc.apply": "適用",
+	"uvc.deps_usb": "USBレイヤーが利用できません（libusbが必要です — ネイティブ `usb` モジュールを読み込めませんでした）",
+	"uvc.deps_none": "UVCカメラが接続されていません",
+	"uvc.no_cameras": "USBバスにカメラはありません",
+	"mlog.done.uvc_set": "カメラの{{control}}を設定しました"
+}

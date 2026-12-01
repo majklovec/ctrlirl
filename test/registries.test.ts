@@ -44,6 +44,7 @@ const DEVICE_ORDER = [
 	"ssh",
 	"streamdeck",
 	"systeminfo",
+	"uvc",
 	"wifi",
 ];
 /** The channel widget modules (device-independent dashboard widgets). */

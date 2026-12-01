@@ -19,6 +19,7 @@
             { "name": "software_update", "enabled": "optional-off" },
             { "name": "obs", "enabled": "optional-off" },
             { "name": "streamdeck", "enabled": "optional-off" },
+            { "name": "uvc", "enabled": "optional-off" },
             { "name": "wifi", "enabled": "optional-off" }
         ],
         "capabilities": [
@@ -35,7 +36,8 @@
             "network.ctrlink",
             "modems.source",
             "led.control",
-            "streamdeck.events"
+            "streamdeck.events",
+            "uvc.devices"
         ]
     }
 }

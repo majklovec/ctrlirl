@@ -1,0 +1,8 @@
+{
+	"uvc.title": "Камеры UVC",
+	"uvc.apply": "Применить",
+	"uvc.deps_usb": "Слой USB недоступен (требуется libusb — нативный модуль `usb` не удалось загрузить)",
+	"uvc.deps_none": "Камеры UVC не подключено",
+	"uvc.no_cameras": "На шине USB нет камер",
+	"mlog.done.uvc_set": "Установлено {{control}} на камере"
+}

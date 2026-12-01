@@ -211,3 +211,68 @@ export interface Uplinks {
 	/** The currently registered programmatic uplinks. */
 	list(): UplinkEntry[];
 }
+
+/** A UVC (USB Video Class) camera the uvc module can drive. */
+export interface UvcDevice {
+	/** The USB device address — the stable identifier of this device. */
+	deviceAddress: number;
+	/** The vendor id (`vid:pid` as reported by the device). */
+	vid: number;
+	/** The product id. */
+	pid: number;
+	/** The product string descriptor ("USB Camera" when the device omits it). */
+	name: string;
+	/** The UVC standard control names the device advertises. */
+	controls: string[];
+}
+
+/** One field of a UVC control (the wire form of the spec's field entries). */
+export interface UvcControlField {
+	/** The field name (e.g. `wBrightness`, `bPan`, `bTilt`). */
+	name: string;
+	/** The spec field type — NUMBER, BITMAP or BOOLEAN. */
+	type: "NUMBER" | "BITMAP" | "BOOLEAN";
+	/** Meaningful values of a BITMAP/BOOLEAN field (e.g. `{ MANUAL: 1 }`), when the catalogue names them. */
+	options?: Record<string, number>;
+}
+
+/** The static definition of a UVC standard control (no device access). */
+export interface UvcControlInfo {
+	/** The control name (e.g. `brightness`, `absolute_zoom`). */
+	name: string;
+	/** The fields the control carries, in field order (the `set` value order). */
+	fields: UvcControlField[];
+}
+
+/**
+ * The `uvc.devices` capability (uvc module): read and write the UVC standard
+ * controls (brightness, contrast, gain, focus, zoom, …) of the connected USB
+ * webcams. Throws a 400-class `ApiError` on unknown devices/controls and a
+ * 500-class one when the control transfer fails (device busy, not supported).
+ */
+export interface UvcDevices {
+	/** The UVC cameras on the bus (empty on a box without cameras). */
+	list(): Promise<UvcDevice[]>;
+	/** The static definition of `control` (its fields in `set` order). */
+	describe(control: string): UvcControlInfo;
+	/** The current value of `control` (its field map, e.g. `{ wBrightness: 8 }`). */
+	get(deviceAddress: number, control: string): Promise<Record<string, number>>;
+	/**
+	 * The min/max range of `control` — a single number pair for single-field
+	 * controls, per-field arrays for multi-field ones (e.g. absolute_pan_tilt).
+	 * Throws (400) when the device does not answer range requests.
+	 */
+	range(
+		deviceAddress: number,
+		control: string,
+	): Promise<{ min: number; max: number } | { min: number[]; max: number[] }>;
+	/**
+	 * Set `control` to `values` (one entry per control field, in field order).
+	 * Throws (400) when the number of values does not match the fields.
+	 */
+	set(
+		deviceAddress: number,
+		control: string,
+		values: number[],
+	): Promise<number[]>;
+}
