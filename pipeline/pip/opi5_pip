@@ -1,23 +1,21 @@
   v4l2src ! identity name=ptsfixup signal-handoffs=TRUE ! identity drop-buffer-flags=GST_BUFFER_FLAG_DROPPABLE ! 
   identity name=v_delay signal-handoffs=TRUE ! 
-image/jpeg,width=1920,height=1080 ! jpegparse ! jpegdec ! 
-  textoverlay text='' valignment=top halignment=right font-desc="Monospace, 5" name=overlay ! queue ! 
-! comp.sink_0 
+image/jpeg,width=1920,height=1080 ! jpegparse ! mppjpegdec ! 
+  textoverlay text='' valignment=top halignment=right font-desc="Monospace, 5" name=overlay ! queue ! comp.sink_0 
   
   srtsrc location=srt://127.0.0.1:8888 ! flvdemux name=demux 
   
   demux.video ! queue max-size-time=2000000000 max-size-buffers=60 leaky=downstream ! 
-  h264parse ! mppvideodec ! 
-  rgaconvert ! video/x-raw,width=400,height=300 ! comp.sink_1 
+  h264parse ! mppvideodec width=400 height=300 ! queue ! comp.sink_1 
   
   demux.audio ! queue leaky=downstream max-size-buffers=10 ! fakesink async=false 
   
   compositor name=comp 
     sink_0::xpos=0 sink_0::ypos=0 sink_0::width=1920 sink_0::height=1080 
     sink_1::xpos=20 sink_1::ypos=650 sink_1::width=400 sink_1::height=300 ! 
-  video/x-raw,width=1920,height=1080 ! 
+  video/x-raw,width=1920,height=1080 ! queue ! 
 
-  mpph265enc rc-mode=vbr bps=20000000 bps-max=40000000 gop=60 ! 
+  mpph265enc rc-mode=vbr bitrate=20000000 bitrate-max=40000000 gop=60 zero-copy-pkt=0 qp-max=51 name=venc_bps ! 
   h265parse config-interval=-1 ! queue max-size-time=10000000000 max-size-buffers=1000 max-size-bytes=41943040 ! mux. 
   
   alsasrc device=hw:2 ! identity name=a_delay signal-handoffs=TRUE ! volume volume=1.0 ! 
