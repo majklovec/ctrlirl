@@ -1,3 +1,10 @@
+# [12.10.0](https://github.com/majklovec/ctrlirl/compare/v12.9.0...v12.10.0) (2026-12-01)
+
+
+### Features
+
+* **encoder:** add pipeline seed logging ([0f0bdcc](https://github.com/majklovec/ctrlirl/commit/0f0bdcc27d2569dd2ab3a8616b053b00b9119d08))
+
 # [12.9.0](https://github.com/majklovec/ctrlirl/compare/v12.8.0...v12.9.0) (2026-12-01)
 
 
