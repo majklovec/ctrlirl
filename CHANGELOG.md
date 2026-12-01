@@ -1,3 +1,10 @@
+## [12.5.1](https://github.com/majklovec/ctrlirl/compare/v12.5.0...v12.5.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **logging:** mirror encoder stderr levels ([6062304](https://github.com/majklovec/ctrlirl/commit/6062304e151e37ff166cadfea49a8a8b7b44b874))
+
 # [12.5.0](https://github.com/majklovec/ctrlirl/compare/v12.4.0...v12.5.0) (2026-12-01)
 
 
