@@ -1,3 +1,10 @@
+# [12.4.0](https://github.com/majklovec/ctrlirl/compare/v12.3.0...v12.4.0) (2026-12-01)
+
+
+### Features
+
+* **ssh:** move settings to modules panel ([c03cb22](https://github.com/majklovec/ctrlirl/commit/c03cb225e4bb6035aa11d255387b8e648229d814))
+
 # [12.3.0](https://github.com/majklovec/ctrlirl/compare/v12.2.0...v12.3.0) (2026-11-30)
 
 
