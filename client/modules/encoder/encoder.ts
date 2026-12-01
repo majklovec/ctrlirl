@@ -205,7 +205,7 @@ class Encoder {
     private async pumpStderr(
         stream: ReadableStream<Uint8Array>,
     ): Promise<void> {
-        for await (const line of readLines(stream)) {
+        for await (let line of readLines(stream)) {
             line = line.replace("[ctrlirl-coder] ", "");
             const m = line.match(/\blevel=(\w+)/);
             const level = m?.[1]?.toUpperCase();
