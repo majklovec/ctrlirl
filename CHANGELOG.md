@@ -1,3 +1,10 @@
+## [12.6.1](https://github.com/majklovec/ctrlirl/compare/v12.6.0...v12.6.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **srtla:** no need for rec ([37165f3](https://github.com/majklovec/ctrlirl/commit/37165f3f354c5bb36dda9d3b370289f12d0b8cc0))
+
 # [12.6.0](https://github.com/majklovec/ctrlirl/compare/v12.5.3...v12.6.0) (2026-12-01)
 
 
