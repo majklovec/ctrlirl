@@ -1,3 +1,10 @@
+## [12.5.3](https://github.com/majklovec/ctrlirl/compare/v12.5.2...v12.5.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **encoder:** resolve and bundle pipelines dir ([165ced6](https://github.com/majklovec/ctrlirl/commit/165ced6914d268577d53360c7122d17c7b7b974b))
+
 ## [12.5.2](https://github.com/majklovec/ctrlirl/compare/v12.5.1...v12.5.2) (2026-12-01)
 
 
