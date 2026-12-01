@@ -1,13 +1,13 @@
 /* CLI arguments of the encoder module (env fallbacks as before). */
-import { existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { cli } from "../../../shared/args";
 import { appBasePath } from "../../../shared/paths";
 
 const args = cli({
     encoder: { type: "string", env: "ENCODER_BIN", default: "" },
-    pipelines: { type: "string", env: "PIPELINES_DIR", default: "./pipeline" },
+    pipelines: { type: "string", env: "PIPELINES_DIR", default: "" },
     "encoder-conf": { type: "string", env: "ENCODER_CONF", default: "" },
     "coder-api": {
         type: "string",
@@ -17,14 +17,50 @@ const args = cli({
 }).parseSync();
 
 /**
+ * The default pipelines directory (`$XDG_CONFIG_HOME/ctrlirl`, or
+ * `~/.config/ctrlirl` when that variable is unset). Created and seeded with
+ * the built-in pipelines on first run; an explicit `--pipelines` /
+ * `PIPELINES_DIR` overrides it.
+ */
+export const DEFAULT_PIPELINES_DIR = join(
+    process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), ".config"),
+    "ctrlirl",
+);
+
+/**
+ * Seed the config dir with the pipeline tree shipped with the build —
+ * the repo's `pipeline/` in dev, `app/pipeline/` in the deploy bundle.
+ * Existing entries are left untouched, so later runs and upgrades only add
+ * pipelines the user doesn't have yet.
+ */
+function seedDefaultPipelines(dir: string): void {
+    const source = appBasePath("pipeline");
+    if (!existsSync(source)) return;
+    for (const entry of readdirSync(source)) {
+        const dest = join(dir, entry);
+        if (!existsSync(dest)) {
+            cpSync(join(source, entry), dest, { recursive: true });
+        }
+    }
+}
+
+/**
  * Pipelines dir resolution: as-is when absolute, and for relative paths
  * prefer the CWD copy (dev runs from the repo root), falling back to the
- * copy shipped beside the binary (deploy bundles, any other CWD).
+ * copy shipped beside the binary (deploy bundles, any other CWD). The
+ * default (unset) is `DEFAULT_PIPELINES_DIR`, seeded on first run.
  */
 function resolvePipelinesDir(configured: string): string {
-    if (isAbsolute(configured)) return configured;
-    const cwdPath = join(process.cwd(), configured);
-    return existsSync(cwdPath) ? cwdPath : appBasePath(configured);
+    if (configured && isAbsolute(configured)) return configured;
+    if (configured) {
+        const cwdPath = join(process.cwd(), configured);
+        return existsSync(cwdPath) ? cwdPath : appBasePath(configured);
+    }
+    if (!existsSync(DEFAULT_PIPELINES_DIR)) {
+        mkdirSync(DEFAULT_PIPELINES_DIR, { recursive: true });
+    }
+    seedDefaultPipelines(DEFAULT_PIPELINES_DIR);
+    return DEFAULT_PIPELINES_DIR;
 }
 
 // An empty value (e.g. `ENCODER_BIN=` from compose) also selects the default.

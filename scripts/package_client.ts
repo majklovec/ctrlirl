@@ -79,9 +79,10 @@ async function packageTarget(
     await cp(binPath, binDest, { force: true });
     await chmod(binDest, 0o755);
 
-    // 2. The pipeline tree — the encoder's default PIPELINES_DIR (`./pipeline`)
-    // is CWD-relative in dev (repo root), but a deployed box has no pipeline/
-    // beside the binary, so ship the repo's tree under app/ as well.
+    // 2. The pipeline tree — the encoder's default PIPELINES_DIR is now the
+    // user's config dir (~/.config/ctrlirl), which the first run seeds by
+    // copying this bundled tree into it. Ship the repo's tree under app/
+    // so the bundled binary has it beside the binary to seed from.
     const pipelinesSrc = join(repoRoot, "pipeline");
     if (await isDir(pipelinesSrc)) {
         await cp(pipelinesSrc, join(appDir, "pipeline"), {
