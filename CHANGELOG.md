@@ -1,3 +1,15 @@
+# [12.8.0](https://github.com/majklovec/ctrlirl/compare/v12.7.1...v12.8.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **encoder:** mirror coder log levels ([e14f7bc](https://github.com/majklovec/ctrlirl/commit/e14f7bcf968566a156092c00bec5e7fcd8cedeb7))
+
+
+### Features
+
+* **uvc:** add uvc camera control module ([5847fdf](https://github.com/majklovec/ctrlirl/commit/5847fdf294363c65a15172bb91f22b4f5e7af451))
+
 ## [12.7.1](https://github.com/majklovec/ctrlirl/compare/v12.7.0...v12.7.1) (2026-12-01)
 
 
