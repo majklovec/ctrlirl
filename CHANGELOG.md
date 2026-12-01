@@ -1,3 +1,10 @@
+## [12.5.2](https://github.com/majklovec/ctrlirl/compare/v12.5.1...v12.5.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **encoder:** allow stderr line reassignment ([0536ec8](https://github.com/majklovec/ctrlirl/commit/0536ec813ed66f78cc16ce4b2e3bb6ea774c041a))
+
 ## [12.5.1](https://github.com/majklovec/ctrlirl/compare/v12.5.0...v12.5.1) (2026-12-01)
 
 
