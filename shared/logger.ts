@@ -14,6 +14,7 @@
  * `bun build --compile` bundle cannot resolve at runtime.
  */
 
+import * as Stream from "node:stream";
 import pino from "pino";
 import pinoPretty from "pino-pretty";
 
@@ -21,28 +22,78 @@ const isDev =
 	(process.env.NODE_ENV === "development" || !process.env.NODE_ENV) &&
 	process.stdout.isTTY === true;
 
+/**
+ * Tee of the raw JSON output. pino always writes here; the stream is a plain
+ * fan-out `Writable` that dispatches each chunk to its subscribers
+ * synchronously, so it never buffers (a paused tee would back-pressure and
+ * balloon when idle). With no subscriber the cost is one empty loop.
+ * `subscribeLoggerOutput` hands chunks out to in-process consumers —
+ * currently the warn+ → Sentry bridge in shared/log_sentry.ts. Subscribers
+ * parse the JSON themselves (they also pick their own level), which is why
+ * the tee stays plain.
+ */
+type OutputListener = (chunk: Buffer) => void;
+const outputListeners = new Set<OutputListener>();
+const output = new Stream.Writable({
+	write(chunk, _enc, cb) {
+		for (const listener of outputListeners) {
+			try {
+				listener(chunk);
+			} catch {
+				// one misbehaving subscriber must not break the log stream
+			}
+		}
+		cb();
+	},
+});
+
+const processLevel = process.env.LOG_LEVEL ?? (isDev ? "debug" : "info");
+const prettyStream = isDev
+	? pinoPretty({
+			colorize: true,
+			translateTime: "SYS:standard",
+			ignore: "pid,hostname,service,section",
+			// Section travels in the message line ("[led]: …"), not the key block.
+			messageFormat: (log, messageKey) => {
+				const msg = String(log[messageKey] ?? "");
+				return log.section ? `[${log.section}]: ${msg}` : msg;
+			},
+		})
+	: undefined;
+// stdout carries the same view as before: the pretty render in dev TTY
+// mode, JSON lines everywhere else. The in-process tee (which feeds the
+// Sentry bridge) is an additional, invisible destination.
+const destinations: pino.StreamEntry[] = prettyStream !== undefined
+	? [
+			{ stream: prettyStream, level: "debug" },
+			{ stream: output, level: "debug" },
+		]
+	: [
+			{ stream: pino.destination(), level: "debug" },
+			{ stream: output, level: "debug" },
+		];
 export const logger = pino(
 	{
-		level: process.env.LOG_LEVEL ?? (isDev ? "debug" : "info"),
+		level: processLevel,
 		base: { service: "ctrlirl" },
 		redact: {
 			paths: ["req.headers.authorization", "headers.authorization", "token"],
 			censor: "[redacted]",
 		},
 	},
-	isDev
-		? pinoPretty({
-				colorize: true,
-				translateTime: "SYS:standard",
-				ignore: "pid,hostname,service,section",
-				// Section travels in the message line ("[led]: …"), not the key block.
-				messageFormat: (log, messageKey) => {
-					const msg = String(log[messageKey] ?? "");
-					return log.section ? `[${log.section}]: ${msg}` : msg;
-				},
-			})
-		: undefined,
+	pino.multistream(destinations),
 );
+
+/**
+ * Subscribe to every raw JSON line the logger writes. Returns an
+ * unsubscribe function.
+ */
+export const subscribeLoggerOutput = (
+	listener: (chunk: Buffer) => void,
+): (() => void) => {
+	outputListeners.add(listener);
+	return () => outputListeners.delete(listener);
+};
 
 /**
  * A fixed-`section` child logger. Emissions pass through

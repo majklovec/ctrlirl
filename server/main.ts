@@ -16,6 +16,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { cli, integer } from "../shared/args";
 import { ensureGeneratedManifests } from "../shared/generated_manifests";
+import { enableSentryLogForwarding } from "../shared/log_sentry";
 import { appPath } from "../shared/paths";
 import { logger } from "./logger";
 
@@ -91,6 +92,10 @@ function seedOverlayTemplates(destDir: string) {
 			copyFileSync(join(seedDir, entry.name), join(destDir, entry.name));
 }
 seedOverlayTemplates(join(STORAGE_DIR, "overlay_templates"));
+
+// Forward warn+ process logs to Sentry (no-op without SENTRY_DSN; the SDK
+// was initialized at import time above in ./instrument).
+enableSentryLogForwarding();
 
 const app = await createControlServer({
 	hostname: HOST,

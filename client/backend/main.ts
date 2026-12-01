@@ -4,6 +4,7 @@
  * (source runs) and imports this.
  */
 import { i18nReady, t } from "../../shared/i18n";
+import { enableSentryLogForwarding } from "../../shared/log_sentry";
 import { logger } from "../../shared/logger";
 import { initializeSentryClient } from "../instrument";
 import { startApiServer } from "./api";
@@ -19,6 +20,8 @@ async function main(): Promise<void> {
 	// Now that the role is resolved, install Sentry (no-op without SENTRY_DSN);
 	// the release embeds the role so reports say which device type crashed.
 	initializeSentryClient(ROLE);
+	// Forward warn+ process logs to Sentry (no-op without SENTRY_DSN).
+	enableSentryLogForwarding();
 
 	let shuttingDown = false;
 	const shutdown = async (signal: string) => {
