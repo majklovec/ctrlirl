@@ -79,7 +79,18 @@ async function packageTarget(
     await cp(binPath, binDest, { force: true });
     await chmod(binDest, 0o755);
 
-    // 2. Every module that ships an install/ tree, under client/modules/<id>/.
+    // 2. The pipeline tree — the encoder's default PIPELINES_DIR (`./pipeline`)
+    // is CWD-relative in dev (repo root), but a deployed box has no pipeline/
+    // beside the binary, so ship the repo's tree under app/ as well.
+    const pipelinesSrc = join(repoRoot, "pipeline");
+    if (await isDir(pipelinesSrc)) {
+        await cp(pipelinesSrc, join(appDir, "pipeline"), {
+            recursive: true,
+            force: true,
+        });
+    }
+
+    // 3. Every module that ships an install/ tree, under client/modules/<id>/.
     const withInstall = (
         await Promise.all(
             (
