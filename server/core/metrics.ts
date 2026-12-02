@@ -103,40 +103,34 @@ function routeTemplate(path: string): string {
 }
 
 /**
- * Elysia plugin: `ctrlirl_server_request_duration_seconds` per route.
- * Mount on the app root before/after page routes — lifecycle hooks apply to
- * every route on the instance.
+ * Attach `ctrlirl_server_request_duration_seconds` recording to the app.
+ * Hooks must live on the app instance itself: Elysia does not inherit
+ * `onAfterHandle` from composed (`.use()`'d) instances, and a lifecycle
+ * hook returning a non-undefined value short-circuits the pipeline, so the
+ * bodies below are braced and never return.
  */
-export function httpMetricsPlugin(): [Elysia, Elysia] {
+export function instrumentServerApp(app: Elysia): void {
 	// Started at onRequest; the request object is alive for exactly one
-	// request, so a map keyed by it cannot leak past the response. Two
-	// single-hook instances (Elysia's chained-hook typing does not flow a
-	// preceding derive into a following onAfterHandle on one instance).
+	// request, so a map keyed by it cannot leak past the response.
 	const starts = new Map<Request, number>();
-	const start = new Elysia({ name: "server-metrics-start" }).onRequest(
-		({ request }) => {
-			starts.set(request, performance.now());
-		},
-	);
-	const end = new Elysia({ name: "server-metrics-end" }).onAfterHandle(
-		(ctx) => {
-			const { request, path, response } = ctx as {
-				request: Request;
-				path: string;
-				response: unknown;
-			};
-			const t0 = starts.get(request);
-			starts.delete(request);
-			const h = serverMetrics();
-			if (t0 === undefined || !h) return;
-			const status =
-				response instanceof Response ? String(response.status) : "0";
-			h.requestDuration.observe(Math.max(0, performance.now() - t0) / 1000, {
-				method: request.method,
-				route: routeTemplate(path),
-				status,
-			});
-		},
-	);
-	return [start, end];
+	app.onRequest(({ request }) => {
+		starts.set(request, performance.now());
+	});
+	app.onAfterHandle((ctx) => {
+		const { request, path, response } = ctx as {
+			request: Request;
+			path: string;
+			response: unknown;
+		};
+		const t0 = starts.get(request);
+		starts.delete(request);
+		const h = serverMetrics();
+		if (t0 === undefined || !h) return;
+		const status = response instanceof Response ? String(response.status) : "0";
+		h.requestDuration.observe(Math.max(0, performance.now() - t0) / 1000, {
+			method: request.method,
+			route: routeTemplate(path),
+			status,
+		});
+	});
 }

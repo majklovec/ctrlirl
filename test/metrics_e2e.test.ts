@@ -267,6 +267,19 @@ describe("server GET /metrics end to end", () => {
 		}
 	});
 
+	test("records request durations for served routes", async () => {
+		// A plain page request must land in the server-native histogram
+		// (labels render alphabetically, so match on the route label).
+		expect((await fetch(`${baseUrl}/healthz`)).status).toBe(200);
+		const body = await (await scrape(projectAToken)).text();
+		expect(body).toMatch(
+			/ctrlirl_server_request_duration_seconds_bucket\{[^}]*route="\/healthz"[^}]*\} [1-9]/,
+		);
+		expect(body).toMatch(
+			/ctrlirl_server_request_duration_seconds_count\{[^}]*route="\/healthz"[^}]*\} [1-9]/,
+		);
+	});
+
 	test("drops the device once it goes stale (TTL)", async () => {
 		// Both devices are quiet now; after the TTL their samples vanish
 		// while the server-native metrics remain.

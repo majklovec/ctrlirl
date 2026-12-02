@@ -27,7 +27,7 @@ import { accountRoutes } from "./auth/account_routes";
 import { authenticatedHandler } from "./auth/authenticated";
 import { publicRoutes } from "./auth/public_routes";
 import { liveFeedRoutes } from "./live_routes";
-import { httpMetricsPlugin, registerServerMetrics } from "./metrics";
+import { instrumentServerApp, registerServerMetrics } from "./metrics";
 import { discoverPages, getPages, mountRoutes } from "./registry";
 import { WIDGET_HUB_TOPIC } from "./runtime";
 import { createServices, type Services } from "./services";
@@ -67,11 +67,12 @@ export async function createControlServer(options: ControlServerOptions) {
 	// The server's own metrics (process info, request latency, sockets) —
 	// registered before the pages so their store wiring can use the handles.
 	registerServerMetrics(services.config.hostname ?? "control");
-	const [metricsStart, metricsEnd] = httpMetricsPlugin();
 	const app = buildApp(services);
+	// Directly on the app instance: Elysia does not inherit onAfterHandle
+	// from composed plugins.
+	instrumentServerApp(app);
 	await discoverPages(services);
 	mountRoutes(app);
-	app.use(metricsStart).use(metricsEnd);
 
 	/*
 	 * The module control routes cross pages: they read the dashboards and
