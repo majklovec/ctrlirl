@@ -19,11 +19,11 @@ Every capability is a **self-contained module** that talks to the rest of the sy
 
 ![Architecture](docs/img/architecture.svg)
 
--   **Device client** (`client/`) — runs on the streaming box. Picks a role and starts the modules that role declares.
--   **Control server** (`server/`) — optional. Aggregates telemetry from devices, serves the dashboard, and exposes overlays for OBS.
--   **Modules** — the unit of functionality. Each module is a directory with a backend (Bun, no DOM) and an optional frontend (device-page card, dashboard widget, overlay element).
--   **Capability bus** — the only way modules talk to each other. Modules **provide** named capabilities and **consume** them by name; the core routes requests and events without knowing what they mean.
--   **Roles** — declarative sets of modules. A role contains no logic itself; it just names which modules to start.
+- **Device client** (`client/`) — runs on the streaming box. Picks a role and starts the modules that role declares.
+- **Control server** (`server/`) — optional. Aggregates telemetry from devices, serves the dashboard, and exposes overlays for OBS.
+- **Modules** — the unit of functionality. Each module is a directory with a backend (Bun, no DOM) and an optional frontend (device-page card, dashboard widget, overlay element).
+- **Capability bus** — the only way modules talk to each other. Modules **provide** named capabilities and **consume** them by name; the core routes requests and events without knowing what they mean.
+- **Roles** — declarative sets of modules. A role contains no logic itself; it just names which modules to start.
 
 ## Roles
 
@@ -31,12 +31,12 @@ Every capability is a **self-contained module** that talks to the rest of the sy
 
 A role is a directory under `client/roles/<role>/` with a `role.json` that lists the modules to load. The device client runs exactly one role at a time, chosen with `--role`.
 
-| Role              | What it does                                             | Key modules                           | Capabilities it provides / consumes                                  |
-| ----------------- | -------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
-| `encoder` (default) | Runs ctrlirl-coder with its built-in SRTLA sender     | `encoder`, `network`, `srtla`, `modems`, `obs` | provides `stream.encoder`; consumes `network.uplinks`, `modems.source` |
-| `obs`             | Connects to OBS Studio and exposes a scene switcher      | `obs`                                 | provides `obs.events`                                                |
-| `broadcaster`     | SRTLA ingress + RTMP output via ffmpeg                   | `broadcaster`                         | provides `broadcast.outputs`                                         |
-| `ctrlink_relay`   | Extends the relay's LAN uplinks to the encoder over WireGuard     | `ctrlink_relay`                       | provides `ctrlink.lan` (per-uplink WireGuard tunnels)                |
+| Role                | What it does                                                  | Key modules                                    | Capabilities it provides / consumes                                    |
+| ------------------- | ------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `encoder` (default) | Runs ctrlirl-coder with its built-in SRTLA sender             | `encoder`, `network`, `srtla`, `modems`, `obs` | provides `stream.encoder`; consumes `network.uplinks`, `modems.source` |
+| `obs`               | Connects to OBS Studio and exposes a scene switcher           | `obs`                                          | provides `obs.events`                                                  |
+| `broadcaster`       | SRTLA ingress + RTMP output via ffmpeg                        | `broadcaster`                                  | provides `broadcast.outputs`                                           |
+| `ctrlink_relay`     | Extends the relay's LAN uplinks to the encoder over WireGuard | `ctrlink_relay`                                | provides `ctrlink.lan` (per-uplink WireGuard tunnels)                  |
 
 <!-- IMAGE: device dashboard / role picker — e.g. ![Roles](docs/img/roles.png) -->
 
@@ -46,10 +46,10 @@ Capability names in the last column are illustrative. The source of truth is the
 
 Modules are the unit of functionality. Each lives in its own directory and exposes:
 
--   `backend.ts` — Bun-side code (no DOM). Registers capabilities, event handlers, and lifecycle hooks.
--   `frontend.tsx` — optional. Device-page card, dashboard widget, or overlay element.
--   `setup.tsx` — optional. Device setup steps, loaded independently of live cards.
--   module-local types, styles, and i18n.
+- `backend.ts` — Bun-side code (no DOM). Registers capabilities, event handlers, and lifecycle hooks.
+- `frontend.tsx` — optional. Device-page card, dashboard widget, or overlay element.
+- `setup.tsx` — optional. Device setup steps, loaded independently of live cards.
+- module-local types, styles, and i18n.
 
 A module **never names a role**. It only knows the capabilities it provides and the capabilities it consumes. The role wires them together.
 
@@ -57,17 +57,17 @@ A module **never names a role**. It only knows the capabilities it provides and 
 
 These run on the box, under `client/modules/`.
 
-| Module             | Description                                                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `encoder`          | Starts and supervises `ctrlirl-coder` with selectable native SRT or bonded SRTLA output. Pipeline discovery, automatic restart, live bitrate. |
-| `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                 |
+| Module             | Description                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `encoder`          | Starts and supervises `ctrlirl-coder` with selectable native SRT or bonded SRTLA output. Pipeline discovery, automatic restart, live bitrate.                             |
+| `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                                    |
 | `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the SRTLA uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`. |
-| `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions. Provides `modems.source`.                                    |
-| `obs`              | Native obs-websocket v5 connection; forwards events into the device event stream.                                                                    |
-| `broadcaster`      | SRTLA ingress + RTMP publishing via ffmpeg.                                                                                                          |
-| `ssh`              | sshd management and SSH account password handling.                                                                                                   |
-| `ctrlink_relay`    | Creates one plain-UDP↔TUN leg per uplink on the relay box (leg TUN `rtltun_<if>`, see **Ctrlink** below).                                                    |
-| `ctrlink_streamer` | Creates the matching `rltun<R>_<if>` TUN virtual interfaces on the encoder, so each relay uplink provides full Internet egress.                             |
+| `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions. Provides `modems.source`.                                                         |
+| `obs`              | Native obs-websocket v5 connection; forwards events into the device event stream.                                                                                         |
+| `broadcaster`      | SRTLA ingress + RTMP publishing via ffmpeg.                                                                                                                               |
+| `ssh`              | sshd management and SSH account password handling.                                                                                                                        |
+| `ctrlink_relay`    | Creates one plain-UDP↔TUN leg per uplink on the relay box (leg TUN `rtltun_<if>`, see **Ctrlink** below).                                                                 |
+| `ctrlink_streamer` | Creates the matching `rltun<R>_<if>` TUN virtual interfaces on the encoder, so each relay uplink provides full Internet egress.                                           |
 
 ### Server modules
 
@@ -86,10 +86,10 @@ These run inside the control server / dashboard, under `server/pages/<slice>/mod
 
 Modules communicate **only over the capability bus** — never by direct import.
 
--   A **capability** is a named contract (e.g. `network.uplinks`, `modems.source`, `stream.encoder`).
--   A module **provides** a capability by registering it in its backend registration.
--   Another module **consumes** it by asking the bus for that name.
--   The core knows nothing about individual capabilities — it only routes requests and events by name.
+- A **capability** is a named contract (e.g. `network.uplinks`, `modems.source`, `stream.encoder`).
+- A module **provides** a capability by registering it in its backend registration.
+- Another module **consumes** it by asking the bus for that name.
+- The core knows nothing about individual capabilities — it only routes requests and events by name.
 
 This is what makes modules replaceable and roles declarative: swapping an implementation is a matter of providing the same capability name under a different module.
 
@@ -99,8 +99,8 @@ This is what makes modules replaceable and roles declarative: swapping an implem
 
 Ctrlink extends the CtrLink box's LAN uplinks to the encoder so the encoder can reach the Internet (or other destinations) through them. It is a **plain-UDP↔TUN** transport and consists of two cooperating modules:
 
--   **`ctrlink_relay`** (on the CtrLink box) — creates one leg TUN `rtltun_<uplink>` per uplink, each paired with a UDP socket, an egress policy route and NAT.
--   **`ctrlink_streamer`** (on the encoder) — creates the matching `rltun<R>_<if>` TUN virtual interfaces. Each becomes a routable uplink the encoder can use for full Internet egress through that relay uplink.
+- **`ctrlink_relay`** (on the CtrLink box) — creates one leg TUN `rtltun_<uplink>` per uplink, each paired with a UDP socket, an egress policy route and NAT.
+- **`ctrlink_streamer`** (on the encoder) — creates the matching `rltun<R>_<if>` TUN virtual interfaces. Each becomes a routable uplink the encoder can use for full Internet egress through that relay uplink.
 
 Because this is L3 (routed, not bridged), each leg gets its own per-slot addressing and the encoder routes traffic per uplink, so a vif is a first-class uplink for SRTLA as well. This is useful when the encoder needs a reliable Internet (or site) path through the CtrLink box's uplinks — for example as a cellular fallback.
 
@@ -108,12 +108,12 @@ The tunnels are negotiated over the same control channel that carries SRTLA disc
 
 ## Requirements
 
--   [Bun](https://bun.sh) — runtime for both the device client and the control server
--   Linux with `iproute2` and `iptables`/`nftables` for bonding and policy routing
--   `ModemManager` (`mmcli`) for the `modems` module
--   [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) (encoder, with its built-in SRTLA sender) and `srtla_rec` (broadcaster)
--   `ffmpeg` for the `broadcaster` module
--   `sshd` for the `ssh` module
+- [Bun](https://bun.sh) — runtime for both the device client and the control server
+- Linux with `iproute2` and `iptables`/`nftables` for bonding and policy routing
+- `ModemManager` (`mmcli`) for the `modems` module
+- [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) (encoder, with its built-in SRTLA sender) and `srtla_rec` (broadcaster)
+- `ffmpeg` for the `broadcaster` module
+- `sshd` for the `ssh` module
 
 Modules check for their own dependencies at startup and log what is missing.
 
@@ -162,14 +162,14 @@ sudo bun client/backend/client.ts --role encoder
 
 The device client and the control server log through [Pino](https://getpino.io) to stdout — structured JSON in production, pretty-printed in a development terminal.
 
--   `LOG_LEVEL` sets the minimum level (`trace | debug | info | warn | error | fatal`); defaults to `debug` in a dev terminal and `info` otherwise.
--   The web UI's event log (the `--log-file` journal of recorded events) is a separate, operator-facing view — every recorded event also appears in the process log.
+- `LOG_LEVEL` sets the minimum level (`trace | debug | info | warn | error | fatal`); defaults to `debug` in a dev terminal and `info` otherwise.
+- The web UI's event log (the `--log-file` journal of recorded events) is a separate, operator-facing view — every recorded event also appears in the process log.
 
 ## Error reporting (Sentry)
 
 The device client and the control server can report uncaught exceptions, unhandled rejections, and any `captureException()` call to [Sentry](https://sentry.io). It is entirely opt-in via environment variables:
 
--   Set `SENTRY_DSN` in `.env` to enable reporting. Without it, all Sentry code paths are no-ops and nothing changes.
--   Reports are tagged with a release built from the package name, version, and role — the control server is `name-server@version` (e.g. `ctrlirl-server@12.2.0`), and the device client is `name-<role>@version` (e.g. `ctrlirl-encoder@12.2.0`) — so you can tell at a glance which box reported. `SENTRY_RELEASE` overrides it if you need a custom value. Production runs use `NODE_ENV=production`, so events land in the production environment automatically.
--   Telemetry is sampled: `tracesSampleRate` is `1.0` in development and `0.2` in production.
--   Diagnostics-channel-based tracing works everywhere: the dev scripts and the Docker images preload `@sentry/bun/import`, and the compiled binaries get the SDK's build-time transform via [scripts/build_binary.ts](scripts/build_binary.ts). Source-map uploads are not enabled — they need a `SENTRY_AUTH_TOKEN` CI secret.
+- Set `SENTRY_DSN` in `.env` to enable reporting. Without it, all Sentry code paths are no-ops and nothing changes.
+- Reports are tagged with a release built from the package name, version, and role — the control server is `name-server@version` (e.g. `ctrlirl-server@12.2.0`), and the device client is `name-<role>@version` (e.g. `ctrlirl-encoder@12.2.0`) — so you can tell at a glance which box reported. `SENTRY_RELEASE` overrides it if you need a custom value. Production runs use `NODE_ENV=production`, so events land in the production environment automatically.
+- Telemetry is sampled: `tracesSampleRate` is `1.0` in development and `0.2` in production.
+- Diagnostics-channel-based tracing works everywhere: the dev scripts and the Docker images preload `@sentry/bun/import`, and the compiled binaries get the SDK's build-time transform via [scripts/build_binary.ts](scripts/build_binary.ts). Source-map uploads are not enabled — they need a `SENTRY_AUTH_TOKEN` CI secret.

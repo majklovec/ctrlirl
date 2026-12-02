@@ -1,10 +1,8 @@
-<div align="center">
-
-<img src="logo-ctrlirl.png" alt="Ctrl-IRL" width="240" />
-
-</div>
-
 # Ctrl-IRL
+
+<div style="float: left; margin-right: 20px;">
+<img src="logo-ctrlirl.png" alt="Ctrl-IRL" width="240" />
+</div>
 
 Řídicí aplikace založená na Bun pro streamování s agregací připojení ve stylu [BELABOX](https://belabox.net/). Jeden modulární klient zařízení spouští zvolenou roli a volitelný řídicí server umožňuje spravovat celou skupinu zařízení prostřednictvím webového prohlížeče.
 
@@ -22,12 +20,12 @@
 Jeden klient zařízení; role jsou definované v `client/roles/` (každá deklaruje
 moduly a capability, které spouští) a vybírají se pomocí `--role`:
 
-| Role                | Funkce                                                                                                                                                                                                                                               |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Role                | Funkce                                                                                                                                                                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `encoder` (výchozí) | Spouští [belacoder](https://github.com/BELABOX/belacoder) nebo [ceracoder](https://github.com/CERALIVE/ceracoder) s GStreamer pipeline a odesílá SRTLA k cíli (výchozí `relay:6000`) přes vestavěný SRTLA odesílač. Zajišťuje směrování a správu modemů. |
-| `obs`               | Připojuje OBS Studio, předává jeho události a spouští přepínač scén podle datového toku.                                                                                                                                                             |
-| `broadcaster`       | Přijímá SRTLA přes `srtla_rec` a pomocí ffmpeg publikuje jeden či více RTMP výstupů.                                                                                                                                                                 |
-| `ctrlink_relay`     | Průzračně mostuje L3 provoz sdílených LAN rozhraní k enkodéru (per-rozhraní UDP relé); cíl SRTLA je na enkodéru, takže zde není co nastavovat.                                                                                                       |
+| `obs`               | Připojuje OBS Studio, předává jeho události a spouští přepínač scén podle datového toku.                                                                                                                                                                 |
+| `broadcaster`       | Přijímá SRTLA přes `srtla_rec` a pomocí ffmpeg publikuje jeden či více RTMP výstupů.                                                                                                                                                                     |
+| `ctrlink_relay`     | Průzračně mostuje L3 provoz sdílených LAN rozhraní k enkodéru (per-rozhraní UDP relé); cíl SRTLA je na enkodéru, takže zde není co nastavovat.                                                                                                           |
 
 ```text
 encoder ──SRTLA (agregovaný stream)──▶ SRTLA přijímač
@@ -37,11 +35,11 @@ encoder ──SRTLA (agregovaný stream)──▶ SRTLA přijímač
 
 ### Požadavky
 
--   [Bun](https://bun.sh)
--   [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) a GStreamer (encoder)
--   `iproute2` a ModemManager (`mmcli`) pro agregaci připojení a správu modemů (encoder)
--   `srtla_rec` a ffmpeg (broadcaster)
--   OBS Studio s obs-websocket v5 (obs)
+- [Bun](https://bun.sh)
+- [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) a GStreamer (encoder)
+- `iproute2` a ModemManager (`mmcli`) pro agregaci připojení a správu modemů (encoder)
+- `srtla_rec` a ffmpeg (broadcaster)
+- OBS Studio s obs-websocket v5 (obs)
 
 ## První spuštění
 
@@ -69,25 +67,25 @@ sudo CONTROL_SERVER_TOKEN=token \
 
 Každý parametr má protějšek v podobě proměnné prostředí. Řešení: **CLI flag > proměnná prostředí > konfigurační soubor > výchozí hodnota**.
 
-| Parametr                  | Proměnná prostředí              | Výchozí hodnota                  | Poznámka                                                                                                                                                                            |
-| ------------------------- | ------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `‑‑role`                  | `ROLE`                          | —                                | Role definovaná v `client/roles/` (`encoder`, `obs`, `broadcaster`, `ctrlink_relay`). Bez zvolené role se žádný modul nespouští — po startu běží setup průvodce.                    |
-| `‑‑host`, `‑‑port`        | `API_HOST`, `API_PORT`          | `127.0.0.1`, `8085`              | Lokální webové rozhraní a WebSocket API (`/ws`), vždy aktivní                                                                                                                       |
-| `‑‑allow‑origin`          | `ALLOWED_ORIGINS`               |                                  | Další povolené originy pro `/ws` (oddělené čárkami, `*` = libovolný)                                                                                                                |
-| `‑‑config`                | `CONFIG_FILE`                   | `~/.config/ctrlirl/config.json`  | Konfigurace zařízení — trvalá identita a nastavení (uživatelské jméno/heslo, hostname, role, ovládací odkaz) a konfigurace modulů. Adresář se vytvoří, pokud neexistuje. |
-| `‑‑state‑file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json`    | Stav zařízení — datové sekce jednotlivých modulů (modemy, cíl SRTLA…). Proces zařízení musí mít právo zápisu do adresáře.                                                           |
-| `‑‑uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`          | Soubor s uplinky pro SRTLA odesílač                                                                                                                                                   |
-| `‑‑debounce‑ms`           | `DEBOUNCE_MS`                   | `1500`                           | Prodleva pro sloučení událostí síťových rozhraní                                                                                                                                    |
-| `‑‑pipelines`             | `PIPELINES_DIR`                 | `./pipeline`                     | Soubory pipeline včetně podadresářů |
-| `‑‑encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                  | Cesta ke kompatibilnímu binárnímu souboru `ctrlirl-coder` |
-| `‑‑encoder‑conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`     | Generovaná konfigurace TOML; znovu se načítá při SIGHUP |
-| `‑‑coder‑api` | `CTRLIRL_CODER_API` | `127.0.0.1:8899` | Adresa API ctrlirl-coder (statistiky spojení `/srtla`) |
-| `‑‑log‑file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`         | Trvalý protokol událostí zobrazovaný ve webovém rozhraní                                                                                                                            |
-| `‑‑remote`                | `CONTROL_SERVER_URL`            |                                  | Řídicí server, např. `wss://ctl.example.com/device`                                                                                                                                 |
-| `‑‑remote‑token`          | `CONTROL_SERVER_TOKEN`          |                                  | Upřednostněte proměnnou prostředí, aby token nebyl viditelný ve výpisu procesů `ps`                                                                                                 |
-| `‑‑remote‑interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                             | Interval odesílání stavových informací v sekundách (`0` = pouze při změně)                                                                                                          |
-| `‑‑remote‑stats‑interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | Interval odesílání statistik připojení SRTLA na řídicí server v sekundách (`0` = vypnuto)                                                                                    |
-| `‑‑dry‑run`               | `DRY_RUN`                       |                                  | Vypisuje akce `ip` a procesů, místo aby je skutečně prováděl                                                                                                                        |
+| Parametr                  | Proměnná prostředí              | Výchozí hodnota                 | Poznámka                                                                                                                                                                 |
+| ------------------------- | ------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `‑‑role`                  | `ROLE`                          | —                               | Role definovaná v `client/roles/` (`encoder`, `obs`, `broadcaster`, `ctrlink_relay`). Bez zvolené role se žádný modul nespouští — po startu běží setup průvodce.         |
+| `‑‑host`, `‑‑port`        | `API_HOST`, `API_PORT`          | `127.0.0.1`, `8085`             | Lokální webové rozhraní a WebSocket API (`/ws`), vždy aktivní                                                                                                            |
+| `‑‑allow‑origin`          | `ALLOWED_ORIGINS`               |                                 | Další povolené originy pro `/ws` (oddělené čárkami, `*` = libovolný)                                                                                                     |
+| `‑‑config`                | `CONFIG_FILE`                   | `~/.config/ctrlirl/config.json` | Konfigurace zařízení — trvalá identita a nastavení (uživatelské jméno/heslo, hostname, role, ovládací odkaz) a konfigurace modulů. Adresář se vytvoří, pokud neexistuje. |
+| `‑‑state‑file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json`   | Stav zařízení — datové sekce jednotlivých modulů (modemy, cíl SRTLA…). Proces zařízení musí mít právo zápisu do adresáře.                                                |
+| `‑‑uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`         | Soubor s uplinky pro SRTLA odesílač                                                                                                                                      |
+| `‑‑debounce‑ms`           | `DEBOUNCE_MS`                   | `1500`                          | Prodleva pro sloučení událostí síťových rozhraní                                                                                                                         |
+| `‑‑pipelines`             | `PIPELINES_DIR`                 | `./pipeline`                    | Soubory pipeline včetně podadresářů                                                                                                                                      |
+| `‑‑encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                 | Cesta ke kompatibilnímu binárnímu souboru `ctrlirl-coder`                                                                                                                |
+| `‑‑encoder‑conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`    | Generovaná konfigurace TOML; znovu se načítá při SIGHUP                                                                                                                  |
+| `‑‑coder‑api`             | `CTRLIRL_CODER_API`             | `127.0.0.1:8899`                | Adresa API ctrlirl-coder (statistiky spojení `/srtla`)                                                                                                                   |
+| `‑‑log‑file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`        | Trvalý protokol událostí zobrazovaný ve webovém rozhraní                                                                                                                 |
+| `‑‑remote`                | `CONTROL_SERVER_URL`            |                                 | Řídicí server, např. `wss://ctl.example.com/device`                                                                                                                      |
+| `‑‑remote‑token`          | `CONTROL_SERVER_TOKEN`          |                                 | Upřednostněte proměnnou prostředí, aby token nebyl viditelný ve výpisu procesů `ps`                                                                                      |
+| `‑‑remote‑interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                            | Interval odesílání stavových informací v sekundách (`0` = pouze při změně)                                                                                               |
+| `‑‑remote‑stats‑interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                             | Interval odesílání statistik připojení SRTLA na řídicí server v sekundách (`0` = vypnuto)                                                                                |
+| `‑‑dry‑run`               | `DRY_RUN`                       |                                 | Vypisuje akce `ip` a procesů, místo aby je skutečně prováděl                                                                                                             |
 
 ### Průvodce prvotním nastavením
 
@@ -125,8 +123,8 @@ Server rovněž poskytuje jednotlivým uživatelům vlastní **nástěnky (dashb
 
 Widgety jsou dvojího druhu:
 
--   **Widgety zařízení** — živá stavová karta pro každé zařízení: `encoder`, `obs` nebo `broadcaster`, podle jeho role a povolených modulů.
--   **Widgety kanálů** — na zařízení nezávislé moduly. Jeden centrální hub pro každý typ modulu obsluhuje všechny widgety daného typu.
+- **Widgety zařízení** — živá stavová karta pro každé zařízení: `encoder`, `obs` nebo `broadcaster`, podle jeho role a povolených modulů.
+- **Widgety kanálů** — na zařízení nezávislé moduly. Jeden centrální hub pro každý typ modulu obsluhuje všechny widgety daného typu.
 
 Nástěnky se ukládají do databáze SQLite (tabulka `dashboards` v souboru `--db`) a společný živý datový tok (`/dashboards/ws`) průběžně předává data widgetů do všech otevřených zobrazení.
 
@@ -134,12 +132,12 @@ Nástěnky se ukládají do databáze SQLite (tabulka `dashboards` v souboru `--
 
 Server nahrazuje HTTP Basic autentizaci uživatelskými profily uloženými v místní databázi **SQLite** (`bun:sqlite`). Každý profil má přihlašovací heslo pro webový prohlížeč a jeden nebo více tokenů zařízení.
 
--   **Uživatelé** jsou uloženi v databázi SQLite (výchozí soubor `database.sqlite`, viz `--db`). Hesla jsou ukládána jako hashe algoritmu **scrypt** — hesla v otevřeném textu se nikdy neukládají na disk.
--   **Zařízení** se ověřují pomocí hlavičky `Authorization: Bearer <token>` při navazování spojení `ws://<server>/device`. Server přiřadí token uživateli a zařízení přiřadí tomuto uživateli. Zařízení tedy patří profilu, jehož token použilo.
--   **Prohlížeče** se přihlašují na `/login` pomocí uživatelského jména a hesla. Po úspěšném přihlášení server nastaví relační cookie `HttpOnly`. Seznamy zařízení, stránky zařízení i nástěnky jsou následně omezeny na daného uživatele. Uživatel vidí pouze svá zařízení a pouze on může otevřít jejich stránku či WebSocket a upravovat své nástěnky.
--   **`/register`** vytváří nový účet. První účet se automaticky vytvoří jako administrátorský, bez pozvánkového kódu. Každý další účet vyžaduje platný jednorázový **pozvánkový kód**, který může mít datum vypršení platnosti a který vytvoří administrátor. Nové profily nemají žádné tokeny zařízení — přidávají se na stránce profilu po přihlášení.
--   **`/profile`** (dostupná z nabídky uživatelského jména v záhlaví) umožňuje změnit přihlašovací heslo a spravovat tokeny zařízení — přidávat nové a odstraňovat staré. Administrátoři mají navíc panel pro vytváření nových pozvánek a prohlížení historie kódů.
--   **`--no-auth`** přesměruje všechny operace na jeden místní profil pro testování. Není potřeba databáze (nástěnky zůstávají pouze v paměti).
+- **Uživatelé** jsou uloženi v databázi SQLite (výchozí soubor `database.sqlite`, viz `--db`). Hesla jsou ukládána jako hashe algoritmu **scrypt** — hesla v otevřeném textu se nikdy neukládají na disk.
+- **Zařízení** se ověřují pomocí hlavičky `Authorization: Bearer <token>` při navazování spojení `ws://<server>/device`. Server přiřadí token uživateli a zařízení přiřadí tomuto uživateli. Zařízení tedy patří profilu, jehož token použilo.
+- **Prohlížeče** se přihlašují na `/login` pomocí uživatelského jména a hesla. Po úspěšném přihlášení server nastaví relační cookie `HttpOnly`. Seznamy zařízení, stránky zařízení i nástěnky jsou následně omezeny na daného uživatele. Uživatel vidí pouze svá zařízení a pouze on může otevřít jejich stránku či WebSocket a upravovat své nástěnky.
+- **`/register`** vytváří nový účet. První účet se automaticky vytvoří jako administrátorský, bez pozvánkového kódu. Každý další účet vyžaduje platný jednorázový **pozvánkový kód**, který může mít datum vypršení platnosti a který vytvoří administrátor. Nové profily nemají žádné tokeny zařízení — přidávají se na stránce profilu po přihlášení.
+- **`/profile`** (dostupná z nabídky uživatelského jména v záhlaví) umožňuje změnit přihlašovací heslo a spravovat tokeny zařízení — přidávat nové a odstraňovat staré. Administrátoři mají navíc panel pro vytváření nových pozvánek a prohlížení historie kódů.
+- **`--no-auth`** přesměruje všechny operace na jeden místní profil pro testování. Není potřeba databáze (nástěnky zůstávají pouze v paměti).
 
 ```sh
 # Řídicí server — první účet se vytvoří na /register
@@ -190,9 +188,9 @@ Zařízení uchovává konfiguraci v cestě `--config` (výchozí `~/.config/ctr
 
 Adresář [`armbian/`](armbian/) obsahuje nástroje pro nativní sestavení připraveného obrazu Armbian pro streamování přímo na hostitelském počítači:
 
--   `setup-host.sh` — jednorázová instalace závislostí potřebných pro sestavení (spouštějte jako root).
--   `build.sh [config]` — stáhne sestavovací framework Armbian, propojí přibalený adresář `userpatches/` a sestaví obraz. Výchozí konfigurace je `orangepi5-plus`.
--   `build-all.sh` — sestaví obě varianty: obraz pro SD kartu a obraz pro automatickou instalaci na **eMMC** (`orangepi5-plus-emmc`), který při prvním spuštění zkopíruje systém na eMMC pomocí jednorázové služby `ctrlirl-emmc-install.service`.
+- `setup-host.sh` — jednorázová instalace závislostí potřebných pro sestavení (spouštějte jako root).
+- `build.sh [config]` — stáhne sestavovací framework Armbian, propojí přibalený adresář `userpatches/` a sestaví obraz. Výchozí konfigurace je `orangepi5-plus`.
+- `build-all.sh` — sestaví obě varianty: obraz pro SD kartu a obraz pro automatickou instalaci na **eMMC** (`orangepi5-plus-emmc`), který při prvním spuštění zkopíruje systém na eMMC pomocí jednorázové služby `ctrlirl-emmc-install.service`.
 
 Obraz obsahuje celý řetězec pro streamování: GStreamer (včetně `gstreamer1.0-rockchip1`), SRT od CERALIVE, [ceracoder](https://github.com/CERALIVE/ceracoder) (sestavený ze zdrojových kódů), [srtla_send](https://github.com/irlserver/srtla_send) (předpřipravený balíček `.deb` pro arm64) a pravidla udev pro zvuk v belaUI.
 
@@ -206,10 +204,10 @@ Soubor `docker-compose.yaml` spouští celý systém — řídicí server, enkod
 docker compose up -d --build
 ```
 
--   **server** — `server/backend/server.ts`, řídicí server (`Dockerfile`, obraz `majkl/ctrlirl-control`), webové rozhraní na portu `8090`.
--   **obs-client** — běžný `client/backend/client.ts --role obs` s modulem `obs`; připojuje se k OBS na hostiteli přes `ws://host.docker.internal:4455`.
--   **encoder** — `client/backend/client.ts --role encoder`, spouští `ctrlirl-coder`/GStreamer a odesílá stream přes vestavěný SRTLA odesílač (`Dockerfile.device`, obraz `majkl/ctrlirl-device`).
--   **broadcaster** — `client/backend/client.ts --role broadcaster` spouští modul `client/modules/broadcaster` s ffmpeg; cíle se konfigurují v nastavení zařízení a SRTLA přijímač používá UDP port `5001`.
+- **server** — `server/backend/server.ts`, řídicí server (`Dockerfile`, obraz `majkl/ctrlirl-control`), webové rozhraní na portu `8090`.
+- **obs-client** — běžný `client/backend/client.ts --role obs` s modulem `obs`; připojuje se k OBS na hostiteli přes `ws://host.docker.internal:4455`.
+- **encoder** — `client/backend/client.ts --role encoder`, spouští `ctrlirl-coder`/GStreamer a odesílá stream přes vestavěný SRTLA odesílač (`Dockerfile.device`, obraz `majkl/ctrlirl-device`).
+- **broadcaster** — `client/backend/client.ts --role broadcaster` spouští modul `client/modules/broadcaster` s ffmpeg; cíle se konfigurují v nastavení zařízení a SRTLA přijímač používá UDP port `5001`.
 
 Sdílený obraz zařízení obsahuje `client/backend/client.ts`, `ctrlirl-coder` (s vestavěným SRTLA odesílačem) a `srtla_rec`, definice GStreamer pipeline, GStreamer, ffmpeg a nástroje `iproute2`.
 
@@ -221,9 +219,9 @@ Při použití výchozí síťové konfigurace bridge se změny směrování tý
 
 Lokální koncový bod `/ws` a řídicí server používají stejný JSON protokol:
 
--   Požadavek — `{ "id", "method", "params" }`
--   Odpověď — `{ "type": "response", "id", "ok", … }`
--   Událost — `{ "type": "event", "event": "status" | "log", "data": … }`
+- Požadavek — `{ "id", "method", "params" }`
+- Odpověď — `{ "type": "response", "id", "ok", … }`
+- Událost — `{ "type": "event", "event": "status" | "log", "data": … }`
 
 Seznam metod je uveden na začátku souboru [`client/backend/methods.ts`](client/backend/methods.ts). Metody, které neodpovídají roli daného zařízení, jsou odmítnuty s kódem 409.
 
@@ -247,10 +245,10 @@ Repozitář je rozdělen podle procesu: `client/` je zařízení (backend, webov
 
 Běží přímo na zařízení a každý se zobrazuje jako karta ve webovém rozhraní.
 
-| Modul     | Funkce                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Modul     | Funkce                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `encoder` | Spouští a spravuje proces enkodéru včetně jeho vestavěného SRTLA odesílače (SRTLA úsek do cíle). Vyhledává pipeline (jejich identifikátory jsou cesty pod `--pipelines`, např. `rk3588/h265_hdmi_1440p25`), zajišťuje spuštění a automatické restartování a umožňuje měnit datový tok za běhu. Podporuje **belacoder** (datový tok se nastavuje pomocí souboru s minimální a maximální hodnotou, který se znovu načítá při SIGHUP) a **ceracoder** (konfigurace INI s nastavením balanceru). |
-| `obs`     | Spravuje spojení `obs-websocket` verze 5 ([obs-websocket](https://github.com/obsproject/obs-websocket)) s propojenou instancí OBS Studio a předává její události do proudu událostí zařízení. Zajišťuje také **přepínač při nízkém datovém toku**: stavový automat ([`switcher_engine.ts`](client/modules/obs/switcher_engine.ts)), který sleduje metriky SRT/OBS a přepíná OBS mezi scénami `normal`, `low` a `offline`.                                                        |
+| `obs`     | Spravuje spojení `obs-websocket` verze 5 ([obs-websocket](https://github.com/obsproject/obs-websocket)) s propojenou instancí OBS Studio a předává její události do proudu událostí zařízení. Zajišťuje také **přepínač při nízkém datovém toku**: stavový automat ([`switcher_engine.ts`](client/modules/obs/switcher_engine.ts)), který sleduje metriky SRT/OBS a přepíná OBS mezi scénami `normal`, `low` a `offline`.                                                                    |
 
 ### Widgety kanálů
 
@@ -283,10 +281,10 @@ dosavadní přístup pouze přes přihlášenou relaci.
 
 Každý adresář `client/modules/<id>/` nebo `server/pages/<page>/modules/<id>/` obsahuje přesně čtyři soubory:
 
--   `backend.ts` — registrace backendu (běží v Bun na hostiteli, bez DOM).
--   `frontend.tsx` — registrace frontendu (komponenty Mithril, bez importů z backendu).
--   `types.ts` — pouze lokální typy daného modulu (může importovat typy jádra, nikdy však typy jiného modulu).
--   `styles.css` — styly omezené na `.mod-<id>` (karta zařízení) nebo `.dash-card` (widget).
+- `backend.ts` — registrace backendu (běží v Bun na hostiteli, bez DOM).
+- `frontend.tsx` — registrace frontendu (komponenty Mithril, bez importů z backendu).
+- `types.ts` — pouze lokální typy daného modulu (může importovat typy jádra, nikdy však typy jiného modulu).
+- `styles.css` — styly omezené na `.mod-<id>` (karta zařízení) nebo `.dash-card` (widget).
 
 **Registrační kontrakt** je definován strukturou. Backend deklaruje `id`, `configSchema`, podle kterého rozhraní vytvoří konfigurační formulář, `secretFields` pro skrytí citlivých údajů, uspořádané seznamy `methods` a `events`, funkce `start`/`stop`/`dispatch`, volitelný fragment `status()`, volitelnou mapu `services.capabilities`, volitelný hub widgetu a `dependencies`.
 
@@ -330,6 +328,6 @@ Uživatelské rozhraní podporuje více jazyků prostřednictvím JSON katalogů
 
 ## Poděkování
 
--   [BELABOX](https://github.com/BELABOX) / [belabox.net](https://belabox.net/) od rationalirl — projekt protokolu agregovaného streamování, na kterém toto řešení staví. [Podpořte projekt](https://github.com/sponsors/rationalirl).
--   [CERALIVE/ceracoder](https://github.com/CERALIVE/ceracoder)
--   [irlserver/srtla_send](https://github.com/irlserver/srtla_send)
+- [BELABOX](https://github.com/BELABOX) / [belabox.net](https://belabox.net/) od rationalirl — projekt protokolu agregovaného streamování, na kterém toto řešení staví. [Podpořte projekt](https://github.com/sponsors/rationalirl).
+- [CERALIVE/ceracoder](https://github.com/CERALIVE/ceracoder)
+- [irlserver/srtla_send](https://github.com/irlserver/srtla_send)
