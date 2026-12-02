@@ -7,12 +7,12 @@ Drives the Pi board LEDs (blue / green) through their sysfs trigger files
 
 ## Named states
 
-| state            | blue                 | green               | meaning                        |
-| ---------------- | -------------------- | ------------------- | ------------------------------ |
-| `systemStarted`  | `default-on` (solid) | `none`              | alive, not encoding / relaying |
-| `encoderRunning` | `heartbeat` (blink)  | `default-on`        | the encoder is streaming       |
-| `relayRunning`   | `default-on` (solid) | `heartbeat` (blink) | the relay is serving           |
-| `idle`           | `none`               | `none`              | everything stopped             |
+| state            | blue                 | green               | red  | meaning                        |
+| ---------------- | -------------------- | ------------------- | ---- | ------------------------------ |
+| `systemStarted`  | `default-on` (solid) | `none`              | `on` | alive, not encoding / relaying |
+| `encoderRunning` | `heartbeat` (blink)  | `default-on`        | `on` | the encoder is streaming       |
+| `relayRunning`   | `default-on` (solid) | `heartbeat` (blink) | `on` | the relay is serving           |
+| `idle`           | `none`               | `none`              | `on` | everything stopped             |
 
 The module always (re)applies `systemStarted` on start — no state is
 persisted across restarts.
@@ -40,7 +40,9 @@ import type { LedControl } from "../../../shared/contracts/module_capabilities";
 // The module may be absent (different role / operator disabled it) —
 // gate on hasCapability so the caller keeps working either way.
 if (core.hasCapability("led.control")) {
-	core.requireCapability<LedControl>("led.control").setState("encoderRunning");
+    core.requireCapability<LedControl>("led.control").setState(
+        "encoderRunning",
+    );
 }
 ```
 
