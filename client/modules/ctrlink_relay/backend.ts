@@ -73,6 +73,7 @@ import {
 	startMdnsBrowser,
 } from "../../../shared/ctrlink_mdns";
 import { sectionLogger } from "../../../shared/logger";
+import type { GaugeHandle } from "../../../shared/metrics";
 import {
 	ApiError,
 	optionalStringList,
@@ -1734,6 +1735,37 @@ const registration: BackendModule<ModuleCore> = {
 		void stopRelayTunnels();
 		await stopAll();
 		ledState("idle");
+	},
+	/** Per-relay throughput (from the rate sampler) + uplink state. */
+	registerMetrics(registry) {
+		const bytesPerSec = registry.register({
+			name: "ctrlirl_ctrlink_relay_relay_bytes_per_second",
+			help: "Relay bytes per second, by direction and interface.",
+			type: "gauge",
+			labelNames: ["iface", "direction"],
+		}) as GaugeHandle;
+		const up = registry.register({
+			name: "ctrlirl_ctrlink_relay_relay_up",
+			help: "1 while the per-interface relay is running.",
+			type: "gauge",
+			labelNames: ["iface"],
+		}) as GaugeHandle;
+		const update = (): void => {
+			for (const [name, relay] of relays) {
+				const rate = rateSampler.get(name);
+				bytesPerSec.set(rate?.rxBytesPerSec ?? 0, {
+					iface: name,
+					direction: "rx",
+				});
+				bytesPerSec.set(rate?.txBytesPerSec ?? 0, {
+					iface: name,
+					direction: "tx",
+				});
+				up.set(relay.isRunning() ? 1 : 0, { iface: name });
+			}
+		};
+		update();
+		setInterval(update, 10_000).unref?.();
 	},
 	async status() {
 		return {

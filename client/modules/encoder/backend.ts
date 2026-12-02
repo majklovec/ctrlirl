@@ -22,6 +22,7 @@ import type {
 } from "../../../shared/contracts/module_capabilities";
 import { t } from "../../../shared/i18n";
 import { sectionLogger } from "../../../shared/logger";
+import type { GaugeHandle } from "../../../shared/metrics";
 import {
 	ApiError,
 	oneOf,
@@ -542,6 +543,50 @@ const encoderModule: BackendModule<ModuleCore> = {
 				cfg,
 			);
 		return true;
+	},
+
+	/** Per-link SRTLA telemetry + the running flag, from the 1 Hz poller. */
+	registerMetrics(registry) {
+		const streaming = registry.register({
+			name: "ctrlirl_encoder_streaming",
+			help: "1 while the encoder is streaming.",
+			type: "gauge",
+		}) as GaugeHandle;
+		const uplinkBps = registry.register({
+			name: "ctrlirl_encoder_uplink_bytes_per_second",
+			help: "SRTLA uplink throughput in bytes per second.",
+			type: "gauge",
+			labelNames: ["uplink"],
+		}) as GaugeHandle;
+		const uplinkRtt = registry.register({
+			name: "ctrlirl_encoder_uplink_rtt_ms",
+			help: "SRTLA uplink round-trip time in milliseconds.",
+			type: "gauge",
+			labelNames: ["uplink"],
+		}) as GaugeHandle;
+		const uplinkConnected = registry.register({
+			name: "ctrlirl_encoder_uplink_connected",
+			help: "1 while the SRTLA uplink is connected.",
+			type: "gauge",
+			labelNames: ["uplink"],
+		}) as GaugeHandle;
+		const uplinkLoss = registry.register({
+			name: "ctrlirl_encoder_uplink_loss_permille",
+			help: "SRTLA uplink congestion-control loss in permille.",
+			type: "gauge",
+			labelNames: ["uplink"],
+		}) as GaugeHandle;
+		stats.onStats((ev) => {
+			streaming.set(encoder().status().running ? 1 : 0);
+			for (const link of ev.stats?.links ?? []) {
+				const labels = { uplink: link.label ?? link.ip };
+				uplinkBps.set(link.bitrate_bytes_per_sec, labels);
+				uplinkRtt.set(link.rtt_ms, labels);
+				uplinkConnected.set(link.connected ? 1 : 0, labels);
+				if (link.cc_loss_permille !== undefined)
+					uplinkLoss.set(link.cc_loss_permille, labels);
+			}
+		});
 	},
 
 	async status() {

@@ -17,9 +17,8 @@ import type {
 	BackendModule,
 	Params,
 } from "../../../shared/contracts/backend_module";
-import type {
-	CtrlinkDiscoveredRelay,
-} from "../../../shared/contracts/module_capabilities";
+import type { CtrlinkDiscoveredRelay } from "../../../shared/contracts/module_capabilities";
+import type { GaugeHandle } from "../../../shared/metrics";
 import {
 	ApiError,
 	optionalStringList,
@@ -120,7 +119,8 @@ async function toggleModem(p: Params) {
 	// and excluded — persisted as such.
 	await migrateSelection(all);
 	const excluded = new Set(selection().excluded ?? []);
-	if (excluded.has(name)) excluded.delete(name); // was out of the bond -> in
+	if (excluded.has(name))
+		excluded.delete(name); // was out of the bond -> in
 	else excluded.add(name); // was in the bond -> out
 	// An excluded CtrLink TUN needs no special care: the srtla uplinks file
 	// leaves out a programmatic uplink (ctrlink_streamer registers one per
@@ -173,6 +173,27 @@ const registration: BackendModule<ModuleCore> = {
 		}
 		throw new Error(`unknown method ${method}`);
 	},
+	registerMetrics(registry) {
+		const up = registry.register({
+			name: "ctrlirl_network_interface_up",
+			help: "1 while a network interface has a routable IPv4 address.",
+			type: "gauge",
+			labelNames: ["iface"],
+		}) as GaugeHandle;
+		let seen = new Set<string>();
+		const refresh = (): void => {
+			const now = new Set(listNetworkInterfaces().map((iface) => iface.name));
+			for (const name of now) {
+				up.set(1, { iface: name });
+				seen.add(name);
+			}
+			for (const name of seen) if (!now.has(name)) up.set(0, { iface: name });
+			seen = now;
+		};
+		refresh();
+		onInterfaceChange(refresh);
+	},
+
 	async status() {
 		const [modem, defaultRoute] = await Promise.all([
 			modemStatus(),

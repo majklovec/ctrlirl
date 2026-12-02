@@ -11,6 +11,7 @@ import type {
 	Emit,
 } from "../../../shared/contracts/backend_module";
 import { sectionLogger } from "../../../shared/logger";
+import type { GaugeHandle } from "../../../shared/metrics";
 import {
 	ApiError,
 	optionalApn,
@@ -174,6 +175,35 @@ const registration: BackendModule<ModuleCore> = {
 				};
 			}
 		}
+	},
+	registerMetrics(registry) {
+		const registered = registry.register({
+			name: "ctrlirl_modems_registered",
+			help: "1 while the modem is registered on a network.",
+			type: "gauge",
+			labelNames: ["index"],
+		}) as GaugeHandle;
+		const signal = registry.register({
+			name: "ctrlirl_modems_signal_quality_percent",
+			help: "Modem signal quality in percent (0-100).",
+			type: "gauge",
+			labelNames: ["index"],
+		}) as GaugeHandle;
+		const refresh = (): void => {
+			void detectModems().then((modems) => {
+				for (const modem of modems)
+					registered.set(modem.state === "registered" ? 1 : 0, {
+						index: String(modem.index),
+					});
+				for (const modem of modems)
+					if (modem.signalQuality !== undefined)
+						signal.set(modem.signalQuality, {
+							index: String(modem.index),
+						});
+			});
+		};
+		refresh();
+		setInterval(refresh, 30_000).unref?.();
 	},
 	async status() {
 		return { modems: await modemStatus() };
