@@ -111,6 +111,7 @@ const port = app.server?.port;
 if (port === undefined)
 	throw new Error("Elysia failed to start the control server");
 logger.info(`ctrlirl control server on http://${HOST}:${port}/`);
+logger.info(`database: ${DB_FILE}`);
 logger.info(`Relays connect with: --remote ws://<this-host>:${port}/device`);
 if (NO_AUTH)
 	logger.warn(

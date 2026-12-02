@@ -3,7 +3,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { unlinkSync } from "node:fs";
-import { readdir, rename, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 /**
@@ -42,6 +42,7 @@ export async function writeFileAtomic(
     mode?: number,
 ): Promise<void> {
     installExitHook();
+    await mkdir(dirname(path), { recursive: true });
     const tmp = `${path}.${randomBytes(6).toString("hex")}.tmp`;
     activeTmps.add(tmp);
     try {

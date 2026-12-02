@@ -1,10 +1,16 @@
 /* CLI arguments of the encoder module (env fallbacks as before). */
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import {
+    cpSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { cli } from "../../../shared/args";
 import { sectionLogger } from "../../../shared/logger";
-import { appBasePath } from "../../../shared/paths";
+import { appBasePath, CTRLIRL_CONFIG_DIR } from "../../../shared/paths";
 import { BUILTIN_PIPELINES } from "../../../shared/pipelines";
 
 const log = sectionLogger("encoder");
@@ -22,14 +28,11 @@ const args = cli({
 
 /**
  * The default pipelines directory (`$XDG_CONFIG_HOME/ctrlirl`, or
- * `~/.config/ctrlirl` when that variable is unset). Created and seeded with
+ * `~/.config/ctrlirl/pipeline` when that variable is unset). Created and seeded with
  * the built-in pipelines on first run; an explicit `--pipelines` /
  * `PIPELINES_DIR` overrides it.
  */
-export const DEFAULT_PIPELINES_DIR = join(
-    process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), ".config"),
-    "ctrlirl",
-);
+export const DEFAULT_PIPELINES_DIR = join(CTRLIRL_CONFIG_DIR, "pipeline");
 
 /**
  * Seed the config dir with the built-in pipelines — from the tree shipped

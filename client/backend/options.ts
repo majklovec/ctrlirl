@@ -7,6 +7,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type EnvOption, integer } from "../../shared/args";
+import { CTRLIRL_CONFIG_DIR } from "../../shared/paths";
 import { registeredRoleIds } from "../../shared/registry";
 import { REMOTE_URL_RE } from "../../shared/validate";
 
@@ -16,7 +17,7 @@ export const coreOptions = {
     config: {
         type: "string",
         env: "CONFIG_FILE",
-        default: join(TMP, "config.json"),
+        default: join(CTRLIRL_CONFIG_DIR, "config.json"),
         describe: "Device config file",
     },
     "state-file": {

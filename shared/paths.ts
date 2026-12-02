@@ -10,9 +10,19 @@
  *   shared/   dependency-free helpers, contracts and the UI design system
  *             (components, CSS, static assets) both sides and all modules use
  */
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isCompiledBinary } from "./util";
+
+/**
+ * The per-user Ctrl-IRL config dir: `$XDG_CONFIG_HOME/ctrlirl` when set,
+ * else `~/.config/ctrlirl`. Holds `config.json` and the pipeline tree.
+ */
+export const CTRLIRL_CONFIG_DIR = join(
+    process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), ".config"),
+    "ctrlirl",
+);
 
 /** Absolute `file:` URL of the application root (the directory holding package.json). */
 export const APP_ROOT = new URL("../", import.meta.url);

@@ -74,7 +74,7 @@ Každý parametr má protějšek v podobě proměnné prostředí. Řešení: **
 | `‑‑role`                  | `ROLE`                          | —                                | Role definovaná v `client/roles/` (`encoder`, `obs`, `broadcaster`, `ctrlink_relay`). Bez zvolené role se žádný modul nespouští — po startu běží setup průvodce.                    |
 | `‑‑host`, `‑‑port`        | `API_HOST`, `API_PORT`          | `127.0.0.1`, `8085`              | Lokální webové rozhraní a WebSocket API (`/ws`), vždy aktivní                                                                                                                       |
 | `‑‑allow‑origin`          | `ALLOWED_ORIGINS`               |                                  | Další povolené originy pro `/ws` (oddělené čárkami, `*` = libovolný)                                                                                                                |
-| `‑‑config`                | `CONFIG_FILE`                   | `$TMPDIR/config.json`            | Konfigurace zařízení — trvalá identita a nastavení (uživatelské jméno/heslo, hostname, role, ovládací odkaz) a konfigurace modulů. **V produkčním provozu použijte trvalou cestu.** |
+| `‑‑config`                | `CONFIG_FILE`                   | `~/.config/ctrlirl/config.json`  | Konfigurace zařízení — trvalá identita a nastavení (uživatelské jméno/heslo, hostname, role, ovládací odkaz) a konfigurace modulů. Adresář se vytvoří, pokud neexistuje. |
 | `‑‑state‑file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json`    | Stav zařízení — datové sekce jednotlivých modulů (modemy, cíl SRTLA…). Proces zařízení musí mít právo zápisu do adresáře.                                                           |
 | `‑‑uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`          | Soubor s uplinky pro SRTLA odesílač                                                                                                                                                   |
 | `‑‑debounce‑ms`           | `DEBOUNCE_MS`                   | `1500`                           | Prodleva pro sloučení událostí síťových rozhraní                                                                                                                                    |
@@ -184,7 +184,7 @@ WantedBy=multi-user.target
 
 Řídicí server se nastavuje obdobně, pouze místo `client` použijte `server` (oprávnění root nejsou potřeba). Roli, URL řídicího serveru, token a cesty k binárním souborům nastavte v konfiguračním souboru `--config` nebo v souboru `EnvironmentFile`.
 
-Zařízení uchovává konfiguraci v cestě `--config` (výchozí `$TMPDIR/config.json`) a datové sekce modulů v cestě `--state-file` (výchozí `/var/lib/ctrlirl/state.json`). Pro automatické spuštění použijte trvalou cestu pro konfiguraci a zajistěte službě oprávnění k zápisu do adresáře stavu. Stav ze starší výchozí cesty `$TMPDIR/state.json` přesuňte na novou cestu nebo ji nastavte pomocí `--state-file`.
+Zařízení uchovává konfiguraci v cestě `--config` (výchozí `~/.config/ctrlirl/config.json`) a datové sekce modulů v cestě `--state-file` (výchozí `/var/lib/ctrlirl/state.json`). Zajistěte službě oprávnění k zápisu do obou adresářů; zařízení je v případě potřeby vytvoří. Stav ze starší výchozí cesty `$TMPDIR/state.json` přesuňte na novou cestu nebo ji nastavte pomocí `--state-file`.
 
 ### Obraz Armbian (Orange Pi 5 Plus)
 

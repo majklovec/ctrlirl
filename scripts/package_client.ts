@@ -80,7 +80,7 @@ async function packageTarget(
     await chmod(binDest, 0o755);
 
     // 2. The pipeline tree — the encoder's default PIPELINES_DIR is now the
-    // user's config dir (~/.config/ctrlirl), which the first run seeds by
+    // user's config dir (~/.config/ctrlirl/pipeline), which the first run seeds by
     // copying this bundled tree into it. Ship the repo's tree under app/
     // so the bundled binary has it beside the binary to seed from.
     const pipelinesSrc = join(repoRoot, "pipeline");
@@ -94,9 +94,7 @@ async function packageTarget(
     // 3. Every module that ships an install/ tree, under client/modules/<id>/.
     const withInstall = (
         await Promise.all(
-            (
-                await readdir(modulesRoot, { withFileTypes: true })
-            )
+            (await readdir(modulesRoot, { withFileTypes: true }))
                 .filter((e) => e.isDirectory())
                 .map(async (e) => ({
                     id: e.name,

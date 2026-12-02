@@ -65,7 +65,7 @@ The encoder bonds the stream out over all uplinks with ctrlirl-coder's built-in 
 | Part               | Entry point                | What it is                                                                                                                                                                                                  |
 | ------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Device client**  | `client/backend/client.ts` | Runs every device role. Serves the local web UI + API on port **8085**, starts role modules, and (optionally) dials the control server.                                                                     |
-| **Control server** | `server/main.ts` | Central management server on port **8090**: user accounts, device list, per-user dashboards. Reaches devices over their _outbound_ WebSocket, so devices behind NAT / mobile networks are fully manageable. |
+| **Control server** | `server/main.ts`           | Central management server on port **8090**: user accounts, device list, per-user dashboards. Reaches devices over their _outbound_ WebSocket, so devices behind NAT / mobile networks are fully manageable. |
 
 ---
 
@@ -77,20 +77,20 @@ One device client, with roles defined in `client/roles/` (each declares the
 modules and capabilities it runs) — choose one with `--role` or the first-run
 wizard / settings page. **The UI only shows what applies to the active role.**
 
-| Role            | Default? | What it does                                                                                                                                                                                                                                                                                                             | Needs root?             |
-| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| Role            | Default? | What it does                                                                                                                                                                                                                                                                              | Needs root?             |
+| --------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | `encoder`       | **yes**  | Runs [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) with a GStreamer pipeline and bonds the stream out over all uplinks to the SRTLA receiver (default `relay:6000`) through its built-in SRTLA sender. Manages source routing, the uplinks file, and modems (ModemManager). | yes (bonding / routing) |
-| `obs`           | no       | The `obs` module connects to OBS Studio, forwards events, and runs the low-bitrate scene switcher.                                                                                                                                                                                                                       | no                      |
-| `broadcaster`   | no       | The `broadcaster` module receives SRTLA with `srtla_rec` and publishes RTMP outputs through ffmpeg.                                                                                                                                                                                                                      | no                      |
-| `ctrlink_relay` | no       | The `ctrlink_relay` module bridges the shared LAN interfaces' L3 traffic transparently to the encoder (per-interface UDP relays); the SRTLA destination lives on the encoder.                                                                                                                                            | no                      |
+| `obs`           | no       | The `obs` module connects to OBS Studio, forwards events, and runs the low-bitrate scene switcher.                                                                                                                                                                                        | no                      |
+| `broadcaster`   | no       | The `broadcaster` module receives SRTLA with `srtla_rec` and publishes RTMP outputs through ffmpeg.                                                                                                                                                                                       | no                      |
+| `ctrlink_relay` | no       | The `ctrlink_relay` module bridges the shared LAN interfaces' L3 traffic transparently to the encoder (per-interface UDP relays); the SRTLA destination lives on the encoder.                                                                                                             | no                      |
 
 ### User roles (control server)
 
 The control server keeps per-user profiles in a local SQLite database:
 
--   **Admin** — the **first** account created at `/register` is automatically the administrator. Admins get an **Invitations panel** on the profile page to mint single-use invitation codes (optionally with an expiry) for other people to join.
--   **User** — every later account needs a valid invitation code to register. Users see and control **only the devices that were registered with their own device tokens**, and only their own dashboards.
--   **`local` profile** — with `--no-auth` (local testing) everything is mapped to one shared `local` admin profile; no tokens and no database are needed, dashboards are kept in memory only.
+- **Admin** — the **first** account created at `/register` is automatically the administrator. Admins get an **Invitations panel** on the profile page to mint single-use invitation codes (optionally with an expiry) for other people to join.
+- **User** — every later account needs a valid invitation code to register. Users see and control **only the devices that were registered with their own device tokens**, and only their own dashboards.
+- **`local` profile** — with `--no-auth` (local testing) everything is mapped to one shared `local` admin profile; no tokens and no database are needed, dashboards are kept in memory only.
 
 Devices are _owned_ by the user whose **device token** was present when the device dialed in (`Authorization: Bearer <token>` on the `ws://<server>/device` connection).
 
@@ -98,15 +98,15 @@ Devices are _owned_ by the user whose **device token** was present when the devi
 
 ## 3. Requirements
 
-| Component                             | Needed for                                                                                  |
-| ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [Bun](https://bun.sh) 1.x             | Everything (runtime)                                                                        |
-| `srtla_rec` binary                    | `broadcaster` (SRTLA reception)                                                             |
-| `ctrlirl-coder` + GStreamer            | `encoder`                                                                                   |
-| `iproute2` + ModemManager (`mmcli`)   | bonding & modem management (`encoder`)                                                      |
-| `srtla_rec` + ffmpeg                  | SRTLA-to-RTMP streaming (`broadcaster`)                                                     |
-| OBS Studio with obs-websocket v5      | `obs` role, obs module, stats/chat dashboards                                               |
-| TLS reverse proxy                     | production control server (`wss://` / `https://` are required for tokens + session cookies) |
+| Component                           | Needed for                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| [Bun](https://bun.sh) 1.x           | Everything (runtime)                                                                        |
+| `srtla_rec` binary                  | `broadcaster` (SRTLA reception)                                                             |
+| `ctrlirl-coder` + GStreamer         | `encoder`                                                                                   |
+| `iproute2` + ModemManager (`mmcli`) | bonding & modem management (`encoder`)                                                      |
+| `srtla_rec` + ffmpeg                | SRTLA-to-RTMP streaming (`broadcaster`)                                                     |
+| OBS Studio with obs-websocket v5    | `obs` role, obs module, stats/chat dashboards                                               |
+| TLS reverse proxy                   | production control server (`wss://` / `https://` are required for tokens + session cookies) |
 
 For a local build, override the executable paths with `ENCODER_BIN` and `SRTLA_SEND_BIN` (see [Command-line reference](#13-command-line-reference)).
 
@@ -176,7 +176,7 @@ User=root
 WantedBy=multi-user.target
 ```
 
-The control server uses the same pattern with `server` (no `root` needed). Put role, control-server URL/token, and binary overrides in the config file (`--config`) or an `EnvironmentFile`. The device stores config at `--config` (default `$TMPDIR/config.json`) and module state at `--state-file` (default `/var/lib/ctrlirl/state.json`). Use a persistent config path in production and ensure the service can write the state directory; the device creates it if necessary and permitted. To retain state from an earlier version that used `$TMPDIR/state.json`, move that file to the new path or set `--state-file` to its existing path.
+The control server uses the same pattern with `server` (no `root` needed). Put role, control-server URL/token, and binary overrides in the config file (`--config`) or an `EnvironmentFile`. The device stores config at `--config` (default `~/.config/ctrlirl/config.json`) and module state at `--state-file` (default `/var/lib/ctrlirl/state.json`). Ensure the service can write both locations; the device creates the directories if necessary and permitted. To retain state from an earlier version that used `$TMPDIR/state.json`, move that file to the new path or set `--state-file` to its existing path.
 
 #### Docker
 
@@ -186,10 +186,10 @@ The control server uses the same pattern with `server` (no `root` needed). Put r
 docker compose up -d --build
 ```
 
--   **server** — the control server (`Dockerfile`, image `majkl/ctrlirl-control`), UI on `:8090`.
--   **obs-client** — `client.ts --role obs`, using the `obs` module to connect to host OBS (`ws://host.docker.internal:4455`).
--   **encoder** — `client.ts --role encoder`, runs `ctrlirl-coder`/GStreamer and bonds SRTLA out over the uplinks via ctrlirl-coder's SRTLA sender (`Dockerfile.device`, image `majkl/ctrlirl-device`).
--   **broadcaster** — `client.ts --role broadcaster`, runs the `client/modules/broadcaster` receiver/publisher; configure RTMP destinations in device settings and expose its SRTLA receiver on UDP `5001`.
+- **server** — the control server (`Dockerfile`, image `majkl/ctrlirl-control`), UI on `:8090`.
+- **obs-client** — `client.ts --role obs`, using the `obs` module to connect to host OBS (`ws://host.docker.internal:4455`).
+- **encoder** — `client.ts --role encoder`, runs `ctrlirl-coder`/GStreamer and bonds SRTLA out over the uplinks via ctrlirl-coder's SRTLA sender (`Dockerfile.device`, image `majkl/ctrlirl-device`).
+- **broadcaster** — `client.ts --role broadcaster`, runs the `client/modules/broadcaster` receiver/publisher; configure RTMP destinations in device settings and expose its SRTLA receiver on UDP `5001`.
 
 All device roles use `Dockerfile.device`, which includes the module runtime and required streaming tools. The **encoder** container grants the `NET_ADMIN` capability because at startup it builds per-uplink policy routing (`ip rule add` + route tables) and watches interfaces with `ip monitor`; without it the encoder logs `ip rule add … Operation not permitted` and exits. The OBS role does not need the capability. On the default bridge network the encoder's routing changes act on the container's own namespace; for real bonded uplinks on the host's raw interfaces run the encoder with `network_mode: host`.
 
@@ -215,10 +215,10 @@ Pick the interface language (12 languages are available). It can be changed at a
 
 Choose one of the device roles (defined in `client/roles/`):
 
--   **Encoder** — "Captures a GStreamer pipeline and sends it over SRTLA"
--   **OBS** — connects to OBS Studio and enables the OBS controller.
--   **Broadcaster** — receives SRTLA and publishes RTMP outputs.
--   **CtrLink Relay** — bridges the shared LAN interfaces to the encoder.
+- **Encoder** — "Captures a GStreamer pipeline and sends it over SRTLA"
+- **OBS** — connects to OBS Studio and enables the OBS controller.
+- **Broadcaster** — receives SRTLA and publishes RTMP outputs.
+- **CtrLink Relay** — bridges the shared LAN interfaces to the encoder.
 
 Selecting _Encoder_ inserts the Encoder step into the wizard (as in the screenshot).
 
@@ -228,8 +228,8 @@ Selecting _Encoder_ inserts the Encoder step into the wizard (as in the screensh
 
 How the device identifies itself to the control server:
 
--   **Device name (hostname)** — lowercase letters, numbers, dots and hyphens, max 64 characters.
--   **Accent color** — the header color of the device UI.
+- **Device name (hostname)** — lowercase letters, numbers, dots and hyphens, max 64 characters.
+- **Accent color** — the header color of the device UI.
 
 ![Wizard: identity](screenshots/04-wizard-identity.png)
 
@@ -237,8 +237,8 @@ How the device identifies itself to the control server:
 
 Optional connection to a central server:
 
--   **Control server URL** — e.g. `ws://192.168.1.10:8090/device` (or `wss://…` behind TLS).
--   **Control token** — one of the device tokens minted on the owner's profile page. Leave both empty to run standalone (local UI only).
+- **Control server URL** — e.g. `ws://192.168.1.10:8090/device` (or `wss://…` behind TLS).
+- **Control token** — one of the device tokens minted on the owner's profile page. Leave both empty to run standalone (local UI only).
 
 ![Wizard: control server](screenshots/05-wizard-control.png)
 
@@ -246,16 +246,16 @@ Optional connection to a central server:
 
 Encoder-specific fields for the capture pipeline:
 
--   **Output transport** — **SRT** sends directly to an SRT receiver using the system route; **SRTLA** (default) bonds the selected uplinks to an SRTLA receiver. Both use ctrlirl-coder's native output, not a separate sender. Stop the stream before changing transport.
--   **Stream host / port** — the receiver's hostname or IP and listening port for the selected transport. An SRT receiver and an SRTLA receiver are not interchangeable.
--   **Pipeline** — one of the GStreamer pipeline files under `--pipelines`, grouped by subdirectory (e.g. `generic/h265_v4l_mjpeg_1080p`). The list is preselected from disk; see [Encoder options](#8-encoder-options-explained) for what the rest of the fields mean.
--   **Min / Max bitrate (kbps)** — the live video bitrate window (defaults 300 / 5000).
--   **Audio source** — which ALSA audio card to capture ("Pipeline default" keeps whatever the pipeline says).
--   **Audio codec** — AAC or Opus.
--   **Audio delay (ms)** — audio-to-video alignment offset.
--   **SRT latency (ms)** — SRT transmission latency (default 2000).
--   **Stream ID** (optional) — the SRT stream ID announced to the receiver.
--   **Bitrate overlay** — draws the current bitrate on the stream.
+- **Output transport** — **SRT** sends directly to an SRT receiver using the system route; **SRTLA** (default) bonds the selected uplinks to an SRTLA receiver. Both use ctrlirl-coder's native output, not a separate sender. Stop the stream before changing transport.
+- **Stream host / port** — the receiver's hostname or IP and listening port for the selected transport. An SRT receiver and an SRTLA receiver are not interchangeable.
+- **Pipeline** — one of the GStreamer pipeline files under `--pipelines`, grouped by subdirectory (e.g. `generic/h265_v4l_mjpeg_1080p`). The list is preselected from disk; see [Encoder options](#8-encoder-options-explained) for what the rest of the fields mean.
+- **Min / Max bitrate (kbps)** — the live video bitrate window (defaults 300 / 5000).
+- **Audio source** — which ALSA audio card to capture ("Pipeline default" keeps whatever the pipeline says).
+- **Audio codec** — AAC or Opus.
+- **Audio delay (ms)** — audio-to-video alignment offset.
+- **SRT latency (ms)** — SRT transmission latency (default 2000).
+- **Stream ID** (optional) — the SRT stream ID announced to the receiver.
+- **Bitrate overlay** — draws the current bitrate on the stream.
 
 The encoder card offers the same transport selection. The saved selection is
 restored by autostart; older configurations without a selection keep SRTLA.
@@ -271,8 +271,8 @@ uplink reloads and per-link telemetry apply only to SRTLA.
 
 Review all choices (go back to change anything), then:
 
--   **Autostart** — "Start the saved stream automatically after restart."
--   **Save configuration** — writes the config, dials the control server, brings the role up.
+- **Autostart** — "Start the saved stream automatically after restart."
+- **Save configuration** — writes the config, dials the control server, brings the role up.
 
 The confirmation reads: _"Configuration saved. Restart the service to apply the selected role, hostname and control server."_
 
@@ -293,18 +293,18 @@ _Encoder device: Encoder, Interfaces, Modems and Log cards (SSH lives in the [mo
 
 ### 6.2 Encoder card
 
-| Field / group                 | Meaning                                                                                                                                                                                                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **State**                     | `stopped`, `running`, `restarting`.                                                                                                                                                                                                                     |
-| **Encoder**                   | `ctrlirl-coder` on current devices. |
-| **Pipeline**                  | Currently selected pipeline, e.g. `generic/h265_v4l_mjpeg_1080p`. Change from the list below.                                                                                                                                                           |
-| **Target**                    | (standalone encoder only) the SRT endpoint the stream is sent to: `host:port / stream ID`.                                                                                                                                                              |
-| **Bitrate**                   | `min 300 / max 5000 kbps` — editable; **Apply bitrate** reloads the generated TOML on SIGHUP, without restarting the encoder. |
-| **Latency**                   | `2000 ms (audio delay 0 ms)` — SRT latency + audio delay.                                                                                                                                                                                               |
-| **Audio**                     | Audio source + codec (`AAC`/`Opus`).                                                                                                                                                                                                                    |
-| **Started / Restarts**        | Since when the stream runs; how many times it auto-restarted.                                                                                                                                                                                           |
-| **Encoder bitrate control**   | Choose **Adaptive (RTT + buffer)**, **AIMD (TCP-style)** or **Fixed bitrate** and tune the steps, intervals, and congestion multiplier. **Apply settings** applies them live on pipelines with a named bitrate control. |
-| **Start / Stop**              | Starts/stops the encoder process.                                                                                                                                                                                                                       |
+| Field / group               | Meaning                                                                                                                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **State**                   | `stopped`, `running`, `restarting`.                                                                                                                                                                                     |
+| **Encoder**                 | `ctrlirl-coder` on current devices.                                                                                                                                                                                     |
+| **Pipeline**                | Currently selected pipeline, e.g. `generic/h265_v4l_mjpeg_1080p`. Change from the list below.                                                                                                                           |
+| **Target**                  | (standalone encoder only) the SRT endpoint the stream is sent to: `host:port / stream ID`.                                                                                                                              |
+| **Bitrate**                 | `min 300 / max 5000 kbps` — editable; **Apply bitrate** reloads the generated TOML on SIGHUP, without restarting the encoder.                                                                                           |
+| **Latency**                 | `2000 ms (audio delay 0 ms)` — SRT latency + audio delay.                                                                                                                                                               |
+| **Audio**                   | Audio source + codec (`AAC`/`Opus`).                                                                                                                                                                                    |
+| **Started / Restarts**      | Since when the stream runs; how many times it auto-restarted.                                                                                                                                                           |
+| **Encoder bitrate control** | Choose **Adaptive (RTT + buffer)**, **AIMD (TCP-style)** or **Fixed bitrate** and tune the steps, intervals, and congestion multiplier. **Apply settings** applies them live on pipelines with a named bitrate control. |
+| **Start / Stop**            | Starts/stops the encoder process.                                                                                                                                                                                       |
 
 ### 6.3 Interfaces card
 
@@ -352,9 +352,9 @@ GStreamer pipeline files on the device. **Group subfolders become pipeline group
 
 ![Pipeline editor](screenshots/11-pipeline-editor.png)
 
--   **Pipeline path** — `group/name` (e.g. `test/x264_test_pattern`). New files are written under `--pipelines` at that path.
--   **Pipeline content** — the GStreamer launch string, with syntax highlighting. **Element colours** legend: source, sink, parser, demuxer, muxer, decoder, encoder, converter, filter, other, caps, key-pad, value.
--   **Save (Ctrl+S)** — a file must contain a non-empty GStreamer launch string (at least one `!` between elements) to be saved.
+- **Pipeline path** — `group/name` (e.g. `test/x264_test_pattern`). New files are written under `--pipelines` at that path.
+- **Pipeline content** — the GStreamer launch string, with syntax highlighting. **Element colours** legend: source, sink, parser, demuxer, muxer, decoder, encoder, converter, filter, other, caps, key-pad, value.
+- **Save (Ctrl+S)** — a file must contain a non-empty GStreamer launch string (at least one `!` between elements) to be saved.
 
 > Every pipeline must match the available hardware and GStreamer plugins on the device — e.g. Rockchip pipelines use `mpph265enc`, which is not available on a generic x86 host. If the UI reports _Pipeline is empty_, select another pipeline or restore the file.
 
@@ -362,18 +362,18 @@ GStreamer pipeline files on the device. **Group subfolders become pipeline group
 
 Pipelines can be imported from GitHub:
 
--   **Add repository** — `author/repository` format. Files below the repository's `pipeline/` directory are **imported recursively** into `PIPELINES_DIR/author/repository/` and re-imported after every git pull.
--   Each repository shows a **pipeline count** badge with:
-    -   **Update** — refresh just that repository.
-    -   **Update all** — refresh every configured repository, replacing local files so deleted upstream pipelines are removed too.
-    -   **Remove** — remove the repository _and_ its imported pipeline files.
+- **Add repository** — `author/repository` format. Files below the repository's `pipeline/` directory are **imported recursively** into `PIPELINES_DIR/author/repository/` and re-imported after every git pull.
+- Each repository shows a **pipeline count** badge with:
+    - **Update** — refresh just that repository.
+    - **Update all** — refresh every configured repository, replacing local files so deleted upstream pipelines are removed too.
+    - **Remove** — remove the repository _and_ its imported pipeline files.
 
 ### 7.3 OBS connection
 
 _Connection to OBS Studio used by the obs module. The module is restarted after saving._
 
--   **OBS WebSocket URL** — e.g. `ws://127.0.0.1:4455`.
--   **OBS password** — the password configured in OBS Studio (Settings → General/Stream). Leave blank to keep the current one.
+- **OBS WebSocket URL** — e.g. `ws://127.0.0.1:4455`.
+- **OBS password** — the password configured in OBS Studio (Settings → General/Stream). Leave blank to keep the current one.
 
 ### 7.4 SSH
 
@@ -381,11 +381,11 @@ _Manage this box's SSH server — start and stop it, choose the login account, a
 
 The SSH settings live in the **Modules** panel on the settings page — press **Edit** on the SSH row.
 
--   **User** — the login account (default `root`).
--   **Password** — the account's password, always visible (the device reports it in the clear). The staged value is applied to the account when SSH starts.
--   **Start / Stop** — the SSH server.
--   **New password** — generates a fresh password and fills the **Password** field so it can be copied. _Can be generated only while SSH is stopped — stop SSH first._
--   **Save** — persists the login account and stages the password; the password is applied to the account when SSH starts.
+- **User** — the login account (default `root`).
+- **Password** — the account's password, always visible (the device reports it in the clear). The staged value is applied to the account when SSH starts.
+- **Start / Stop** — the SSH server.
+- **New password** — generates a fresh password and fills the **Password** field so it can be copied. _Can be generated only while SSH is stopped — stop SSH first._
+- **Save** — persists the login account and stages the password; the password is applied to the account when SSH starts.
 
 ---
 
@@ -393,22 +393,22 @@ The SSH settings live in the **Modules** panel on the settings page — press **
 
 Every option an encoder exposes (wizard step, encoder card, settings):
 
-| Option                                                        | What it means                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pipeline**                                                  | The GStreamer launch string `ctrlirl-coder` will run. Pipeline ids are paths under `--pipelines`, e.g. `rk3588/h265_hdmi_1440p25`. Pipelines must end in `appsink name=appsink`; audio-only and fixed hardware pipelines can run without a named video encoder. |
-| **Min bitrate (kbps)**                                        | Lower bound of the live video bitrate window.                                                                                                                                                                                                   |
-| **Max bitrate (kbps)**                                        | Upper bound of the live video bitrate window. The change is written to TOML and reloaded on SIGHUP. |
-| **Audio source**                                              | ALSA audio card to capture. `Pipeline default` keeps whatever the pipeline defines; picking a specific card rewires the audio source element.                                                                                                   |
-| **Audio codec**                                               | `AAC` or `Opus` — the audio encoder used in the outgoing SRT stream.                                                                                                                                                                            |
-| **Audio delay (ms)**                                          | Positive values delay audio at `a_delay`; negative values delay video at `v_delay`. |
-| **SRT latency (ms)**                                          | SRT transmission latency for the encoder→receiver link (default 2000 ms).                                                                                                                                                                       |
-| **Stream ID** (optional)                                      | The SRT stream ID announced to the receiver; leave empty for untagged SRT.                                                                                                                                                                      |
-| **Bitrate overlay**                                           | Draws the current live bitrate onto the video.                                                                                                                                                                                                  |
-| **Stream host / SRT port / Stream ID**                        | The SRTLA destination the encoder sends to (default `relay:6000`).                                                                                                                                                                              |
-| **Bitrate balancer**                                          | `Adaptive (RTT + buffer)` adjusts bitrate from RTT and buffer pressure; `AIMD (TCP-style)` uses additive increase and multiplicative decrease; `Fixed bitrate` keeps the configured maximum. |
-| **Increase step (kbps) / Increase interval (ms)**             | How much and how often the balancer may raise the bitrate. |
-| **Decrease step (kbps) / Decrease interval (ms)**             | How much and how often the balancer may lower the bitrate. |
-| **Congestion multiplier**                                    | Fraction of the bitrate kept on congestion. |
+| Option                                            | What it means                                                                                                                                                                                                                                                   |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pipeline**                                      | The GStreamer launch string `ctrlirl-coder` will run. Pipeline ids are paths under `--pipelines`, e.g. `rk3588/h265_hdmi_1440p25`. Pipelines must end in `appsink name=appsink`; audio-only and fixed hardware pipelines can run without a named video encoder. |
+| **Min bitrate (kbps)**                            | Lower bound of the live video bitrate window.                                                                                                                                                                                                                   |
+| **Max bitrate (kbps)**                            | Upper bound of the live video bitrate window. The change is written to TOML and reloaded on SIGHUP.                                                                                                                                                             |
+| **Audio source**                                  | ALSA audio card to capture. `Pipeline default` keeps whatever the pipeline defines; picking a specific card rewires the audio source element.                                                                                                                   |
+| **Audio codec**                                   | `AAC` or `Opus` — the audio encoder used in the outgoing SRT stream.                                                                                                                                                                                            |
+| **Audio delay (ms)**                              | Positive values delay audio at `a_delay`; negative values delay video at `v_delay`.                                                                                                                                                                             |
+| **SRT latency (ms)**                              | SRT transmission latency for the encoder→receiver link (default 2000 ms).                                                                                                                                                                                       |
+| **Stream ID** (optional)                          | The SRT stream ID announced to the receiver; leave empty for untagged SRT.                                                                                                                                                                                      |
+| **Bitrate overlay**                               | Draws the current live bitrate onto the video.                                                                                                                                                                                                                  |
+| **Stream host / SRT port / Stream ID**            | The SRTLA destination the encoder sends to (default `relay:6000`).                                                                                                                                                                                              |
+| **Bitrate balancer**                              | `Adaptive (RTT + buffer)` adjusts bitrate from RTT and buffer pressure; `AIMD (TCP-style)` uses additive increase and multiplicative decrease; `Fixed bitrate` keeps the configured maximum.                                                                    |
+| **Increase step (kbps) / Increase interval (ms)** | How much and how often the balancer may raise the bitrate.                                                                                                                                                                                                      |
+| **Decrease step (kbps) / Decrease interval (ms)** | How much and how often the balancer may lower the bitrate.                                                                                                                                                                                                      |
+| **Congestion multiplier**                         | Fraction of the bitrate kept on congestion.                                                                                                                                                                                                                     |
 
 ---
 
@@ -418,11 +418,11 @@ Every option an encoder exposes (wizard step, encoder card, settings):
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **SRTLA Remote host**     | The SRTLA receiver's host name/IP (the bonded uplink target).                                                                                                                                                                      |
 | **SRTLA Remote port**     | The receiver's port (default 5000).                                                                                                                                                                                                |
-| **Scheduler**             | `Enhanced` (default) — the improved SRTLA link-scheduling algorithm; `Classic` — the original scheduler. Applied live by reloading ctrlirl-coder (SIGHUP).                                                                                     |
+| **Scheduler**             | `Enhanced` (default) — the improved SRTLA link-scheduling algorithm; `Classic` — the original scheduler. Applied live by reloading ctrlirl-coder (SIGHUP).                                                                         |
 | **Bond (per interface)**  | Which interfaces participate in the bonded send. On startup the encoder builds per-uplink policy routing (`ip rule` + route tables) so each uplink leaves through its intended interface; the **Reconfigure** button reapplies it. |
-| **Uplinks file**          | `--uplinks` file consumed by ctrlirl-coder's SRTLA sender (one IP per participating uplink).                                                                                                                                                       |
-| **Coder API**             | `--coder-api` address where ctrlirl-coder serves live per-link stats (`/srtla`).                                                                                                                                              |
-| **Start / Stop / Reload** | Lifecycle of the bonded stream; Reload re-reads uplinks and mode (SIGHUP).                                                                                                                                                                                 |
+| **Uplinks file**          | `--uplinks` file consumed by ctrlirl-coder's SRTLA sender (one IP per participating uplink).                                                                                                                                       |
+| **Coder API**             | `--coder-api` address where ctrlirl-coder serves live per-link stats (`/srtla`).                                                                                                                                                   |
+| **Start / Stop / Reload** | Lifecycle of the bonded stream; Reload re-reads uplinks and mode (SIGHUP).                                                                                                                                                         |
 
 > [!IMPORTANT]
 > The encoder needs root (or the `NET_ADMIN` capability in Docker) to create the policy routes; without it it logs `ip rule add … Operation not permitted` and exits.
@@ -474,23 +474,23 @@ device can run. Some modules are required by the device's role; others are
 **optional** — the role can run them, but they start **disabled** so a device
 only uses what it needs. Optional modules are:
 
--   **Enabled on demand** — in the device UI, open **Modules** (the Modules
-    tab / panel) and toggle a module on. Its module (and its dependencies,
-    such as a network or OBS connection) is started only then; disabling it
-    stops it.
--   **Configured inline** — expanding an optional module reveals its config
-    form (e.g. the OBS WebSocket URL + password, the Stream Deck deck model /
-    keymap). Saving a form re-applies the module.
+- **Enabled on demand** — in the device UI, open **Modules** (the Modules
+  tab / panel) and toggle a module on. Its module (and its dependencies,
+  such as a network or OBS connection) is started only then; disabling it
+  stops it.
+- **Configured inline** — expanding an optional module reveals its config
+  form (e.g. the OBS WebSocket URL + password, the Stream Deck deck model /
+  keymap). Saving a form re-applies the module.
 
 Two places surface this:
 
--   **The setup wizard (role step)** — right after you pick a device role, the
-    _Optional modules_ block lists the modules that role supports (OBS,
-    Stream Deck). Tick the ones you want and fill their forms, then continue.
-    On **Encoder** and **OBS** roles; each checkbox reveals that module's
-    settings.
--   **The Modules panel in Settings** — toggle and configure optional modules
-    at any time after setup.
+- **The setup wizard (role step)** — right after you pick a device role, the
+  _Optional modules_ block lists the modules that role supports (OBS,
+  Stream Deck). Tick the ones you want and fill their forms, then continue.
+  On **Encoder** and **OBS** roles; each checkbox reveals that module's
+  settings.
+- **The Modules panel in Settings** — toggle and configure optional modules
+  at any time after setup.
 
 ### 11.1 Stream Deck
 
@@ -498,11 +498,11 @@ The **streamdeck** module reads an [Elgato Stream
 Deck](https://www.elgato.com/stream-deck) (USB) and treats each press as an
 addressable event:
 
--   **`streamdeck.press` / `streamdeck.release`** — pushed to the device event
-    stream, so dashboards (e.g. a Buttons widget) can react to any key.
--   **`streamdeck.events`** — a capability a module can subscribe
-    to (in its config, e.g. the encoder reacts to a scene/switch key, OBS to a
-    record key) without knowing about the hardware.
+- **`streamdeck.press` / `streamdeck.release`** — pushed to the device event
+  stream, so dashboards (e.g. a Buttons widget) can react to any key.
+- **`streamdeck.events`** — a capability a module can subscribe
+  to (in its config, e.g. the encoder reacts to a scene/switch key, OBS to a
+  record key) without knowing about the hardware.
 
 Each key gets a label (shown on the card) and an optional **event id** (the
 name other modules subscribe to). If no deck is present the module starts idle
@@ -553,9 +553,9 @@ Reach it from the username menu in the header.
 
 ![Profile page](screenshots/16-control-profile.png)
 
--   **Change password** — current password + new password (8+ chars) + confirmation.
--   **Device tokens** — **Add token** mints a fresh token; **click to copy** the value; **Remove** revokes. _"No tokens yet. Add one so your devices can connect."_ Each device you want to manage should connect with one of your tokens (`--remote-token` / `CONTROL_SERVER_TOKEN`).
--   **Invitations** (admin only) — **Create invitation** mints a single-use code (optionally with an expiry) that someone pastes into the [register page](screenshots/02-register.png). _"No invitations yet. Create one so someone can join."_
+- **Change password** — current password + new password (8+ chars) + confirmation.
+- **Device tokens** — **Add token** mints a fresh token; **click to copy** the value; **Remove** revokes. _"No tokens yet. Add one so your devices can connect."_ Each device you want to manage should connect with one of your tokens (`--remote-token` / `CONTROL_SERVER_TOKEN`).
+- **Invitations** (admin only) — **Create invitation** mints a single-use code (optionally with an expiry) that someone pastes into the [register page](screenshots/02-register.png). _"No invitations yet. Create one so someone can join."_
 
 ### 11.4 Dashboards
 
@@ -563,8 +563,8 @@ Per-user, persisted to SQLite, live-updating (a shared feed streams widget data 
 
 ![Dashboards list](screenshots/17-control-dashboards.png)
 
--   **Create a new dashboard** — type a name (e.g. _Streaming_) and press **Create**.
--   Each row: **Name** (links to the view page), **Widgets** count, and **View / Edit / Delete** actions.
+- **Create a new dashboard** — type a name (e.g. _Streaming_) and press **Create**.
+- Each row: **Name** (links to the view page), **Widgets** count, and **View / Edit / Delete** actions.
 
 **Add widget** — pick a type:
 
@@ -572,8 +572,8 @@ Per-user, persisted to SQLite, live-updating (a shared feed streams widget data 
 
 Widgets are of two kinds:
 
--   **Device widgets** — a live status card per device: `encoder`, `obs`, or `broadcaster`, depending on the device's role and enabled modules. The type list shows one entry per connected device.
--   **Channel widgets** — device-independent: **Stats** (YouTube/Twitch/Kick viewer counts) and **Chat** (merged chat feeds).
+- **Device widgets** — a live status card per device: `encoder`, `obs`, or `broadcaster`, depending on the device's role and enabled modules. The type list shows one entry per connected device.
+- **Channel widgets** — device-independent: **Stats** (YouTube/Twitch/Kick viewer counts) and **Chat** (merged chat feeds).
 
 **Dashboard view page:**
 
@@ -605,26 +605,26 @@ A widget for a device whose module is off shows _Module disabled on device_; a w
 
 Every flag has an environment-variable counterpart. Resolution order: **CLI flag > env var > config file > default**.
 
-| Option                    | Env                             | Default                          | What it does                                                                                                                                                                                                           |
-| ------------------------- | ------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--role`                  | `ROLE`                          | —                                | A role defined in `client/roles/` (`encoder`, `obs`, `broadcaster`, `ctrlink_relay`). Without a selected role no module runs — the web UI (setup wizard) stays up until one is picked.                                 |
-| `--host`, `--port`        | `API_HOST`, `API_PORT`          | `127.0.0.1`, `8085`              | Local web UI and WebSocket API (`/ws`), always on.                                                                                                                                                                     |
-| `--allow-origin`          | `ALLOWED_ORIGINS`               | —                                | Extra browser origins for `/ws` (comma-separated, `*` = any).                                                                                                                                                          |
-| `--config`                | `CONFIG_FILE`                   | `$TMPDIR/config.json`            | Device config — persistent identity and setup (username/password, hostname, role, remote control link, …) plus module config slices. **Use a persistent path in production** (autostart needs it to survive a reboot). |
-| `--state-file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json`    | Device state — the per-module data sections (modems, SRTLA target, …). The directory must be writable by the device process.                                                                                           |
-| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`          | Uplinks file for the SRTLA sender.                                                                                                                                                                                         |
-| `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                           | Interface-event debounce in ms.                                                                                                                                                                                        |
-| `--pipelines`             | `PIPELINES_DIR`                 | `~/.config/ctrlirl`              | Pipeline files, including subdirectories. On first run the directory is created and the pipelines shipped with the build are copied into it (existing entries are never overwritten). |
-| `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                  | Compatible `ctrlirl-coder` executable. |
-| `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`     | Generated TOML, re-read by the encoder on SIGHUP. |
-| `--coder-api` | `CTRLIRL_CODER_API` | `127.0.0.1:8899` | ctrlirl-coder API address (`/srtla` link stats). |
-| `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`         | Persistent event log shown in the web UI.                                                                                                                                                                              |
-| `--remote`                | `CONTROL_SERVER_URL`            | —                                | Control server, e.g. `wss://ctl.example.com/device`.                                                                                                                                                                   |
-| `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                                | Device token. **Prefer the env var** (keeps it out of `ps`).                                                                                                                                                           |
-| `--remote-interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                             | Periodic status push in seconds (`0` = only on change).                                                                                                                                                                |
-| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | SRTLA link-stats push interval in seconds.                                                                                                                                                                      |
-| `--dry-run`               | `DRY_RUN`                       | —                                | Print `ip`/process actions instead of running them (safe testing).                                                                                                                                                     |
-| `--version`               | —                               | —                                | Print the app version and exit (also shown by `--help` / `-h`).                                                                                                                                                        |
+| Option                    | Env                             | Default                       | What it does                                                                                                                                                                                                           |
+| ------------------------- | ------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--role`                  | `ROLE`                          | —                             | A role defined in `client/roles/` (`encoder`, `obs`, `broadcaster`, `ctrlink_relay`). Without a selected role no module runs — the web UI (setup wizard) stays up until one is picked.                                 |
+| `--host`, `--port`        | `API_HOST`, `API_PORT`          | `127.0.0.1`, `8085`           | Local web UI and WebSocket API (`/ws`), always on.                                                                                                                                                                     |
+| `--allow-origin`          | `ALLOWED_ORIGINS`               | —                             | Extra browser origins for `/ws` (comma-separated, `*` = any).                                                                                                                                                          |
+| `--config`                | `CONFIG_FILE`                   | `~/.config/ctrlirl/config.json` | Device config — persistent identity and setup (username/password, hostname, role, remote control link, …) plus module config slices. The directory is created if missing. |
+| `--state-file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json` | Device state — the per-module data sections (modems, SRTLA target, …). The directory must be writable by the device process.                                                                                           |
+| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`       | Uplinks file for the SRTLA sender.                                                                                                                                                                                     |
+| `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                        | Interface-event debounce in ms.                                                                                                                                                                                        |
+| `--pipelines`             | `PIPELINES_DIR`                 | `~/.config/ctrlirl/pipeline`  | Pipeline files, including subdirectories. On first run the directory is created and the pipelines shipped with the build are copied into it (existing entries are never overwritten).                                  |
+| `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`               | Compatible `ctrlirl-coder` executable.                                                                                                                                                                                 |
+| `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`  | Generated TOML, re-read by the encoder on SIGHUP.                                                                                                                                                                      |
+| `--coder-api`             | `CTRLIRL_CODER_API`             | `127.0.0.1:8899`              | ctrlirl-coder API address (`/srtla` link stats).                                                                                                                                                                       |
+| `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`      | Persistent event log shown in the web UI.                                                                                                                                                                              |
+| `--remote`                | `CONTROL_SERVER_URL`            | —                             | Control server, e.g. `wss://ctl.example.com/device`.                                                                                                                                                                   |
+| `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                             | Device token. **Prefer the env var** (keeps it out of `ps`).                                                                                                                                                           |
+| `--remote-interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                          | Periodic status push in seconds (`0` = only on change).                                                                                                                                                                |
+| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                           | SRTLA link-stats push interval in seconds.                                                                                                                                                                             |
+| `--dry-run`               | `DRY_RUN`                       | —                             | Print `ip`/process actions instead of running them (safe testing).                                                                                                                                                     |
+| `--version`               | —                               | —                             | Print the app version and exit (also shown by `--help` / `-h`).                                                                                                                                                        |
 
 ### 13.2 Control server (`server/main.ts`)
 
@@ -634,7 +634,7 @@ Every flag has an environment-variable counterpart. Resolution order: **CLI flag
 | `--db`             | `DB_FILE`                    | `database.sqlite` | SQLite database: users, device tokens, dashboards.                                                                            |
 | `--storage`        | `STORAGE_DIR`                | `assets`          | Directory the asset files are saved to (the database keeps only the metadata).                                                |
 | `--no-auth`        | `NO_AUTH`                    | —                 | Local testing only — one shared `local` profile, no tokens needed (no database; dashboards are kept in memory only).          |
-| `--version`        | —                            | —                 | Print the app version and exit (also shown by `--help` / `-h`).                                                                     |
+| `--version`        | —                            | —                 | Print the app version and exit (also shown by `--help` / `-h`).                                                               |
 
 ### 13.3 Module-specific settings
 
