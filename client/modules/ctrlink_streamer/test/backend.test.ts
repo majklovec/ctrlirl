@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import type {
+	VirtualInterface,
+	VirtualInterfaceOptions,
+} from "@ctrlirl/udp-relay";
 import type { ModuleCore } from "../../../../client/backend/module_core";
 import {
 	clearCapabilities,
@@ -12,20 +16,10 @@ import type {
 import type {
 	CtrlinkDiscoveredRelay,
 	CtrlinkRelayIface,
-	CtrlinkTunnelSpec,
 	CtrlinkSharedEndpoint,
+	CtrlinkTunnelSpec,
 } from "../../../../shared/ctrlink_discovery";
 import * as mod from "../backend";
-import {
-	encoderTunnelStateForTest,
-	resetEncoderTunnelTestState,
-	setVifCommandRunner,
-	setVifFactory,
-} from "../udpip";
-import type {
-	VirtualInterface,
-	VirtualInterfaceOptions,
-} from "@ctrlirl/udp-relay";
 import {
 	knownRelays,
 	noteMdnsRelay,
@@ -33,6 +27,15 @@ import {
 	sweepStaleRelays,
 } from "../discovery";
 import type { CtrlinkStreamerView } from "../types";
+import {
+	configureEncoderTunnels,
+	encoderTunnelStateForTest,
+	reconcileEncoderTunnels,
+	resetEncoderTunnelTestState,
+	setReconcileStuckMsForTest,
+	setVifCommandRunner,
+	setVifFactory,
+} from "../udpip";
 
 /** A fake uplinks capability that records add/remove and a live list. */
 function fakeUplinks() {
@@ -279,9 +282,7 @@ describe("ctrlink_streamer", () => {
 		});
 		await awaitVifs(1);
 		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
-		expect(
-			encoderTunnelStateForTest().vifs[0].name,
-		).toBe("rltun0_eth0");
+		expect(encoderTunnelStateForTest().vifs[0].name).toBe("rltun0_eth0");
 
 		// Relay 1 (index 1) offers eth1 → `rltun1_eth1`.
 		mod.onRelayWsMessage("relay-2", {
@@ -291,8 +292,8 @@ describe("ctrlink_streamer", () => {
 			interfaces: [iface("eth1", "198.51.100.33", 4001, "up", 1)],
 		});
 		await awaitVifs(2);
-		const names = encoderTunnelStateForTest().vifs
-			.map((v) => v.name)
+		const names = encoderTunnelStateForTest()
+			.vifs.map((v) => v.name)
 			.sort();
 		expect(names).toEqual(["rltun0_eth0", "rltun1_eth1"]);
 		// The relay-1 vif is unchanged (its index is pinned at 0).
@@ -316,7 +317,9 @@ describe("ctrlink_streamer", () => {
 		await Bun.sleep(20);
 		expect(encoderTunnelStateForTest().vifs).toHaveLength(2);
 		expect(
-			encoderTunnelStateForTest().vifs.map((v) => v.name).sort(),
+			encoderTunnelStateForTest()
+				.vifs.map((v) => v.name)
+				.sort(),
 		).toEqual(["rltun0_eth0", "rltun1_eth1"]);
 		await up().stop();
 	});
@@ -363,7 +366,9 @@ describe("ctrlink_streamer", () => {
 			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
 		});
 		await awaitVifs(1);
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
 		await up().stop();
 	});
@@ -383,7 +388,10 @@ describe("ctrlink_streamer", () => {
 		});
 		await awaitVifs(2);
 		const { vifs } = encoderTunnelStateForTest();
-		expect(vifs.map((v) => v.name).sort()).toEqual(["rltun0_eth0", "rltun0_eth1"]);
+		expect(vifs.map((v) => v.name).sort()).toEqual([
+			"rltun0_eth0",
+			"rltun0_eth1",
+		]);
 		expect(vifs.map((v) => v.localIp).sort()).toEqual([
 			"10.200.1.2",
 			"10.200.2.2",
@@ -416,7 +424,9 @@ describe("ctrlink_streamer", () => {
 			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
 		});
 		await awaitVifs(1);
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 
 		// The relay sends a newer hello that now also offers eth1 → the
 		// encoder re-reconciles and builds a second vif (rltun0_eth1) alongside.
@@ -465,7 +475,8 @@ describe("ctrlink_streamer", () => {
 		// The relay re-announces the SAME uplink on a new port (restart drift)
 		// → the encoder rebuilds the vif to dial the new port, keeping one vif.
 		const repointed = iface("eth0", host, 5333, "up", 0);
-		if (repointed.tunnel) repointed.tunnel = { ...repointed.tunnel, udpPort: 5333 };
+		if (repointed.tunnel)
+			repointed.tunnel = { ...repointed.tunnel, udpPort: 5333 };
 		mod.onRelayWsMessage("relay-1", {
 			type: "hello",
 			relay_id: "relay-1",
@@ -498,9 +509,7 @@ describe("ctrlink_streamer", () => {
 		// The relay's tunnel offer for uplink `wwan2` (the spec the fixed relay
 		// now attaches to `interface_up` / `interface_added`). virtualInterface
 		// is `rtltun-wwan2` → vif name `rltun0_wwan2`.
-		const wwan2Spec = (
-			port: number,
-		): CtrlinkTunnelSpec => ({
+		const wwan2Spec = (port: number): CtrlinkTunnelSpec => ({
 			virtualInterface: "rtltun-wwan2",
 			endpoint: "77.77.77.77",
 			udpPort: port,
@@ -578,7 +587,9 @@ describe("ctrlink_streamer", () => {
 			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
 		});
 		await awaitVifs(1);
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
 		await up().stop();
 		expect(uplinks.list()).toEqual([]);
@@ -633,7 +644,9 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 		await awaitVifs(1);
 		const v = await view();
 		expect(v.discoveredRelays.map((r) => r.host)).toContain("wan-relay");
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 		expect(encoderTunnelStateForTest().vifs).toEqual([
 			{
 				relayId: "wan-relay",
@@ -725,7 +738,9 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
 		});
 		await awaitVifs(1);
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
 
 		// The uplink goes down → its vif is torn down (the offer is dropped).
@@ -757,7 +772,9 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
 		});
 		await awaitVifs(1);
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 		expect(encoderTunnelStateForTest().vifs).toEqual([
 			{
 				relayId: "wan-relay",
@@ -779,7 +796,9 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
 		});
 		await awaitVifs(1);
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 
 		// The relay adds a NEW uplink (eth1) carrying its own tunnel spec → a
 		// second vif is built alongside.
@@ -788,10 +807,12 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 			iface: iface("eth1", "198.51.100.9", 4001, "up", 1),
 		});
 		await awaitVifs(2);
-		expect(uplinks.list().map((e) => e.id).sort()).toEqual([
-			"ctrlink:tun:rltun0_eth0",
-			"ctrlink:tun:rltun0_eth1",
-		]);
+		expect(
+			uplinks
+				.list()
+				.map((e) => e.id)
+				.sort(),
+		).toEqual(["ctrlink:tun:rltun0_eth0", "ctrlink:tun:rltun0_eth1"]);
 		expect(
 			(await view()).runtime.tunnels.map((t) => t.interfaceAddress),
 		).toEqual(["10.200.1.2", "10.200.2.2"]);
@@ -803,7 +824,9 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 			iface: iface("eth1", "198.51.100.9", 4001, "down"),
 		});
 		await awaitVifs(1);
-		expect(uplinks.list().map((e) => e.id)).toEqual(["ctrlink:tun:rltun0_eth0"]);
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
 		expect(
 			(await view()).discoveredRelays
 				.find((r) => r.host === "wan-relay")
@@ -998,5 +1021,84 @@ describe("encoderInfo (protocol.md §2 relay lookup)", () => {
 		expect(info?.wsPort).toBe(8190);
 		expect(info?.proto).toBe(1);
 		await up().stop();
+	});
+});
+
+describe("reconcile guard (a hung op must not block later offers)", () => {
+	// Regression: on a live encoder a single hung vif op (TUN / `ip`) left the
+	// `inFlight` guard set forever. Every later flap recovery offered the
+	// uplink by the relay, but each reconcile hit the guard and returned
+	// silently — the `rltun<R>_<if>` vif was never rebuilt (no log lines at
+	// all). After the window the guard must be overridden so a fresh
+	// reconcile can land the offers.
+	test("a stuck reconcile is overridden after the window; later offers still land", async () => {
+		setReconcileStuckMsForTest(150);
+		try {
+			resetEncoderTunnelTestState();
+			setVifCommandRunner(async () => ({ stdout: "", exitCode: 0 }));
+			let hung = false;
+			setVifFactory((opts) => {
+				if (!hung) {
+					hung = true;
+					// A vif whose `start()` never resolves — the hung op that
+					// stranded the guard on the live device.
+					return Promise.resolve({
+						...fakeVif(opts),
+						start: () => new Promise<void>(() => {}),
+					} satisfies VirtualInterface);
+				}
+				return Promise.resolve(fakeVif(opts));
+			});
+			configureEncoderTunnels({ enabled: true, transportDev: "eth1" });
+			const spec = (
+				vi: string,
+				port: number,
+				idx: number,
+			): CtrlinkTunnelSpec => ({
+				virtualInterface: vi,
+				endpoint: "192.168.10.1",
+				udpPort: port,
+				localAddr: `10.200.${idx + 1}.1`,
+				peerAddr: `10.200.${idx + 1}.2`,
+				prefix: 32,
+				mtu: 1400,
+				uplinkIndex: idx,
+			});
+			const eth0 = {
+				relayId: "r",
+				relayIndex: 0,
+				spec: spec("rtltun-eth0", 4000, 0),
+			};
+			// Pass 1: the factory hangs — this reconcile never completes (its
+			// `finally` never runs).
+			void reconcileEncoderTunnels([eth0], new Set());
+			// Pass 2 (immediately): within the window the guard coalesces it.
+			void reconcileEncoderTunnels(
+				[
+					eth0,
+					{ relayId: "r", relayIndex: 0, spec: spec("rtltun-wwan0", 4002, 2) },
+				],
+				new Set(),
+			);
+			expect(encoderTunnelStateForTest().vifs.length).toBe(0);
+			// After the window the next reconcile overrides the stuck guard.
+			await Bun.sleep(200);
+			await reconcileEncoderTunnels(
+				[
+					eth0,
+					{ relayId: "r", relayIndex: 0, spec: spec("rtltun-wwan0", 4002, 2) },
+				],
+				new Set(),
+			);
+			const uplinks = encoderTunnelStateForTest()
+				.vifs.map((v) => v.uplink)
+				.sort();
+			expect(uplinks).toEqual(["eth0", "wwan0"]);
+		} finally {
+			setReconcileStuckMsForTest(30_000);
+			resetEncoderTunnelTestState();
+			setVifFactory(null);
+			setVifCommandRunner(null);
+		}
 	});
 });

@@ -71,6 +71,15 @@ let configured = false;
  * `eth0`) — the destination of the transport-isolation route. */
 let transportDev = "eth0";
 let inFlight = false;
+/** When the in-flight reconcile started — a reconcile that takes longer than
+ * the window below is treated as stuck (a hung TUN / `ip` op) and the guard
+ * is overridden, so a late flap recovery is never lost behind it forever. */
+let inFlightSince = 0;
+let RECONCILE_STUCK_MS = 30_000;
+/** Test seam: shorten the stuck window so the guard-override is testable. */
+export function setReconcileStuckMsForTest(ms: number): void {
+	RECONCILE_STUCK_MS = ms;
+}
 
 /** The relay's per-uplink tunnel listen port (the vif's target display value;
  * the live socket binds an ephemeral port). Kept for continuity with the
@@ -133,8 +142,16 @@ export async function reconcileEncoderTunnels(
 		await teardownAll();
 		return;
 	}
-	if (inFlight) return;
+	if (inFlight) {
+		if (Date.now() - inFlightSince < RECONCILE_STUCK_MS) return;
+		log.warn(
+			`previous reconcile has been running for ${Math.round(
+				(Date.now() - inFlightSince) / 1000,
+			)}s — overriding the guard (a hung op must not block later offers)`,
+		);
+	}
 	inFlight = true;
+	inFlightSince = Date.now();
 	try {
 		// Desired: one offer per uplink, skipping any that collide with an
 		// interface the encoder already owns (on-link filter). The uplink is
@@ -333,4 +350,5 @@ export function resetEncoderTunnelTestState(): void {
 	configured = false;
 	transportDev = "eth0";
 	inFlight = false;
+	inFlightSince = 0;
 }
