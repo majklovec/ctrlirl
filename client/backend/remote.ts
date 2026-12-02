@@ -71,6 +71,25 @@ let statusSending = false;
 
 const isOpen = (): boolean => ws !== null && ws.readyState === WebSocket.OPEN;
 
+// Run on every successful (re)connect; the metrics reporter uses it to push
+// an immediate snapshot instead of waiting for its next tick.
+const openCallbacks = new Set<() => void>();
+
+/** Register `cb` for each link open; returns the unregister function. */
+export function onRemoteOpen(cb: () => void): () => void {
+	openCallbacks.add(cb);
+	return () => {
+		openCallbacks.delete(cb);
+	};
+}
+
+/** Send one raw frame on the control-server link; false while the link is down. */
+export function sendRemoteFrame(msg: string): boolean {
+	if (!isOpen()) return false;
+	ws?.send(msg);
+	return true;
+}
+
 /** The link as a push target; throttled module events honour REMOTE_STATS_INTERVAL. */
 const sink: StatusSink = {
 	active: isOpen,
@@ -211,6 +230,7 @@ function connect(): void {
 		send(logHistoryEvent());
 		void sendStatus();
 		for (const msg of retainedEvents(sink)) send(msg);
+		for (const cb of [...openCallbacks]) cb();
 
 		pingTimer = setInterval(() => {
 			if (Date.now() - lastSeen > LIVENESS_TIMEOUT_MS) {

@@ -10,7 +10,13 @@ import { initializeSentryClient } from "../instrument";
 import { startApiServer } from "./api";
 import { CONFIG_FILE, REMOTE_URL, ROLE, STATE_FILE } from "./config";
 import { flushLog, logEvent } from "./eventlog";
-import { runAutostart, startModules, stopModules } from "./modules";
+import { startDeviceMetrics, stopDeviceMetrics } from "./metrics";
+import {
+	effectiveRole,
+	runAutostart,
+	startModules,
+	stopModules,
+} from "./modules";
 import { startRemote, stopRemote } from "./remote";
 
 async function main(): Promise<void> {
@@ -33,6 +39,10 @@ async function main(): Promise<void> {
 		}
 		shuttingDown = true;
 		logger.info(`Received ${signal}, shutting down`);
+		// Stop the metrics reporter before the link drops (a final send would
+		// hit a closed socket); before stopRemote so the server keeps the last
+		// snapshot it already has (TTL marks it stale, no crash).
+		stopDeviceMetrics();
 		// Before stopRemote so the control server still receives it
 		logEvent("info", "Service", t("log.stopped_signal", { signal }));
 		stopRemote();
@@ -68,6 +78,9 @@ async function main(): Promise<void> {
 	// Modules first (in dependency order); signal handlers after, so a signal
 	// during start hits the default kill instead of a half-started module.
 	await startModules();
+	// After the modules: their registerMetrics hooks have run by now, so the
+	// first pushed snapshot already carries every module metric.
+	startDeviceMetrics(effectiveRole() ?? "none");
 	process.on("SIGINT", () => void shutdown("SIGINT"));
 	process.on("SIGTERM", () => void shutdown("SIGTERM"));
 

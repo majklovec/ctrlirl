@@ -9,14 +9,30 @@ import { pwaRoutes } from "../../shared/pwa";
 import { devicePagesPlugin } from "./api/pages";
 import { deviceRpcPlugin } from "./api/rpc";
 import { API_HOST, API_PORT } from "./config";
+import { deviceMetrics } from "./metrics";
 import { addStatusSink } from "./push";
 
 export async function createDeviceApiApp() {
 	const frontend = await createFrontend();
-	return new Elysia({ name: "device-api" })
-		.use(pwaRoutes())
-		.use(devicePagesPlugin(frontend))
-		.use(deviceRpcPlugin());
+	return (
+		new Elysia({ name: "device-api" })
+			.use(pwaRoutes())
+			.use(devicePagesPlugin(frontend))
+			.use(deviceRpcPlugin())
+			// Local scrape endpoint for the same registry the reporter pushes —
+			// a LAN operator can point Prometheus straight at a device. Untrusted
+			// network? Keep the API port off it (no auth by design, see docs/metrics.md).
+			.get("/metrics", () => {
+				const metrics = deviceMetrics();
+				if (!metrics?.enabled)
+					return new Response("metrics disabled", { status: 503 });
+				return new Response(metrics.render(), {
+					headers: {
+						"content-type": "text/plain; version=0.0.4; charset=utf-8",
+					},
+				});
+			})
+	);
 }
 
 export async function startApiServer(): Promise<void> {

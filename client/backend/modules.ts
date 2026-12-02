@@ -28,6 +28,7 @@ import { deepMerge, isPlainObject } from "../../shared/util";
 import type { Role } from "../../shared/validate";
 import { runAutostart as runAutostartWith } from "./autostart";
 import { logEvent } from "./eventlog";
+import { deviceMetrics } from "./metrics";
 import { buildModuleCore, type ModuleCore } from "./module_core";
 import { pushModuleEvent } from "./push";
 import {
@@ -127,27 +128,27 @@ export function ensureModuleSlices(
  * kept. Call before `saveState()` so the next start loads the new role's set.
  */
 export function resetModulesForRole(role: Role): void {
-    const stored = state.settings.modules ?? {};
-    const def = ROLES.find((r) => r.id === role);
-    const modules: ModulesState = {};
-    for (const entry of def?.requires.modules ?? []) {
-        const mod = moduleById(entry.name);
-        if (!mod || mod.kind !== "device") continue;
-        const key = configKey(mod);
-        let slice = stored[key];
-        if (slice === undefined)
-            for (const legacy of mod.legacyConfigKeys ?? [])
-                if (legacy in stored) {
-                    slice = stored[legacy];
-                    break;
-                }
-        modules[key] = deepMerge(
-            defaultSlice(mod, role),
-            slice as Record<string, unknown> | undefined,
-        );
-        if (entry.enabled === "on") modules[key].enabled = true;
-    }
-    state.settings.modules = modules;
+	const stored = state.settings.modules ?? {};
+	const def = ROLES.find((r) => r.id === role);
+	const modules: ModulesState = {};
+	for (const entry of def?.requires.modules ?? []) {
+		const mod = moduleById(entry.name);
+		if (!mod || mod.kind !== "device") continue;
+		const key = configKey(mod);
+		let slice = stored[key];
+		if (slice === undefined)
+			for (const legacy of mod.legacyConfigKeys ?? [])
+				if (legacy in stored) {
+					slice = stored[legacy];
+					break;
+				}
+		modules[key] = deepMerge(
+			defaultSlice(mod, role),
+			slice as Record<string, unknown> | undefined,
+		);
+		if (entry.enabled === "on") modules[key].enabled = true;
+	}
+	state.settings.modules = modules;
 }
 
 /** The persisted module map for the status; secret strings come back as `{configured}`. */
@@ -424,7 +425,23 @@ export async function startModules(
 		if (shouldRun(mod)) {
 			started.add(mod);
 			await mod.start(startCtx(mod));
+			registerMetricsFor(mod);
 		}
+}
+
+/** Call a module's `registerMetrics` exactly once (late starts included). */
+const metricsRegistered = new Set<Module>();
+function registerMetricsFor(mod: Module): void {
+	if (typeof mod.registerMetrics !== "function") return;
+	if (metricsRegistered.has(mod)) return;
+	metricsRegistered.add(mod);
+	try {
+		const registry = deviceMetrics()?.registry;
+		if (registry) mod.registerMetrics(registry);
+	} catch (err) {
+		logger.warn(`Metrics: module "${mod.id}" failed to register`);
+		void err;
+	}
 }
 
 /** Stop every module (unstarted ones are no-ops by contract). */
@@ -560,6 +577,7 @@ export async function callModule(
 		// events would be dropped because start never captured its emit.
 		started.add(mod);
 		await mod.start(startCtx(mod));
+		registerMetricsFor(mod);
 	}
 	return mod.dispatch(method, params);
 }
