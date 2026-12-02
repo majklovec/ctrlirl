@@ -1,4 +1,4 @@
-import { test } from "bun:test";
+import { expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -264,7 +264,7 @@ test("stream.start selects ctrlirl-coder's native sinks and reloads their settin
     }
 }, 20_000);
 
-test("stderr lines are mirrored by level: WARN stays a warning, not an error", async () => {
+test("encoder stderr is mirrored with readable messages at the original severity", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ctrlirl-encoder-test-"));
     const binary = join(dir, "test-encoder");
     try {
@@ -275,27 +275,22 @@ test("stderr lines are mirrored by level: WARN stays a warning, not an error", a
 import { writeFileSync } from "node:fs";
 const out = (line) => writeFileSync(2, line + "\\n");
 setTimeout(() => {
-    out('time=2026-12-01T14:37:58.972Z level=WARN msg="sink stats: read failed" err="srt: not connected"');
-    out('time=2026-12-01T14:38:03.972Z level=ERROR msg="srt: connection failed"');
+    out(${JSON.stringify(String.raw`[ctrlirl-coder] time=2026-12-02T08:36:18.972+01:00 level=ERROR msg="srt: \"receiver\" unavailable" err=closed retry=3`)});
     out('failed to open /dev/video0: No such device');
+    out('time=2026-12-02T08:36:20.000+01:00 level=INFO msg="previous connection failed"');
+    out('time=2026-12-02T08:36:20.267+01:00 level=WARN msg="sink stats: read failed" err="srt: not connected"');
 }, 50);
 setInterval(() => {}, 1000);
 `,
             { mode: 0o755 },
         );
         const driver = `
+            import { flushLog, logEntries, logEvent } from "./client/backend/eventlog";
             import { writeFileAtomic } from "./client/backend/files";
             import { Supervisor } from "./client/backend/supervisor";
-            import { data } from "./client/modules/encoder/core";
             import encoderModule from "./client/modules/encoder/backend";
             import assert from "node:assert/strict";
 
-            const eventLines = [
-                'time=2026-12-01T14:37:58.972Z level=WARN msg="sink stats: read failed" err="srt: not connected"',
-                'time=2026-12-01T14:38:03.972Z level=ERROR msg="srt: connection failed"',
-                'failed to open /dev/video0: No such device',
-            ];
-            const events = [];
             const uplinks = {
                 file: () => "/dev/null",
                 ensure: async () => {},
@@ -306,7 +301,7 @@ setInterval(() => {}, 1000);
                 config: { DRY_RUN: false }, state: { data: {} },
                 writeFileAtomic, Supervisor, saveState: async () => {},
                 notifyStateChange() {},
-                logEvent: (level, section, message) => events.push({ level, section, message }),
+                logEvent,
                 cancelAutostart() {},
                 hasCapability: () => false,
                 requireCapability: (name) => {
@@ -320,21 +315,21 @@ setInterval(() => {}, 1000);
                 await encoderModule.dispatch("stream.start", {
                     pipeline: "audio_only", sink: "srt", remoteHost: "relay.example", remotePort: 6001,
                 });
-                for (let i = 0; i < 500 && events.length < eventLines.length; ++i) {
+                for (let i = 0; i < 100 && logEntries().length < 3; ++i) {
                     await Bun.sleep(20);
                 }
-                assert.deepEqual(events, [
-                    { level: "warn", section: "Encoder", message: eventLines[0] },
-                    { level: "error", section: "Encoder", message: eventLines[1] },
-                    { level: "error", section: "Encoder", message: eventLines[2] },
+                assert.deepEqual(logEntries().map(({ level, section, message }) => ({ level, section, message })), [
+                    { level: "error", section: "Encoder", message: 'srt: "receiver" unavailable closed retry=3' },
+                    { level: "error", section: "Encoder", message: "failed to open /dev/video0: No such device" },
+                    { level: "warn", section: "Encoder", message: "sink stats: read failed srt: not connected" },
                 ]);
-                // A WARN line must not become the state's last error.
                 assert.equal(
                     (await encoderModule.status()).state.encoder.lastError,
-                    eventLines[2],
+                    "failed to open /dev/video0: No such device",
                 );
             } finally {
                 await encoderModule.stop();
+                await flushLog();
             }
         `;
         const proc = Bun.spawn([process.execPath, "-e", driver], {
@@ -345,6 +340,10 @@ setInterval(() => {}, 1000);
                 ENCODER_BIN: binary,
                 ENCODER_CONF: join(dir, "encoder.toml"),
                 CTRLIRL_CODER_API: "",
+                CONFIG_FILE: join(dir, "config.json"),
+                STATE_FILE: join(dir, "state.json"),
+                LOG_FILE: join(dir, "log.json"),
+                LOG_LEVEL: "info",
             },
             stdout: "pipe",
             stderr: "pipe",
@@ -355,6 +354,15 @@ setInterval(() => {}, 1000);
             new Response(proc.stderr).text(),
         ]);
         if (code !== 0) throw new Error(stdout + stderr);
+        const warning = "sink stats: read failed srt: not connected";
+        const warnings = stdout
+            .split("\n")
+            .filter((line) => line.includes(warning))
+            .map((line) => {
+                const { level, section, msg } = JSON.parse(line);
+                return { level, section, msg };
+            });
+        expect(warnings).toEqual([{ level: 40, section: "Encoder", msg: warning }]);
     } finally {
         await rm(dir, { recursive: true, force: true });
     }

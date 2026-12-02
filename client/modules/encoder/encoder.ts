@@ -28,6 +28,67 @@ const STOP_TIMEOUT_MS = 5_000;
 // The encoder logs a lot; keep the last line that looks like a problem for the UI
 const ERROR_LINE = /error|fail|stall|unable|cannot|could not/i;
 
+const SLOG_LEVEL = /^(?:time=\S+ )?level=(\w+)(?:[+-]\d+)?(?: |$)/;
+const SLOG_ESCAPES: Record<string, string> = {
+    a: "\x07",
+    b: "\b",
+    f: "\f",
+    n: "\n",
+    r: "\r",
+    t: "\t",
+    v: "\v",
+    '"': '"',
+    "\\": "\\",
+};
+
+function decodeSlogValue(value: string): string {
+    if (!value.startsWith('"')) {
+        return value;
+    }
+    // Go's TextHandler uses strconv.Quote, which also emits escapes like \x1b.
+    return value.slice(1, -1).replace(
+        /\\(?:[abfnrtv"\\]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8})/g,
+        (sequence) => {
+            const char = SLOG_ESCAPES[sequence[1]];
+            if (char !== undefined) {
+                return char;
+            }
+            const codePoint = Number.parseInt(sequence.slice(2), 16);
+            return codePoint <= 0x10ffff
+                ? String.fromCodePoint(codePoint)
+                : sequence;
+        },
+    );
+}
+
+function coderLogMessage(line: string, start: number): string {
+    const field =
+        /([^=\s"]+|"(?:[^"\\]|\\.)*")=("(?:[^"\\]|\\.)*"|[^\s"]*)(?: |$)/y;
+    field.lastIndex = start;
+    let message = field.exec(line);
+    const source = message?.[1] === "source" ? message[0].trimEnd() : undefined;
+    if (source) {
+        message = field.exec(line);
+    }
+    if (message?.[1] !== "msg") {
+        return line;
+    }
+    const parts = [decodeSlogValue(message[2])];
+    while (field.lastIndex < line.length) {
+        const attr = field.exec(line);
+        if (!attr) {
+            return line;
+        }
+        if (source) {
+            parts.push(source);
+        }
+        parts.push(
+            attr[1] === "err" ? decodeSlogValue(attr[2]) : `${attr[1]}=${attr[2]}`,
+        );
+    }
+    return parts.filter(Boolean).join(" ") || line;
+}
+
 /** The SRTLA sink settings that change while streaming (uplinks file, scheduler). */
 export interface CoderSrtla {
     uplinkIps: string[];
@@ -197,31 +258,28 @@ class Encoder {
         return proc;
     }
 
-    /**
-     * ctrlirl-coder is a Go slog binary: it writes log lines of every level to
-     * stderr (`time=… level=INFO msg=…`), so both the process log and the
-     * event log mirror its level — a WARN line shows up as a warning, not an
-     * error. Lines without a level (crashes, shell errors) stay errors.
-     */
-    private async pumpStderr(
-        stream: ReadableStream<Uint8Array>,
-    ): Promise<void> {
-        for await (let line of readLines(stream)) {
-            line = line.replace("[ctrlirl-coder] ", "");
-            const m = line.match(/\blevel=(\w+)/);
-            const level = m?.[1]?.toUpperCase();
-            if (level === "DEBUG" || level === "TRACE")
-                log.debug(`[${this.name}] ${line}`);
-            else if (level === "WARN") log.warn(`[${this.name}] ${line}`);
-            else if (level === "INFO") log.info(`[${this.name}] ${line}`);
-            else log.error(`[${this.name}] ${line}`);
-            if (ERROR_LINE.test(line) && live.lastError !== line) {
-                // Mirror the coder's own level in the event log; only real
-                // errors (level=ERROR or level-less crash lines) count as
-                // "last error" for the state badge.
-                if (level !== "WARN") live.lastError = line;
-                core.logEvent(level === "WARN" ? "warn" : "error", "Encoder", line);
+    private async pumpStderr(stream: ReadableStream<Uint8Array>): Promise<void> {
+        for await (const raw of readLines(stream)) {
+            const line = raw.replace(/^\[ctrlirl-coder\] /, "");
+            const header = SLOG_LEVEL.exec(line);
+            const level = header?.[1].toUpperCase();
+            const message = header ? coderLogMessage(line, header[0].length) : line;
+            const severity =
+                level === "DEBUG" || level === "TRACE" ? "debug" :
+                level === "INFO" ? "info" :
+                level === "WARN" ? "warn" : "error";
+            if (
+                (severity === "warn" || severity === "error") &&
+                (level === "ERROR" || ERROR_LINE.test(message))
+            ) {
+                if (severity === "error") {
+                    live.lastError = message;
+                }
+                // The event log also writes to the process log.
+                core.logEvent(severity, "Encoder", message);
                 core.notifyStateChange();
+            } else {
+                log[severity](`[${this.name}] ${message}`);
             }
         }
     }

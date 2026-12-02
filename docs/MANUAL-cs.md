@@ -311,6 +311,8 @@ Pro každý připojený modem zařízení každých 15 sekund odešle malý UDP 
 
 Trvalý protokol událostí zaznamenává všechny akce (změny konfigurace a datového toku, změny agregace spojení, spuštění a zastavení modulů i události modemů) včetně času a úrovně závažnosti. Zapisuje se do souboru `--log-file` a zachová se i po restartu.
 
+Nové záznamy enkodéru zobrazují zprávu a případné podrobnosti chyby. Čas a úroveň závažnosti se v textu zprávy neopakují.
+
 ### 6.6 Autostart (automatický start)
 
 Zaškrtnutím **Autostart** v hlavičce (nebo zavoláním `autostart.set`) nastavíte automatické obnovení posledního streamu při každém spuštění služby. Pokud potřebné zařízení pro zachytávání, uplinky nebo přijímač ještě nejsou připravené, systém se o spuštění pokusí znovu každých 5 s. Ruční akce Start nebo Stop opakované pokusy zruší.

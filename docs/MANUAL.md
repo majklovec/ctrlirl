@@ -320,6 +320,8 @@ For each connected modem, the device sends a small UDP DNS query every 15 second
 
 A persistent event log — every action (configuration changes, bitrate changes, bond toggles, module starts/stops, modem events) with a timestamp and severity. It is written to `--log-file` and survives restarts.
 
+New encoder entries show the message and any error details without repeating the timestamp or severity in the message body.
+
 ### 6.6 Autostart
 
 Tick **Autostart** in the header (or call `autostart.set`) to resume the last stream whenever the service starts. It **retries every 5 s** until it succeeds (capture card, uplinks, or receiver not ready yet); any manual Start/Stop cancels a pending retry.
