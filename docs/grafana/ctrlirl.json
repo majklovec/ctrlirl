@@ -1,0 +1,727 @@
+{
+    "annotations": {
+        "list": [
+            {
+                "builtIn": 1,
+                "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+                "enable": true,
+                "hide": true,
+                "iconColor": "rgba(0, 211, 255, 1)",
+                "name": "Annotations & Alerts",
+                "type": "dashboard"
+            }
+        ]
+    },
+    "editable": true,
+    "fiscalYearStartMonth": 0,
+    "graphTooltip": 1,
+    "id": null,
+    "links": [],
+    "liveNow": false,
+    "refresh": "30s",
+    "schemaVersion": 39,
+    "tags": ["ctrlirl", "streaming"],
+    "templating": {
+        "list": [
+            {
+                "name": "DS_PROMETHEUS",
+                "type": "datasource",
+                "query": "prometheus",
+                "current": {},
+                "multi": false,
+                "label": "Prometheus"
+            },
+            {
+                "name": "role",
+                "type": "query",
+                "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+                "query": "label_values(ctrlirl_device_info, role)",
+                "refresh": 2,
+                "includeAll": true,
+                "multi": true,
+                "current": { "text": "All", "value": "$__all" }
+            },
+            {
+                "name": "device",
+                "type": "query",
+                "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+                "query": "label_values(ctrlirl_device_info{role=~\"$role\"}, device_id)",
+                "refresh": 2,
+                "includeAll": true,
+                "multi": true,
+                "current": { "text": "All", "value": "$__all" }
+            }
+        ]
+    },
+    "time": { "from": "now-6h", "to": "now" },
+    "timepicker": {},
+    "timezone": "browser",
+    "uid": "ctrlirl",
+    "title": "CtrlIRL — Device Fleet",
+    "version": 1,
+    "weekStart": "",
+    "panels": [
+        {
+            "type": "row",
+            "title": "Overview",
+            "collapsed": false,
+            "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+            "id": 100,
+            "panels": []
+        },
+        {
+            "type": "stat",
+            "title": "Devices online",
+            "id": 1,
+            "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+                "colorMode": "background",
+                "graphMode": "none"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "count(count by (device_id) (ctrlirl_device_info{device_id=~\"$device\"}))",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "Encoder streaming",
+            "id": 2,
+            "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "mappings": [
+                        { "type": "value", "options": { "0": { "text": "STOPPED", "color": "red" }, "1": { "text": "LIVE", "color": "green" } } }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+                "colorMode": "background",
+                "graphMode": "none"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "max(ctrlirl_encoder_streaming{device_id=~\"$device\"}) or vector(0)",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "OBS streaming",
+            "id": 25,
+            "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "mappings": [
+                        { "type": "value", "options": { "0": { "text": "STOPPED", "color": "red" }, "1": { "text": "LIVE", "color": "green" } } }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+                "colorMode": "background",
+                "graphMode": "none"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "max(ctrlirl_obs_streaming{device_id=~\"$device\"}) or vector(0)",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "Server device sockets",
+            "id": 4,
+            "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+                "colorMode": "background",
+                "graphMode": "none"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(ctrlirl_server_ws_connections{kind=\"device\"}) or vector(0)",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "table",
+            "title": "Devices",
+            "id": 5,
+            "gridPos": { "h": 8, "w": 8, "x": 0, "y": 5 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": { "color": "auto", "custom": {} },
+                "overrides": []
+            },
+            "options": {
+                "showHeader": true,
+                "sortBy": { "displayName": "role", "desc": false }
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (device_id, role, version) (ctrlirl_device_info{device_id=~\"$device\"})",
+                    "instant": true,
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Device CPU %",
+            "id": 6,
+            "gridPos": { "h": 8, "w": 16, "x": 8, "y": 5 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "percent",
+                    "max": 100
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, role) (ctrlirl_device_cpu_percent{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Device memory (RSS)",
+            "id": 7,
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "bytes"
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, role) (ctrlirl_device_memory_rss_bytes{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Device uptime",
+            "id": 8,
+            "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "s"
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, role) (ctrlirl_device_uptime_seconds{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "row",
+            "title": "Encoder",
+            "collapsed": false,
+            "gridPos": { "h": 1, "w": 24, "x": 0, "y": 21 },
+            "id": 101,
+            "panels": []
+        },
+        {
+            "type": "timeseries",
+            "title": "Uplink throughput",
+            "id": 10,
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 15,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "Bps"
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "mean"] }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (device_id, uplink) (ctrlirl_encoder_uplink_bytes_per_second{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Uplink RTT (ms)",
+            "id": 11,
+            "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "ms"
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, uplink) (ctrlirl_encoder_uplink_rtt_ms{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Uplink congestion-control loss (permille)",
+            "id": 12,
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 30 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, uplink) (ctrlirl_encoder_uplink_loss_permille{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "state-timer",
+            "title": "Uplinks connected",
+            "id": 13,
+            "gridPos": { "h": 8, "w": 12, "x": 12, "y": 30 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "custom": { "fillMode": "solid" },
+                    "mappings": [
+                        { "type": "value", "options": { "0": { "text": "down", "color": "red" }, "1": { "text": "up", "color": "green" } } }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {},
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, uplink) (ctrlirl_encoder_uplink_connected{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "row",
+            "title": "Relay & network",
+            "collapsed": false,
+            "gridPos": { "h": 1, "w": 24, "x": 0, "y": 38 },
+            "id": 102,
+            "panels": []
+        },
+        {
+            "type": "timeseries",
+            "title": "Relay throughput per interface",
+            "id": 20,
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 39 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 15,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "Bps"
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (device_id, iface, direction) (ctrlirl_ctrlink_relay_relay_bytes_per_second{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "state-timer",
+            "title": "Relay legs up",
+            "id": 21,
+            "gridPos": { "h": 8, "w": 12, "x": 12, "y": 39 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "custom": { "fillMode": "solid" },
+                    "mappings": [
+                        { "type": "value", "options": { "0": { "text": "down", "color": "red" }, "1": { "text": "up", "color": "green" } } }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {},
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, iface) (ctrlirl_ctrlink_relay_relay_up{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "state-timer",
+            "title": "Interfaces up",
+            "id": 22,
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 47 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "custom": { "fillMode": "solid" },
+                    "mappings": [
+                        { "type": "value", "options": { "0": { "text": "down", "color": "red" }, "1": { "text": "up", "color": "green" } } }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {},
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, iface) (ctrlirl_network_interface_up{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Modem signal quality (%)",
+            "id": 23,
+            "gridPos": { "h": 8, "w": 12, "x": 12, "y": 47 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "percent",
+                    "max": 100
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, index) (ctrlirl_modems_signal_quality_percent{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "state-timer",
+            "title": "Modems registered",
+            "id": 24,
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 55 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "custom": { "fillMode": "solid" },
+                    "mappings": [
+                        { "type": "value", "options": { "0": { "text": "no registration", "color": "red" }, "1": { "text": "registered", "color": "green" } } }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "green", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {},
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "avg by (device_id, index) (ctrlirl_modems_registered{device_id=~\"$device\"})",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "row",
+            "title": "Control server",
+            "collapsed": false,
+            "gridPos": { "h": 1, "w": 24, "x": 0, "y": 63 },
+            "id": 103,
+            "panels": []
+        },
+        {
+            "type": "timeseries",
+            "title": "HTTP request duration (p50 / p95 / p99)",
+            "id": 30,
+            "gridPos": { "h": 8, "w": 16, "x": 0, "y": 64 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "line",
+                        "lineWidth": 1,
+                        "fillOpacity": 10,
+                        "spanNulls": true,
+                        "showPoints": "never"
+                    },
+                    "unit": "s"
+                },
+                "overrides": [
+                    {
+                        "matcher": { "id": "byName", "options": "p95" },
+                        "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }]
+                    },
+                    {
+                        "matcher": { "id": "byName", "options": "p99" },
+                        "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }]
+                    }
+                ]
+            },
+            "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "legendKey": "p50",
+                    "expr": "histogram_quantile(0.5, sum by (le) (rate(ctrlirl_server_request_duration_seconds_bucket{route!=\"/metrics\"}[5m])))",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                },
+                {
+                    "refId": "B",
+                    "legendKey": "p95",
+                    "expr": "histogram_quantile(0.95, sum by (le) (rate(ctrlirl_server_request_duration_seconds_bucket{route!=\"/metrics\"}[5m])))",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                },
+                {
+                    "refId": "C",
+                    "legendKey": "p99",
+                    "expr": "histogram_quantile(0.99, sum by (le) (rate(ctrlirl_server_request_duration_seconds_bucket{route!=\"/metrics\"}[5m])))",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "Rejected metric reports (5m)",
+            "id": 31,
+            "gridPos": { "h": 8, "w": 8, "x": 16, "y": 64 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "thresholds" },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "green", "value": null },
+                            { "color": "red", "value": 1 }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+                "colorMode": "background",
+                "graphMode": "none"
+            },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum(increase(ctrlirl_server_device_reports_rejected_total[5m])) or vector(0)",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Rejected reports by reason (5m increase)",
+            "id": 32,
+            "gridPos": { "h": 8, "w": 12, "x": 0, "y": 72 },
+            "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+            "fieldConfig": {
+                "defaults": {
+                    "color": { "mode": "palette-classic" },
+                    "custom": {
+                        "drawStyle": "bars",
+                        "lineWidth": 1,
+                        "fillOpacity": 50,
+                        "showPoints": "never"
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+            "targets": [
+                {
+                    "refId": "A",
+                    "expr": "sum by (reason) (increase(ctrlirl_server_device_reports_rejected_total[5m]))",
+                    "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" }
+                }
+            ]
+        }
+    ]
+}

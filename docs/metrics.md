@@ -69,10 +69,10 @@ project. `--no-auth` (dev mode) renders the local project.
 | `ctrlirl_device_cpu_percent` | gauge | — | cgroup v2 `cpu.stat` utilization |
 | `ctrlirl_device_memory_rss_bytes` | gauge | — | process RSS |
 | `ctrlirl_encoder_streaming` | gauge | — | 1 while a stream is running |
-| `ctrlirl_encoder_bytes_per_second` | gauge | `uplink` | per-uplink SRTLA encode rate |
-| `ctrlirl_encoder_rtt_ms` | gauge | `uplink` | per-uplink RTT |
-| `ctrlirl_encoder_loss_permille` | gauge | `uplink` | per-uplink congestion-control loss |
-| `ctrlirl_encoder_connected` | gauge | `uplink` | SRTLA link connected |
+| `ctrlirl_encoder_uplink_bytes_per_second` | gauge | `uplink` | per-uplink SRTLA encode rate |
+| `ctrlirl_encoder_uplink_rtt_ms` | gauge | `uplink` | per-uplink RTT |
+| `ctrlirl_encoder_uplink_loss_permille` | gauge | `uplink` | per-uplink congestion-control loss |
+| `ctrlirl_encoder_uplink_connected` | gauge | `uplink` | SRTLA link connected (1) / down (0) |
 | `ctrlirl_network_interface_up` | gauge | `iface` | link up (1) / down (0) |
 | `ctrlirl_modems_registered` | gauge | `index` | ModemManager `registered,home` / `registered,roaming` |
 | `ctrlirl_modems_signal_quality_percent` | gauge | `index` | normalized modem signal |
@@ -92,6 +92,15 @@ scrape_configs:
       - targets: ["ctrl-irl:8090"]
     bearer_token: "<project token>"
 ```
+
+### Grafana dashboard
+
+An importable dashboard covering the whole catalogue lives at
+[`grafana/ctrlirl.json`](grafana/ctrlirl.json). In Grafana: **Dashboards →
+New → Import** → paste the file (or upload it) with the Prometheus
+datasource selected. It ships with `role` and `device` template variables,
+stat tiles for streaming/relay/sockets, per-uplink rates/RTT/loss,
+modem/interface state, and the server request-latency percentiles.
 
 Starter alert rules:
 
