@@ -43,6 +43,7 @@ import {
 	stopAnnouncing,
 	sweepEncoders,
 } from "../discovery";
+import { encoderVifIp } from "../udpip";
 
 /** Controllable `WebSocket` for the re-dial regression test. A real
  * localhost socket opens synchronously, which masks the async
@@ -1023,6 +1024,74 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 			expect(up.iface.tunnel).toBeDefined();
 			expect(up.iface.tunnel?.virtualInterface).toBe("rtltun-wwan2");
 			expect(up.iface.tunnel?.udpPort).toBe(up.iface.udp_port);
+			await cfg.stop?.();
+		} finally {
+			mod.setSysfsNetForTest(null);
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	test("a CGNAT rotation (same netdev, new IPv4) flushes the leg's conntrack entries", async () => {
+		// The 30-minute carrier boundary: the modem's external CGNAT IPv4
+		// address rotates while the netdev stays up. The kernel's MASQUERADE
+		// conntrack keeps translating the encoder's vif /32 under the STALE
+		// external 5-tuple; the relay must delete those entries (`conntrack
+		// -D -s <encoder vif>`) the moment it sees the address move, so the
+		// new external address retranslates immediately.
+		const dir = join(tmpdir(), `irtctrl_sysfs_relay.${process.pid}`);
+		rmSync(dir, { recursive: true, force: true });
+		mkdirSync(join(dir, "wwan0"), { recursive: true });
+		writeFileSync(join(dir, "wwan0", "operstate"), "up\n");
+		mod.setSysfsNetForTest(dir);
+		const kernelCalls: string[] = [];
+		mod.setCommandRunner(async (cmd, ...args) => {
+			kernelCalls.push(`${cmd} ${args.join(" ")}`);
+			return {
+				stdout: cmd === "conntrack" ? "3\n" : "",
+				exitCode: 0,
+			};
+		});
+		try {
+			const live: Iface[] = [
+				{ name: "eth0", addresses: ["127.0.0.1"] },
+				{ name: "wwan0", addresses: ["10.130.153.209"] },
+			];
+			await startModule(live, { enabled: true, listenPortBase: 45860 });
+			await until(
+				() =>
+					mod.announcePayload()?.interfaces.find((i) => i.name === "wwan0")
+						?.state === "up",
+			);
+			// The fresh dial already flushed once; start clean for the
+			// rotation assertion.
+			kernelCalls.length = 0;
+
+			// Rotation: the netdev is kept, the IPv4 moves (CGNAT). The relay
+			// restarts on the kept port and re-announces the uplink
+			// (interface_up when it was down, interface_added when it was
+			// merely re-IP'd).
+			live.find((i) => i.name === "wwan0")!.addresses = ["10.137.88.46"];
+			interfaceHandler?.();
+			await until(() =>
+				mod
+					.lastWsPushEvents()
+					.some(
+						(e) =>
+							(e.type === "interface_up" ||
+								e.type === "interface_added") &&
+							e.iface.iface_name === "wwan0" &&
+							e.iface.ip === "10.137.88.46",
+					),
+			);
+
+			// The leg's stale entries were deleted, sourced by the ENCODER's
+			// /32 vif IP on this uplink (10.200.<slot+1>.2) — not the raw
+			// external CGNAT IP.
+			expect(
+				kernelCalls.some(
+					(call) => call === `conntrack -D -s ${encoderVifIp("wwan0")}`,
+				),
+			).toBe(true);
 			await cfg.stop?.();
 		} finally {
 			mod.setSysfsNetForTest(null);

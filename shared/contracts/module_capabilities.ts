@@ -35,6 +35,9 @@ export interface Modem {
 	 * appear in the main routing table, so the network module needs this to
 	 * build a working per-uplink default route. */
 	gateway?: string;
+	/** Carrier IPv6 gateway (from the active bearer), when the bearer is
+	 * dual-stack. */
+	gateway6?: string;
 }
 
 /** A PLMN seen by a 3GPP network scan (`modems.scan`). */

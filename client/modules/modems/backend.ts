@@ -94,12 +94,26 @@ const registration: BackendModule<ModuleCore> = {
 		startModemAutodial();
 		// Send a small UDP packet out of each connected modem.
 		emit = ctx.emit;
-		if (!core.config.DRY_RUN)
+		if (!core.config.DRY_RUN) {
+			// An IPv6 probe only makes sense on a dual-stack bearer: the
+			// gate asks `ip` whether the netdev owns a global (non-link-local)
+			// address. Best effort — a lookup failure just skips the probe.
+			const hasGlobalIpv6 = (iface: string): Promise<boolean> =>
+				core
+					.run(
+						"ip",
+						["-6", "-o", "addr", "show", "dev", iface, "scope", "global"],
+						true,
+					)
+					.then((out) => out.trim().length > 0)
+					.catch(() => false);
 			startModemKeepalive({
 				detect: detectModems,
 				modemIface: modemActiveNetworkIface,
+				hasGlobalIpv6,
 				emit: ctx.emit,
 			});
+		}
 	},
 	async stop() {
 		stopModemAutodial();

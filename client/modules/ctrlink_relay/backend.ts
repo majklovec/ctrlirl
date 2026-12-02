@@ -702,6 +702,10 @@ async function startRelay(
 	lastIfaceAddr.set(name, addr);
 	failures.delete(name);
 	noteUplinkLeg(name);
+	// A fresh dial (or a return after a CGNAT rotation) may carry a NEW
+	// external address — clear the leg's stale conntrack translation as soon
+	// as the data plane is up, before the first encoder packet hits it.
+	void flushLegConntrack(name).catch(() => {});
 	return relay;
 }
 
@@ -730,6 +734,40 @@ async function stopRelay(name: string): Promise<void> {
 	// removed uplink would leave a stale `rtltun_<iface>` behind. Force it with
 	// the same belt-and-braces `ip link del` the encoder applies on stop.
 	void deleteTun(legPlan.tun).catch(() => {});
+}
+
+/**
+ * Drop the stale nf_conntrack MASQUERADE entries of one leg. When the carrier
+ * rotates the modem's external CGNAT IPv4 address (Vodafone CZ does it
+ * ~every 30 minutes), the kernel's conntrack keeps translating the encoder's
+ * (10.200.<slot+1>.2) packets under the OLD external 5-tuple — the new
+ * external address's entries only appear once the stale ones expire, and
+ * `srtla_rec` rejects the in-between packets. Deleting the leg's entries
+ * forces a clean retranslation under the new address immediately.
+ *
+ * Best effort: the `conntrack` CLI is not guaranteed (the install spec
+ * declares it, but a hand-built box may lack it) and it exits non-zero both
+ * when missing AND when no entries match — both are acceptable outcomes.
+ */
+async function flushLegConntrack(uplink: string): Promise<void> {
+	try {
+		const { stdout } = await runner()(
+			"conntrack",
+			"-D",
+			"-s",
+			encoderVifIp(uplink),
+		);
+		const deleted = Number(stdout.trim());
+		if (!Number.isFinite(deleted)) return;
+		log.info(
+			deleted > 0
+				? `cleared ${deleted} stale conntrack entr${deleted === 1 ? "y" : "ies"} for the ${uplink} leg`
+				: `no stale conntrack entries for the ${uplink} leg`,
+		);
+	} catch {
+		// No conntrack CLI / kernel module — the 30-minute boundary degrades
+		// to the pre-flush behavior (carrier timer expiry), nothing else to do.
+	}
 }
 
 /**
@@ -963,8 +1001,11 @@ export async function syncRelays(rollbackOnFailure = false): Promise<{
 		if (existing && existingAddr === addr) continue; // already correct
 		const wasDown = !existing && (existed || downIfaces.has(name));
 		if (existing) {
-			// Interface address changed: restart on the SAME (kept) port.
+			// Interface address changed: restart on the SAME (kept) port. The
+			// old external CGNAT translation is dead the moment the address
+			// moved — drop it so the restart retranslates under the new one.
 			await stopRelay(name);
+			await flushLegConntrack(name);
 		}
 		try {
 			await startRelay(name, addr, port);

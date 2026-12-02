@@ -1,9 +1,9 @@
 /*
  * Cellular user-plane keepalive: periodically send one UDP packet out of every
  * connected modem's interface. Carriers release an idle bearer (and its NAT
- * mappings) after their inactivity timer. A small packet every 45–60 s is
- * intended to keep the bearer active. Results are pushed as the retained
- * `modems.keepalive` event.
+ * mappings) after their inactivity timer. A small packet every 15 s is
+ * intended to keep the bearer active; dual-stack bearers get a second probe
+ * over IPv6. Results are pushed as the retained `modems.keepalive` event.
  */
 import { cli, integer } from "../../../shared/args";
 import type { Emit } from "../../../shared/contracts/backend_module";
@@ -17,11 +17,13 @@ const {
 	"modem-keepalive-ms": KEEPALIVE_INTERVAL_MS,
 	"modem-keepalive-target": KEEPALIVE_TARGET,
 	"modem-keepalive-port": KEEPALIVE_PORT,
+	"modem-keepalive-v6-target": KEEPALIVE_TARGET6,
+	"modem-keepalive-v6-port": KEEPALIVE_PORT6,
 } = cli({
 	"modem-keepalive-ms": {
 		type: "number",
 		env: "MODEM_KEEPALIVE_MS",
-		default: 50_000,
+		default: 15_000,
 		coerce: integer(5_000),
 	},
 	"modem-keepalive-target": {
@@ -35,15 +37,30 @@ const {
 		default: 53,
 		coerce: integer(1, 65535),
 	},
+	"modem-keepalive-v6-target": {
+		type: "string",
+		env: "MODEM_KEEPALIVE_V6_TARGET",
+		default: "2606:4700:4700::1111",
+	},
+	"modem-keepalive-v6-port": {
+		type: "number",
+		env: "MODEM_KEEPALIVE_V6_PORT",
+		default: 53,
+		coerce: integer(1, 65535),
+	},
 }).parseSync();
 
 interface KeepaliveDeps {
 	detect: () => Promise<ModemInfo[]>;
 	modemIface: (modem: ModemInfo) => Promise<string | null>;
+	/** True when the bearer has a global IPv6 address (dual-stack probe gate). */
+	hasGlobalIpv6?: (iface: string) => Promise<boolean>;
 	emit: Emit;
 	send?: typeof sendKeepalive;
 	target?: string;
 	port?: number;
+	target6?: string;
+	port6?: number;
 	intervalMs?: number;
 	now?: () => number;
 }
@@ -52,17 +69,35 @@ interface KeepaliveDeps {
 export async function keepaliveTick(deps: KeepaliveDeps): Promise<void> {
 	const target = deps.target ?? KEEPALIVE_TARGET;
 	const port = deps.port ?? KEEPALIVE_PORT;
+	const target6 = deps.target6 ?? KEEPALIVE_TARGET6;
+	const port6 = deps.port6 ?? KEEPALIVE_PORT6;
 	const now = deps.now ?? Date.now;
 	const connected = (await deps.detect()).filter(
 		(m) => m.state === "connected",
 	);
+	const send = deps.send ?? sendKeepalive;
+	let probe6Armed = false;
 	const keepalives = await Promise.all(
 		connected.map(async (modem): Promise<ModemKeepalive> => {
 			let iface: string | null = null;
 			try {
 				iface = await deps.modemIface(modem);
 				if (!iface) throw new Error("no connected bearer interface");
-				await (deps.send ?? sendKeepalive)(iface, target, port);
+				await send(iface, target, port);
+				// A second probe over the v6 stack, so a dual-stack bearer
+				// (CGNAT IPv4 + global IPv6) keeps both flows alive. A
+				// failure here only means the v6 flow is down — not fatal
+				// for the modem's keepalive.
+				if (iface && (await (deps.hasGlobalIpv6 ?? (async () => false))(iface))) {
+					probe6Armed = true;
+					try {
+						await send(iface, target6, port6);
+					} catch (err6: unknown) {
+						log.warn(
+							`IPv6 keepalive for modem #${modem.index} failed: ${errorMessage(err6)}`,
+						);
+					}
+				}
 				return { index: modem.index, iface, ok: true, at: now() };
 			} catch (err: unknown) {
 				log.warn(
@@ -75,6 +110,7 @@ export async function keepaliveTick(deps: KeepaliveDeps): Promise<void> {
 	const payload: ModemKeepaliveEvent = {
 		target,
 		port,
+		...(probe6Armed ? { target6, port6 } : {}),
 		intervalMs: deps.intervalMs ?? KEEPALIVE_INTERVAL_MS,
 		keepalives,
 	};
@@ -108,7 +144,9 @@ export function startModemKeepalive(deps: KeepaliveDeps): void {
 			});
 	};
 	log.info(
-		`UDP keepalive to ${deps.target ?? KEEPALIVE_TARGET}:${deps.port ?? KEEPALIVE_PORT} every ${intervalMs}ms`,
+		`UDP keepalive to ${deps.target ?? KEEPALIVE_TARGET}:${deps.port ?? KEEPALIVE_PORT} ` +
+			`(+${KEEPALIVE_TARGET6}:${KEEPALIVE_PORT6} on dual-stack bearers) ` +
+			`every ${intervalMs}ms`,
 	);
 	tick();
 	timer = setInterval(tick, intervalMs);

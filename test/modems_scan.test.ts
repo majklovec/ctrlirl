@@ -7,6 +7,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
+    bearerGateways,
     bindModemManager,
     detectModems,
     parseModeCombo,
@@ -139,7 +140,12 @@ describe("detectModems", () => {
                     "modem.generic.bearers.value[1]: /org/freedesktop/ModemManager1/Bearer/7",
                 ].join("\n");
             }
-            if (args[0] === "-b") return "gateway: 10.0.0.1";
+            if (args[0] === "-b") {
+                return [
+                    "bearer.ipv4-config.gateway: 10.0.0.1",
+                    "bearer.ipv6-config.gateway: 2a02:xxxx:xxxx::1",
+                ].join("\n");
+            }
             return "";
         });
         bindModemManager(core);
@@ -147,8 +153,51 @@ describe("detectModems", () => {
         const [modem] = await detectModems();
 
         expect(modem.gateway).toBe("10.0.0.1");
+        expect(modem.gateway6).toBe("2a02:xxxx:xxxx::1");
         expect(calls.filter((call) => call.includes("-m 2"))).toHaveLength(1);
         expect(calls.filter((call) => call.includes("-b 7"))).toHaveLength(1);
+    });
+});
+
+describe("bearerGateways", () => {
+    const detail = (bearer: string) => ({
+        "modem.generic.bearers.value[1]": bearer,
+    });
+
+    test("returns both gateways for a dual-stack bearer", async () => {
+        const { core } = coreStub(async (cmd, args) => {
+            if (cmd === "mmcli" && args.join(" ") === "-b 9 --output-keyvalue") {
+                return [
+                    "bearer.ipv4-config.gateway: 10.128.64.1",
+                    "bearer.ipv6-config.gateway: 2a02:xxxx:xxxx::1",
+                ].join("\n");
+            }
+            return "";
+        });
+        bindModemManager(core);
+        expect(await bearerGateways(detail("/org/freedesktop/ModemManager1/Bearer/9"))).toEqual({
+            gateway: "10.128.64.1",
+            gateway6: "2a02:xxxx:xxxx::1",
+        });
+    });
+
+    test("returns only the IPv4 gateway on a v4-only bearer", async () => {
+        const { core } = coreStub(async (cmd, args) => {
+            if (cmd === "mmcli" && args.join(" ") === "-b 9 --output-keyvalue") {
+                return "bearer.ipv4-config.gateway: 10.128.64.1";
+            }
+            return "";
+        });
+        bindModemManager(core);
+        expect(await bearerGateways(detail("/org/freedesktop/ModemManager1/Bearer/9"))).toEqual({
+            gateway: "10.128.64.1",
+        });
+    });
+
+    test("returns nothing when the modem has no bearer", async () => {
+        const { core } = coreStub(async () => "");
+        bindModemManager(core);
+        expect(await bearerGateways(detail(""))).toEqual({});
     });
 });
 

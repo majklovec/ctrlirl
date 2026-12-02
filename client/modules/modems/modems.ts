@@ -116,19 +116,28 @@ async function modemDetails(index: number, label: string): Promise<ModemInfo> {
 	info.currentModes = parseCurrentModes(detail);
 	info.supportedModes = supportedModes(detail);
 	info.supportedCombinations = supportedCombinations(detail);
-	info.gateway = await bearerGateway(detail);
+	const gateways = await bearerGateways(detail);
+	info.gateway = gateways.gateway;
+	info.gateway6 = gateways.gateway6;
 	return info;
 }
 
-/** The active bearer's IPv4 gateway; reuse the modem detail already fetched. */
-async function bearerGateway(
-	detail: Record<string, string>,
-): Promise<string | undefined> {
+/** The active bearer's IPv4/IPv6 gateways; reuse the modem detail already fetched. */
+export async function bearerGateways(detail: Record<string, string>): Promise<{
+	gateway?: string;
+	gateway6?: string;
+}> {
 	const bearer = pickField(detail, "modem.generic.bearers.value[1]")?.match(
 		/Bearer\/(\d+)\s*$/,
 	)?.[1];
-	if (!bearer) return undefined;
-	return (await mmcli("-b", bearer)).match(/gateway:\s*(\S+)/)?.[1];
+	if (!bearer) return {};
+	const kv = parseKeyvalue(
+		await mmcli("-b", bearer, "--output-keyvalue"),
+	);
+	return {
+		gateway: pickField(kv, "bearer.ipv4-config.gateway"),
+		gateway6: pickField(kv, "bearer.ipv6-config.gateway"),
+	};
 }
 
 async function scanModems(): Promise<ModemInfo[]> {
@@ -180,7 +189,7 @@ async function modemNetworkIface(modem: ModemInfo): Promise<string | null> {
 		const iface = (await mmcli("-b", bearer)).match(/interface:\s*(\S+)/);
 		if (iface) return iface[1];
 	}
-	const wwan = (await core.run("ip", ["-o", "-4", "addr", "show"], true)).match(
+	const wwan = (await core.run("ip", ["-o", "addr", "show"], true)).match(
 		/wwan\d+/g,
 	);
 	if (!wwan) return null;
@@ -376,7 +385,20 @@ async function ensureGsmConn(modem: ModemInfo): Promise<string | null> {
 		(c) => c.deviceId === deviceId && c.simId === iccid,
 	);
 	if (existing) {
-		// Reuse the profile; give it a default APN if it had none.
+		// Reuse the profile, migrate it to dual-stack (the 4G bearers are
+		// CGNAT IPv4 + a global IPv6, and both stacks need to keep flowing),
+		// and give it a default APN if it had none.
+		await nmcli(
+			"con",
+			"modify",
+			existing.uuid,
+			"ipv4.method",
+			"auto",
+			"ipv6.method",
+			"auto",
+			"ipv6.addr-gen-mode",
+			"eui64",
+		);
 		if (!existing.apn)
 			await nmcli("con", "modify", existing.uuid, "gsm.apn", "internet");
 		return existing.uuid;
@@ -392,7 +414,11 @@ async function ensureGsmConn(modem: ModemInfo): Promise<string | null> {
 		ifname: "",
 		autoconnect: "yes",
 		"connection.autoconnect-retries": "10",
-		"ipv6.method": "ignore",
+		// Dual-stack: CGNAT IPv4 plus a global IPv6 (EUI-64 so the address
+		// is stable across bearer reattachments).
+		"ipv4.method": "auto",
+		"ipv6.method": "auto",
+		"ipv6.addr-gen-mode": "eui64",
 		"gsm.device-id": deviceId,
 		"gsm.sim-id": iccid,
 		"gsm.apn": donor?.apn ?? "internet",

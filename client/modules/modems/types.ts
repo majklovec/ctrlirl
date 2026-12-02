@@ -55,6 +55,9 @@ export interface ModemKeepalive {
 export interface ModemKeepaliveEvent {
 	target: string;
 	port: number;
+	/** Armed only when at least one dual-stack bearer is probed. */
+	target6?: string;
+	port6?: number;
 	intervalMs: number;
 	keepalives: ModemKeepalive[];
 }

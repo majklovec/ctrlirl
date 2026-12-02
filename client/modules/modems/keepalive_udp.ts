@@ -5,6 +5,27 @@ import { isIP } from "node:net";
 // A DNS query for the root's A record; 1.1.1.1:53 is a DNS service.
 const PACKET = Buffer.from([0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1]);
 
+/** Expand a textual IPv6 address (incl. `::` compression) to 16 raw bytes. */
+function ipv6Bytes(addr: string): Buffer {
+	const [head, tail] = (
+		addr.includes("::") ? addr.split("::") : [addr, ""]
+	).map((part) =>
+		part
+			.split(":")
+			.filter((group) => group.length > 0)
+			.map((group) => Number.parseInt(group, 16)),
+	);
+	const groups = [
+		...head,
+		...new Array(Math.max(0, 8 - head.length - tail.length)).fill(0),
+		...tail,
+	];
+	const out = Buffer.alloc(16);
+	for (let i = 0; i < groups.length; i++)
+		out.writeUInt16BE((groups[i] ?? 0) & 0xffff, 2 * i);
+	return out;
+}
+
 let libc: ReturnType<typeof loadLibc> | undefined;
 
 function loadLibc() {
@@ -36,7 +57,8 @@ function loadLibc() {
 	});
 }
 
-/** Send one UDP datagram via a particular Linux interface, without waiting for a reply. */
+/** Send one UDP datagram (IPv4 or IPv6) via a particular Linux interface,
+ * without waiting for a reply. */
 export async function sendKeepalive(
 	iface: string,
 	target: string,
@@ -46,14 +68,29 @@ export async function sendKeepalive(
 		throw new Error(`Invalid network interface ${JSON.stringify(iface)}`);
 	if (!Number.isInteger(port) || port < 1 || port > 65535)
 		throw new Error(`Invalid UDP keepalive port ${port}`);
+	const family = isIP(target);
+	// A literal address is used as-is; a host name resolves to IPv4 (the
+	// classic probe target is `1.1.1.1`, and IPv6 literals are not host
+	// names).
 	const address =
-		isIP(target) === 4 ? target : (await lookup(target, { family: 4 })).address;
-	const host = address.split(".").map(Number);
+		family === 4 || family === 6
+			? (target as string)
+			: await lookup(target, { family: 4 }).then((r) => r.address);
 	const name = Buffer.from(`${iface}\0`);
-	const dest = Buffer.alloc(16);
-	new Uint16Array(dest.buffer, dest.byteOffset, 1)[0] = 2; // AF_INET
+	// `isIP` returns 4/6; the kernel and sockaddr structs use AF_INET (2)
+	// and AF_INET6 (10).
+	const af = family === 6 ? 10 : 2;
+	// struct sockaddr (16 B, IPv4) or sockaddr_storage (40 B, IPv6) — the
+	// `sendto` address is at the front of either layout. `sa_family` is
+	// native little-endian; the port field is network-byte-order.
+	const dest = Buffer.alloc(family === 6 ? 40 : 16);
+	dest.writeUInt16LE(af, 0);
 	dest.writeUInt16BE(port, 2);
-	for (let i = 0; i < 4; i++) dest[4 + i] = host[i];
+	if (family === 6) ipv6Bytes(address).copy(dest, 8);
+	else {
+		const host = (address as string).split(".").map(Number);
+		for (let i = 0; i < 4; i++) dest[4 + i] = host[i];
+	}
 
 	libc ??= loadLibc();
 	const api = libc.symbols;
@@ -64,20 +101,23 @@ export async function sendKeepalive(
 			`${operation}: ${api.strerror(errno) ?? `errno ${errno}`}`,
 		);
 	};
-	// Linux SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC.
-	const fd = api.socket(2, 2 | 0x800 | 0x80000, 0);
+	// SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC; the socket family must
+	// match the destination family.
+	const fd = api.socket(af, 2 | 0x800 | 0x80000, 0);
 	if (fd < 0) throw failure("socket");
 	try {
 		// SO_BINDTODEVICE prevents policy/default routes from choosing a different uplink.
 		if (api.setsockopt(fd, 1, 25, ptr(name), name.length) !== 0)
 			throw failure(`SO_BINDTODEVICE ${iface}`);
+		// addrlen is the REAL address-struct size (16 = sockaddr_in,
+		// 28 = sockaddr_in6), not the oversized storage buffer.
 		const sent = api.sendto(
 			fd,
 			ptr(PACKET),
 			PACKET.length,
 			0,
 			ptr(dest),
-			dest.length,
+			family === 6 ? 28 : 16,
 		);
 		if (sent < 0) throw failure(`UDP send via ${iface}`);
 		if (Number(sent) !== PACKET.length)
