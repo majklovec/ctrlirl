@@ -1,3 +1,10 @@
+# [12.12.0](https://github.com/majklovec/ctrlirl/compare/v12.11.2...v12.12.0) (2026-12-02)
+
+
+### Features
+
+* **encoder:** show readable coder log messages ([9dc7646](https://github.com/majklovec/ctrlirl/commit/9dc76464c1422bc46654b410eaa4824826fb71a7))
+
 ## [12.11.2](https://github.com/majklovec/ctrlirl/compare/v12.11.1...v12.11.2) (2026-12-02)
 
 
