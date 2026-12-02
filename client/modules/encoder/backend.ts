@@ -145,6 +145,31 @@ let leg: SrtlaState = { running: false };
 /** The running encoder's version, from its API's `system.version`. */
 let encoderVersion: string | undefined;
 
+// --- SRTLA leg liveness watchdog -----------------------------------------
+// The Supervisor restarts ctrlirl-coder only when the PROCESS exits. It does
+// not cover the case that actually bites in the field: the process is alive
+// (and serving its API) but the bonded SRTLA stream is dead — e.g. the network
+// was dropped and every uplink's SRTLA path is down, and the encoder is
+// happily running with zero active links. That state never exits, so nothing
+// ever recovers it. The watchdog below detects it from the per-link telemetry
+// and forces a full re-bond. It keeps retrying (with a backoff floor) so the
+// leg comes back the moment any uplink can reach the receiver again.
+const LEG_WATCHDOG_INTERVAL_MS = 3_000;
+/** No telemetry from the encoder's API for this long = treat the process as stuck. */
+const TELEMETRY_DOWN_MS = 30_000;
+/** Telemetry up but no bonded link is connected to the receiver for this long
+ * = the SRTLA stream is dead. Long enough to absorb a fresh start's bonding
+ * handshake, short enough that "SRTLA cannot connect" recovers in under a minute. */
+const SRTLA_LINKS_DOWN_MS = 45_000;
+/** Minimum gap between forced re-bonds so a genuinely dead receiver is not
+ * hammered faster than this even if both triggers fire together. */
+const LEG_RECOVER_MIN_INTERVAL_MS = 15_000;
+let legWatchdog: ReturnType<typeof setInterval> | undefined;
+let lastLegRecoverAt = 0;
+let legRecovering = false;
+let telemetryDownSince = 0;
+let linksDownSince = 0;
+
 /** The leg's persisted section (`state.data.stream`). */
 const streamConfig = (): SrtlaConfig | undefined => data().stream;
 const streamMode = (): SrtlaMode => streamConfig()?.mode ?? "enhanced";
@@ -235,6 +260,10 @@ async function startStream(
 		: { running: false };
 	stats.start(bonded ? CODER_API : undefined);
 	ledState("encoderRunning");
+	// The SRTLA leg can die while ctrlirl-coder stays up (all links drop and
+	// nothing re-bonds, or the API goes quiet) — supervise it. No-op for
+	// plain-SRT legs (CODER_API unset / no SRTLA stats).
+	startLegWatchdog();
 	// The report is cosmetic; fire it after start so the API's startup latency
 	// never delays stream.start.
 	void coderVersion()
@@ -248,11 +277,102 @@ async function startStream(
 }
 
 async function stopStream(): Promise<void> {
+	stopLegWatchdog();
 	stats.stop();
 	await encoder().stop();
 	leg = { running: false };
 	encoderVersion = undefined;
 	ledState("idle");
+}
+
+// --- SRTLA leg liveness watchdog (implementation) --------------------------
+
+/**
+ * Watch the bonded SRTLA leg for a silent death. Direct-SRT legs need no
+ * watchdog: ctrlirl-coder exits on an SRT failure and the Supervisor restarts
+ * it. This runs only while a bonded leg is `running` and the telemetry API is
+ * configured, reading the poller's latest snapshot on a fixed cadence.
+ */
+function startLegWatchdog(): void {
+	stopLegWatchdog();
+	if (!CODER_API) return;
+	telemetryDownSince = 0;
+	linksDownSince = 0;
+	legWatchdog = setInterval(tickLegWatchdog, LEG_WATCHDOG_INTERVAL_MS);
+	legWatchdog.unref?.();
+}
+
+function stopLegWatchdog(): void {
+	if (legWatchdog) clearInterval(legWatchdog);
+	legWatchdog = undefined;
+	telemetryDownSince = 0;
+	linksDownSince = 0;
+}
+
+function tickLegWatchdog(): void {
+	if (!leg.running || legRecovering) return;
+	const last = stats.latest();
+	const now = Date.now();
+	if (last.stats === null) {
+		// Telemetry down: the process is not serving its API (hung, or the
+		// 1 Hz poll cannot reach it). Track how long, then force a re-bond.
+		if (telemetryDownSince === 0) telemetryDownSince = now;
+		else if (now - telemetryDownSince >= TELEMETRY_DOWN_MS)
+			void recoverLeg("encoder telemetry unreachable");
+		return;
+	}
+	telemetryDownSince = 0;
+	if (last.stats.active_links <= 0) {
+		// API up, but not a single bonded link is connected to the receiver.
+		if (linksDownSince === 0) linksDownSince = now;
+		else if (now - linksDownSince >= SRTLA_LINKS_DOWN_MS)
+			void recoverLeg("no active SRTLA links");
+		return;
+	}
+	linksDownSince = 0;
+}
+
+/**
+ * Backoff-guarded, non-overlapping re-bond. Never gives up: a failed recovery
+ * just lets the next tick retry after `LEG_RECOVER_MIN_INTERVAL_MS`, so the
+ * leg comes back as soon as any uplink can reach the receiver again.
+ */
+async function recoverLeg(reason: string): Promise<void> {
+	const now = Date.now();
+	if (legRecovering) return;
+	if (now - lastLegRecoverAt < LEG_RECOVER_MIN_INTERVAL_MS) return;
+	legRecovering = true;
+	lastLegRecoverAt = now;
+	telemetryDownSince = 0;
+	linksDownSince = 0;
+	try {
+		const cfg = data().encoder;
+		const stream = data().stream;
+		if (!cfg || !stream) return;
+		core.logEvent(
+			"warn",
+			"Encoder",
+			`SRTLA leg stalled (${reason}) — restarting the encoder to re-bond over the uplinks`,
+		);
+		// Full re-bond: tear the process down and start it again from the last
+		// persisted config (uplink ensure + sink config rewrite + respawn).
+		stats.stop();
+		stopLegWatchdog();
+		await encoder().stop();
+		leg = { running: false };
+		await startStream(
+			{ remoteHost: stream.remoteHost, remotePort: stream.remotePort },
+			cfg,
+		);
+	} catch (error: unknown) {
+		core.logEvent(
+			"error",
+			"Encoder",
+			`SRTLA leg recovery failed: ${errorMessage(error)} — the Supervisor and this watchdog keep retrying`,
+		);
+	} finally {
+		legRecovering = false;
+	}
 }
 
 const streamView = () => ({

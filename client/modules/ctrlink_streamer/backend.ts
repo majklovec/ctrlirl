@@ -404,6 +404,33 @@ let lastMdnsAnnounceAt: number | undefined;
  * tunnel path fell back to nothing. Guard it like `ensureControlPlane`. */
 let discoveryStarted = false;
 
+/** Periodic vif reconcile cadence. The event-driven reconciles (WS hello,
+ * interface events, UDP discovery) cover the ordinary flap, but a vif whose
+ * UDP/TUN transport dies WITHOUT a control-channel event (a relay restart that
+ * keeps its ports, a network flap the WS never saw) is never rebuilt by them —
+ * this timer is what notices `isRunning() === false` and rebuilds it. On the
+ * order of the WS keepalive, so a dead leg recovers in seconds, not minutes. */
+const VIF_RECONCILE_INTERVAL_MS = 5_000;
+let vifWatchdog: ReturnType<typeof setInterval> | undefined;
+
+/** Idempotently start the periodic vif reconcile; `start()` and `resume()`
+ * both call it, so the 5s autostart retry never spawns a second timer. */
+function startVifWatchdog(): void {
+	if (vifWatchdog) return;
+	vifWatchdog = setInterval(() => {
+		// Best-effort: a stuck reconcile logs inside and never becomes fatal.
+		void syncEncoderTunnels().catch((e) =>
+			log.warn(`periodic vif reconcile failed: ${errorMessage(e)}`),
+		);
+	}, VIF_RECONCILE_INTERVAL_MS);
+	vifWatchdog.unref?.();
+}
+
+function stopVifWatchdog(): void {
+	if (vifWatchdog) clearInterval(vifWatchdog);
+	vifWatchdog = undefined;
+}
+
 function ensureDiscovery(): void {
 	if (discoveryStarted) return;
 	discoveryStarted = true;
@@ -786,6 +813,9 @@ const registration: BackendModule<ModuleCore> = {
 		ensureDiscovery();
 		syncRegistry(knownRelays());
 		ensureControlPlane();
+		// Keep the vifs converging even on a silent transport death (no WS
+		// event) — the periodic pass is what rebuilds a not-running vif.
+		startVifWatchdog();
 		// Build the per-uplink tunnel vifs + register the SRTLA uplinks.
 		try {
 			await syncEncoderTunnels();
@@ -798,6 +828,7 @@ const registration: BackendModule<ModuleCore> = {
 		}
 	},
 	async stop() {
+		stopVifWatchdog();
 		stopDiscovering();
 		discoveryStarted = false; // allow ensureDiscovery to rebuild on next start
 		stopEncoderAnnouncing();
@@ -826,6 +857,9 @@ const registration: BackendModule<ModuleCore> = {
 		ensureDiscovery();
 		syncRegistry(knownRelays());
 		ensureControlPlane();
+		// Survive an autostart-driven resume: keep the periodic vif reconcile
+		// running so a silently-dead tunnel is rebuilt even without a WS event.
+		startVifWatchdog();
 		if (!hasEncoderTunnels()) await syncEncoderTunnels();
 		return true;
 	},

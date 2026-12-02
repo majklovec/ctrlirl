@@ -180,16 +180,23 @@ export async function reconcileEncoderTunnels(
 		// Build / refresh. Existing vifs are kept, EXCEPT when their relay
 		// endpoint, dial port, or vif address drifted: the relay re-allocates
 		// its per-uplink ports on restart, so a vif left "as-is" would keep
-		// dialing the old (now-dead) port and never reach the relay.
+		// dialing the old (now-dead) port and never reach the relay. A vif
+		// whose UDP/TUN transport died (relay restart, dropped leg, socket
+		// errors out) is ALSO rebuilt: the reconcile is the only thing that
+		// notices `isRunning() === false`, so a silently-dead path recovers
+		// on the pass that first observes it.
 		for (const [uplink, d] of desired) {
 			const existing = vifs.get(uplink);
 			if (
 				existing &&
 				existing.port === d.spec.udpPort &&
 				existing.endpoint === d.spec.endpoint &&
-				existing.localIp === d.spec.peerAddr
+				existing.localIp === d.spec.peerAddr &&
+				existing.vif.isRunning()
 			)
 				continue;
+			if (existing && !existing.vif.isRunning())
+				log.warn(`${existing.name} is not running — rebuilding the vif`);
 			await teardownVif(uplink);
 			await ensureVif(uplink, d.spec, d.relayId, d.relayIndex);
 		}
