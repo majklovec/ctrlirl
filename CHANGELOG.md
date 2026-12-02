@@ -1,3 +1,11 @@
+## [12.11.2](https://github.com/majklovec/ctrlirl/compare/v12.11.1...v12.11.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **modems:** keep dual-stack cgnat uplinks alive ([40db498](https://github.com/majklovec/ctrlirl/commit/40db49827f367a27de19faf39b3347b1a732dba7))
+* **streaming:** recover silently dead paths ([e5f4625](https://github.com/majklovec/ctrlirl/commit/e5f46255320eeee177b39771efd3fa35c7045f31))
+
 ## [12.11.1](https://github.com/majklovec/ctrlirl/compare/v12.11.0...v12.11.1) (2026-12-02)
 
 
