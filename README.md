@@ -18,7 +18,6 @@ Every capability is a **self-contained module** that talks to the rest of the sy
 ## Architecture at a glance
 
 ![Architecture](docs/img/architecture.svg)
-
 - **Device client** (`client/`) — runs on the streaming box. Picks a role and starts the modules that role declares.
 - **Control server** (`server/`) — optional. Aggregates telemetry from devices, serves the dashboard, and exposes overlays for OBS.
 - **Modules** — the unit of functionality. Each module is a directory with a backend (Bun, no DOM) and an optional frontend (device-page card, dashboard widget, overlay element).
@@ -45,7 +44,6 @@ Capability names in the last column are illustrative. The source of truth is the
 ## Modules
 
 Modules are the unit of functionality. Each lives in its own directory and exposes:
-
 - `backend.ts` — Bun-side code (no DOM). Registers capabilities, event handlers, and lifecycle hooks.
 - `frontend.tsx` — optional. Device-page card, dashboard widget, or overlay element.
 - `setup.tsx` — optional. Device setup steps, loaded independently of live cards.
@@ -85,7 +83,6 @@ These run inside the control server / dashboard, under `server/pages/<slice>/mod
 ![Capability bus](docs/img/capability-bus.svg)
 
 Modules communicate **only over the capability bus** — never by direct import.
-
 - A **capability** is a named contract (e.g. `network.uplinks`, `modems.source`, `stream.encoder`).
 - A module **provides** a capability by registering it in its backend registration.
 - Another module **consumes** it by asking the bus for that name.
@@ -98,7 +95,6 @@ This is what makes modules replaceable and roles declarative: swapping an implem
 ![Ctrlink](docs/img/ctrlink.svg)
 
 Ctrlink extends the CtrLink box's LAN uplinks to the encoder so the encoder can reach the Internet (or other destinations) through them. It is a **plain-UDP↔TUN** transport and consists of two cooperating modules:
-
 - **`ctrlink_relay`** (on the CtrLink box) — creates one leg TUN `rtltun_<uplink>` per uplink, each paired with a UDP socket, an egress policy route and NAT.
 - **`ctrlink_streamer`** (on the encoder) — creates the matching `rltun<R>_<if>` TUN virtual interfaces. Each becomes a routable uplink the encoder can use for full Internet egress through that relay uplink.
 
@@ -161,14 +157,12 @@ sudo bun client/backend/client.ts --role encoder
 ## Logging
 
 The device client and the control server log through [Pino](https://getpino.io) to stdout — structured JSON in production, pretty-printed in a development terminal.
-
 - `LOG_LEVEL` sets the minimum level (`trace | debug | info | warn | error | fatal`); defaults to `debug` in a dev terminal and `info` otherwise.
 - The web UI's event log (the `--log-file` journal of recorded events) is a separate, operator-facing view — every recorded event also appears in the process log.
 
 ## Error reporting (Sentry)
 
 The device client and the control server can report uncaught exceptions, unhandled rejections, and any `captureException()` call to [Sentry](https://sentry.io). It is entirely opt-in via environment variables:
-
 - Set `SENTRY_DSN` in `.env` to enable reporting. Without it, all Sentry code paths are no-ops and nothing changes.
 - Reports are tagged with a release built from the package name, version, and role — the control server is `name-server@version` (e.g. `ctrlirl-server@12.2.0`), and the device client is `name-<role>@version` (e.g. `ctrlirl-encoder@12.2.0`) — so you can tell at a glance which box reported. `SENTRY_RELEASE` overrides it if you need a custom value. Production runs use `NODE_ENV=production`, so events land in the production environment automatically.
 - Telemetry is sampled: `tracesSampleRate` is `1.0` in development and `0.2` in production.
