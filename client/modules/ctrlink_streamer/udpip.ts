@@ -187,15 +187,30 @@ export async function reconcileEncoderTunnels(
 		// on the pass that first observes it.
 		for (const [uplink, d] of desired) {
 			const existing = vifs.get(uplink);
+			// A vif whose dial endpoint, port and vif IP are unchanged and
+			// whose transport is alive is kept. The only field that may drift
+			// WITHOUT a rebuild is `relayId` — the relay identity the network
+			// card groups the tunnel under. When the boot race resolves (a
+			// late announce re-keys the offer to the canonical host) the
+			// endpoint/port/vif IP are identical, so we update `relayId` in
+			// place: tearing the TUN down and recreating it would drop a live
+			// path (the SRTLA balancer disables the uplink on the brief
+			// outage) for a pure identity change.
 			if (
 				existing &&
-				existing.relayId === d.relayId &&
 				existing.port === d.spec.udpPort &&
 				existing.endpoint === d.spec.endpoint &&
 				existing.localIp === d.spec.peerAddr &&
 				existing.vif.isRunning()
-			)
+			) {
+				if (existing.relayId !== d.relayId) {
+					log.info(
+						`${existing.name} relay re-keyed in place ${existing.relayId} → ${d.relayId}`,
+					);
+					existing.relayId = d.relayId;
+				}
 				continue;
+			}
 			if (existing && !existing.vif.isRunning())
 				log.warn(`${existing.name} is not running — rebuilding the vif`);
 			await teardownVif(uplink);
