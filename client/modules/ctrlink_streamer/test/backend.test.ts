@@ -757,6 +757,50 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 		await up().stop();
 	});
 
+	// The inverse boot race: the WS hello arrives BEFORE any UDP announce (fresh
+	// encoder, empty registry) so the offer legitimately keys to the transport
+	// peer IP. When the announce later lands, the offer must re-key to the
+	// canonical announced host (the relay endpoint IP both entries share) and
+	// the vif's `relayId` must follow — otherwise the tunnel stays orphaned in
+	// the card until the next channel (re)connect.
+	test("a late announce re-keys an early-hello offer to the canonical host", async () => {
+		await setup();
+		// Hello first: registry is empty → offer keys to the ded-link peer IP
+		// (the designed fallback; nothing canonical exists yet).
+		mod.onRelayWsMessage(
+			"ctrlirl",
+			{
+				type: "hello",
+				relay_id: "ctrlirl",
+				proto: 1,
+				interfaces: [iface("eth0", "192.0.2.128", 4000, "up", 0)],
+			},
+			"192.168.10.1",
+		);
+		expect(await awaitVifs(1)).toBe(true);
+		expect(encoderTunnelStateForTest().vifs[0].relayId).toBe("192.168.10.1");
+
+		// The UDP announce arrives: the registry gains the canonical entry, and
+		// the next reconcile re-keys the offer to it.
+		noteRelay({
+			host: "192.0.2.128",
+			hostname: undefined,
+			lastSeen: Date.now(),
+			interfaces: [{ name: "eth0", address: "192.0.2.128", listenPort: 4000 }],
+		});
+		await mod.syncEncoderTunnels();
+		const v = (await view()) as CtrlinkStreamerView;
+
+		// The offer re-keyed → the vif's relayId + the card's tunnel host now
+		// resolve to the canonical announced relay endpoint.
+		expect(encoderTunnelStateForTest().vifs[0].relayId).toBe("192.0.2.128");
+		expect(v.runtime.tunnels[0]).toMatchObject({
+			interfaceName: "rltun0_eth0",
+			relayHost: "192.0.2.128",
+		});
+		await up().stop();
+	});
+
 	test("a later hello with a peer IP migrates the hostname-keyed registry entry", async () => {
 		await setup();
 		const hello = {

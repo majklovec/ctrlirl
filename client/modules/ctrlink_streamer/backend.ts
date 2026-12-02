@@ -70,6 +70,7 @@ import {
 	lastEncoderUdpAnnounceAt,
 	noteMdnsRelay,
 	noteRelay,
+	relayEndpoints,
 	startDiscovering,
 	startEncoderAnnouncing,
 	stopDiscovering,
@@ -125,6 +126,11 @@ const tunnelOffers = new Map<
 	string,
 	{ ip: string; spec: CtrlinkTunnelSpec }[]
 >();
+/** The relay's uplink iface IPs (hello interface list) per offer host: the
+ * stable identity used to re-key a transport-peer-keyed offer to the
+ * canonical announced host once the UDP announce lands. Kept separate from
+ * the card registry, which drops the transient peer-IP entry. */
+const offerIfaceIps = new Map<string, Set<string>>();
 /**
  * Sticky 0-based index per relay host, assigned on first sight and never
  * reused. The index names the encoder's vifs `rltun<index>_<if>` so two relays
@@ -244,6 +250,72 @@ async function isLocallyOnLink(destIp: string): Promise<boolean> {
 }
 
 /**
+ * Re-key tunnel offers from the WS transport peer IP to the canonical
+ * announced host. The hello path can only resolve the canonical host for a
+ * relay that is ALREADY known; when the WS hello lands first (fresh encoder
+ * boot, empty registry) the offers key to the ded-link peer IP. Once the UDP
+ * announce arrives, the relay's endpoint IP appears under both the peer-IP
+ * offer entry and the announced entry — that shared endpoint is the stable
+ * identity, so migrate the offer (and its pinned relay index, keeping the
+ * `rltun<R>_*` vif names) to the announced host. The vif is rebuilt once:
+ * its `relayId` must track the canonical host or the network card's relay →
+ * tunnel mapping leaves the tunnel orphaned ("No active tunnels").
+ */
+function rekeyTunnelOffersToCanonical(): void {
+	const known = knownRelays();
+	for (const host of [...tunnelOffers.keys()]) {
+		// Only offers a WS hello seeded to the transport peer IP (a hello that
+		// landed before any announce). Announce-keyed offers are already
+		// canonical and are NOT in `wsSeededHosts`, so the re-key is
+		// idempotent — it fires exactly once, at the announce.
+		if (!isIpv4Literal(host) || !wsSeededHosts.has(host)) continue;
+		// The canonical entry is the one the SAME physical relay announced:
+		// it shares an endpoint IP with the relay's uplink set (the offer
+		// records it at hello time, so the match survives the card registry
+		// dropping the transient peer-IP entry). Only announced entries are
+		// eligible targets — a WS-seeded peer-IP entry is excluded, so we
+		// never bounce between two transport addresses.
+		const relayIfaceIps = offerIfaceIps.get(host);
+		if (!relayIfaceIps || relayIfaceIps.size === 0) continue;
+		const canonical = known.find(
+			(r) =>
+				isIpv4Literal(r.host) &&
+				r.host !== host &&
+				!wsSeededHosts.has(r.host) &&
+				[...relayIfaceIps].some((ip) => relayEndpoints(r).has(ip)),
+		);
+		if (canonical) rekeyOffersTo(host, canonical.host);
+	}
+}
+
+/** Migrate one offer's key (+ pinned relay index, + channel host mapping)
+ * from `from` to `to`, keeping the `rltun<R>_*` vif names stable. */
+function rekeyOffersTo(from: string, to: string): void {
+	const list = tunnelOffers.get(from);
+	if (list) {
+		tunnelOffers.delete(from);
+		tunnelOffers.set(to, list);
+	}
+	// The relay's uplink set belongs to the relay, not the offer's key —
+	// move it so a later re-key (or the idempotency guard) still sees it.
+	const ips = offerIfaceIps.get(from);
+	if (ips && ips.size > 0) {
+		offerIfaceIps.delete(from);
+		const target = offerIfaceIps.get(to) ?? new Set<string>();
+		for (const ip of ips) target.add(ip);
+		offerIfaceIps.set(to, target);
+	}
+	const idx = relayIndexes.get(from);
+	if (idx !== undefined) {
+		relayIndexes.delete(from);
+		const taken = new Set(relayIndexes.values());
+		relayIndexes.set(to, taken.has(idx) ? relayIndexes.size : idx);
+	}
+	for (const [id, h] of wsRelayHosts) if (h === from) wsRelayHosts.set(id, to);
+	log.info(`re-keyed tunnel offers ${from} → ${to} (canonical announced host)`);
+}
+
+/**
  * Reconcile the encoder's tunnel vifs: build a `rltun<R>_<if>` per offered
  * uplink (skipping on-link ones) and register each vif IP as an SRTLA uplink.
  * Coalesced + best-effort: a failure never blocks the TUN reconcile.
@@ -255,6 +327,10 @@ async function doSyncEncoderTunnels(): Promise<void> {
 		enabled: c.tunnel ?? c.wireGuard ?? true,
 		transportDev: tunnelTransportDev,
 	});
+	// The announce can arrive AFTER the WS hello (boot race) — converge the
+	// offer keys to the canonical host so the vif `relayId` matches the
+	// registry entry the UI groups by.
+	rekeyTunnelOffersToCanonical();
 	const offers: EncoderTunnelOffer[] = [];
 	for (const [host, list] of tunnelOffers) {
 		// First sight of a relay host → assign (and pin) its index. The index
@@ -284,7 +360,8 @@ async function doSyncEncoderTunnels(): Promise<void> {
 // and re-running after each flush guarantees the freshest `tunnelOffers`
 // always wins, so a WS hello is never dropped and the state converges.
 let tunnelSyncChain: Promise<void> = Promise.resolve();
-function syncEncoderTunnels(): Promise<void> {
+/** Exported for the backend tests (drives the reconcile + offer re-key net). */
+export function syncEncoderTunnels(): Promise<void> {
 	const run = tunnelSyncChain.then(() => doSyncEncoderTunnels());
 	// Keep the chain alive even if one pass throws, and never surface the
 	// (best-effort) failure to callers.
@@ -334,9 +411,15 @@ function syncRegistry(relays: CtrlinkDiscoveredRelay[]): void {
 		const seen = new Set(relays.map((r) => r.host));
 		// Registry keys inside the hello→close WS window (protocol.md §3).
 		const wsConnectedHosts = new Set(wsRelayHosts.values());
-		// Drop stale registry entries no longer present.
+		// Drop stale registry entries no longer present — EXCEPT the one a
+		// live control channel owns (keyed to the ded-link peer IP when the
+		// hello landed before any announce): dropping it would orphan the
+		// tunnel offers until the channel re-resolves, and the card would lose
+		// the relay mid-snapshot. The TTL sweep + WS close reap it properly.
+		const wsOwedHosts = new Set(wsRelayHosts.values());
 		for (const r of ctrlinkReg.listRelays()) {
-			if (!seen.has(r.host)) ctrlinkReg.dropRelay(r.host);
+			if (!seen.has(r.host) && !wsOwedHosts.has(r.host))
+				ctrlinkReg.dropRelay(r.host);
 		}
 		for (const r of relays) {
 			ctrlinkReg.upsertRelay({
@@ -521,6 +604,7 @@ function ensureControlPlane(): void {
 	// relay is WS-connected across the restart (its channel is gone).
 	wsLivePeers.clear();
 	wsRelayHosts.clear();
+	wsSeededHosts.clear();
 	if (core.config.DRY_RUN) return;
 	wsServer = startRelayWsServer({
 		port: c.wsPort,
@@ -572,6 +656,11 @@ const wsRelayHosts = new Map<string, string>();
  * reap these: the live channel keeps itself fresh via keepalive, and reaping
  * a connected relay is what caused the sweep→reconnect churn. */
 const wsLivePeers = new Set<string>();
+/** Registry hosts a WS hello seeded to the *transport* peer IP because no UDP
+ * announce had arrived yet (boot race). These offers need a re-key to the
+ * canonical announced host once it lands; announced hosts are NOT in this set,
+ * so the re-key is idempotent. Stable: `rekeyOffersTo` does not mutate it. */
+const wsSeededHosts = new Set<string>();
 
 /**
  * A validated relay → encoder control-channel message (protocol.md §4).
@@ -585,8 +674,16 @@ function setTunnelOffers(host: string, ifaces: CtrlinkRelayIface[]): void {
 	const specs = ifaces.flatMap(({ ip, tunnel }) =>
 		tunnel === undefined ? [] : [{ ip, spec: tunnel }],
 	);
-	if (specs.length) tunnelOffers.set(host, specs);
-	else tunnelOffers.delete(host);
+	if (specs.length) {
+		tunnelOffers.set(host, specs);
+		offerIfaceIps.set(
+			host,
+			new Set(ifaces.map((f) => f.ip).filter(isIpv4Literal)),
+		);
+	} else {
+		tunnelOffers.delete(host);
+		offerIfaceIps.delete(host);
+	}
 }
 
 /** Record / drop one `tunnel` offer (WS single-interface event). */
@@ -611,6 +708,7 @@ function upsertTunnelOffer(
 		if (idx >= 0) list[idx] = { ip: iface.ip, spec: iface.tunnel };
 		else list.push({ ip: iface.ip, spec: iface.tunnel });
 		tunnelOffers.set(host, list);
+		if (isIpv4Literal(iface.ip)) offerIfaceIps.get(host)?.add(iface.ip);
 	}
 }
 
@@ -682,6 +780,11 @@ export function onRelayWsMessage(
 		if (known && known.host !== host && known.hostname !== relayId)
 			forgetRelay(known.host);
 		wsRelayHosts.set(relayId, host);
+		// No announced relay matched → this hello landed on the transport
+		// peer IP. Mark it so `rekeyTunnelOffersToCanonical` converges the
+		// offer to the canonical host when the announce arrives (idempotent:
+		// the announced host is never added here).
+		if (!known) wsSeededHosts.add(host);
 		noteRelay({
 			host,
 			hostname: relayId,
@@ -872,6 +975,8 @@ const registration: BackendModule<ModuleCore> = {
 		}
 		tunnelUplinkIds.clear();
 		tunnelOffers.clear();
+		offerIfaceIps.clear();
+		wsSeededHosts.clear();
 		relayIndexes.clear(); // fresh first-seen order ⇒ stable 0-based indices
 		await stopEncoderTunnels();
 	},

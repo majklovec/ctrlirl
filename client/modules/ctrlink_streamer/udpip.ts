@@ -189,6 +189,7 @@ export async function reconcileEncoderTunnels(
 			const existing = vifs.get(uplink);
 			if (
 				existing &&
+				existing.relayId === d.relayId &&
 				existing.port === d.spec.udpPort &&
 				existing.endpoint === d.spec.endpoint &&
 				existing.localIp === d.spec.peerAddr &&

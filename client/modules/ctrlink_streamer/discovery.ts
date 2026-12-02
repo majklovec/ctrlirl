@@ -222,6 +222,21 @@ export function isIpv4Literal(x: string): boolean {
 	return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/u.test(x);
 }
 
+/**
+ * Every routable IP a relay entry is reachable at: its `host` plus each
+ * interface address. Comparing these sets across two entries is the stable
+ * "same physical relay" test — the WS channel's transport peer, the mDNS
+ * name and the announced uplinks all describe one box.
+ */
+export function relayEndpoints(
+	r: Pick<CtrlinkDiscoveredRelay, "host" | "interfaces">,
+): Set<string> {
+	const out = new Set<string>();
+	if (r.host) out.add(r.host);
+	for (const e of r.interfaces) if (e.address) out.add(e.address);
+	return out;
+}
+
 /** A registry entry keyed by (or hosted at) `keyOrHost`, if known. */
 export function getKnownRelay(
 	keyOrHost: string,
