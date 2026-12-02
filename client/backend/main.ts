@@ -75,12 +75,12 @@ async function main(): Promise<void> {
 
 	logEvent("info", "Service", t("log.started", { role: ROLE ?? "none" }));
 
-	// Modules first (in dependency order); signal handlers after, so a signal
+	// The metrics registry must exist before the modules start: their
+	// registerMetrics hooks run during startModules and no-op without it.
+	startDeviceMetrics(effectiveRole() ?? "none");
+	// Modules (in dependency order); signal handlers after, so a signal
 	// during start hits the default kill instead of a half-started module.
 	await startModules();
-	// After the modules: their registerMetrics hooks have run by now, so the
-	// first pushed snapshot already carries every module metric.
-	startDeviceMetrics(effectiveRole() ?? "none");
 	process.on("SIGINT", () => void shutdown("SIGINT"));
 	process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
