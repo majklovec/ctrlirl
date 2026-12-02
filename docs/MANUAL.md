@@ -624,6 +624,7 @@ Every flag has an environment-variable counterpart. Resolution order: **CLI flag
 | `--remote-interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                             | Periodic status push in seconds (`0` = only on change).                                                                                                                                                                |
 | `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                              | SRTLA link-stats push interval in seconds.                                                                                                                                                                      |
 | `--dry-run`               | `DRY_RUN`                       | —                                | Print `ip`/process actions instead of running them (safe testing).                                                                                                                                                     |
+| `--version`               | —                               | —                                | Print the app version and exit (also shown by `--help` / `-h`).                                                                                                                                                        |
 
 ### 13.2 Control server (`server/main.ts`)
 
@@ -633,6 +634,7 @@ Every flag has an environment-variable counterpart. Resolution order: **CLI flag
 | `--db`             | `DB_FILE`                    | `database.sqlite` | SQLite database: users, device tokens, dashboards.                                                                            |
 | `--storage`        | `STORAGE_DIR`                | `assets`          | Directory the asset files are saved to (the database keeps only the metadata).                                                |
 | `--no-auth`        | `NO_AUTH`                    | —                 | Local testing only — one shared `local` profile, no tokens needed (no database; dashboards are kept in memory only).          |
+| `--version`        | —                            | —                 | Print the app version and exit (also shown by `--help` / `-h`).                                                                     |
 
 ### 13.3 Module-specific settings
 

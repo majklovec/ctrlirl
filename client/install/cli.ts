@@ -19,7 +19,7 @@
  */
 
 import { validateAllInstallSpecs } from "../../scripts/validate_install";
-import { cli, type EnvOption } from "../../shared/args";
+import { appCli, appVersion, type EnvOption } from "../../shared/args";
 import type { RoleDefinition } from "../../shared/contracts/roles";
 import {
     BOARD_IDS,
@@ -266,10 +266,11 @@ async function start({ roleId, installOpts }: Context): Promise<void> {
 
 export async function installCli(): Promise<CliOutcome> {
     let outcome: CliOutcome = "handled";
-    await cli(options)
+    const clientCli = await appCli(options);
+    await clientCli
         .scriptName("client")
         .usage(
-            "$0 [command] [options]\n\nEvery option also reads its env var (CLI > env > config file > default). Module options are documented in the README.",
+            `$0 [command] [options]\nversion: ${await appVersion}\n\nEvery option also reads its env var (CLI > env > config file > default). Module options are documented in the README.`,
         )
         .command(
             ["start", "$0"],

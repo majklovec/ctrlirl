@@ -1,10 +1,11 @@
 /* CLI arguments of the encoder module (env fallbacks as before). */
-import { cpSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { cli } from "../../../shared/args";
-import { appBasePath } from "../../../shared/paths";
 import { sectionLogger } from "../../../shared/logger";
+import { appBasePath } from "../../../shared/paths";
+import { BUILTIN_PIPELINES } from "../../../shared/pipelines";
 
 const log = sectionLogger("encoder");
 
@@ -31,34 +32,44 @@ export const DEFAULT_PIPELINES_DIR = join(
 );
 
 /**
- * Seed the config dir with the pipeline tree shipped with the build —
- * the repo's `pipeline/` in dev, `app/pipeline/` in the deploy bundle.
- * Existing entries are left untouched, so later runs and upgrades only add
- * pipelines the user doesn't have yet.
+ * Seed the config dir with the built-in pipelines — from the tree shipped
+ * beside the build (the repo's `pipeline/` in dev, `app/pipeline/` in the
+ * deploy bundle), or, for a bare compiled binary that carries no such tree,
+ * from the copy embedded in the binary (`shared/pipelines`). Existing
+ * entries are left untouched, so later runs and upgrades only add pipelines
+ * the user doesn't have yet.
  */
 function seedDefaultPipelines(dir: string): void {
     const source = appBasePath("pipeline");
-    if (!existsSync(source)) {
-        // A bare binary (no app/pipeline sidecar) seeds nothing — make the
-        // empty pipeline list in the wizard explainable from the log.
-        log.warn(
-            `Pipelines directory ${dir} is empty and no built-in pipeline tree ` +
-                `was found at ${source} — deploy the app/ bundle (binary plus ` +
-                `pipeline/ sidecar) for the default pipelines`,
-        );
-        return;
-    }
+    const fromDisk = existsSync(source);
     let seeded = 0;
-    for (const entry of readdirSync(source)) {
-        const dest = join(dir, entry);
-        if (!existsSync(dest)) {
-            cpSync(join(source, entry), dest, { recursive: true });
-            seeded++;
+    if (fromDisk) {
+        for (const entry of readdirSync(source)) {
+            const dest = join(dir, entry);
+            if (!existsSync(dest)) {
+                cpSync(join(source, entry), dest, { recursive: true });
+                seeded++;
+            }
+        }
+    } else {
+        for (const [rel, content] of Object.entries(BUILTIN_PIPELINES)) {
+            const dest = join(dir, rel);
+            if (!existsSync(dest)) {
+                mkdirSync(dirname(dest), { recursive: true });
+                writeFileSync(dest, content);
+                seeded++;
+            }
         }
     }
     // debug: stdout must stay clean for subprocess consumers (tests).
     log.debug(
-        `Pipelines dir ${dir}${seeded ? `: seeded ${seeded} group(s) from the build` : ""}`,
+        `Pipelines dir ${dir}${
+            seeded
+                ? fromDisk
+                    ? `: seeded ${seeded} pipeline group(s) from the tree beside the build`
+                    : `: seeded ${seeded} pipeline(s) from the binary`
+                : ""
+        }`,
     );
 }
 

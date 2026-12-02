@@ -81,6 +81,9 @@ export const PAGES_ROOT = "server/pages";
 /** The control server's numbered SQLite schema migrations (`NNNN_<name>.sql`). */
 export const MIGRATIONS_DIR = "server/core/migrations";
 
+/** The built-in GStreamer pipelines, seeded into the user's config dir on first run. */
+export const PIPELINES_DIR = "pipeline";
+
 /** The core translation catalogs (`i18n/<lang>.json`). */
 export const CORE_I18N_DIR = "i18n";
 

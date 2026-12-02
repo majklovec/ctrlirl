@@ -14,7 +14,7 @@ import "./instrument";
 import "../shared/log_sink";
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { cli, integer } from "../shared/args";
+import { appCli, appVersion, integer } from "../shared/args";
 import { ensureGeneratedManifests } from "../shared/generated_manifests";
 import { enableSentryLogForwarding } from "../shared/log_sentry";
 import { appPath } from "../shared/paths";
@@ -30,13 +30,7 @@ process.env["DEBIAN_FRONTEND"] = "noninteractive";
 await ensureGeneratedManifests();
 const { createControlServer } = await import("./core/app");
 
-const {
-	port: PORT,
-	host: HOST,
-	"no-auth": NO_AUTH,
-	db: DB_FILE,
-	storage: STORAGE_DIR,
-} = cli({
+const serverCli = await appCli({
 	port: {
 		type: "number",
 		env: "SERVER_PORT",
@@ -68,10 +62,18 @@ const {
 		default: "assets",
 		describe: "Asset storage directory",
 	},
-})
+});
+
+const {
+	port: PORT,
+	host: HOST,
+	"no-auth": NO_AUTH,
+	db: DB_FILE,
+	storage: STORAGE_DIR,
+} = serverCli
 	.scriptName("server")
 	.usage(
-		"$0 [options]\n\nEvery option also reads its env var (CLI > env > default).",
+		`$0 [options]\nversion: ${await appVersion}\n\nEvery option also reads its env var (CLI > env > default).`,
 	)
 	.help()
 	.alias("h", "help")

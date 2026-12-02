@@ -15,8 +15,21 @@
  * Parsing is not strict: every consumer sees the whole argv, including the
  * other modules' options. An undeclared option is read as value-taking, so a
  * boolean option must be declared wherever a positional may follow it.
+ *
+ * The user-facing entry points use `appCli` (`cli` + yargs `.version()`):
+ * `--version` prints the app version and exits, and the entry points stamp
+ * the same version right below the usage line in the help output (yargs 18
+ * no longer renders a Version line itself). The version comes from
+ * `generated/version` via a dynamic import so the source can start without
+ * `generated/` (the binary inlines the import; a missing file in source mode
+ * reports "dev").
  */
 import yargs, { type Argv, type Options } from "yargs";
+
+/** The app version (`generated/version`), loaded lazily and cached ("dev" when the file is missing in source mode). */
+export const appVersion: Promise<string> = import("../generated/version")
+    .then(({ APP_VERSION }) => APP_VERSION)
+    .catch(() => "dev");
 
 /** The process tokens without the `bun script.ts` prefix. */
 export const argv = Bun.argv.slice(2);
@@ -69,7 +82,7 @@ const namedCoerce = <O extends Record<string, EnvOption>>(options: O): O =>
         }),
     ) as O;
 
-/** yargs over `args` (the process argv by default), without help/version and with `--no-x` kept literal. */
+/** yargs over `args` (the process argv by default), without yargs help and with `--no-x` kept literal. */
 const parser = (args: readonly string[] = argv): Argv =>
     yargs([...args])
         .parserConfiguration({ "boolean-negation": false })
@@ -86,3 +99,17 @@ export const cli = <O extends Record<string, EnvOption>>(
     options: O,
     args?: readonly string[],
 ) => parser(args).options(namedCoerce(options)).config(fromEnv(options));
+
+/**
+ * `cli` + the app version, for the user-facing entry points (server,
+ * client): yargs' own `.version()` supplies the `--version` flag and the
+ * `Version: <x>` line right below the usage in the help output.
+ */
+export const appCli = async <O extends Record<string, EnvOption>>(
+    options: O,
+    args?: readonly string[],
+): Promise<ReturnType<typeof cli<O>>> =>
+    parser(args)
+        .options(namedCoerce(options))
+        .config(fromEnv(options))
+        .version(await appVersion);
