@@ -377,9 +377,7 @@ async function onDiscoveredRelays(
 	// Push immediately so the card lists the discovered relays. This is a
 	// display update and must NOT be gated behind the vif reconcile, which
 	// creates netdevs and can be slow.
-	log.info(
-		`${relays.length} relays discovered — notifying + reconciling vifs`,
-	);
+	log.info(`${relays.length} relays discovered — notifying + reconciling vifs`);
 	core.notifyStateChange();
 	// Reconcile the tunnel vif set in the background: a stuck/failed vif never
 	// blocks the UI, and the state is pushed once it settles.
@@ -641,11 +639,26 @@ export function onRelayWsMessage(
 		// The announce `host` (IP) and the WS `relay_id` (hostname) describe
 		// the SAME relay; the WS channel is the authoritative, newer source,
 		// so it owns the registry entry (key = the announce IP if known).
-		// When no UDP announce ever arrived, the key would be the `relay_id`
-		// hostname — prefer the routable peer IP instead (the hostname is
-		// unusable for UDP dials; dgram performs no resolution).
+		//
+		// Resolve to the relay's CANONICAL announced host, never the WS peer
+		// address: the control channel travels over the dedicated relay↔encoder
+		// link, whose peer IP is a *transport* address the relay never
+		// advertises. Keying the tunnel offers to it would orphan the VIF in
+		// the network card (the tunnel's `relayHost` would no longer map to the
+		// discovery entry the UI groups by → "No active tunnels"). Match a
+		// known relay by identity (hostname / relay_id) OR by an endpoint IP
+		// shared with this hello — the relay's own announced uplinks appear in
+		// both the hello and the discovery entry, so they are the stable
+		// identity. Fall back to the peer IP only when the relay is unknown.
+		const helloIps = new Set(
+			msg.interfaces.map((f) => f.ip).filter(isIpv4Literal),
+		);
 		const known = knownRelays().find(
-			(r) => r.hostname === relayId || r.host === relayId,
+			(r) =>
+				r.hostname === relayId ||
+				r.host === relayId ||
+				helloIps.has(r.host) ||
+				r.interfaces.some((e) => e.address !== "" && helloIps.has(e.address)),
 		);
 		const host =
 			known && isIpv4Literal(known.host)
@@ -653,6 +666,16 @@ export function onRelayWsMessage(
 				: remoteAddress && isIpv4Literal(remoteAddress)
 					? remoteAddress
 					: relayId;
+		// The channel re-resolved to a different identity (e.g. an early hello
+		// landed on the transport peer IP before any announce arrived, and a
+		// later hello now matches the announced host): re-key the tunnel
+		// offers + relay index under the canonical host so the VIF's `relayId`
+		// and `rltun<R>_*` name stay stable and aligned with the UI grouping.
+		const prevHost = wsRelayHosts.get(relayId);
+		if (prevHost && prevHost !== host) {
+			tunnelOffers.delete(prevHost);
+			relayIndexes.delete(prevHost);
+		}
 		// Identity keying: `noteRelay` merges any old IP-keyed duplicate for
 		// this relay; this explicit drop covers a STALE entry whose host and
 		// hostname both differ from the live channel (relay moved subnets).

@@ -707,6 +707,56 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 		await up().stop();
 	});
 
+	// Regression (relay/encoder identity split): the UDP announce registers the
+	// relay under its canonical public IP (no hostname — announces carry none),
+	// then the WS control channel opens from a *different* source IP (the
+	// link-local / ded-uplink peer, never advertised) whose `relay_id` is the
+	// relay hostname. The vif must key to the canonical announced host so the
+	// UI's `registeredRelays` → tunnel grouping resolves — not to the WS
+	// transport peer, which no relay endpoint matches and orphans the tunnel
+	// ("No active tunnels" in the UI).
+	test("a hello from a non-announced peer IP keeps the canonical announced host", async () => {
+		await setup();
+		// UDP discovery: relay announces on its canonical public IP with no
+		// hostname (matches the production announce payload).
+		noteRelay({
+			host: "192.0.2.128",
+			hostname: undefined,
+			lastSeen: Date.now(),
+			interfaces: [{ name: "eth0", address: "192.0.2.128", listenPort: 4000 }],
+		});
+		// WS hello arrives from the ded-uplink peer (192.168.10.1 — not an
+		// announced endpoint) identifying the relay by its hostname.
+		mod.onRelayWsMessage(
+			"ctrlirl",
+			{
+				type: "hello",
+				relay_id: "ctrlirl",
+				proto: 1,
+				interfaces: [iface("eth0", "192.0.2.128", 4000, "up", 0)],
+			},
+			"192.168.10.1",
+		);
+		expect(await awaitVifs(1)).toBe(true);
+		const v = (await view()) as CtrlinkStreamerView;
+
+		// The registry entry keeps the canonical announced host — the WS
+		// transport peer must not become the relay identity.
+		expect(v.discoveredRelays[0]).toMatchObject({
+			host: "192.0.2.128",
+		});
+		// The vif + streamer tunnel key to the canonical host, so the UI's
+		// relay → tunnel mapping resolves (tunnel.relayHost matches a
+		// registered relay endpoint).
+		const vifs = encoderTunnelStateForTest();
+		expect(vifs.vifs[0].relayId).toBe("192.0.2.128");
+		expect(v.runtime.tunnels[0]).toMatchObject({
+			interfaceName: "rltun0_eth0",
+			relayHost: "192.0.2.128",
+		});
+		await up().stop();
+	});
+
 	test("a later hello with a peer IP migrates the hostname-keyed registry entry", async () => {
 		await setup();
 		const hello = {
