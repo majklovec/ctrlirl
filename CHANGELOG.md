@@ -1,3 +1,10 @@
+## [12.11.1](https://github.com/majklovec/ctrlirl/compare/v12.11.0...v12.11.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **modems:** reconnect a dropped modem within ~1 s instead of up to 5 s ([2409d27](https://github.com/majklovec/ctrlirl/commit/2409d27c12d57c3b8a696f6c950eeae10ddf8813))
+
 # [12.11.0](https://github.com/majklovec/ctrlirl/compare/v12.10.0...v12.11.0) (2026-12-02)
 
 
