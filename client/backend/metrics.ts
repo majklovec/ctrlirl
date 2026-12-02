@@ -9,12 +9,16 @@
 
 import { logger } from "../../shared/logger";
 import {
+	type GaugeHandle,
 	MetricsRegistry,
 	type MetricsReporterHandle,
 	renderSample,
 	startMetricsReporter,
 } from "../../shared/metrics";
+import { APP_VERSION } from "../../shared/version";
 import { onRemoteOpen, sendRemoteFrame } from "./remote";
+
+const NATIVE_INTERVAL_MS = 15_000;
 
 export interface DeviceMetrics {
 	registry: MetricsRegistry;
@@ -29,6 +33,54 @@ export interface DeviceMetrics {
 let instance: DeviceMetrics | null = null;
 let reporter: MetricsReporterHandle | null = null;
 let offOpen: (() => void) | null = null;
+let nativeTimer: ReturnType<typeof setInterval> | null = null;
+let startedAt = 0;
+
+/** The device's own gauges (info / uptime / cpu / memory), 15 s cadence. */
+function startNativeMetrics(registry: MetricsRegistry, role: string): void {
+	const info = registry.register({
+		name: "ctrlirl_device_info",
+		help: "Device identity (1 while the process is up).",
+		type: "gauge",
+		labelNames: ["role", "version"],
+	}) as GaugeHandle;
+	info.set(1, { role, version: APP_VERSION });
+
+	const uptime = registry.register({
+		name: "ctrlirl_device_uptime_seconds",
+		help: "Device process uptime in seconds.",
+		type: "gauge",
+	}) as GaugeHandle;
+	const cpu = registry.register({
+		name: "ctrlirl_device_cpu_percent",
+		help: "Process CPU usage percentage over the last interval.",
+		type: "gauge",
+	}) as GaugeHandle;
+	const mem = registry.register({
+		name: "ctrlirl_device_memory_rss_bytes",
+		help: "Process resident set size in bytes.",
+		type: "gauge",
+	}) as GaugeHandle;
+
+	let lastCpu = process.cpuUsage();
+	let lastTick = Date.now();
+	const tick = (): void => {
+		const nowCpu = process.cpuUsage();
+		const now = Date.now();
+		const dtUs = Math.max(1, now - lastTick) * 1000;
+		const busyUs =
+			nowCpu.user - lastCpu.user + (nowCpu.system - lastCpu.system);
+		lastCpu = nowCpu;
+		lastTick = now;
+		// 100 = one fully busy core.
+		cpu.set(Math.max(0, (busyUs / dtUs) * 100));
+		uptime.set((now - startedAt) / 1000);
+		mem.set(process.memoryUsage().rss);
+	};
+	tick();
+	nativeTimer = setInterval(tick, NATIVE_INTERVAL_MS);
+	nativeTimer.unref?.();
+}
 
 /**
  * Start the reporter and local renderer. `role` labels the device info
@@ -46,6 +98,8 @@ export function startDeviceMetrics(role: string): DeviceMetrics {
 	};
 
 	if (enabled) {
+		startedAt = Date.now();
+		startNativeMetrics(registry, role);
 		reporter = startMetricsReporter(registry, {
 			role,
 			send: sendRemoteFrame,
@@ -67,6 +121,8 @@ export function startDeviceMetrics(role: string): DeviceMetrics {
 
 /** Stop the reporter and release the link-open listener. Idempotent. */
 export function stopDeviceMetrics(): void {
+	if (nativeTimer) clearInterval(nativeTimer);
+	nativeTimer = null;
 	reporter?.stop();
 	reporter = null;
 	offOpen?.();
