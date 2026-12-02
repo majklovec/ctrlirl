@@ -1,3 +1,21 @@
+# [12.13.0](https://github.com/majklovec/ctrlirl/compare/v12.12.0...v12.13.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **metrics:** attach request-duration hooks to the app instance ([065f95a](https://github.com/majklovec/ctrlirl/commit/065f95aa8fbeef8b4d7fc981acf1824ee7c6fc95))
+* **metrics:** start the device registry before modules register their metrics ([47d8216](https://github.com/majklovec/ctrlirl/commit/47d82161a708b6edcc91bb38ac85edff19544682))
+
+
+### Features
+
+* **metrics:** add native device metrics (info/uptime/cpu/memory) to the device registry ([5280397](https://github.com/majklovec/ctrlirl/commit/52803971074600413153b5ea8c9d9a6291429d9e))
+* **metrics:** add server-side device metrics store ([4fc9625](https://github.com/majklovec/ctrlirl/commit/4fc9625850d2ded58b1ac8db648186d9e6ea0838))
+* **metrics:** add shared metrics registry and wire protocol ([c809921](https://github.com/majklovec/ctrlirl/commit/c8099218fdcc90afebcc00077c13a269fea1e414))
+* **metrics:** instrument encoder, network, modems, obs and ctrlink_relay modules ([f0168da](https://github.com/majklovec/ctrlirl/commit/f0168dacc698a4719f1a0dce0a2dd2c7481d06ee))
+* **metrics:** push device metrics to the control server ([4f0cf20](https://github.com/majklovec/ctrlirl/commit/4f0cf2025472757b8bb46c75f40549bb336b954e))
+* **metrics:** serve /metrics and server-native metrics ([e4c61f3](https://github.com/majklovec/ctrlirl/commit/e4c61f3e916b94ef01505914e165fb048efc18c0))
+
 # [12.12.0](https://github.com/majklovec/ctrlirl/compare/v12.11.2...v12.12.0) (2026-12-02)
 
 
