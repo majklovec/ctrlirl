@@ -1,3 +1,15 @@
+# [12.11.0](https://github.com/majklovec/ctrlirl/compare/v12.10.0...v12.11.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ctrlink-streamer:** let a stuck vif reconcile expire so flap recoveries land ([4606388](https://github.com/majklovec/ctrlirl/commit/46063882036d3e7e1837c1fc31a261c8c29c7ba0))
+
+
+### Features
+
+* **install:** add eth1 dnsmasq dhcp config ([4c4e356](https://github.com/majklovec/ctrlirl/commit/4c4e356283a1b038f7f2e3dd650096c1ee605bd6))
+
 # [12.10.0](https://github.com/majklovec/ctrlirl/compare/v12.9.0...v12.10.0) (2026-12-02)
 
 
