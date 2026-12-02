@@ -1,3 +1,12 @@
+# [12.10.0](https://github.com/majklovec/ctrlirl/compare/v12.9.0...v12.10.0) (2026-12-02)
+
+
+### Features
+
+* **app:** add --version and embedded pipelines ([36e4ca0](https://github.com/majklovec/ctrlirl/commit/36e4ca048945b8fa419ddd5a6299653eacedda80))
+* **app:** log config, state, and db paths ([9fad9bc](https://github.com/majklovec/ctrlirl/commit/9fad9bc5cebf79ff9930c062f53d93dd3af90ce4))
+* **encoder:** add pipeline seed logging ([0f0bdcc](https://github.com/majklovec/ctrlirl/commit/0f0bdcc27d2569dd2ab3a8616b053b00b9119d08))
+
 # [12.10.0](https://github.com/majklovec/ctrlirl/compare/v12.9.0...v12.10.0) (2026-12-01)
 
 
