@@ -13,6 +13,7 @@
 import { errorMessage } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import { createModemAutodial } from "./autodial";
+import { log } from "./log_client";
 import type { ModeCombo } from "./modes";
 import {
 	parseCurrentModes,
@@ -31,8 +32,6 @@ import type {
 	ModemSource,
 	ScannedNetwork,
 } from "./types";
-
-import { log } from "./log_client";
 
 export type { ModeCombo } from "./modes";
 export { parseModeCombo } from "./modes";
@@ -926,17 +925,18 @@ export async function performModemAction(
 	return perform(index);
 }
 
-const modemAutodial = createModemAutodial({
+const modemautodial = createModemAutodial({
 	detectModems,
 	ensureGsmConn,
 	gsmConnActive,
 	activateGsmConn,
+	resetModem,
 });
 
 export function startModemAutodial(): void {
-	modemAutodial.start();
+	modemautodial.start();
 }
 
 export function stopModemAutodial(): void {
-	modemAutodial.stop();
+	modemautodial.stop();
 }
