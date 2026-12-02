@@ -29,17 +29,17 @@ Update this table as you work. Do not delete rows.
 
 | #   | Phase                                      | Status         | Commit | Notes |
 | --- | ------------------------------------------ | -------------- | ------ | ----- |
-| 0   | Discovery                                  | ⬜ not started | —      | —     |
-| 1   | Shared `metrics/` library                  | ⬜             | —      | —     |
-| 2   | Wire protocol + bus events                 | ⬜             | —      | —     |
-| 3   | Device‑side `MetricsReporter`              | ⬜             | —      | —     |
-| 4   | Server‑side `DeviceMetricsStore`           | ⬜             | —      | —     |
-| 5   | `/metrics` HTTP endpoint (server)          | ⬜             | —      | —     |
-| 6   | Instrument server‑native metrics           | ⬜             | —      | —     |
-| 7   | Instrument device‑native metrics           | ⬜             | —      | —     |
-| 8   | Instrument modules (one commit per module) | ⬜             | —      | —     |
-| 9   | Tests (unit + integration)                 | ⬜             | —      | —     |
-| 10  | Documentation + sample Prometheus config   | ⬜             | —      | —     |
+| 0   | Discovery                                  | 🟩 done        | —      | discovery folded into implementation (architecture already locked in §3) |
+| 1   | Shared `metrics/` library                  | 🟩 done        | c8099218 | combined with Phase 2 in one commit |
+| 2   | Wire protocol + bus events                 | 🟩 done        | c8099218 | `metrics.report` frame; bus `onRemote` in device core |
+| 3   | Device‑side `MetricsReporter`              | 🟩 done        | 4f0cf202 | `CTRLIRL_METRICS_ENABLED` switch; local `GET /metrics` on device |
+| 4   | Server‑side `DeviceMetricsStore`           | 🟩 done        | 4fc96258 | latest-wins per device, TTL sweep |
+| 5   | `/metrics` HTTP endpoint (server)          | 🟩 done        | e4c61f3e | project-token auth, project-scoped render |
+| 6   | Instrument server‑native metrics           | 🟩 done        | e4c61f3e | request duration histogram, ws gauge, rejected counter |
+| 7   | Instrument device‑native metrics           | 🟩 done        | 52803971 | info/uptime/cpu/rss |
+| 8   | Instrument modules (one commit per module) | 🟩 done        | f0168dac | encoder, network, modems, obs, ctrlink_relay (bundled in one commit) |
+| 9   | Tests (unit + integration)                 | 🟩 done        | c8099218…e4c61f3e | registry/reporter/store/E2E suites riding with their phases |
+| 10  | Documentation + sample Prometheus config   | 🟩 done        | (this) | `docs/metrics.md` + README observability section |
 
 Status values: `⬜ not started` → `🟨 in progress` → `🟩 done` → `🟥 blocked` → `⏸ paused`
 

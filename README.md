@@ -173,3 +173,13 @@ The device client and the control server can report uncaught exceptions, unhandl
 - Reports are tagged with a release built from the package name, version, and role — the control server is `name-server@version` (e.g. `ctrlirl-server@12.2.0`), and the device client is `name-<role>@version` (e.g. `ctrlirl-encoder@12.2.0`) — so you can tell at a glance which box reported. `SENTRY_RELEASE` overrides it if you need a custom value. Production runs use `NODE_ENV=production`, so events land in the production environment automatically.
 - Telemetry is sampled: `tracesSampleRate` is `1.0` in development and `0.2` in production.
 - Diagnostics-channel-based tracing works everywhere: the dev scripts and the Docker images preload `@sentry/bun/import`, and the compiled binaries get the SDK's build-time transform via [scripts/build_binary.ts](scripts/build_binary.ts). Source-map uploads are not enabled — they need a `SENTRY_AUTH_TOKEN` CI secret.
+
+## Observability (Prometheus metrics)
+
+Ctrl-IRL exposes Prometheus metrics natively — no external exporter. Device modules publish gauges/counters to a per-device registry; the device core pushes snapshots over the remote transport, and the control server aggregates the latest snapshot per project and renders everything in Prometheus text format at `GET /metrics`, authenticating with a **project token** (which also scopes which devices appear):
+
+```bash
+curl -H "Authorization: Bearer <project token>" http://ctrl-irl:8090/metrics
+```
+
+Server-native metrics (`ctrlirl_server_*`) track request duration and live WebSocket connections. The whole pipeline can be switched off with `CTRLIRL_METRICS_ENABLED=false` on the devices. Full metric catalogue, scrape config, alert rules and the add-a-metric recipe live in [docs/metrics.md](docs/metrics.md).
