@@ -17,6 +17,7 @@ import {
 } from "../../../../shared/registry";
 import { parseJsonObject, textOf } from "../../../../shared/util";
 import { COLOR_RE, type Role } from "../../../../shared/validate";
+import { serverMetrics } from "../../../core/metrics";
 import {
 	devicesTopic,
 	event,
@@ -77,9 +78,20 @@ interface Pending {
 export function createDevices({
 	publish,
 	projectForToken,
+	onMetricsReport,
 }: {
 	publish: Publish;
 	projectForToken: (token: string | null) => string | null;
+	/**
+	 * Sink for `metrics.report` frames (the page wires it to the metrics
+	 * store + rejection counter). Absent = metrics reports are dropped
+	 * silently (`--no-auth` dev servers without the store).
+	 */
+	onMetricsReport?: (
+		msg: Record<string, unknown>,
+		deviceId: string,
+		project: string,
+	) => void;
 }) {
 	const devices = new Map<string, Device>();
 	const pending = new Map<number, Pending>();
@@ -265,6 +277,13 @@ export function createDevices({
 		const text = textOf(raw);
 		const msg = parseJsonObject(text);
 		if (!msg) return;
+
+		// Metrics snapshots go to the store, not the viewer feed — handled
+		// before any event logic. Validation/limits live in the store.
+		if (msg.type === "metrics.report") {
+			onMetricsReport?.(msg, d.id, d.project ?? LOCAL_PROJECT_ID);
+			return;
+		}
 
 		if (msg.type === "response" && typeof msg.id === "number") {
 			const p = pending.get(msg.id);
@@ -569,6 +588,7 @@ export function createDevices({
 	function open(ws: Socket): void {
 		const { data } = ws;
 		if (data.kind === "dashboards") return;
+		serverMetrics()?.wsConnections.inc(1, { kind: data.kind });
 		if (data.kind === "device") {
 			const d = deviceFor(data.id);
 			if (d.ws) d.ws.close(4001, "replaced by a new connection");
@@ -610,6 +630,7 @@ export function createDevices({
 	function close(ws: Socket, code: number, reason: string): void {
 		const { data } = ws;
 		if (data.kind === "dashboards") return;
+		serverMetrics()?.wsConnections.dec(1, { kind: data.kind });
 		if (data.kind === "viewer") {
 			failPending((p) => p.viewer === ws, "", 0, false);
 			return;

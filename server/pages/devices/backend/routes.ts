@@ -26,15 +26,56 @@ import {
 	unauthenticatedResponse,
 } from "../../../core/auth/authenticated";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
+import { renderServerMetrics } from "../../../core/metrics";
 import { scopedProject } from "../../../core/project_scope";
 import { ID_RE, LOCAL_PROJECT_ID, type WsData } from "../../../core/runtime";
 import { socketAdapter } from "../../../core/socket";
+import type { DeviceMetricsStore } from "./metrics_store";
 import type { createDevices } from "./registry";
 
 type Devices = ReturnType<typeof createDevices>;
 
 /** Any member of the project may view its devices. */
 const ALL_ROLES = ["viewer", "editor", "owner"] as const;
+
+/**
+ * `GET /metrics` — the Prometheus scrape endpoint. Auth is the project's
+ * token (Bearer header or `?token=`), which also scopes the body: the
+ * response only contains that project's device snapshots. `--no-auth` mode
+ * renders the local project for anyone (the server is LAN-only there).
+ */
+function metricsRoutes(s: PageServices, store: DeviceMetricsStore) {
+	const { auth, config } = s;
+	return new Elysia({ name: "control-device-metrics" }).get(
+		"/metrics",
+		({ request, query }) => {
+			const header = request.headers.get("authorization") ?? "";
+			const token =
+				header.match(/^Bearer\s+(.+)$/i)?.[1] ??
+				(typeof query.token === "string" ? query.token : null);
+			const project = token
+				? auth.projectForToken(token)
+				: config.noAuth
+					? LOCAL_PROJECT_ID
+					: null;
+			if (!project)
+				return Response.json(
+					{ ok: false, error: "Unauthorized" },
+					{
+						status: 401,
+					},
+				);
+			const body = [renderServerMetrics(), store.render(project)]
+				.filter((part) => part.length > 0)
+				.join("\n");
+			return new Response(body, {
+				headers: {
+					"content-type": "text/plain; version=0.0.4; charset=utf-8",
+				},
+			});
+		},
+	);
+}
 
 /* The device list: its page (`/devices/`, also the home page `/`) and the
  * summaries API it reads. */
@@ -249,15 +290,17 @@ function deviceViewerRoutes(s: PageServices, devices: Devices) {
 		.ws("/d/:id/ws/", socketHandlers);
 }
 
-/** Compose the four groups onto the page's plugin (init-time). */
+/** Compose the groups onto the page's plugin (init-time). */
 export function mountDeviceRoutes(
 	routes: Elysia,
 	s: PageServices,
 	devices: Devices,
+	metrics: DeviceMetricsStore,
 ): void {
 	routes
 		.use(deviceListRoutes(s, devices))
 		.use(deviceConnectionRoutes(devices))
 		.use(devicePageRoutes(s, devices))
-		.use(deviceViewerRoutes(s, devices));
+		.use(deviceViewerRoutes(s, devices))
+		.use(metricsRoutes(s, metrics));
 }
