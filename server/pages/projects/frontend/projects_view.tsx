@@ -504,7 +504,7 @@ function invitesCard(): m.Children {
 function tokensCard(): m.Vnode {
     return (
         <Card title={t("projects.tokens.title")}>
-            <h3 class="muted">{t("projects.projectToken.label")}:</h3>
+            <h3 class="muted">{t("projects.projectToken.label")}</h3>
             <code
                 class="token-value"
                 title={t("projects.tokens.copy")}
