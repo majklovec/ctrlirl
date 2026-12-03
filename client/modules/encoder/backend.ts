@@ -162,6 +162,14 @@ const TELEMETRY_DOWN_MS = 30_000;
  * = the SRTLA stream is dead. Long enough to absorb a fresh start's bonding
  * handshake, short enough that "SRTLA cannot connect" recovers in under a minute. */
 const SRTLA_LINKS_DOWN_MS = 45_000;
+/** Links are established but total throughput stays under this for
+ * `SRTLA_NO_MEDIA_MS` = phantom session: the SRTLA control plane bonded against
+ * a receiver that was (re)started while the encoder ran, so the media sockets
+ * never came up and the stream is alive-but-silent (encoder `bytes_sent=0`).
+ * A few hundred B/s is SRTLA keepalive traffic; real video is orders of
+ * magnitude above this. */
+const SRTLA_NO_MEDIA_BPS = 2_000;
+const SRTLA_NO_MEDIA_MS = 45_000;
 /** Minimum gap between forced re-bonds so a genuinely dead receiver is not
  * hammered faster than this even if both triggers fire together. */
 const LEG_RECOVER_MIN_INTERVAL_MS = 15_000;
@@ -170,6 +178,7 @@ let lastLegRecoverAt = 0;
 let legRecovering = false;
 let telemetryDownSince = 0;
 let linksDownSince = 0;
+let noMediaSince = 0;
 
 /** The leg's persisted section (`state.data.stream`). */
 const streamConfig = (): SrtlaConfig | undefined => data().stream;
@@ -299,6 +308,7 @@ function startLegWatchdog(): void {
 	if (!CODER_API) return;
 	telemetryDownSince = 0;
 	linksDownSince = 0;
+	noMediaSince = 0;
 	legWatchdog = setInterval(tickLegWatchdog, LEG_WATCHDOG_INTERVAL_MS);
 	legWatchdog.unref?.();
 }
@@ -308,6 +318,7 @@ function stopLegWatchdog(): void {
 	legWatchdog = undefined;
 	telemetryDownSince = 0;
 	linksDownSince = 0;
+	noMediaSince = 0;
 }
 
 function tickLegWatchdog(): void {
@@ -331,6 +342,22 @@ function tickLegWatchdog(): void {
 		return;
 	}
 	linksDownSince = 0;
+	const totalBps = last.stats.links.reduce(
+		(sum, l) => sum + l.bitrate_bytes_per_sec,
+		0,
+	);
+	if (totalBps < SRTLA_NO_MEDIA_BPS) {
+		// Links bonded, but the media plane is silent: the receiver's SRTLA
+		// session registered while the encoder was already running and the
+		// media sockets never came up (`bytes_sent=0`, keepalive only). A full
+		// re-bond reopens them; if the receiver is still mid-start, the next
+		// tick retries until media actually flows.
+		if (noMediaSince === 0) noMediaSince = now;
+		else if (now - noMediaSince >= SRTLA_NO_MEDIA_MS)
+			void recoverLeg("SRTLA link up but no media flowing");
+		return;
+	}
+	noMediaSince = 0;
 }
 
 /**
