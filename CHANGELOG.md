@@ -1,3 +1,15 @@
+# [12.15.0](https://github.com/majklovec/ctrlirl/compare/v12.14.0...v12.15.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **streaming:** recover silently dead paths ([1194fd2](https://github.com/majklovec/ctrlirl/commit/1194fd22811d35fc5f9b10a6fdd252f61f117c7f))
+
+
+### Features
+
+* **auth:** add oauth sign-in providers ([9fddad4](https://github.com/majklovec/ctrlirl/commit/9fddad4eecaae259e0634718ec063a129af60bf9))
+
 # [12.14.0](https://github.com/majklovec/ctrlirl/compare/v12.13.0...v12.14.0) (2026-12-03)
 
 
