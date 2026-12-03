@@ -1,3 +1,10 @@
+## [12.16.1](https://github.com/majklovec/ctrlirl/compare/v12.16.0...v12.16.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **core:** make project token migration safe ([30238a3](https://github.com/majklovec/ctrlirl/commit/30238a3083ab6339c20f2720ac5122f7f6e69eba))
+
 # [12.16.0](https://github.com/majklovec/ctrlirl/compare/v12.15.0...v12.16.0) (2026-12-03)
 
 
