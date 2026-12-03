@@ -116,9 +116,7 @@ async function loadDetail(): Promise<void> {
     render();
     void loadProjectToken();
     try {
-        const body = await apiJson<{ members: Member[] }>(
-            `/api/projects/${projectId}/members`,
-        );
+        const body = await apiJson<{ members: Member[] }>(`/api/projects/${projectId}/members`);
         state.members = body.members;
         render();
     } catch {
@@ -131,9 +129,7 @@ async function loadDetail(): Promise<void> {
 /** GET /api/projects/:id/token → the project's own token (any member). */
 async function loadProjectToken(): Promise<void> {
     try {
-        const body = await apiJson<{ token: string }>(
-            `/api/projects/${projectId}/token`,
-        );
+        const body = await apiJson<{ token: string }>(`/api/projects/${projectId}/token`);
         state.projectToken = body.token;
         render();
     } catch {
@@ -145,13 +141,10 @@ async function loadProjectToken(): Promise<void> {
  * Regenerating invalidates every runtime URL using the old one. */
 async function regenerateProjectToken(): Promise<void> {
     if (state.projectTokenBusy) return;
-    const sure = await confirmDialog(
-        t("projects.projectToken.regenerate_confirm"),
-        {
-            okLabel: t("projects.projectToken.regenerate"),
-            danger: true,
-        },
-    );
+    const sure = await confirmDialog(t("projects.projectToken.regenerate_confirm"), {
+        okLabel: t("projects.projectToken.regenerate"),
+        danger: true,
+    });
     if (!sure) return;
     state.projectTokenBusy = true;
     render();
@@ -171,9 +164,7 @@ async function regenerateProjectToken(): Promise<void> {
 /** GET /api/projects/:id/tokens → the project's device tokens (any member). */
 async function loadTokens(): Promise<void> {
     try {
-        const body = await apiJson<{ tokens: DeviceToken[] }>(
-            `/api/projects/${projectId}/tokens`,
-        );
+        const body = await apiJson<{ tokens: DeviceToken[] }>(`/api/projects/${projectId}/tokens`);
         state.tokens = body.tokens;
         render();
     } catch {
@@ -183,9 +174,7 @@ async function loadTokens(): Promise<void> {
 
 async function loadInvites(): Promise<void> {
     try {
-        const body = await apiJson<{ invites: Invite[] }>(
-            `/api/projects/${projectId}/invites`,
-        );
+        const body = await apiJson<{ invites: Invite[] }>(`/api/projects/${projectId}/invites`);
         state.invites = body.invites;
         render();
     } catch {
@@ -215,13 +204,10 @@ function renameProject(): void {
 async function deleteProject(): Promise<void> {
     if (!state.project) return;
     const project = state.project;
-    const sure = await confirmDialog(
-        t("projects.delete_confirm", { name: project.name }),
-        {
-            okLabel: t("projects.delete"),
-            danger: true,
-        },
-    );
+    const sure = await confirmDialog(t("projects.delete_confirm", { name: project.name }), {
+        okLabel: t("projects.delete"),
+        danger: true,
+    });
     if (!sure) return;
     try {
         await apiJson(`/api/projects/${project.id}`, { method: "DELETE" });
@@ -262,9 +248,7 @@ function removeMember(target: Member): void {
             method: "DELETE",
         })
             .then(() => {
-                state.members = (state.members ?? []).filter(
-                    (row) => row.userId !== target.userId,
-                );
+                state.members = (state.members ?? []).filter((row) => row.userId !== target.userId);
                 render();
             })
             .catch(render);
@@ -301,9 +285,7 @@ function revokeInvite(invite: Invite): void {
         method: "DELETE",
     })
         .then(() => {
-            state.invites = (state.invites ?? []).filter(
-                (row) => row.id !== invite.id,
-            );
+            state.invites = (state.invites ?? []).filter((row) => row.id !== invite.id);
         })
         .catch(() => {})
         .finally(() => {
@@ -340,9 +322,7 @@ function removeToken(token: DeviceToken): void {
         method: "DELETE",
     })
         .then(() => {
-            state.tokens = (state.tokens ?? []).filter(
-                (row) => row.id !== token.id,
-            );
+            state.tokens = (state.tokens ?? []).filter((row) => row.id !== token.id);
         })
         .catch(() => {})
         .finally(() => {
@@ -374,11 +354,7 @@ const roleBadge = (role: ProjectRole): m.Vnode => {
 function renameToolbar(): m.Vnode {
     return (
         <Toolbar label={t("projects.new_name")}>
-            <Input
-                target={state}
-                prop="renameValue"
-                placeholder={state.project?.name ?? ""}
-            />
+            <Input target={state} prop="renameValue" placeholder={state.project?.name ?? ""} />
             <Button
                 label={t("ui.save")}
                 disabled={!state.renameValue.trim()}
@@ -408,9 +384,7 @@ function membersCard(): m.Vnode {
                                 <td>
                                     {mem.login}
                                     {mem.login === state.me ? (
-                                        <span class="muted">
-                                            {` (${t("projects.you")})`}
-                                        </span>
+                                        <span class="muted">{` (${t("projects.you")})`}</span>
                                     ) : null}
                                 </td>
                                 <td>
@@ -420,15 +394,13 @@ function membersCard(): m.Vnode {
                                         <select
                                             value={mem.role}
                                             disabled={
-                                                state.memberBusy ||
-                                                state.project?.role !== "owner"
+                                                state.memberBusy || state.project?.role !== "owner"
                                             }
                                             onchange={(e: Event) =>
                                                 patchMemberRole(
                                                     mem,
-                                                    (
-                                                        e.target as HTMLSelectElement
-                                                    ).value as InviteRole,
+                                                    (e.target as HTMLSelectElement)
+                                                        .value as InviteRole,
                                                 )
                                             }
                                         >
@@ -442,8 +414,7 @@ function membersCard(): m.Vnode {
                                     )}
                                 </td>
                                 <td>
-                                    {state.project?.role === "owner" &&
-                                    mem.role !== "owner" ? (
+                                    {state.project?.role === "owner" && mem.role !== "owner" ? (
                                         <Button
                                             label={t("projects.members.remove")}
                                             class="danger"
@@ -498,9 +469,7 @@ function invitesCard(): m.Children {
                                 </td>
                                 <td>{t(`projects.role.${inv.role}`)}</td>
                                 <td>
-                                    {inv.expiresAt
-                                        ? new Date(inv.expiresAt).toLocaleString()
-                                        : "—"}
+                                    {inv.expiresAt ? new Date(inv.expiresAt).toLocaleString() : "—"}
                                 </td>
                                 <td class="right">
                                     {inv.usedBy ? null : (
@@ -518,11 +487,7 @@ function invitesCard(): m.Children {
                 </table>
             )}
             <div class="actions project-card-actions">
-                <Select
-                    target={state}
-                    prop="newInviteRole"
-                    disabled={state.inviteBusy}
-                >
+                <Select target={state} prop="newInviteRole" disabled={state.inviteBusy}>
                     <option value="editor">{t("projects.role.editor")}</option>
                     <option value="viewer">{t("projects.role.viewer")}</option>
                 </Select>
@@ -539,7 +504,7 @@ function invitesCard(): m.Children {
 function tokensCard(): m.Vnode {
     return (
         <Card title={t("projects.tokens.title")}>
-            <p class="muted">{t("projects.projectToken.label")}:</p>
+            <h3 class="muted">{t("projects.projectToken.label")}:</h3>
             <code
                 class="token-value"
                 title={t("projects.tokens.copy")}
@@ -557,7 +522,8 @@ function tokensCard(): m.Vnode {
                     />
                 </div>
             ) : null}
-            <h2>{t("projects.deviceTokens")}</h2>
+
+            <h3 class="muted">{t("projects.deviceTokens")}</h3>
             <p class="muted">{t("projects.tokens.wsEndpoint")}</p>
             <code
                 class="token-value"
@@ -636,10 +602,7 @@ const App: m.Component = {
         return (
             <Page
                 title={
-                    <TitleWithBack
-                        href={PROJECTS_LIST_URL}
-                        backLabel={t("ui.back")}
-                    >
+                    <TitleWithBack href={PROJECTS_LIST_URL} backLabel={t("ui.back")}>
                         {project?.name ?? t("projects.title")}
                     </TitleWithBack>
                 }
