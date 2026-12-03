@@ -1,3 +1,10 @@
+# [12.16.0](https://github.com/majklovec/ctrlirl/compare/v12.15.0...v12.16.0) (2026-12-03)
+
+
+### Features
+
+* **auth:** add invite registration URLs ([01ae96c](https://github.com/majklovec/ctrlirl/commit/01ae96c2bae0ec5a7476aea9702767dd96a14d6f))
+
 # [12.15.0](https://github.com/majklovec/ctrlirl/compare/v12.14.0...v12.15.0) (2026-12-03)
 
 
