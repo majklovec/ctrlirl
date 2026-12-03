@@ -1,3 +1,19 @@
+# [12.14.0](https://github.com/majklovec/ctrlirl/compare/v12.13.0...v12.14.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ctrlink_streamer:** key relay WS tunnels to the canonical announced host ([4aeec87](https://github.com/majklovec/ctrlirl/commit/4aeec879bf707194071e9734131848e17ef05b25))
+* **ctrlink_streamer:** re-key a vif's relay identity in place ([03e96a8](https://github.com/majklovec/ctrlirl/commit/03e96a82a7f5a0d7fb8147e988fd7d7b2f558352))
+* **ctrlink_streamer:** re-key early-hello tunnel offers to the canonical host ([7d957eb](https://github.com/majklovec/ctrlirl/commit/7d957ebe6c085c1570b815b484c54ff18b3a8276))
+* **encoder:** re-bond silent SRTLA legs ([fb8e69f](https://github.com/majklovec/ctrlirl/commit/fb8e69fb18cbde4c20c8930f5196e4f6a8bc1d68))
+
+
+### Features
+
+* **projects:** add device token heading ([b8bf4ca](https://github.com/majklovec/ctrlirl/commit/b8bf4cac7ee6d2e7f63121180d805c545613ca35))
+* **projects:** add project detail page ([ce8b990](https://github.com/majklovec/ctrlirl/commit/ce8b990718cc0e26ad2ad7f162eb76d5be771f97))
+
 # [12.13.0](https://github.com/majklovec/ctrlirl/compare/v12.12.0...v12.13.0) (2026-12-02)
 
 
