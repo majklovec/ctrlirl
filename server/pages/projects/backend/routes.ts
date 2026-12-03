@@ -1,6 +1,7 @@
 /*
  * Projects routes (TODO/01-projects.md):
- *   GET    /projects/                 the projects page (cookie auth)
+ *   GET    /projects/                 the projects list page (cookie auth)
+ *   GET    /projects/<id>/            the project detail page (cookie auth)
  *   GET    /projects/join/<token>     the invite-accept page
  *   GET    /api/projects              the user's projects `[{id, name, role}]`
  *   POST   /api/projects              {name} → create (creator becomes owner)
@@ -53,6 +54,10 @@ export function mountProjectRoutes(
 		.get(
 			"/projects/join/*",
 			authenticatedHandler(auth, () => frontend.htmlResponse("projects_list")),
+		)
+		.get(
+			"/projects/:id/",
+			authenticatedHandler(auth, () => frontend.htmlResponse("projects_view")),
 		)
 		.get(
 			"/api/projects",

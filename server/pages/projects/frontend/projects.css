@@ -1,13 +1,17 @@
 /* Projects page (server/pages/projects): the project list rows, the select
  * inside the member rows and the invited project's name. */
 
-/* The project list rows select a project on click. */
-.projects-list .dash-table tr {
-    cursor: pointer;
+/* The project name links to the detail page (/projects/<id>/). */
+.proj-row-link {
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
 }
-.projects-list tbody tr:hover,
-.projects-list tbody tr.active {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+.proj-row-link:hover {
+    text-decoration: underline;
+}
+.proj-name {
+    font-weight: 600;
 }
 
 /* The inline role select in the member rows: a compact control, not a form field. */

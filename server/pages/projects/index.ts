@@ -54,6 +54,6 @@ export default {
         },
     },
     frontend: {
-        pages: ["projects_list"],
+        pages: ["projects_list", "projects_view"],
     },
 } satisfies PageModule;

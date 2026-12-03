@@ -20,7 +20,8 @@ const existingToken: Token = {
 
 const projectToken = "fixture-project-token";
 
-let pageBundle = "";
+let listPageBundle = "";
+let viewPageBundle = "";
 let mountCount = 0;
 let win: HappyWindow;
 let requests: ApiRequest[];
@@ -41,14 +42,9 @@ const globalKeys = [
     "__projectsPageTestApiError",
 ];
 
-beforeAll(async () => {
+async function buildPageBundle(entry: string): Promise<string> {
     const result = await Bun.build({
-        entrypoints: [
-            new URL(
-                "../server/pages/projects/frontend/projects_list.tsx",
-                import.meta.url,
-            ).pathname,
-        ],
+        entrypoints: [new URL(`../server/pages/projects/frontend/${entry}`, import.meta.url).pathname],
         target: "browser",
         format: "esm",
         loader: { ".css": "text" },
@@ -94,10 +90,19 @@ beforeAll(async () => {
         ],
     });
     if (!result.success)
-        throw new AggregateError(result.logs, "Failed to bundle the projects page");
+        throw new AggregateError(
+            result.logs,
+            `Failed to bundle the projects ${entry} page`,
+        );
     const script = result.outputs.find((output) => output.path.endsWith(".js"));
-    if (!script) throw new Error("Projects page bundle did not contain JavaScript");
-    pageBundle = await script.text();
+    if (!script)
+        throw new Error(`Projects ${entry} bundle did not contain JavaScript`);
+    return await script.text();
+}
+
+beforeAll(async () => {
+    listPageBundle = await buildPageBundle("projects_list.tsx");
+    viewPageBundle = await buildPageBundle("projects_view.tsx");
 });
 
 beforeEach(async () => {
@@ -169,12 +174,14 @@ function card(title: string) {
 
 let regenerations = 0;
 
-async function importProjectsPage(): Promise<void> {
-    const source = `${pageBundle}\n// projects view fixture ${++mountCount}\n`;
+async function importProjectsPage(bundle: string): Promise<void> {
+    const source = `${bundle}\n// projects view fixture ${++mountCount}\n`;
     await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 }
 
 async function mountPage(role: Role, tokens: Token[]): Promise<void> {
+    // The detail bundle reads the project id from /projects/<id>/.
+    win.history.replaceState(null, "", "/projects/fixture/");
     Object.defineProperty(globalThis, "__projectsPageTestApi", {
         configurable: true,
         value: async (path: string, init?: { method?: string }) => {
@@ -217,7 +224,7 @@ async function mountPage(role: Role, tokens: Token[]): Promise<void> {
             throw new Error(`Unexpected request: ${method} ${path}`);
         },
     });
-    await importProjectsPage();
+    await importProjectsPage(viewPageBundle);
     await until(() => {
         const tokensCard = findCard("projects.tokens.title");
         return !!tokensCard && (
@@ -243,7 +250,7 @@ async function mountJoinPage(
             throw new Error(`Unexpected request: ${method} ${path}`);
         },
     });
-    await importProjectsPage();
+    await importProjectsPage(listPageBundle);
     await until(() => findCard("projects.join.title") !== undefined);
 }
 
