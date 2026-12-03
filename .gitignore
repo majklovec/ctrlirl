@@ -11,6 +11,9 @@ pipeline/majklovec
 .env
 .env.local
 .env.production
+# OAuth signing material (Apple .p8 team keys and a secrets folder)
+*.p8
+secrets/
 
 # Generated manifests and embedded assets.
 generated/

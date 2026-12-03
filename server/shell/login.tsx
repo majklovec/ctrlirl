@@ -10,6 +10,8 @@ import logoUrl from "../../shared/assets/img/logo-ctrlirl.png";
 // Show a one-time "account created" note when we just came back from /register.
 const params = new URLSearchParams(location.search);
 const registered = params.has("registered");
+// Bounced back from a failed OAuth sign-in (the server logs the details).
+const oauthError = params.has("oauth_error");
 
 // Credentials may arrive via the querystring (?username=...&password=...);
 // we prefill the form and, when both are present, sign in automatically.
@@ -28,6 +30,19 @@ const state = {
 	busy: false,
 	error: false,
 };
+
+// Enabled OAuth providers (the server returns none when unconfigured) —
+// one "Continue with …" button per provider on the sign-in card.
+const providers: string[] = [];
+(async () => {
+	try {
+		const body = await apiJson<{ providers?: string[] }>("/auth/providers");
+		if (Array.isArray(body.providers)) providers.push(...body.providers);
+	} catch {
+		/* OAuth unconfigured or the probe failed — no buttons, passwords only */
+	}
+	m.redraw();
+})();
 
 /** POST the credentials to /api/login; on success the server sets the
  * session cookie and we return to the original route (or the device list). */
@@ -58,6 +73,8 @@ const App: m.Component = {
 					state={state}
 					onSubmit={() => void attemptLogin()}
 					registered={registered}
+					providers={providers}
+					oauthError={oauthError}
 				/>
 				<div class="login-alt">
 					<a href="/register">{t("login.register")}</a>

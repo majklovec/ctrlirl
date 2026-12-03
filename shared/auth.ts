@@ -1,5 +1,8 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
+/** The browser session cookie (account login and OAuth sign-in share it). */
+export const SESSION_COOKIE = "srtla_session";
+
 /** Create a salted scrypt password hash. */
 export function hashPassword(password: string): string {
 	const salt = randomBytes(16).toString("hex");

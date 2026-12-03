@@ -87,10 +87,24 @@ wizard / settings page. **The UI only shows what applies to the active role.**
 ### User roles (control server)
 
 The control server keeps per-user profiles in a local SQLite database:
-
 - **Admin** — the **first** account created at `/register` is automatically the administrator. Admins get an **Invitations panel** on the profile page to mint single-use invitation codes (optionally with an expiry) for other people to join.
 - **User** — every later account needs a valid invitation code to register. Users see and control **only the devices that were registered with their own device tokens**, and only their own dashboards.
 - **`local` profile** — with `--no-auth` (local testing) everything is mapped to one shared `local` admin profile; no tokens and no database are needed, dashboards are kept in memory only.
+
+#### OAuth sign-in (Kick, Apple, Google, Twitch)
+
+The login page offers third-party sign-in buttons for each configured provider. A first sign-in with a new identity **creates a regular account** (no password — OAuth accounts authenticate through the provider only); the account login is derived from the identity's email. If the identity's email matches an existing account's login, the identity is **linked** to that account instead of creating a new one.
+
+Every provider is enabled by setting its environment variables (see `.env.example`); a provider with any variable missing is simply not offered. `--no-auth` disables all of them.
+
+| Provider | Create the app at                                                       | Environment variables                                                       |
+| -------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Google   | [console.cloud.google.com](https://console.cloud.google.com) → OAuth client (Web)         | `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET`                        |
+| Twitch   | [dev.twitch.tv](https://dev.twitch.tv/console) → new client (implicit grant)             | `AUTH_TWITCH_CLIENT_ID`, `AUTH_TWITCH_CLIENT_SECRET`                        |
+| Kick     | [kick.com/dashboard](https://kick.com/dashboard) → API access                      | `AUTH_KICK_CLIENT_ID`, `AUTH_KICK_CLIENT_SECRET`                            |
+| Apple    | [developer.apple.com](https://developer.apple.com) → Services → Sign in with Apple + a key `.p8` file | `AUTH_APPLE_CLIENT_ID`, `AUTH_APPLE_TEAM_ID`, `AUTH_APPLE_KEY_ID`, `AUTH_APPLE_PRIVATE_KEY_PATH` |
+
+Registering the control server's public URL matters: set `AUTH_BASE_URL` (e.g. `https://ctrl.example.com`) and add each provider's callback URL — `https://ctrl.example.com/auth/google/callback` (likewise for `twitch`, `kick`, `apple`) — to its redirect list. `AUTH_BASE_URL` defaults to `http://localhost:8090`, which is fine for local testing. Apple's private-key `.p8` file is read at boot.
 
 Devices are _owned_ by the user whose **device token** was present when the device dialed in (`Authorization: Bearer <token>` on the `ws://<server>/device` connection).
 
@@ -214,7 +228,6 @@ Pick the interface language (12 languages are available). It can be changed at a
 ### Step 2 — Device role
 
 Choose one of the device roles (defined in `client/roles/`):
-
 - **Encoder** — "Captures a GStreamer pipeline and sends it over SRTLA"
 - **OBS** — connects to OBS Studio and enables the OBS controller.
 - **Broadcaster** — receives SRTLA and publishes RTMP outputs.
@@ -227,7 +240,6 @@ Selecting _Encoder_ inserts the Encoder step into the wizard (as in the screensh
 ### Step 3 — Identity
 
 How the device identifies itself to the control server:
-
 - **Device name (hostname)** — lowercase letters, numbers, dots and hyphens, max 64 characters.
 - **Accent color** — the header color of the device UI.
 
@@ -236,7 +248,6 @@ How the device identifies itself to the control server:
 ### Step 4 — Control server
 
 Optional connection to a central server:
-
 - **Control server URL** — e.g. `ws://192.168.1.10:8090/device` (or `wss://…` behind TLS).
 - **Control token** — one of the device tokens minted on the owner's profile page. Leave both empty to run standalone (local UI only).
 
@@ -245,7 +256,6 @@ Optional connection to a central server:
 ### Step 5 — Encoder
 
 Encoder-specific fields for the capture pipeline:
-
 - **Output transport** — **SRT** sends directly to an SRT receiver using the system route; **SRTLA** (default) bonds the selected uplinks to an SRTLA receiver. Both use ctrlirl-coder's native output, not a separate sender. Stop the stream before changing transport.
 - **Stream host / port** — the receiver's hostname or IP and listening port for the selected transport. An SRT receiver and an SRTLA receiver are not interchangeable.
 - **Pipeline** — one of the GStreamer pipeline files under `--pipelines`, grouped by subdirectory (e.g. `generic/h265_v4l_mjpeg_1080p`). The list is preselected from disk; see [Encoder options](#8-encoder-options-explained) for what the rest of the fields mean.
@@ -270,7 +280,6 @@ uplink reloads and per-link telemetry apply only to SRTLA.
 ### Step 6 — Review & save
 
 Review all choices (go back to change anything), then:
-
 - **Autostart** — "Start the saved stream automatically after restart."
 - **Save configuration** — writes the config, dials the control server, brings the role up.
 
@@ -353,7 +362,6 @@ GStreamer pipeline files on the device. **Group subfolders become pipeline group
 **Pipeline editor** (at `/pipelines/new/`, or _Edit_ on an existing one):
 
 ![Pipeline editor](screenshots/11-pipeline-editor.png)
-
 - **Pipeline path** — `group/name` (e.g. `test/x264_test_pattern`). New files are written under `--pipelines` at that path.
 - **Pipeline content** — the GStreamer launch string, with syntax highlighting. **Element colours** legend: source, sink, parser, demuxer, muxer, decoder, encoder, converter, filter, other, caps, key-pad, value.
 - **Save (Ctrl+S)** — a file must contain a non-empty GStreamer launch string (at least one `!` between elements) to be saved.
@@ -363,17 +371,15 @@ GStreamer pipeline files on the device. **Group subfolders become pipeline group
 ### 7.2 Pipeline repositories
 
 Pipelines can be imported from GitHub:
-
 - **Add repository** — `author/repository` format. Files below the repository's `pipeline/` directory are **imported recursively** into `PIPELINES_DIR/author/repository/` and re-imported after every git pull.
 - Each repository shows a **pipeline count** badge with:
-    - **Update** — refresh just that repository.
+  - **Update** — refresh just that repository.
     - **Update all** — refresh every configured repository, replacing local files so deleted upstream pipelines are removed too.
     - **Remove** — remove the repository _and_ its imported pipeline files.
 
 ### 7.3 OBS connection
 
 _Connection to OBS Studio used by the obs module. The module is restarted after saving._
-
 - **OBS WebSocket URL** — e.g. `ws://127.0.0.1:4455`.
 - **OBS password** — the password configured in OBS Studio (Settings → General/Stream). Leave blank to keep the current one.
 
@@ -382,7 +388,6 @@ _Connection to OBS Studio used by the obs module. The module is restarted after 
 _Manage this box's SSH server — start and stop it, choose the login account, and set or reset its password._
 
 The SSH settings live in the **Modules** panel on the settings page — press **Edit** on the SSH row.
-
 - **User** — the login account (default `root`).
 - **Password** — the account's password, always visible (the device reports it in the clear). The staged value is applied to the account when SSH starts.
 - **Start / Stop** — the SSH server.
@@ -475,7 +480,6 @@ A **module** is a self-contained feature (e.g. OBS, SRTLA, Stream Deck) that a
 device can run. Some modules are required by the device's role; others are
 **optional** — the role can run them, but they start **disabled** so a device
 only uses what it needs. Optional modules are:
-
 - **Enabled on demand** — in the device UI, open **Modules** (the Modules
   tab / panel) and toggle a module on. Its module (and its dependencies,
   such as a network or OBS connection) is started only then; disabling it
@@ -485,7 +489,6 @@ only uses what it needs. Optional modules are:
   keymap). Saving a form re-applies the module.
 
 Two places surface this:
-
 - **The setup wizard (role step)** — right after you pick a device role, the
   _Optional modules_ block lists the modules that role supports (OBS,
   Stream Deck). Tick the ones you want and fill their forms, then continue.
@@ -499,7 +502,6 @@ Two places surface this:
 The **streamdeck** module reads an [Elgato Stream
 Deck](https://www.elgato.com/stream-deck) (USB) and treats each press as an
 addressable event:
-
 - **`streamdeck.press` / `streamdeck.release`** — pushed to the device event
   stream, so dashboards (e.g. a Buttons widget) can react to any key.
 - **`streamdeck.events`** — a capability a module can subscribe
@@ -554,7 +556,6 @@ The device page renders the **same cards** as the device's own UI (Encoder, Inte
 Reach it from the username menu in the header.
 
 ![Profile page](screenshots/16-control-profile.png)
-
 - **Change password** — current password + new password (8+ chars) + confirmation.
 - **Device tokens** — **Add token** mints a fresh token; **click to copy** the value; **Remove** revokes. _"No tokens yet. Add one so your devices can connect."_ Each device you want to manage should connect with one of your tokens (`--remote-token` / `CONTROL_SERVER_TOKEN`).
 - **Invitations** (admin only) — **Create invitation** mints a single-use code (optionally with an expiry) that someone pastes into the [register page](screenshots/02-register.png). _"No invitations yet. Create one so someone can join."_
@@ -564,7 +565,6 @@ Reach it from the username menu in the header.
 Per-user, persisted to SQLite, live-updating (a shared feed streams widget data to every open view).
 
 ![Dashboards list](screenshots/17-control-dashboards.png)
-
 - **Create a new dashboard** — type a name (e.g. _Streaming_) and press **Create**.
 - Each row: **Name** (links to the view page), **Widgets** count, and **View / Edit / Delete** actions.
 
@@ -573,7 +573,6 @@ Per-user, persisted to SQLite, live-updating (a shared feed streams widget data 
 ![Add widget page](screenshots/18-dashboard-add.png)
 
 Widgets are of two kinds:
-
 - **Device widgets** — a live status card per device: `encoder`, `obs`, or `broadcaster`, depending on the device's role and enabled modules. The type list shows one entry per connected device.
 - **Channel widgets** — device-independent: **Stats** (YouTube/Twitch/Kick viewer counts) and **Chat** (merged chat feeds).
 
@@ -607,26 +606,26 @@ A widget for a device whose module is off shows _Module disabled on device_; a w
 
 Every flag has an environment-variable counterpart. Resolution order: **CLI flag > env var > config file > default**.
 
-| Option                    | Env                             | Default                       | What it does                                                                                                                                                                                                           |
-| ------------------------- | ------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--role`                  | `ROLE`                          | —                             | A role defined in `client/roles/` (`encoder`, `obs`, `broadcaster`, `ctrlink_relay`). Without a selected role no module runs — the web UI (setup wizard) stays up until one is picked.                                 |
-| `--host`, `--port`        | `API_HOST`, `API_PORT`          | `127.0.0.1`, `8085`           | Local web UI and WebSocket API (`/ws`), always on.                                                                                                                                                                     |
-| `--allow-origin`          | `ALLOWED_ORIGINS`               | —                             | Extra browser origins for `/ws` (comma-separated, `*` = any).                                                                                                                                                          |
-| `--config`                | `CONFIG_FILE`                   | `~/.config/ctrlirl/config.json` | Device config — persistent identity and setup (username/password, hostname, role, remote control link, …) plus module config slices. The directory is created if missing. |
-| `--state-file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json` | Device state — the per-module data sections (modems, SRTLA target, …). The directory must be writable by the device process.                                                                                           |
-| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`       | Uplinks file for the SRTLA sender.                                                                                                                                                                                     |
-| `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                        | Interface-event debounce in ms.                                                                                                                                                                                        |
-| `--pipelines`             | `PIPELINES_DIR`                 | `~/.config/ctrlirl/pipeline`  | Pipeline files, including subdirectories. On first run the directory is created and the pipelines shipped with the build are copied into it (existing entries are never overwritten).                                  |
-| `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`               | Compatible `ctrlirl-coder` executable.                                                                                                                                                                                 |
-| `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`  | Generated TOML, re-read by the encoder on SIGHUP.                                                                                                                                                                      |
-| `--coder-api`             | `CTRLIRL_CODER_API`             | `127.0.0.1:8899`              | ctrlirl-coder API address (`/srtla` link stats).                                                                                                                                                                       |
-| `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`      | Persistent event log shown in the web UI.                                                                                                                                                                              |
-| `--remote`                | `CONTROL_SERVER_URL`            | —                             | Control server, e.g. `wss://ctl.example.com/device`.                                                                                                                                                                   |
-| `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                             | Device token. **Prefer the env var** (keeps it out of `ps`).                                                                                                                                                           |
-| `--remote-interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                          | Periodic status push in seconds (`0` = only on change).                                                                                                                                                                |
-| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                           | SRTLA link-stats push interval in seconds.                                                                                                                                                                             |
-| `--dry-run`               | `DRY_RUN`                       | —                             | Print `ip`/process actions instead of running them (safe testing).                                                                                                                                                     |
-| `--version`               | —                               | —                             | Print the app version and exit (also shown by `--help` / `-h`).                                                                                                                                                        |
+| Option                    | Env                             | Default                         | What it does                                                                                                                                                                           |
+| ------------------------- | ------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--role`                  | `ROLE`                          | —                               | A role defined in `client/roles/` (`encoder`, `obs`, `broadcaster`, `ctrlink_relay`). Without a selected role no module runs — the web UI (setup wizard) stays up until one is picked. |
+| `--host`, `--port`        | `API_HOST`, `API_PORT`          | `127.0.0.1`, `8085`             | Local web UI and WebSocket API (`/ws`), always on.                                                                                                                                     |
+| `--allow-origin`          | `ALLOWED_ORIGINS`               | —                               | Extra browser origins for `/ws` (comma-separated, `*` = any).                                                                                                                          |
+| `--config`                | `CONFIG_FILE`                   | `~/.config/ctrlirl/config.json` | Device config — persistent identity and setup (username/password, hostname, role, remote control link, …) plus module config slices. The directory is created if missing.              |
+| `--state-file`            | `STATE_FILE`                    | `/var/lib/ctrlirl/state.json`   | Device state — the per-module data sections (modems, SRTLA target, …). The directory must be writable by the device process.                                                           |
+| `--uplinks`               | `UPLINKS_FILE`                  | `$TMPDIR/srtla_ips.txt`         | Uplinks file for the SRTLA sender.                                                                                                                                                     |
+| `--debounce-ms`           | `DEBOUNCE_MS`                   | `1500`                          | Interface-event debounce in ms.                                                                                                                                                        |
+| `--pipelines`             | `PIPELINES_DIR`                 | `~/.config/ctrlirl/pipeline`    | Pipeline files, including subdirectories. On first run the directory is created and the pipelines shipped with the build are copied into it (existing entries are never overwritten).  |
+| `--encoder`               | `ENCODER_BIN`                   | `ctrlirl-coder`                 | Compatible `ctrlirl-coder` executable.                                                                                                                                                 |
+| `--encoder-conf`          | `ENCODER_CONF`                  | `$TMPDIR/ctrlirl-coder.toml`    | Generated TOML, re-read by the encoder on SIGHUP.                                                                                                                                      |
+| `--coder-api`             | `CTRLIRL_CODER_API`             | `127.0.0.1:8899`                | ctrlirl-coder API address (`/srtla` link stats).                                                                                                                                       |
+| `--log-file`              | `LOG_FILE`                      | `$TMPDIR/srtla_log.json`        | Persistent event log shown in the web UI.                                                                                                                                              |
+| `--remote`                | `CONTROL_SERVER_URL`            | —                               | Control server, e.g. `wss://ctl.example.com/device`.                                                                                                                                   |
+| `--remote-token`          | `CONTROL_SERVER_TOKEN`          | —                               | Device token. **Prefer the env var** (keeps it out of `ps`).                                                                                                                           |
+| `--remote-interval`       | `CONTROL_SERVER_INTERVAL`       | `30`                            | Periodic status push in seconds (`0` = only on change).                                                                                                                                |
+| `--remote-stats-interval` | `CONTROL_SERVER_STATS_INTERVAL` | `2`                             | SRTLA link-stats push interval in seconds.                                                                                                                                             |
+| `--dry-run`               | `DRY_RUN`                       | —                               | Print `ip`/process actions instead of running them (safe testing).                                                                                                                     |
+| `--version`               | —                               | —                               | Print the app version and exit (also shown by `--help` / `-h`).                                                                                                                        |
 
 ### 13.2 Control server (`server/main.ts`)
 
