@@ -149,6 +149,15 @@ beforeAll(async () => {
     });
     expect(invite.status).toBe(201);
     const { code } = (await invite.json()) as { code: string };
+    // The listing bakes the code into a registration URL the page copies.
+    const listing = await fetch(`${baseUrl}/api/invitations`, {
+        headers: { cookie: alice },
+    });
+    expect(listing.status).toBe(200);
+    const { invitations } = (await listing.json()) as {
+        invitations: { code: string; url: string }[];
+    };
+    expect(invitations[0]?.url).toBe(`${baseUrl}/register?invite=${code}`);
     bob = await login("assets-bob", code);
     // Assets live in a project; give each user their own.
     await createProject(alice, "Alice assets");

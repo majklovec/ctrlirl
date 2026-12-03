@@ -630,14 +630,28 @@ export async function createAuth({
 			)
 			.run(code, expiresAt, auth);
 
-		return Response.json({ ok: true, code, expiresAt }, { status: 201 });
+		const url = new URL(req.url);
+		return Response.json(
+			{
+				ok: true,
+				code,
+				expiresAt,
+				url: `${url.protocol}//${url.host}/register?invite=${code}`,
+			},
+			{ status: 201 },
+		);
 	}
 
-	/** GET /api/invitations — the invite history, newest first (admin only). */
+	/** GET /api/invitations — the invite history, newest first (admin only).
+	 * Each row carries the registration URL with the code baked in
+	 * (`<origin>/register?invite=<code>`) for a one-click copy. */
 	function listInvitationsResponse(req: Request): Response {
 		const auth = requireAdmin(req);
 		if (auth instanceof Response) return auth;
 		if (!db) return unauthorized();
+
+		const url = new URL(req.url);
+		const origin = `${url.protocol}//${url.host}`;
 
 		// The wire format keeps the snake_case column names (the profile
 		// page reads them as-is).
@@ -662,7 +676,13 @@ export async function createAuth({
 			.orderBy(desc(invitations.id))
 			.all();
 
-		return Response.json({ ok: true, invitations: rows });
+		return Response.json({
+			ok: true,
+			invitations: rows.map((row) => ({
+				...row,
+				url: `${origin}/register?invite=${encodeURIComponent(row.code)}`,
+			})),
+		});
 	}
 
 	/** POST /api/profile/password — {current, new}; the new password is

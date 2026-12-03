@@ -20,6 +20,8 @@ import { ServerNav } from "./nav";
 
 interface Invitation {
     code: string;
+    /** The registration URL with the code baked in (`/register?invite=…`). */
+    url: string;
     created_at: string;
     expires_at: string | null;
     used_at: string | null;
@@ -85,9 +87,11 @@ function mintInvite(): void {
         });
 }
 
-/** Copy the invite code to the clipboard (best effort, no toast). */
-function copyInvite(code: string): void {
-    void navigator.clipboard?.writeText(code).catch(() => {});
+/** Copy the registration URL (invite baked in) to the clipboard — the
+ * register page prefills the field from the `?invite=` param. Best effort,
+ * no toast. */
+function copyInvite(url: string): void {
+    void navigator.clipboard?.writeText(url).catch(() => {});
 }
 
 /** POST /api/profile/password, then clear the fields. */
@@ -244,7 +248,7 @@ const App: m.Component = {
                                                         label={t("invitations.copy")}
                                                         title={t("invitations.copy")}
                                                         aria-label={t("invitations.copy")}
-                                                        onclick={() => copyInvite(inv.code)}
+                                                        onclick={() => copyInvite(inv.url)}
                                                     />
                                                 ) : null}
                                             </td>
