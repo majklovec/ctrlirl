@@ -1,3 +1,10 @@
+## [12.16.2](https://github.com/majklovec/ctrlirl/compare/v12.16.1...v12.16.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **ctrlink:** keep the tunnel alive across a relay leg flap ([f5a7ef3](https://github.com/majklovec/ctrlirl/commit/f5a7ef36315d48c35d4c1799feeb57d042a8bc9e))
+
 ## [12.16.1](https://github.com/majklovec/ctrlirl/compare/v12.16.0...v12.16.1) (2026-12-03)
 
 
