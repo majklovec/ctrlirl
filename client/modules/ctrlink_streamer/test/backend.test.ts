@@ -163,6 +163,7 @@ beforeEach(() => {
 afterEach(() => {
 	setVifCommandRunner(null);
 	setVifFactory(null);
+	mod.setNowClockForTest(null);
 });
 
 /** A `VirtualInterface` double: no TUN, no socket — just enough state for the
@@ -504,11 +505,15 @@ describe("ctrlink_streamer", () => {
 		expect(uplinks.list()).toEqual([]);
 	});
 
-	test("an unplug → replug (down → up) cycle rebuilds the vif", async () => {
+	test("an unplug → replug (down → up) cycle keeps the vif through the grace window", async () => {
 		const { uplinks } = await setup();
-		// The relay's tunnel offer for uplink `wwan2` (the spec the fixed relay
-		// now attaches to `interface_up` / `interface_added`). virtualInterface
-		// is `rtltun-wwan2` → vif name `rltun0_wwan2`.
+		// A deterministic clock so the 30s grace window is exercised without a
+		// real-time wait.
+		let t = 1_000_000;
+		mod.setNowClockForTest(() => t);
+		// The relay's tunnel offer for uplink `wwan2` (the spec the relay
+		// attaches to `interface_up` / `interface_added`). virtualInterface is
+		// `rtltun-wwan2` → vif name `rltun0_wwan2`.
 		const wwan2Spec = (port: number): CtrlinkTunnelSpec => ({
 			virtualInterface: "rtltun-wwan2",
 			endpoint: "77.77.77.77",
@@ -541,32 +546,26 @@ describe("ctrlink_streamer", () => {
 		await awaitVifs(1);
 		expect(encoderTunnelStateForTest().vifs[0].name).toBe("rltun0_wwan2");
 
-		// Unplug: the relay tears the leg down (port kept; the down event may
-		// not re-echo the spec — the encoder derives it from the name).
+		// Unplug: the leg goes down. The vif is KEPT for the grace window (a
+		// CGNAT flap must not tear the tunnel) — it is NOT torn down here.
 		mod.onRelayWsMessage("relay-1", {
 			type: "interface_down",
 			iface: wwan2("down", false),
 		});
-		await new Promise<void>((resolve) => {
-			const iv = setInterval(() => {
-				if (encoderTunnelStateForTest().vifs.length === 0) {
-					clearInterval(iv);
-					resolve();
-				}
-			}, 5);
-			setTimeout(() => {
-				clearInterval(iv);
-				resolve();
-			}, 2000);
-		});
-		expect(encoderTunnelStateForTest().vifs).toHaveLength(0);
-		expect(uplinks.list().map((e) => e.id)).not.toContain(
+		await Bun.sleep(10);
+		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
+		expect(uplinks.list().map((e) => e.id)).toContain(
 			"ctrlink:tun:rltun0_wwan2",
 		);
 
+		// Still down half the window in → the vif is still alive.
+		t += 15_000;
+		await mod.syncEncoderTunnels();
+		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
+
 		// Replug: the relay re-creates the leg and emits interface_up WITH the
-		// tunnel offer (backend fix: the uplink spec is attached to the up
-		// event), so the vif is rebuilt from the event alone.
+		// tunnel offer (the spec attached to the up event) → the tombstone is
+		// cleared and the vif stays / is rebuilt from the event alone.
 		mod.onRelayWsMessage("relay-1", {
 			type: "interface_up",
 			iface: wwan2("up", true),
@@ -576,6 +575,33 @@ describe("ctrlink_streamer", () => {
 		expect(uplinks.list().map((e) => e.id)).toEqual([
 			"ctrlink:tun:rltun0_wwan2",
 		]);
+	});
+
+	test("a persistent down tears the vif only after the grace window", async () => {
+		await setup();
+		let t = 1_000_000;
+		mod.setNowClockForTest(() => t);
+		mod.onRelayWsMessage("relay-1", {
+			type: "hello",
+			relay_id: "relay-1",
+			proto: 1,
+			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
+		});
+		await awaitVifs(1);
+		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
+
+		// Down → tombstoned (graced); the vif is retained through the window.
+		mod.onRelayWsMessage("relay-1", {
+			type: "interface_down",
+			iface: iface("eth0", "198.51.100.9", 4000, "down"),
+		});
+		await mod.syncEncoderTunnels();
+		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
+
+		// The window closes with no re-announce → the vif is torn down.
+		t += 30_000 + 1;
+		await mod.syncEncoderTunnels();
+		expect(encoderTunnelStateForTest().vifs).toHaveLength(0);
 	});
 
 	test("teardown stops the vifs and unregisters their uplinks", async () => {
@@ -823,8 +849,10 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 		await up().stop();
 	});
 
-	test("interface_down tears the vif; a re-hello rebuilds the same slot (protocol.md §1)", async () => {
+	test("interface_down keeps the vif through the grace window; a re-hello keeps the same slot (protocol.md §1)", async () => {
 		const { uplinks } = await setup();
+		const t = 1_000_000;
+		mod.setNowClockForTest(() => t);
 		mod.onRelayWsMessage("wan-relay", {
 			type: "hello",
 			relay_id: "wan-relay",
@@ -837,16 +865,18 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 		]);
 		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
 
-		// The uplink goes down → its vif is torn down (the offer is dropped).
+		// The uplink goes down → the vif is KEPT (graced), not torn down, so a
+		// brief flap does not drop the tunnel. The (down) endpoint stays in the
+		// registry → the port mapping keeps.
 		mod.onRelayWsMessage("wan-relay", {
 			type: "interface_down",
 			iface: iface("eth0", "198.51.100.9", 4000, "down"),
 		});
-		await awaitVifs(0);
-		expect((await view()).runtime.tunnels).toEqual([]);
-		expect(uplinks.list()).toEqual([]);
-		expect(encoderTunnelStateForTest().vifs).toHaveLength(0);
-		// The (down) endpoint stays in the registry → the port mapping keeps.
+		await mod.syncEncoderTunnels();
+		expect(uplinks.list().map((e) => e.id)).toEqual([
+			"ctrlink:tun:rltun0_eth0",
+		]);
+		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
 		expect(
 			(await view()).discoveredRelays.find((r) => r.host === "wan-relay")
 				?.interfaces,
@@ -858,7 +888,8 @@ describe("relay WS control channel (protocol.md §3–§5)", () => {
 			}),
 		]);
 
-		// A fresh hello re-offering eth0 rebuilds the SAME vif slot (rltun0_eth0).
+		// A fresh hello re-offering eth0 keeps the SAME vif slot (rltun0_eth0)
+		// and clears the grace tombstone.
 		mod.onRelayWsMessage("wan-relay", {
 			type: "hello",
 			relay_id: "wan-relay",

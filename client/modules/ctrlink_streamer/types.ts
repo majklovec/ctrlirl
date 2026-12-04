@@ -55,6 +55,14 @@ export interface CtrlinkStreamerConfig {
 	 * the encoder announce).
 	 */
 	announceToken: string;
+	/**
+	 * How long to keep a relay's tunnel offer (and its `rltun<R>_<if>` vif)
+	 * after the relay stops advertising it — a brief flap (the relay's iface
+	 * losing its IPv4 / the leg going down) must not tear the vif down only
+	 * to rebuild it seconds later. After this window with no re-announce the
+	 * vif is torn down. `0` = immediate teardown (no grace). Default 30 000.
+	 */
+	tunnelOfferGraceMs: number;
 }
 
 export type CtrlinkLogLevel = "trace" | "debug" | "info" | "warn" | "error";

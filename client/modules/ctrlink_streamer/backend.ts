@@ -120,12 +120,23 @@ let ctrlinkReg: CtrlinkRegistry;
  * `hello` + `interface_*` events; drives the encoder's `rltun<R>_<if>` vifs.
  * Each
  * entry carries the relay iface IP (for the on-link filter) + the full
- * `tunnel` spec.
+ * `tunnel` spec. An entry with `removedAt` set is a grace-period tombstone:
+ * the relay stopped advertising it (flap) but the vif is kept alive until the
+ * window closes so a brief outage does not tear the vif down.
  */
 const tunnelOffers = new Map<
 	string,
-	{ ip: string; spec: CtrlinkTunnelSpec }[]
+	{ ip: string; spec: CtrlinkTunnelSpec; removedAt?: number }[]
 >();
+/** Injectable clock for the offer grace window (tests advance it to run the
+ * window deterministically without real-time waits). */
+let nowClock: () => number = () => Date.now();
+export function setNowClockForTest(f: (() => number) | null): void {
+	nowClock = f ?? (() => Date.now());
+}
+/** The offer grace window in ms; read from config at start (default 30s). The
+ * periodic vif watchdog (below) is what performs the teardown once expired. */
+let offerGraceMs = 30_000;
 /** The relay's uplink iface IPs (hello interface list) per offer host: the
  * stable identity used to re-key a transport-peer-keyed offer to the
  * canonical announced host once the UDP announce lands. Kept separate from
@@ -159,6 +170,7 @@ function defaultConfig(): CtrlinkStreamerConfig {
 		logLevel: "info",
 		wsPort: 8190,
 		announceToken: "",
+		tunnelOfferGraceMs: 30_000,
 	};
 }
 
@@ -332,7 +344,18 @@ async function doSyncEncoderTunnels(): Promise<void> {
 	// registry entry the UI groups by.
 	rekeyTunnelOffersToCanonical();
 	const offers: EncoderTunnelOffer[] = [];
+	const now = nowClock();
+	const grace = offerGraceMs;
 	for (const [host, list] of tunnelOffers) {
+		// Drop grace-expired tombstones: the window closed without a
+		// re-announce, so the vif is torn down. Live offers and not-yet-expired
+		// (graced) tombstones are kept — a graced tombstone still names its vif.
+		const kept = list.filter(
+			(o) => o.removedAt === undefined || now - o.removedAt < grace,
+		);
+		if (kept.length) tunnelOffers.set(host, kept);
+		else tunnelOffers.delete(host);
+		if (!kept.length) continue;
 		// First sight of a relay host → assign (and pin) its index. The index
 		// names the encoder's vifs `rltun<index>_<if>` so two relays that both
 		// expose an `eth0` uplink produce distinct netdev names rather than
@@ -342,7 +365,7 @@ async function doSyncEncoderTunnels(): Promise<void> {
 			idx = relayIndexes.size;
 			relayIndexes.set(host, idx);
 		}
-		for (const { ip, spec } of list) {
+		for (const { ip, spec } of kept) {
 			// On-link filter (explicit requirement): an uplink the encoder
 			// already reaches directly is not tunnelled.
 			if (ip && (await isLocallyOnLink(ip))) continue;
@@ -671,26 +694,53 @@ const wsSeededHosts = new Set<string>();
  */
 /** Record a relay's full `tunnel` offer set (WS `hello` — replaces prior). */
 function setTunnelOffers(host: string, ifaces: CtrlinkRelayIface[]): void {
-	const specs = ifaces.flatMap(({ ip, tunnel }) =>
-		tunnel === undefined ? [] : [{ ip, spec: tunnel }],
-	);
-	if (specs.length) {
-		tunnelOffers.set(host, specs);
-		offerIfaceIps.set(
-			host,
-			new Set(ifaces.map((f) => f.ip).filter(isIpv4Literal)),
-		);
+	const offered = new Map<string, { ip: string; spec: CtrlinkTunnelSpec }>();
+	for (const { ip, tunnel } of ifaces) {
+		if (tunnel === undefined) continue;
+		// A re-announce clears any grace tombstone on this uplink.
+		offered.set(tunnel.virtualInterface, { ip, spec: tunnel });
+	}
+	const offers: { ip: string; spec: CtrlinkTunnelSpec; removedAt?: number }[] =
+		[...offered.values()];
+	// Grace: an uplink offered on the previous snapshot but absent from this
+	// one (the relay's iface lost its IPv4 / leg went down and was filtered
+	// out of the hello) is tombstoned, not dropped — its vif survives until a
+	// re-announce lands (clearing the tombstone) or the vif watchdog expires
+	// it (tearing the vif down). This is the primary fix for the wwan0 CGNAT
+	// flap, which sends a "1 iface" hello that used to wholesale-wipe it.
+	for (const prev of tunnelOffers.get(host) ?? []) {
+		if (!offered.has(prev.spec.virtualInterface)) {
+			offers.push({
+				ip: prev.ip,
+				spec: prev.spec,
+				removedAt: prev.removedAt ?? nowClock(),
+			});
+		}
+	}
+	if (offers.length) {
+		tunnelOffers.set(host, offers);
+		if (offered.size) {
+			// At least one live offer → refresh the offered-iface IP set.
+			offerIfaceIps.set(
+				host,
+				new Set(ifaces.map((f) => f.ip).filter(isIpv4Literal)),
+			);
+		}
+		// Only grace tombstones → keep the last known offered-iface IPs.
 	} else {
 		tunnelOffers.delete(host);
 		offerIfaceIps.delete(host);
 	}
 }
 
-/** Record / drop one `tunnel` offer (WS single-interface event). */
+/** Record / drop one `tunnel` offer (WS single-interface event). `grace`
+ * (for `interface_down` flaps) tombstones the offer for the grace window
+ * instead of dropping it, so the vif survives a brief outage. */
 function upsertTunnelOffer(
 	host: string,
 	iface: CtrlinkRelayIface,
 	removed: boolean,
+	grace = false,
 ): void {
 	const list = [...(tunnelOffers.get(host) ?? [])];
 	// The relay's leg TUN name is `rtltun-<ifname>`; a down/removed event may
@@ -698,11 +748,20 @@ function upsertTunnelOffer(
 	const vi = iface.tunnel?.virtualInterface ?? `rtltun-${iface.iface_name}`;
 	const idx = list.findIndex((e) => e.spec.virtualInterface === vi);
 	if (removed) {
-		// The relay dropped this uplink (down / removed) → tear the vif down.
 		if (idx >= 0) {
-			list.splice(idx, 1);
-			if (list.length) tunnelOffers.set(host, list);
-			else tunnelOffers.delete(host);
+			if (grace) {
+				// Flap: tombstone the offer; the vif survives the window.
+				list[idx] = {
+					...list[idx],
+					removedAt: list[idx].removedAt ?? nowClock(),
+				};
+				tunnelOffers.set(host, list);
+			} else {
+				// Genuine removal: tear the vif down immediately.
+				list.splice(idx, 1);
+				if (list.length) tunnelOffers.set(host, list);
+				else tunnelOffers.delete(host);
+			}
 		}
 	} else if (iface.tunnel) {
 		if (idx >= 0) list[idx] = { ip: iface.ip, spec: iface.tunnel };
@@ -850,6 +909,7 @@ export function onRelayWsMessage(
 		host,
 		msg.iface,
 		msg.type === "interface_removed" || msg.type === "interface_down",
+		msg.type === "interface_down", // grace on a flap; immediate on removal
 	);
 	void syncEncoderTunnels();
 }
@@ -932,6 +992,7 @@ const registration: BackendModule<ModuleCore> = {
 	},
 	async start(ctx) {
 		core = ctx.core;
+		offerGraceMs = config().tunnelOfferGraceMs;
 		uplinks = requireCapability<Uplinks>("network.uplinks");
 		ctrlinkReg = requireCapability<CtrlinkRegistry>("network.ctrlink");
 		// Always: listen for relay announces and reconcile the WG vif set, so
@@ -982,6 +1043,7 @@ const registration: BackendModule<ModuleCore> = {
 	},
 	/** Resume the tunnel vifs across process restarts. */
 	async resume() {
+		if (core) offerGraceMs = config().tunnelOfferGraceMs;
 		ensureDiscovery();
 		syncRegistry(knownRelays());
 		ensureControlPlane();

@@ -28,8 +28,8 @@ import {
 	type CtrlinkDiscoveredEncoder,
 	type CtrlinkRelayIface,
 } from "../../../../shared/ctrlink_discovery";
-import { ROLES } from "../../../../shared/registry";
 import { setLogCapture } from "../../../../shared/logger";
+import { ROLES } from "../../../../shared/registry";
 import { rolesWithModule } from "../../../../shared/roles";
 import * as mod from "../backend";
 import {
@@ -43,7 +43,15 @@ import {
 	stopAnnouncing,
 	sweepEncoders,
 } from "../discovery";
-import { encoderVifIp } from "../udpip";
+import {
+	clearUplinkLeg,
+	configureRelayTunnels,
+	encoderVifIp,
+	noteUplinkLeg,
+	relayTunnelSpecFor,
+	resetRelayTunnelTestState,
+	setNowClockForTest,
+} from "../udpip";
 
 /** Controllable `WebSocket` for the re-dial regression test. A real
  * localhost socket opens synchronously, which masks the async
@@ -328,6 +336,7 @@ describe("eligibleInterfaces (allow/ignore filtering)", () => {
 		listenPortBase: 5000,
 		runtimeStatusFile: "/tmp/ctrlink-status.json",
 		logLevel: "info" as const,
+		tunnelOfferGraceMs: 30_000,
 		portMap: {} as Record<string, number>,
 	};
 
@@ -472,9 +481,7 @@ describe("relay lifecycle (real loopback UDP)", () => {
 			stopAnnouncing();
 			expect(logs.some((l) => l.includes("via [default]"))).toBe(true);
 			expect(
-				logs.some((l) =>
-					l.startsWith("advertising host=192.0.2.1 ifaces="),
-				),
+				logs.some((l) => l.startsWith("advertising host=192.0.2.1 ifaces=")),
 			).toBe(true);
 		} finally {
 			setLogCapture(undefined);
@@ -963,7 +970,7 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 		rmSync(dir, { recursive: true, force: true });
 		for (const n of ["eth0", "eth1", "wwan2"]) {
 			mkdirSync(join(dir, n), { recursive: true });
-		writeFileSync(join(dir, n, "operstate"), "up\n");
+			writeFileSync(join(dir, n, "operstate"), "up\n");
 		}
 		mod.setSysfsNetForTest(dir);
 		try {
@@ -976,7 +983,10 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 
 			// Unplug: the netdev is gone AND it no longer has an address.
 			rmSync(join(dir, "wwan2"), { recursive: true, force: true });
-			live.splice(live.findIndex((i) => i.name === "wwan2"), 1);
+			live.splice(
+				live.findIndex((i) => i.name === "wwan2"),
+				1,
+			);
 			interfaceHandler?.();
 			await until(() =>
 				mod
@@ -1005,8 +1015,7 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 					.lastWsPushEvents()
 					.some(
 						(e) =>
-							(e.type === "interface_added" ||
-								e.type === "interface_up") &&
+							(e.type === "interface_added" || e.type === "interface_up") &&
 							e.iface.iface_name === "wwan2",
 					),
 			);
@@ -1077,8 +1086,7 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 					.lastWsPushEvents()
 					.some(
 						(e) =>
-							(e.type === "interface_up" ||
-								e.type === "interface_added") &&
+							(e.type === "interface_up" || e.type === "interface_added") &&
 							e.iface.iface_name === "wwan0" &&
 							e.iface.ip === "10.137.88.46",
 					),
@@ -1154,8 +1162,7 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 		const hasWwan2Offer = (m: Msg): boolean =>
 			(m.type === "hello"
 				? m.interfaces?.some((f) => f.iface_name === "wwan2" && f.tunnel)
-				: m.iface?.iface_name === "wwan2" && Boolean(m.iface.tunnel)) ??
-			false;
+				: m.iface?.iface_name === "wwan2" && Boolean(m.iface.tunnel)) ?? false;
 		try {
 			await startModule(live, { enabled: true, listenPortBase: 45820 });
 
@@ -1186,7 +1193,10 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 			// the two `onNetworkChange` passes overlap, exactly as the live
 			// monitor does.
 			rmSync(join(dir, "wwan2"), { recursive: true, force: true });
-			live.splice(live.findIndex((i) => i.name === "wwan2"), 1);
+			live.splice(
+				live.findIndex((i) => i.name === "wwan2"),
+				1,
+			);
 			interfaceHandler?.(); // pass 1: removal
 			mkdirSync(join(dir, "wwan2"), { recursive: true });
 			writeFileSync(operstate, "up\n");
@@ -1201,8 +1211,7 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 			for (let i = 0; i < 50; ++i) {
 				const n = stream.length;
 				await Bun.sleep(20);
-				if (stream.length === n && msgs().some(hasWwan2Offer))
-					break;
+				if (stream.length === n && msgs().some(hasWwan2Offer)) break;
 			}
 
 			const streamMsgs = msgs();
@@ -1678,5 +1687,60 @@ describe("neighbor unicast: ICMP port-unreachable (ECONNREFUSED) handling", () =
 		} finally {
 			setLogCapture(undefined);
 		}
+	});
+});
+
+describe("tunnel offer debounce (the CGNAT flap, protocol.md §4/§5)", () => {
+	afterEach(() => {
+		setNowClockForTest(null);
+		resetRelayTunnelTestState();
+	});
+
+	test("a down leg keeps its tunnel offer for the grace window", () => {
+		let t = 1_000_000;
+		setNowClockForTest(() => t);
+		configureRelayTunnels({
+			enabled: true,
+			transportOuterIp: "192.168.10.1",
+			tunnelOfferGraceMs: 30_000,
+		});
+		noteUplinkLeg("wwan0");
+
+		// Up → the offer is attached.
+		expect(relayTunnelSpecFor("wwan0", 4002)).toMatchObject({
+			virtualInterface: "rtltun-wwan0",
+			endpoint: "192.168.10.1",
+			udpPort: 4002,
+		});
+
+		// Leg goes down (CGNAT churn) → the offer is still offered (debounced),
+		// so a freshly-connecting encoder keeps building the vif.
+		clearUplinkLeg("wwan0");
+		expect(relayTunnelSpecFor("wwan0", 4002)).toBeDefined();
+
+		// Half the window in → still offered.
+		t += 15_000;
+		expect(relayTunnelSpecFor("wwan0", 4002)).toBeDefined();
+
+		// The window closes → the offer drops.
+		t += 15_000 + 1;
+		expect(relayTunnelSpecFor("wwan0", 4002)).toBeUndefined();
+
+		// A recovery (re-announce / leg up) re-arms the offer immediately.
+		noteUplinkLeg("wwan0");
+		expect(relayTunnelSpecFor("wwan0", 4002)).toBeDefined();
+	});
+
+	test("the window can be disabled (grace 0 → immediate drop)", () => {
+		const t = 1_000_000;
+		setNowClockForTest(() => t);
+		configureRelayTunnels({
+			enabled: true,
+			transportOuterIp: "192.168.10.1",
+			tunnelOfferGraceMs: 0,
+		});
+		noteUplinkLeg("wwan0");
+		clearUplinkLeg("wwan0");
+		expect(relayTunnelSpecFor("wwan0", 4002)).toBeUndefined();
 	});
 });

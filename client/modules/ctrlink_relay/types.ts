@@ -54,6 +54,13 @@ export interface CtrlinkRelayConfig {
 	/** Where the runtime status JSON is written on every state change. */
 	runtimeStatusFile: string;
 	logLevel: "trace" | "debug" | "info" | "warn" | "error";
+	/**
+	 * How long the relay keeps offering a down leg's `tunnel` spec after it
+	 * goes down (a debounce against a brief flap tearing the encoder's vif).
+	 * After this window with no recovery the offer drops. `0` = none.
+	 * Default 30 000.
+	 */
+	tunnelOfferGraceMs: number;
 }
 
 /** An eligible interface a relay will run on — what the encoder connects to. */

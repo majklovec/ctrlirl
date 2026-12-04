@@ -23,6 +23,11 @@ export interface RelayTunnelConfig {
 	 * getter is preferred: the ded-link address is only known once the
 	 * encoder is discovered and can change at runtime. */
 	transportOuterIp: string | (() => string);
+	/** How long to keep offering a down leg's `tunnel` spec after it goes
+	 * down (debounce), so a brief flap keeps the announce consistent and a
+	 * freshly-connecting encoder still sees the tunnel. `0` = no debounce.
+	 * Default 30 000. */
+	tunnelOfferGraceMs?: number;
 }
 
 /** One eligible uplink the relay can expose as a tunnel. */
@@ -33,8 +38,15 @@ export interface RelayUplink {
 
 const slotMap = new Map<string, number>();
 const upUplinks = new Set<string>();
+/** Per-uplink epoch-ms the leg last went down (its offer is debounced for
+ * the grace window after this). */
+const lastLegDownAt = new Map<string, number>();
 let configured = false;
 let transportOuterIp: string | (() => string) = "";
+/** The down-leg offer debounce window in ms (default 30s, from config). */
+let legGraceMs = 30_000;
+/** Injectable clock for the debounce window (tests advance it deterministically). */
+let nowClock: () => number = () => Date.now();
 
 function currentTransportOuterIp(): string {
 	return typeof transportOuterIp === "function"
@@ -46,6 +58,7 @@ function currentTransportOuterIp(): string {
 export function configureRelayTunnels(cfg: RelayTunnelConfig): void {
 	configured = cfg.enabled;
 	transportOuterIp = cfg.transportOuterIp;
+	if (cfg.tunnelOfferGraceMs !== undefined) legGraceMs = cfg.tunnelOfferGraceMs;
 }
 
 /** Is the relay running the tunnel transport? (Gates the announce offer). */
@@ -103,11 +116,14 @@ export function encoderVifIp(uplink: string): string {
 export function noteUplinkLeg(uplink: string): void {
 	slotFor(uplink);
 	upUplinks.add(uplink);
+	lastLegDownAt.delete(uplink);
 }
 
-/** Clear a stopped leg (slot persists for stable re-assignment on restart). */
+/** Clear a stopped leg (slot persists for stable re-assignment on restart).
+ * The down-time is stamped so the offer is debounced for the grace window. */
 export function clearUplinkLeg(uplink: string): void {
 	upUplinks.delete(uplink);
+	lastLegDownAt.set(uplink, nowClock());
 }
 
 /**
@@ -136,7 +152,20 @@ export function relayTunnelSpecFor(
 	uplink: string,
 	port: number,
 ): CtrlinkTunnelSpec | undefined {
-	if (!configured || !upUplinks.has(uplink)) return undefined;
+	if (!configured) return undefined;
+	if (!upUplinks.has(uplink)) {
+		// Debounce: a recently-down leg keeps offering its `tunnel` spec for
+		// the grace window, so a brief flap (the CGNAT churn) keeps the
+		// announce consistent and a freshly-connecting encoder still builds
+		// the vif. Outside the window (or `legGraceMs === 0`) the offer drops.
+		const downAt = lastLegDownAt.get(uplink);
+		if (
+			legGraceMs <= 0 ||
+			downAt === undefined ||
+			nowClock() - downAt >= legGraceMs
+		)
+			return undefined;
+	}
 	const slot = slotFor(uplink);
 	return {
 		virtualInterface: `rtltun-${uplink}`,
@@ -175,10 +204,23 @@ export function relayTunnelStateForTest(): {
 	};
 }
 
+/** Test seam: advance the debounce clock deterministically. */
+export function setNowClockForTest(f: (() => number) | null): void {
+	nowClock = f ?? (() => Date.now());
+}
+
+/** Test seam: set the down-leg offer debounce window in ms. */
+export function setRelayLegGraceMsForTest(ms: number): void {
+	legGraceMs = ms;
+}
+
 /** Test reset: clear all module state. */
 export function resetRelayTunnelTestState(): void {
 	slotMap.clear();
 	upUplinks.clear();
+	lastLegDownAt.clear();
 	configured = false;
 	transportOuterIp = "";
+	legGraceMs = 30_000;
+	nowClock = () => Date.now();
 }

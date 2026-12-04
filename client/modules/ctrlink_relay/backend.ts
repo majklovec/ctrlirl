@@ -148,6 +148,7 @@ const DEFAULTS: Omit<
 	runtimeStatusFile: join(tmpdir(), "ctrlink-status.json"),
 	logLevel: "info",
 	portMap: {},
+	tunnelOfferGraceMs: 30_000,
 };
 
 let core: ModuleCore;
@@ -236,6 +237,7 @@ function config(): ResolvedConfig {
 			raw.interfaceNameOverrides ?? DEFAULTS.interfaceNameOverrides,
 		runtimeStatusFile: raw.runtimeStatusFile ?? DEFAULTS.runtimeStatusFile,
 		logLevel: raw.logLevel ?? DEFAULTS.logLevel,
+		tunnelOfferGraceMs: raw.tunnelOfferGraceMs ?? DEFAULTS.tunnelOfferGraceMs,
 		portMap,
 	};
 }
@@ -473,6 +475,7 @@ function configureRelayTunnelsNow(): void {
 		// A live getter: the ded-link address is discovered at runtime and
 		// `relayTunnelSpecFor` resolves it on every snapshot.
 		transportOuterIp: tunnelTransportOuterIp,
+		tunnelOfferGraceMs: cfg.tunnelOfferGraceMs,
 	});
 }
 
