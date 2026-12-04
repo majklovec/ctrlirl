@@ -1,3 +1,11 @@
+## [12.16.3](https://github.com/majklovec/ctrlirl/compare/v12.16.2...v12.16.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* namespace relay vif IPs and encoder source tables per relay ([ca02f69](https://github.com/majklovec/ctrlirl/commit/ca02f6983c88dfeaca064c36898c28f87467fa37))
+* set loose reverse-path filter on relay leg TUNs ([3e3c8af](https://github.com/majklovec/ctrlirl/commit/3e3c8af4abd82d5fdd11145b46f74a13d8d31ed2))
+
 ## [12.16.2](https://github.com/majklovec/ctrlirl/compare/v12.16.1...v12.16.2) (2026-12-04)
 
 
