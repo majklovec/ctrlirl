@@ -1,6 +1,7 @@
 /**
- * Per-source egress routing for ENCODER-side vifs (the `relay<X>_<iface>` TUNs
- * carrying `10.{90+x}.{y}.1`).
+ * Per-source egress routing for ENCODER-side vifs (the `rltun<X>_<iface>` TUNs
+ * carrying each relay's namespaced `/32` vif IP — `10.<ns>.<slot+1>.2`, where
+ * `<ns>` isolates bonded relays exposing the same uplink).
  *
  * Why the kernel needs this: the SRTLA sender binds its sources to the vif IPs
  * (the uplinks file), and a `sendto()` from a strictly-bound source fails the
@@ -55,7 +56,7 @@ export interface VifSourceRoute {
      * relay's stable index on this encoder).
      */
     name: string;
-    /** The vif's local IP (`10.{90+x}.{y}.1`) - the source to pin. */
+    /** The vif's local IP (the relay's namespaced `/32`) - the source to pin. */
     vifIp: string;
     /** Routing table (see `vifSourceTable`). */
     table: number;

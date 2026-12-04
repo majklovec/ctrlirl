@@ -85,6 +85,18 @@ export function setReconcileStuckMsForTest(ms: number): void {
  * the live socket binds an ephemeral port). Kept for continuity with the
  * `/30` slot addressing the relay uses. */
 const TUNNEL_LISTEN_BASE = 51820;
+/** The vif source-route table block per relay (10 tables each). `spec.uplinkIndex`
+ * is the relay's slot — identical across relays exposing the same uplink — so
+ * without a per-relay block two relays would install conflicting `default dev`
+ * entries in the SAME table for one source IP. */
+const VIF_TABLE_BLOCK = 10;
+/** The per-relay source-route table ordinal (see `VIF_TABLE_BLOCK`). */
+function encoderVifTableOrdinal(
+	relayIndex: number,
+	uplinkIndex: number,
+): number {
+	return relayIndex * VIF_TABLE_BLOCK + uplinkIndex;
+}
 
 /** Test seam: TUN/socket factory (default `createVirtualInterface`). */
 let vifFactory: (opts: VirtualInterfaceOptions) => Promise<VirtualInterface> =
@@ -226,7 +238,7 @@ export async function reconcileEncoderTunnels(
 /**
  * The source IP the host uses to reach `endpoint` (`ip route get` → `src X`).
  * The vif's outer-UDP socket MUST bind to a routable transport address (this),
- * not the private `10.200.x.2` vif IP: if it bound to the vif IP, the relay
+ * not the private `10.*.x.2` vif IP: if it bound to the vif IP, the relay
  * would have no route back to it and replies (keepalives + data) would vanish.
  */
 async function transportSourceIp(
@@ -251,7 +263,13 @@ async function ensureVif(
 	// `rltun<relayIndex>_<if>` so a second relay exposing the same uplink name
 	// (e.g. `eth0`) can't collide with the first.
 	const name = encoderVifName(relayIndex, uplink);
-	const table = vifSourceTable(spec.uplinkIndex);
+	// The source-route table is namespaced per relay (the relay's slot
+	// `uplinkIndex` repeats across relays exposing the same uplink), so the
+	// second relay's vif gets a distinct table — not a conflicting `default
+	// dev` in the first relay's table.
+	const table = vifSourceTable(
+		encoderVifTableOrdinal(relayIndex, spec.uplinkIndex),
+	);
 	const listenPort = TUNNEL_LISTEN_BASE + spec.uplinkIndex;
 
 	// The vif TUN + datagram socket (dials the relay, keeps the peer alive).

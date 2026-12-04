@@ -160,11 +160,11 @@ committed — scp it to `/usr/local/bin/udpip` on both hosts).
 - Netdevs: relay `rtltun_<uplink>` (e.g. `rtltun_eth0`); encoder
   `rltun<R>_<uplink>` (e.g. `rltun0_eth0`) where `R` is the relay's stable
   0-based index on that encoder, so two relays exposing the same uplink
-  name can't clash. /30 `10.200.<1+i>.0`, MTU
-  1400, ports from base 51820, per-tunnel tables **201+** (deliberately
-  above the `srtla` module's 100+ source-routing tables — the monitor
-  must never flush 201+; see the `TUNNEL_TABLE_BASE` cap in
-  `client/modules/srtla/routing.ts`).
+  name can't clash. Each relay namespaces its tunnel vif IPs by its own
+  hostname-derived octet (`10.<ns>.<1+i>.*`, `/32` links — no two relays
+  hand out the same `localAddr`/`peerAddr`), MTU 1400, ports from base
+  51820, per-relay+uplink encoder source tables `20 + relayIndex*10 +
+  uplinkIndex` so the same slot on two relays routes out the right dev.
 - Relay per-tunnel egress installs `default via <gw> dev <uplink>` in the
   tunnel table. A bare `default dev <uplink>` (scope link) is NOT enough:
   the kernel re-validates the FIB on the output leg and a scope-link

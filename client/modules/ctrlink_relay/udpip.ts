@@ -4,7 +4,9 @@
  * The actual forwarding leg per uplink (a `createUdpRelay` TUN + UDP socket +
  * kernel routing/NAT) is owned by the backend's per-interface relay lifecycle
  * (`startRelay` / `stopRelay`). This module owns the STABLE per-uplink slot
- * (`10.200.<slot+1>.x` addressing, the leg TUN name `rtltun_<if>`) and builds
+ * (`10.<ns>.<slot+1>.x` addressing — `ns` is the relay's namespace octet, so
+ * bonded relays that expose the same uplink never hand the encoder colliding
+ * vif IPs — plus the leg TUN name `rtltun_<if>`) and builds
  * the `CtrlinkTunnelSpec` offer the relay attaches to its announce so the
  * encoder knows exactly which vif to build (endpoint / port / peer IP / MTU).
  *
@@ -28,6 +30,11 @@ export interface RelayTunnelConfig {
 	 * freshly-connecting encoder still sees the tunnel. `0` = no debounce.
 	 * Default 30 000. */
 	tunnelOfferGraceMs?: number;
+	/** This relay's stable identity (its hostname) — namespaces the vif
+	 * address space per relay so bonded relays don't hand the encoder the
+	 * same `10.*.<slot+1>.x` for the same uplink. `undefined` = legacy
+	 * `10.200.*` space (single-relay behavior). */
+	relayNamespace?: string;
 }
 
 /** One eligible uplink the relay can expose as a tunnel. */
@@ -43,6 +50,9 @@ const upUplinks = new Set<string>();
 const lastLegDownAt = new Map<string, number>();
 let configured = false;
 let transportOuterIp: string | (() => string) = "";
+/** This relay's identity — namespaces the vif address space (see
+ * `vifNamespaceOctet`). `undefined` = legacy `10.200.*` single-relay space. */
+let relayNamespace: string | undefined;
 /** The down-leg offer debounce window in ms (default 30s, from config). */
 let legGraceMs = 30_000;
 /** Injectable clock for the debounce window (tests advance it deterministically). */
@@ -58,6 +68,7 @@ function currentTransportOuterIp(): string {
 export function configureRelayTunnels(cfg: RelayTunnelConfig): void {
 	configured = cfg.enabled;
 	transportOuterIp = cfg.transportOuterIp;
+	relayNamespace = cfg.relayNamespace;
 	if (cfg.tunnelOfferGraceMs !== undefined) legGraceMs = cfg.tunnelOfferGraceMs;
 }
 
@@ -102,14 +113,33 @@ export function uplinkSlot(uplink: string): number {
 	return slotFor(uplink);
 }
 
-/** The relay's own /32 on this uplink's leg, e.g. `10.200.1.1`. */
-export function relayVifIp(uplink: string): string {
-	return `10.200.${slotFor(uplink) + 1}.1`;
+/**
+ * The per-relay vif-address namespace octet (the `x` in `10.x.<slot+1>.y`),
+ * derived stably from this relay's identity. Two relays on the bonded bus
+ * expose the SAME uplink names, so without a per-relay namespace they'd hand
+ * the encoder colliding `/32`s (the encoder then routes a source IP out the
+ * wrong TUN). Derived from the relay's hostname so it is stable for the
+ * process lifetime (the relay's identity, not the uplink); distinct hostnames
+ * give distinct octets in `100..299` (the reserved non-local block far above
+ * the private `10.0.0.0/8`). `undefined` identity (legacy / a renamed box
+ * mid-flight) falls back to the single-relay `10.200.*` space.
+ */
+function vifNamespaceOctet(): number {
+	if (!relayNamespace) return 200;
+	let h = 0;
+	for (let i = 0; i < relayNamespace.length; i++)
+		h = (h * 31 + relayNamespace.charCodeAt(i)) >>> 0;
+	return 100 + (h % 200);
 }
 
-/** The encoder's /32 on this uplink's leg, e.g. `10.200.1.2`. */
+/** The relay's own /32 on this uplink's leg, e.g. `10.102.1.1`. */
+export function relayVifIp(uplink: string): string {
+	return `10.${vifNamespaceOctet()}.${slotFor(uplink) + 1}.1`;
+}
+
+/** The encoder's /32 on this uplink's leg, e.g. `10.102.1.2`. */
 export function encoderVifIp(uplink: string): string {
-	return `10.200.${slotFor(uplink) + 1}.2`;
+	return `10.${vifNamespaceOctet()}.${slotFor(uplink) + 1}.2`;
 }
 
 /** Register a started leg (marks the uplink "up" so its offer is attached). */
@@ -221,6 +251,7 @@ export function resetRelayTunnelTestState(): void {
 	lastLegDownAt.clear();
 	configured = false;
 	transportOuterIp = "";
+	relayNamespace = undefined;
 	legGraceMs = 30_000;
 	nowClock = () => Date.now();
 }

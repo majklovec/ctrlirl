@@ -1743,4 +1743,45 @@ describe("tunnel offer debounce (the CGNAT flap, protocol.md §4/§5)", () => {
 		clearUplinkLeg("wwan0");
 		expect(relayTunnelSpecFor("wwan0", 4002)).toBeUndefined();
 	});
+
+	test("two relays exposing the same uplink produce distinct vif IPs", () => {
+		// Regression: the vif IP was keyed only on the uplink slot, so two
+		// bonded relays exposing the same uplink handed the encoder the SAME
+		// `10.200.<slot+1>.2` — the encoder routed a source IP out the wrong
+		// TUN and the SRT handshake never completed. The relay now namespaces
+		// the address space by its identity (`relayNamespace`).
+		setNowClockForTest(() => 1_000_000);
+		const specFor = (namespace?: string, uplink = "eth0") => {
+			configureRelayTunnels({
+				enabled: true,
+				transportOuterIp: "192.168.10.1",
+				relayNamespace: namespace,
+			});
+			noteUplinkLeg(uplink);
+			return relayTunnelSpecFor(uplink, 4002)!;
+		};
+		const a = specFor("relay-a", "eth0");
+		const b = specFor("relay-b", "eth0");
+		// Same slot on both relays → the old collision. Now distinct.
+		expect(a.uplinkIndex).toBe(b.uplinkIndex);
+		expect(a.peerAddr).not.toBe(b.peerAddr);
+		expect(a.localAddr).not.toBe(b.localAddr);
+		// Stable per relay: re-reading the same relay's uplink is unchanged.
+		expect(specFor("relay-a", "eth0").peerAddr).toBe(a.peerAddr);
+		// The address stays in the reserved 10.x.y.2 (/32) block.
+		expect(a.peerAddr).toMatch(/^10\.\d{1,3}\.1\.2$/);
+	});
+
+	test("a relay without a namespace stays in the legacy 10.200 space", () => {
+		setNowClockForTest(() => 1_000_000);
+		configureRelayTunnels({
+			enabled: true,
+			transportOuterIp: "192.168.10.1",
+		});
+		noteUplinkLeg("eth0");
+		expect(relayTunnelSpecFor("eth0", 4002)).toMatchObject({
+			localAddr: "10.200.1.1",
+			peerAddr: "10.200.1.2",
+		});
+	});
 });

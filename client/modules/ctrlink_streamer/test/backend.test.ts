@@ -325,6 +325,61 @@ describe("ctrlink_streamer", () => {
 		await up().stop();
 	});
 
+	test("two relays exposing the same uplink slot get distinct source tables", async () => {
+		// Regression: `spec.uplinkIndex` is the RELAY's slot — identical across
+		// relays that expose the same uplink. Without a per-relay table block
+		// both vifs installed `default dev` for the same source IP into the
+		// SAME table (last-writer-wins), so one relay's path silently routed
+		// out the other's TUN. The encoder now namespaces the table by ITS
+		// relay index (table = 20 + relayIndex*10 + uplinkIndex).
+		const cmds: string[] = [];
+		resetEncoderTunnelTestState();
+		try {
+			setVifCommandRunner(async (cmd, ...args) => {
+				cmds.push([cmd, ...args].join(" "));
+				return { stdout: "", exitCode: 0 };
+			});
+			setVifFactory((opts) => Promise.resolve(fakeVif(opts)));
+			configureEncoderTunnels({ enabled: true, transportDev: "eth1" });
+			// Two relays, SAME slot (`uplinkIndex: 0`), DIFFERENT uplink names —
+			// the exact shape of a bonded pair (relay A's eth0 + relay B's eth1).
+			const spec = (vi: string, host: string): CtrlinkTunnelSpec => ({
+				virtualInterface: vi,
+				endpoint: host,
+				udpPort: 4000,
+				localAddr: "10.1.1.1",
+				peerAddr: "10.1.1.2",
+				prefix: 32,
+				uplinkIndex: 0,
+				mtu: 1400,
+			});
+			await reconcileEncoderTunnels(
+				[
+					{
+						relayId: "relay-1",
+						relayIndex: 0,
+						spec: spec("rtltun-eth0", "198.51.100.9"),
+					},
+					{
+						relayId: "relay-2",
+						relayIndex: 1,
+						spec: spec("rtltun-eth1", "198.51.100.33"),
+					},
+				],
+				new Set(),
+			);
+			const lookups = cmds
+				.filter((c) => c.includes(" lookup "))
+				.map((c) => c.split(" lookup ")[1].split(" ")[0]);
+			// 20 + 0*10 + 0 = 20, and 20 + 1*10 + 0 = 30 (distinct, in-range).
+			expect(lookups.sort()).toEqual(["20", "30"]);
+		} finally {
+			resetEncoderTunnelTestState();
+			setVifCommandRunner(null);
+			setVifFactory(null);
+		}
+	});
+
 	test("an interface whose subnet is already on-link on this host is not tunneled", async () => {
 		const { core, uplinks } = await setup();
 		// Simulate the kernel: every announced address is directly on-link on

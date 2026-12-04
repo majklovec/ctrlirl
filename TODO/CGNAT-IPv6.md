@@ -6,8 +6,8 @@ Engineering Handoff: Mitigating 30-Minute Mobile CGNAT Disconnects in Ctrl-IRL
 
 • Symptom: Live streams disconnect/drop every ~30 minutes when using mobile uplinks on Vodafone CZ (and similar CGNAT carriers).
 • System Topology:
-• Encoder box (encoder role): Runs ctrlirl-coder (SRTLA sender), which binds strictly to IPv4 source addresses listed in UPLINKS*FILE (srtla_ips.txt) — both direct local interfaces and virtual tunnel interfaces (rltun<R>*<if> at 10.200.<slot+1>.2) provided by ctrlink*streamer.
-• Relay box (ctrlink_relay role): Hosts the cellular modems (wwan0, usb0, etc.) managed via ModemManager + NetworkManager. Exposes each uplink as a TUN leg (rtltun*<if> at 10.200.<slot+1>.1) via @ctrlirl/udp-relay (createUdpRelay), which policy-routes and NATs (MASQUERADE) IPv4 packets out of each modem's cellular interface toward the SRTLA ingest server (srtla*rec).
+• Encoder box (encoder role): Runs ctrlirl-coder (SRTLA sender), which binds strictly to IPv4 source addresses listed in UPLINKS*FILE (srtla_ips.txt) — both direct local interfaces and virtual tunnel interfaces (rltun<R>*<if> at 10.<ns>.<slot+1>.2) provided by ctrlink*streamer.
+• Relay box (ctrlink_relay role): Hosts the cellular modems (wwan0, usb0, etc.) managed via ModemManager + NetworkManager. Exposes each uplink as a TUN leg (rtltun*<if> at 10.<ns>.<slot+1>.1) via @ctrlirl/udp-relay (createUdpRelay), which policy-routes and NATs (MASQUERADE) IPv4 packets out of each modem's cellular interface toward the SRTLA ingest server (srtla*rec).
 • Root Causes Found in Codebase: 1. IPv6 Explicitly Disabled on Modems: In client/modules/modems/modems.ts (ensureGsmConn), NetworkManager gsm connections are hardcoded with "ipv6.method": "ignore", preventing modems from acquiring Vodafone CZ's native IPv6 prefix (which bypasses IPv4 CGNAT). 2. Slow Keepalive Interval & Unmatched NAT 5-Tuple: In client/modules/modems/keepalive.ts, KEEPALIVE_INTERVAL_MS defaults to 50_000 ms (50s) and sends UDP packets to 1.1.1.1:53 directly from the modem interface—which exceeds aggressive carrier UDP NAT timers and warms an unrelated NAT entry rather than the active SRTLA flow. 3. Stale nf_conntrack Entries on CGNAT Rotation & Missing IPv6 Tunnel Bypass: Because ctrlirl-coder sends IPv4 SRTLA packets through rltun<R>*<if> → rtltun*<if> → MASQUERADE on wwanX, when Vodafone CZ rotates the modem's external CGNAT IPv4 address at the 30-minute mark:
 • Existing nf_conntrack entries on the Relay keep translating packets under the stale/expired NAT state or srtla_rec rejects packets arriving from the new external IPv4 address.
 • Even when IPv6 is enabled on the modem, IPv4 packets inside rtltun*<if> cannot traverse IPv6 natively without either 464XLAT (CLAT) or an IPv6 WireGuard egress tunnel per modem leg. 2. Target Files & Scope of Changes
@@ -16,7 +16,7 @@ Module File Path Purpose of Change
 modems client/modules/modems/modems.ts Enable dual-stack IPv4/IPv6 (ipv6.method: "auto", ipv6.addr-gen-mode: "eui64"), migrate existing GSM profiles, parse IPv6 bearer gateways, and fix IPv4-only interface fallback.
 modems client/modules/modems/types.ts Add optional gateway6?: string to ModemInfo.
 modems client/modules/modems/keepalive.ts Lower default keepalive interval from 50*000 ms to 15_000 ms and add dual-stack IPv6 keepalive support.
-ctrlink_relay client/modules/ctrlink_relay/backend.ts & interfaces.ts Flush nf_conntrack entries for the leg (10.200.<slot+1>.2) on modem IP/reconcile changes, and optionally route rtltun*<if> egress over per-uplink IPv6 WireGuard / CLAT to completely bypass IPv4 CGNAT. 3. Detailed Implementation Instructions
+ctrlink_relay client/modules/ctrlink_relay/backend.ts & interfaces.ts Flush nf_conntrack entries for the leg (10.<ns>.<slot+1>.2) on modem IP/reconcile changes, and optionally route rtltun*<if> egress over per-uplink IPv6 WireGuard / CLAT to completely bypass IPv4 CGNAT. 3. Detailed Implementation Instructions
 
 Task 1: Enable Dual-Stack IPv4/IPv6 in client/modules/modems/
 
@@ -114,8 +114,8 @@ Inspect client/modules/ctrlink_relay/backend.ts, interfaces.ts, and packages/udp
 
 3A. Flush Stale nf_conntrack Entries on Uplink IP Change / Reconcile
 
-When Vodafone CZ rotates a modem's CGNAT IPv4 address at 30 minutes, continuous UDP traffic from the encoder (10.200.<slot+1>.2) keeps the Linux kernel's nf_conntrack MASQUERADE entry alive with stale state.
-• In ctrlink_relay (where interface reconcile / IP change events fire for an active uplink uplink): 1. Look up the encoder's tunnel IP for that leg via encoderVifIp(uplink) (10.200.<slot+1>.2). 2. Flush conntrack entries sourced from that tunnel IP (best-effort, ignore error if conntrack CLI is absent or no entries match):ts
+When Vodafone CZ rotates a modem's CGNAT IPv4 address at 30 minutes, continuous UDP traffic from the encoder (10.<ns>.<slot+1>.2) keeps the Linux kernel's nf_conntrack MASQUERADE entry alive with stale state.
+• In ctrlink_relay (where interface reconcile / IP change events fire for an active uplink uplink): 1. Look up the encoder's tunnel IP for that leg via encoderVifIp(uplink) (10.<ns>.<slot+1>.2). 2. Flush conntrack entries sourced from that tunnel IP (best-effort, ignore error if conntrack CLI is absent or no entries match):ts
 await core.run("conntrack", ["-D", "-s", encoderVifIp(uplink)], true);
 Při použití kódu buďte obezřetní. 3. Ensure conntrack is included in client/modules/ctrlink_relay/install/ dependencies if not already installed.
 

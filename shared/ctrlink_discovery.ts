@@ -205,10 +205,13 @@ export const CTRLINK_RELAY_WS_PROTOCOL = 1;
  * `CtrlinkRelayIface.tunnel` when the relay is offering its uplinks as UDP IP
  * tunnels; absent on direct-uplink interfaces.
  *
- * Addressing is a per-tunnel /30: the relay owns `<localAddr>` and the encoder
- * is told its `<peerAddr>` (e.g. relay `10.200.1.1/30`, encoder
- * `10.200.1.2/30`). No crypto, no key exchange — the relay pins a single peer
- * (first datagram source wins) on its side.
+ * Addressing is a per-tunnel /32: the relay owns `<localAddr>` and the encoder
+ * is told its `<peerAddr>`. The address sits in `10.<ns>.<slot+1>.x` where
+ * `<ns>` is a per-RELAY namespace octet (derived from the relay's hostname) so
+ * bonded relays exposing the same uplink don't hand the encoder colliding vif
+ * IPs (e.g. relay `10.102.1.1/32`, encoder `10.102.1.2/32`). No crypto, no key
+ * exchange — the relay pins a single peer (first datagram source wins) on its
+ * side.
  */
 export interface CtrlinkTunnelSpec {
 	/** The relay's leg TUN name this tunnel exits through (e.g. `rtltun-eth0`).
@@ -220,14 +223,16 @@ export interface CtrlinkTunnelSpec {
 	endpoint: string;
 	/** The relay's tunnel UDP listen port for THIS uplink (distinct per uplink). */
 	udpPort: number;
-	/** The relay's tunnel IP, e.g. `10.200.1.1`. */
+	/** The relay's tunnel IP, e.g. `10.102.1.1` (namespaced per relay). */
 	localAddr: string;
-	/** The encoder's tunnel IP, e.g. `10.200.1.2`. */
+	/** The encoder's tunnel IP, e.g. `10.102.1.2` (namespaced per relay). */
 	peerAddr: string;
-	/** The /30 prefix length (default `30`). */
+	/** The prefix length (default `32`). */
 	prefix: number;
-	/** 0-based stable uplink index (relay-assigned) the encoder uses to pick
-	 * its per-vif routing table number (table `101 + index`). */
+	/** 0-based stable uplink index (relay-assigned; the relay's slot). The
+	 * encoder combines this with ITS relay index to pick the per-vif routing
+	 * table (table `20 + relayIndex*10 + uplinkIndex`) — the per-relay block
+	 * keeps two relays exposing the same uplink off each other's tables. */
 	uplinkIndex: number;
 	/** Netdev MTU (relay default `1400`). */
 	mtu: number;

@@ -476,6 +476,10 @@ function configureRelayTunnelsNow(): void {
 		// `relayTunnelSpecFor` resolves it on every snapshot.
 		transportOuterIp: tunnelTransportOuterIp,
 		tunnelOfferGraceMs: cfg.tunnelOfferGraceMs,
+		// Namespace the vif address space by the relay's identity so bonded
+		// relays exposing the same uplink don't hand the encoder colliding
+		// `10.*.<slot+1>.x` vif IPs.
+		relayNamespace: RELAY_ID,
 	});
 }
 
