@@ -127,6 +127,11 @@ describe("relay data path (mocks)", () => {
         // The link-up is issued by the relay (after it owns the freshly-
         // reopened TUN), not by the backend's leg plan which predates it.
         expect(calls).toContain("ip link set dev rtltun_eth9 up");
+        // The per-TUN loose rp_filter lands at the same point (the netdev
+        // exists now, so the sysctl path resolves).
+        expect(calls).toContain(
+            "sysctl -w net.ipv4.conf.rtltun_eth9.rp_filter=1",
+        );
     });
 
     test("encoder data frame → TUN gets exact IP payload", async () => {

@@ -18,6 +18,7 @@
 
 import { networkInterfaces } from "node:os";
 import { bytesToU32, isIpv4, u32ToIp } from "./ip";
+import { setLegRpFilter } from "./nat_rules";
 import {
     DATA_HEADER_LEN,
     decodeFrame,
@@ -287,6 +288,9 @@ class RelayImpl implements UdpRelay {
             const r = await up("ip", "link", "set", "dev", this.tunName, "up");
             if (r.exitCode !== 0)
                 this.lastError = `link up ${this.tunName} failed: ${r.stdout.trim()}`;
+            // Loose rp_filter on the now-live TUN: local-bound relay traffic
+            // (SRT dest = the relay's own address) survives a strict all=2.
+            await setLegRpFilter(up, this.tunName);
         }
 
         const socketFactory: RelaySocketFactory =

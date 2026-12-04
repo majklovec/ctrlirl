@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
     applyLegPlan,
     applyVifPlan,
+    legRpFilterCommand,
     LEG_TUN_NAME_RE,
     legTable,
     planLegBaseCommands,
@@ -12,6 +13,7 @@ import {
     relayTunName,
     removeLegPlan,
     removeVifPlan,
+    setLegRpFilter,
     sweepStaleLegTuns,
 } from "../src/nat_rules";
 import type { CommandRunner } from "../src/types";
@@ -71,6 +73,12 @@ describe("planLegBaseCommands (vif-independent)", () => {
         // The base never references a vif or MASQUERADE.
         expect(cmds().some((c) => c.includes("192.168.77.13"))).toBe(false);
         expect(cmds().some((c) => c.includes("MASQUERADE"))).toBe(false);
+    });
+    test("base plan carries no sysctl (applied after the TUN exists)", () => {
+        // The per-TUN rp_filter cannot live in the base plan: it runs before
+        // the TUN netdev exists (the relay's start() reopens the TUN), and
+        // the sysctl path only resolves for live netdevs.
+        expect(cmds().some((c) => c.startsWith("sysctl"))).toBe(false);
     });
     test("carries the uplink gateway when provided", () => {
         const g = planLegBaseCommands({ ...plan, uplinkGateway: "172.21.254.48" })
@@ -181,6 +189,38 @@ describe("applyLegPlan / applyVifPlan", () => {
     test("removeVifPlan never throws", async () => {
         const { run } = recordingRunner(() => true);
         await expect(removeVifPlan(run, plan, VIF)).resolves.toBeUndefined();
+    });
+});
+
+describe("legRpFilterCommand / setLegRpFilter (local-bound SRT delivery)", () => {
+    // Loose (1) on the per-interface sysctl: OVERRIDES a strict host-wide
+    // `all=2` (the kernel only falls back to `all` when the per-interface
+    // value is 0) - required when the SRT destination is the relay's own
+    // address (local delivery through the leg TUN).
+    test("plans the per-TUN loose rp_filter", () => {
+        expect(legRpFilterCommand("rtltun_eno1")).toEqual([
+            "sysctl",
+            "-w",
+            "net.ipv4.conf.rtltun_eno1.rp_filter=1",
+        ]);
+    });
+    test("issues the sysctl through the runner", async () => {
+        const { run, calls } = recordingRunner();
+        await setLegRpFilter(run, "rtltun_eno1");
+        expect(calls).toEqual([
+            "sysctl -w net.ipv4.conf.rtltun_eno1.rp_filter=1",
+        ]);
+    });
+    test("never throws (soft dependency; a missing binary degrades only local delivery)", async () => {
+        const throwing: CommandRunner = async () => {
+            throw new Error("no sysctl binary");
+        };
+        const exitOne: CommandRunner = async () => ({
+            stdout: "boom",
+            exitCode: 1,
+        });
+        await expect(setLegRpFilter(throwing, "rtltun_x")).resolves.toBeUndefined();
+        await expect(setLegRpFilter(exitOne, "rtltun_x")).resolves.toBeUndefined();
     });
 });
 

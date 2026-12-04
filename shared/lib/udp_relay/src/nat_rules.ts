@@ -24,6 +24,18 @@
  *
  * Table numbering: the network module claims tables ≥ 100 (TABLE_BASE), so
  * relay leg tables live at 40 + slot (always < 100).
+ *
+ * Reverse-path filtering: the leg TUN's `rp_filter` is set to loose (1) at
+ * TUN-up time (`setLegRpFilter`, called from the relay's `start()` AFTER the
+ * TUN reopen - the base plan runs before the netdev exists, so it cannot set
+ * per-interface sysctls). The per-interface value OVERRIDES the host-wide
+ * `all` default (kernels only fall back to `all` when the per-interface value
+ * is 0), so a strict `all=2` host (the network module's install default)
+ * stays strict everywhere else. Loose is required for the local-delivery
+ * case: when the SRT destination is the relay's OWN address the encoder's
+ * packet must be delivered locally, and strict rp_filter on the TUN drops it
+ * (the source vif is only reachable back through this very TUN - the §16
+ * asymmetry family, local-bound variant).
  */
 
 import { CTRLINK_TUN_NAME_RE } from "../../../ctrlink_discovery";
@@ -147,6 +159,33 @@ export function planLegBaseCommands(p: LegPlan): Cmd[] {
 }
 
 /**
+ * The per-leg-TUN reverse-path-filter command: loose (1) so local-bound
+ * relay traffic (SRT destination = the relay's own address) is not dropped
+ * on a strict `all=2` host. See the file header for the reasoning.
+ */
+export function legRpFilterCommand(tun: string): Cmd {
+    return ["sysctl", "-w", `net.ipv4.conf.${tun}.rp_filter=1`];
+}
+
+/**
+ * Set the leg TUN's `rp_filter` to loose. MUST be called after the TUN netdev
+ * exists (the relay's `start()` after `ip link set up`): the base plan runs
+ * before the TUN reopen, and the sysctl path only exists for live netdevs.
+ * Best-effort (soft dependency): a missing `sysctl` binary never fails the
+ * leg - forwarding works without it, only the local-delivery case degrades.
+ */
+export async function setLegRpFilter(
+    runCommand: CommandRunner,
+    tun: string,
+): Promise<void> {
+    try {
+        await runCommand(...legRpFilterCommand(tun));
+    } catch {
+        // best effort
+    }
+}
+
+/**
  * The vif-SPECIFIC command plan, applied once the encoder's vif is learned
  * from the wire: the `to vif/32 dev tun` reply route (main table) and, when
  * NAT is on, the MASQUERADE keyed on that vif. This is the piece that the
@@ -232,7 +271,11 @@ export function planVifRemoval(p: LegPlan, vifIp: string): Cmd[] {
     return cmds;
 }
 
-/** The command plan that tears a leg down (base, inverse, best-effort). */
+/**
+ * The command plan that tears a leg down (base, inverse, best-effort). The
+ * per-TUN `rp_filter` sysctl needs no removal: it lives on the TUN netdev and
+ * disappears with it (`ip link del`).
+ */
 export function planLegRemoval(p: LegPlan): Cmd[] {
     const table = legTable(p.slot);
     const cmds: Cmd[] = [
@@ -248,7 +291,9 @@ export function planLegRemoval(p: LegPlan): Cmd[] {
 
 /**
  * Apply a command plan. `del`/`-D` steps (the ones that clear stale state)
- * may fail; the real `add`/`insert` failures are surfaced.
+ * may fail; the real `add`/`insert` failures are surfaced. (The per-TUN
+ * `rp_filter` sysctl is NOT part of the plan - it must land after the TUN
+ * exists and is applied by `setLegRpFilter`.)
  */
 async function applyCommands(
     runCommand: CommandRunner,
