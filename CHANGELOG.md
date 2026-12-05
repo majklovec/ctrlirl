@@ -1,3 +1,10 @@
+## [12.16.5](https://github.com/majklovec/ctrlirl/compare/v12.16.4...v12.16.5) (2026-12-05)
+
+
+### Bug Fixes
+
+* **software_update:** hide card until enabled ([c9b3731](https://github.com/majklovec/ctrlirl/commit/c9b3731e7c379eeadad95c7150cafe3d3bcaa471))
+
 ## [12.16.4](https://github.com/majklovec/ctrlirl/compare/v12.16.3...v12.16.4) (2026-12-05)
 
 
