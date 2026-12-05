@@ -48,11 +48,12 @@ async function main(): Promise<void> {
 		stopRemote();
 		// Force-exit if graceful teardown hangs (e.g. a stuck TUN/VIF stop),
 		// so Ctrl+C can always stop the process.
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// disable the force-exit exactly when teardown hangs.
 		const forceExit = setTimeout(() => {
 			logger.warn("Shut down timed out — forcing exit");
 			process.exit(1);
 		}, 8000);
-		forceExit.unref?.();
 		try {
 			// A single module's teardown must not turn a graceful Ctrl+C into
 			// a hard crash: stopModules/flushLog are best-effort on the way out,

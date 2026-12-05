@@ -78,8 +78,9 @@ function startNativeMetrics(registry: MetricsRegistry, role: string): void {
 		mem.set(process.memoryUsage().rss);
 	};
 	tick();
+	// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+	// silently freeze the native gauges.
 	nativeTimer = setInterval(tick, NATIVE_INTERVAL_MS);
-	nativeTimer.unref?.();
 }
 
 /**

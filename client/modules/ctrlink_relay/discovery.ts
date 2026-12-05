@@ -396,11 +396,12 @@ export function startAnnouncing(
 			`discovery advertise started → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} every ${CTRLINK_ANNOUNCE_INTERVAL_MS}ms via [${via}]`,
 		);
 		tickAnnounce(buildPayload);
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// silently stop the announces.
 		timer = setInterval(
 			() => tickAnnounce(buildPayload),
 			CTRLINK_ANNOUNCE_INTERVAL_MS,
 		);
-		timer.unref?.();
 	})();
 }
 
@@ -542,8 +543,9 @@ export function startListeningForEncoders(
 			for (const id of sweepEncoders())
 				log.info(`encoder ${id} expired (no announce)`);
 		};
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// silently stop the sweep (expired encoders never reaped).
 		encoderSweepTimer = setInterval(sweep, CTRLINK_ANNOUNCE_INTERVAL_MS);
-		encoderSweepTimer.unref?.();
 	} catch (e) {
 		log.warn(`encoder discovery listen failed: ${String(e)}`);
 		stopListeningForEncoders();

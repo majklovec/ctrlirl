@@ -1281,7 +1281,8 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
 				/* close handler owns the re-dial */
 			}
 		}, CTRLINK_ANNOUNCE_INTERVAL_MS);
-		st.hbeat.unref?.();
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// silently stop the WS keepalive pings.
 		log.info(
 			`ctrlink_relayWS connected to encoder ${e.encoderId} — snapshot sent (${ifaces.length} iface(s))`,
 		);
@@ -1323,7 +1324,8 @@ function startEncoderChannel(e: CtrlinkDiscoveredEncoder): void {
 				const fresh = knownEncoders().find((x) => x.encoderId === e.encoderId);
 				if (fresh) startEncoderChannel(fresh);
 			}, ENCODER_WS_RECONNECT_MS);
-			st.timer.unref?.();
+			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+			// silently drop the reconnect attempt.
 		}
 	};
 	ws.onerror = (): void => {}; // the close handler carries the reason
@@ -1552,7 +1554,8 @@ function startDiscovery(): void {
 				log.warn(`encoder discovery sweep failed: ${errorMessage(err)}`),
 			);
 		}, CTRLINK_ANNOUNCE_INTERVAL_MS);
-		encoderSweep.unref?.();
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// silently stop the encoder sweep (expired encoders never reaped).
 	}
 }
 
@@ -1772,7 +1775,9 @@ const registration: BackendModule<ModuleCore> = {
 			}
 		};
 		update();
-		setInterval(update, 10_000).unref?.();
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// silently freeze these gauges.
+		setInterval(update, 10_000);
 	},
 	async status() {
 		return {

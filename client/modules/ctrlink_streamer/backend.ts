@@ -527,7 +527,8 @@ function startVifWatchdog(): void {
 			log.warn(`periodic vif reconcile failed: ${errorMessage(e)}`),
 		);
 	}, VIF_RECONCILE_INTERVAL_MS);
-	vifWatchdog.unref?.();
+	// No `unref`: Bun's `Timeout.unref()` clears the timer, which would stop
+	// the watchdog entirely (dead vifs would never be rebuilt).
 }
 
 function stopVifWatchdog(): void {

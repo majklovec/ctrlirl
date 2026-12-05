@@ -309,8 +309,9 @@ function startLegWatchdog(): void {
 	telemetryDownSince = 0;
 	linksDownSince = 0;
 	noMediaSince = 0;
+	// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+	// silently stop the leg watchdog (a dead SRTLA leg never detected).
 	legWatchdog = setInterval(tickLegWatchdog, LEG_WATCHDOG_INTERVAL_MS);
-	legWatchdog.unref?.();
 }
 
 function stopLegWatchdog(): void {

@@ -688,7 +688,9 @@ const registration: BackendModule<ModuleCore> = {
 		}) as GaugeHandle;
 		const update = () => gauge.set(streaming ? 1 : 0);
 		update();
-		setInterval(update, 10_000).unref?.();
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// silently freeze this gauge.
+		setInterval(update, 10_000);
 	},
 	async status() {
 		// The low-bitrate switcher's live state (null = not running): the card

@@ -138,8 +138,8 @@ export function startDiscovering(
 		() => sweepStaleRelays(opts.protectedHosts),
 		CTRLINK_ANNOUNCE_TTL_MS / 3,
 	);
-	// Don't keep the process alive solely for discovery.
-	sweep.unref?.();
+	// No `unref`: Bun's `Timeout.unref()` clears the timer, which would stop
+	// the TTL sweep (stale relays would never be reaped).
 	sweeper = sweep;
 	return [...relays.values()];
 }
@@ -417,8 +417,9 @@ export function startEncoderAnnouncing(
 				`encoder announce started → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} every ${CTRLINK_ANNOUNCE_INTERVAL_MS}ms`,
 			);
 			send();
+			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+			// silently stop the announces (relays would reap this encoder).
 			announceTimer = setInterval(send, CTRLINK_ANNOUNCE_INTERVAL_MS);
-			announceTimer.unref?.();
 		});
 		announceSocket = s;
 	} catch (e) {

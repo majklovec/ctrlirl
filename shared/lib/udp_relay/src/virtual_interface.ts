@@ -258,9 +258,10 @@ class VifImpl implements VirtualInterface {
                 );
             }
         }, this.keepaliveIntervalMs);
-        // Don't keep the process alive just for keepalives.
-        if (typeof (this.keepaliveTimer as any)?.unref === "function")
-            (this.keepaliveTimer as any).unref();
+        // No `unref`: Bun's `Timeout.unref()` CLEARS the timer, which would
+        // silently stop every keepalive — the relay would then reap the peer
+        // and both tunnel legs die. The process stays alive anyway (the TUN
+        // reader and the UDP socket hold it), so nothing needs unref-ing.
     }
 
     async stop(): Promise<void> {

@@ -65,8 +65,9 @@ export function startMetricsReporter(
 	};
 
 	flush(); // once on start (the link may be down — the interval recovers)
+	// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+	// silently stop the periodic reports.
 	const timer = setInterval(flush, interval);
-	timer.unref?.();
 
 	return {
 		flush,

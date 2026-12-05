@@ -203,7 +203,9 @@ const registration: BackendModule<ModuleCore> = {
 			});
 		};
 		refresh();
-		setInterval(refresh, 30_000).unref?.();
+		// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+		// silently stop the modem signal refresh.
+		setInterval(refresh, 30_000);
 	},
 	async status() {
 		return { modems: await modemStatus() };

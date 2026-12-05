@@ -57,8 +57,9 @@ export function createRelayRateSampler(relays: ReadonlyMap<string, UdpRelay>) {
 	return {
 		start(): void {
 			if (timer) return;
+			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+			// silently stop the rate sampling.
 			timer = setInterval(sample, RATE_SAMPLE_MS);
-			timer.unref?.();
 		},
 		stop(): void {
 			if (timer) clearInterval(timer);

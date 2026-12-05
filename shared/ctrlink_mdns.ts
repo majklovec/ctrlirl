@@ -295,8 +295,9 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 				opts.onAdvertise?.(ts);
 			};
 			tick();
+			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+			// silently stop the refresh (the record would expire).
 			timer = setInterval(tick, MDNS_REFRESH_MS);
-			timer.unref?.();
 			log.info(
 				`advertising ${instanceName} every ${MDNS_REFRESH_MS}ms`,
 			);
@@ -402,8 +403,9 @@ export function startMdnsBrowser(opts: MdnsBrowserOptions): () => void {
 				});
 			};
 			tick();
+			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
+			// silently stop the refresh queries.
 			timer = setInterval(tick, MDNS_REFRESH_MS);
-			timer.unref?.();
 			log.info(`browsing ${opts.service}`);
 		});
 		socket = s;
