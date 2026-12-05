@@ -1,3 +1,10 @@
+## [12.16.4](https://github.com/majklovec/ctrlirl/compare/v12.16.3...v12.16.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **srtla:** keep the uplinks file in sync with the live bond ([93c4a87](https://github.com/majklovec/ctrlirl/commit/93c4a87a1e09221e044c216393426dc7524e15fb))
+
 ## [12.16.3](https://github.com/majklovec/ctrlirl/compare/v12.16.2...v12.16.3) (2026-12-04)
 
 
