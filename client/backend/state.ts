@@ -18,12 +18,13 @@
  * next save moves them into state.json (they drop out of config.json).
  */
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { ModuleSlice } from "../../shared/contracts/backend_module";
 import {
 	asLanguage,
 	DEFAULT_LANGUAGE,
+	isLanguage,
 	type Language,
 	setCurrentLanguage,
 } from "../../shared/i18n";
@@ -249,10 +250,7 @@ export async function completeSetup(): Promise<void> {
  */
 export const state: PersistentState =
 	CONFIG_EXISTS || STATE_EXISTS
-		? fromConfig(
-				INITIAL_CONFIG,
-				STATE_EXISTS ? INITIAL_STATE : INITIAL_CONFIG,
-			)
+		? fromConfig(INITIAL_CONFIG, STATE_EXISTS ? INITIAL_STATE : INITIAL_CONFIG)
 		: { settings: {}, autostart: false, data: {} };
 
 // Seed the change detectors with the canonical form of the loaded files so the
@@ -275,6 +273,15 @@ lastState = stableStringify(state.data);
 		existsBefore &&
 		(!state.settings.uuid || state.settings.language === undefined);
 	state.settings.uuid ||= randomUUID();
+	// A fresh device may have its UI language preselected by the image:
+	// /root/.language holds a bare language code (e.g. "cs"). An invalid or
+	// missing file leaves the default in place.
+	if (!existsBefore && state.settings.language === undefined) {
+		const probe = await readFile("/root/.language", "utf8")
+			.then((raw) => raw.trim())
+			.catch(() => "");
+		if (isLanguage(probe)) state.settings.language = probe;
+	}
 	state.settings.language ??= DEFAULT_LANGUAGE;
 	if (migrateLegacy || backfill) await saveState(migrateLegacy);
 }

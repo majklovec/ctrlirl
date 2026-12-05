@@ -32,6 +32,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { hostname } from "node:os";
 import type { Params } from "../../shared/contracts/backend_module";
 import { LANGUAGES, setCurrentLanguage, t } from "../../shared/i18n";
 import { isLoggedMethod, methodLog } from "../../shared/log_messages";
@@ -72,8 +73,8 @@ import {
 	moduleSetupInfo,
 	moduleStatuses,
 	optionalModuleInfo,
-	restartModule,
 	resetModulesForRole,
+	restartModule,
 	safeModules,
 	seedOptionalModules,
 	setModuleEnabled,
@@ -332,7 +333,8 @@ const CORE_METHODS: Record<string, Method> = {
 	},
 	"setup.get": async () => ({
 		required: setupRequired,
-		hostname: state.settings.hostname ?? "",
+		// Prefill the wizard's device-name field with the system hostname.
+		hostname: state.settings.hostname || (setupRequired ? hostname() : ""),
 		color: state.settings.color ?? DEFAULT_COLOR,
 		language: uiLanguage(),
 		...(await moduleSetupInfo()),
