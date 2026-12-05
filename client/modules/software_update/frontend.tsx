@@ -205,6 +205,9 @@ const module: FrontendModule = {
 	title: "Software Update",
 	order: 90,
 	log,
+	// The module is optional (default-off); hide its card until the operator
+	// enables it — `moduleCards` keeps only `available(status)` modules.
+	available: (status) => status.modules.software_update?.enabled === true,
 	defaultSize: { w: 4, h: 6 },
 	minSize: { w: 3, h: 5 },
 	handleEvent: (event, data, host) => {
