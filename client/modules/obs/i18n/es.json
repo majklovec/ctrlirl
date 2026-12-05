@@ -7,7 +7,7 @@
     "obs.next": "siguiente en {{seconds}}s",
     "obs.no_inputs": "Sin entradas",
     "obs.no_scenes": "Sin escenas",
-    "obs.offline": "offline",
+    "obs.offline": "sin conexión",
     "obs.output": "Salida",
     "obs.pause": "Pausar",
     "obs.paused": "en pausa",

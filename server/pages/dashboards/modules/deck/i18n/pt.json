@@ -14,7 +14,7 @@
     "deck.params_invalid": "Botão {{index}}: os parâmetros têm de ser um objeto JSON",
     "deck.orphan_blocks_save": "Remova os botões indisponíveis antes de guardar",
     "deck.remove": "Remover",
-    "deck.badge_online": "{{online}}/{{total}} online",
+    "deck.badge_online": "{{online}}/{{total}} ligados",
     "deck.no_devices": "Ainda sem dispositivos – ligue um para escolher as suas ações.",
     "deck.layout_hint": "Arraste uma tecla para movê-la, arraste uma borda para redimensioná-la, clique para editá-la."
 }

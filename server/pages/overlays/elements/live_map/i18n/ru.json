@@ -14,7 +14,7 @@
     "overlay.live_map_marker_list": "Список маркеров",
     "overlay.live_map_add_marker": "Добавить маркер",
     "overlay.live_map_remove_marker": "Удалить маркер",
-    "overlay.live_map_marker_icon_default": "Default",
+    "overlay.live_map_marker_icon_default": "По умолчанию",
     "overlay.live_map_icon_group_color": "Цвет",
     "overlay.live_map_icon_group_single": "Одноцветные",
     "overlay.live_map_marker_size": "Размер маркера (px)",

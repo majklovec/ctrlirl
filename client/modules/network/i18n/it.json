@@ -5,7 +5,7 @@
     "dev.link_bitrate_title": "Bitrate dell'interfaccia nel tempo",
     "dev.link_rtt_title": "Tempo di andata e ritorno nel tempo",
     "dev.signal_title": "Qualità del segnale nel tempo",
-    "dev.link_min_rtt": "min {{rtt}} ms",
+    "dev.link_min_rtt": "min. {{rtt}} ms",
     "dev.link_score": "punteggio {{score}}",
     "dev.link_share_title": "{{percentage}}% del totale (RTT min {{rtt}} ms)",
     "dev.link_sole": "unico collegamento",

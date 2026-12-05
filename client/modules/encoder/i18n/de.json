@@ -3,7 +3,7 @@
     "dev.apply_cera": "Einstellungen anwenden",
     "dev.audio_pipeline_default": "Pipeline-Standard",
     "dev.badge.restarting": "Neustart",
-    "dev.badge.streaming": "streaming",
+    "dev.badge.streaming": "überträgt",
     "dev.balancer.adaptive": "Adaptiv (RTT + Puffer)",
     "dev.balancer.aimd": "AIMD (wie TCP)",
     "dev.balancer.fixed": "Feste Bitrate",

@@ -32,7 +32,7 @@
     "mlog.done.modem_reset": "Modem #{{index}} reiniciado",
     "mlog.done.modem_scan": "Modem #{{index}} network scan finished",
     "mlog.done.modem_setup": "Modem #{{index}} network configured",
-    "wtype.modems": "Modems",
+    "wtype.modems": "Módens",
     "wtype.network": "Rede",
     "dev.keepalive_ok": "Keepalive UDP enviado para {{target}}:{{port}} (entrega não confirmada) · {{time}}",
     "dev.keepalive_fail": "Falha ao enviar keepalive UDP para {{target}}:{{port}} · {{time}}"

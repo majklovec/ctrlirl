@@ -11,7 +11,7 @@
     "stats.start": "Inicio",
     "stats.duration": "Duración",
     "stats.title": "Título",
-    "stats.offline": "offline",
+    "stats.offline": "sin conexión",
     "stats.spark_pending": "recopilando muestras…",
     "stats.viewers": "espectadores",
     "stats.viewers_zero": "espectadores",

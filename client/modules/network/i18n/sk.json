@@ -5,7 +5,7 @@
     "dev.link_bitrate_title": "Bitrate rozhrania v čase",
     "dev.link_rtt_title": "Čas odzvyku v čase",
     "dev.signal_title": "Kvalita signálu v čase",
-    "dev.link_min_rtt": "min {{rtt}} ms",
+    "dev.link_min_rtt": "min. {{rtt}} ms",
     "dev.link_score": "skóre {{score}}",
     "dev.link_share_title": "{{percentage}}% celku (min RTT {{rtt}} ms)",
     "dev.link_sole": "jediná linka",
