@@ -1,3 +1,10 @@
+# [12.17.0](https://github.com/majklovec/ctrlirl/compare/v12.16.7...v12.17.0) (2026-12-05)
+
+
+### Features
+
+* **setup:** preselect language from /root/.language and prefill hostname ([5685298](https://github.com/majklovec/ctrlirl/commit/568529882050d49e9e16292fba82842c95234ba9))
+
 ## [12.16.7](https://github.com/majklovec/ctrlirl/compare/v12.16.6...v12.16.7) (2026-12-05)
 
 
