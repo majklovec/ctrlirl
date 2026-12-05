@@ -1,3 +1,10 @@
+## [12.16.7](https://github.com/majklovec/ctrlirl/compare/v12.16.6...v12.16.7) (2026-12-05)
+
+
+### Bug Fixes
+
+* **timers:** drop Bun-unref on functional intervals — unref() clears the timer ([86bce29](https://github.com/majklovec/ctrlirl/commit/86bce298b090126c04b2b8f517db5b67a3b33279))
+
 ## [12.16.6](https://github.com/majklovec/ctrlirl/compare/v12.16.5...v12.16.6) (2026-12-05)
 
 
