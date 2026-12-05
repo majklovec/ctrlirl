@@ -32,10 +32,10 @@ A role is a directory under `client/roles/<role>/` with a `role.json` that lists
 
 | Role                | What it does                                                  | Key modules                                    | Capabilities it provides / consumes                                    |
 | ------------------- | ------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
-| `encoder` (default) | Runs ctrlirl-coder with its built-in SRTLA sender             | `encoder`, `network`, `srtla`, `modems`, `obs` | provides `stream.encoder`; consumes `network.uplinks`, `modems.source` |
-| `obs`               | Connects to OBS Studio and exposes a scene switcher           | `obs`                                          | provides `obs.events`                                                  |
-| `broadcaster`       | SRTLA ingress + RTMP output via ffmpeg                        | `broadcaster`                                  | provides `broadcast.outputs`                                           |
-| `ctrlink_relay`     | Extends the relay's LAN uplinks to the encoder over WireGuard | `ctrlink_relay`                                | provides `ctrlink.lan` (per-uplink WireGuard tunnels)                  |
+| `encoder` (default) | Runs ctrlirl-coder with its built-in SRTLA sender             | `encoder`, `network`, `srtla`, `modems`, `ctrlink_streamer` | provides `network.uplinks`, `network.ctrlink`; consumes `network.interfaces`, `modems.source` |
+| `obs`               | Connects to OBS Studio and exposes a scene switcher           | `obs`                                          | provides `streamdeck.events`                                           |
+| `broadcaster`       | SRTLA ingress + RTMP output via ffmpeg                        | `broadcaster`                                  | provides `streamdeck.events`                                           |
+| `ctrlink_relay`     | Extends the relay's LAN uplinks to the encoder over plain-UDP↔TUN tunnels | `ctrlink_relay`, `network`, `modems`           | provides `network.ctrlink` (per-uplink tunnel offers)                  |
 
 <!-- IMAGE: device dashboard / role picker — e.g. ![Roles](docs/img/roles.png) -->
 
@@ -60,23 +60,31 @@ These run on the box, under `client/modules/`.
 | `encoder`          | Starts and supervises `ctrlirl-coder` with selectable native SRT or bonded SRTLA output. Pipeline discovery, automatic restart, live bitrate.                             |
 | `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                                    |
 | `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the SRTLA uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`. |
-| `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions. Provides `modems.source`.                                                         |
+| `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions, RAT band selection, autodial and a dual-stack UDP keepalive that holds the cellular bearer open. Provides `modems.source`. |
 | `obs`              | Native obs-websocket v5 connection; forwards events into the device event stream.                                                                                         |
 | `broadcaster`      | SRTLA ingress + RTMP publishing via ffmpeg.                                                                                                                               |
 | `ssh`              | sshd management and SSH account password handling.                                                                                                                        |
 | `ctrlink_relay`    | Creates one plain-UDP↔TUN leg per uplink on the relay box (leg TUN `rtltun_<if>`, see **Ctrlink** below).                                                                 |
-| `ctrlink_streamer` | Creates the matching `rltun<R>_<if>` TUN virtual interfaces on the encoder, so each relay uplink provides full Internet egress.                                           |
+| `ctrlink_streamer` | Creates the matching `rltun<R>_<if>` TUN virtual interfaces on the encoder and registers their IPs as SRTLA uplinks, so each relay uplink provides full Internet egress.  |
+| `led`               | Drives the Pi board LEDs (blue / green) through their sysfs triggers; named states let other modules mark their phase. Provides `led.control`.                            |
+| `speedtest`         | Runs `librespeed-cli` against a LibreSpeed server and streams live NDJSON progress to the device card.                                                                    |
+| `streamdeck`        | Reads Elgato Stream Deck presses over USB HID; pushes `streamdeck.press` / `.release` events and provides `streamdeck.events`.                                            |
+| `systeminfo`        | Board-agnostic hardware telemetry (CPU, disk, network, temperatures) from an auto-detected provider.                                                                      |
+| `software_update`   | apt-based system updates with streaming `dist-upgrade` progress and reboot detection; opt-in per role (`optional-off`).                                                  |
+| `uvc`               | Reads/writes UVC standard controls (brightness, contrast, gain, exposure, focus, zoom) of USB webcams. Provides `uvc.devices`.                                            |
+| `wifi`              | WiFi uplink through NetworkManager (`nmcli`) — scan, connect/disconnect, persist the network parameters.                                                                  |
 
 ### Server modules
 
-These run inside the control server / dashboard, under `server/pages/<slice>/modules/`, and are loaded only when their slice is active.
+These run inside the control server / dashboard, under `server/pages/<slice>/modules/` (or as an overlay element with its own backend), and are loaded only when their slice is active.
 
 | Module             | Description                                                   |
 | ------------------ | ------------------------------------------------------------- |
-| `stats`            | Channel stat widgets.                                         |
-| `chat`             | Chat widget + OBS overlay element.                            |
-| `deck`             | Fleet dashboard widget — a virtual StreamDeck across devices. |
-| `overlay_elements` | Built-in OBS overlay elements (plugins only, no backend).     |
+| `stats`            | Per-platform channel stat widgets (YouTube, Twitch, TikTok, Kick) with live charts. |
+| `chat`             | The server-side chat hub — one provider per platform channel shared by all chat widgets, feeding the dashboard and the OBS overlay element; TTS reads messages aloud. |
+| `deck`             | Fleet dashboard widget ("Buttons") — a virtual StreamDeck across devices; a button fires another module's method on the device it names. |
+| `overlay_elements` | Built-in OBS overlay elements (frontend plugins) plus the scene-token WebSocket route for the chat feed. |
+| `webrtc`           | A standalone WebRTC overlay element: publishes a phone camera/screen feed to the overlay via its own signaling backend. |
 
 ### Capability bus
 
@@ -110,6 +118,9 @@ The tunnels are negotiated over the same control channel that carries SRTLA disc
 - [ctrlirl-coder](https://github.com/majklovec/ctrlirl-coder) (encoder, with its built-in SRTLA sender) and `srtla_rec` (broadcaster)
 - `ffmpeg` for the `broadcaster` module
 - `sshd` for the `ssh` module
+- `librespeed-cli` for the `speedtest` module (auto-downloaded from GitHub releases when missing)
+- `nmcli` (NetworkManager) for the `wifi` module
+- The native `usb` addon (and libusb) for the `uvc` module
 
 Modules check for their own dependencies at startup and log what is missing.
 
