@@ -42,12 +42,26 @@ export const { uplinks: UPLINKS_FILE } = cli({
 	},
 }).parseSync();
 const FAILOVER_INTERVAL_MS = 2000;
+/** How often the uplinks file is re-pushed from the live bond. The event
+ * paths (netlink monitor, manual reconciles) can miss a change (an interface
+ * that comes up after boot, a reconcile that ran during a transient down
+ * window, a wedged event loop) and nothing else re-derives the file — the
+ * periodic resync is what heals a stale file. Cheap: it only writes when the
+ * content differs from disk. */
+const UPLINKS_RESYNC_INTERVAL_MS = 5000;
 const CONNECTIVITY_HOST = "www.gstatic.com";
 const CONNECTIVITY_PATH = "/generate_204";
 const CONNECTIVITY_TIMEOUT_MS = 2000;
 
 let core: ModuleCore;
 let netIfaces: NetworkInterfaces;
+
+/** The uplinks file path (test seam: parallel test files point it at a
+ * fixture so two workers never write the real `/tmp/srtla_ips.txt` at once). */
+let uplinksFilePath = UPLINKS_FILE;
+export function setUplinksFileForTest(path: string | null): void {
+	uplinksFilePath = path ?? UPLINKS_FILE;
+}
 
 export function bindSrtlaCore(c: ModuleCore, net: NetworkInterfaces): void {
 	core = c;
@@ -465,6 +479,44 @@ export function stopDefaultRouteFailover(): void {
 	failoverTimer = null;
 }
 
+// ----------------------------------------------------------------------
+// Periodic uplinks-file resync
+// ----------------------------------------------------------------------
+let resyncTimer: ReturnType<typeof setInterval> | null = null;
+/** Test seam: replace the resync interval (0 disables it). */
+let resyncIntervalMs = UPLINKS_RESYNC_INTERVAL_MS;
+export function setUplinksResyncIntervalForTest(ms: number): void {
+	resyncIntervalMs = ms;
+}
+/** Test seam: run one resync tick on demand (deterministic healing). */
+export async function runUplinksResyncOnceForTest(): Promise<void> {
+	try {
+		await syncUplinksAndNotify();
+	} catch (err: unknown) {
+		log.warn(`Uplinks resync failed: ${errorMessage(err)}`);
+	}
+}
+
+/** Idempotently start the periodic uplinks-file resync: it re-derives the
+ * file from the live selection + programmatic uplinks, so a stale file
+ * (written during a transient down window, wiped /tmp, an external edit, a
+ * missed event) converges within one interval. */
+export function startUplinksResync(): void {
+	if (resyncTimer) return;
+	resyncTimer = setInterval(() => {
+		// Best-effort: a failure is logged inside and never becomes fatal.
+		void syncUplinksAndNotify().catch((err: unknown) =>
+			log.warn(`Uplinks resync failed: ${errorMessage(err)}`),
+		);
+	}, resyncIntervalMs);
+}
+
+export function stopUplinksResync(): void {
+	if (!resyncTimer) return;
+	clearInterval(resyncTimer);
+	resyncTimer = null;
+}
+
 /** The main-table default route (iface + source IP) — the failover's anchor. */
 async function defaultRouteDetails(): Promise<{
 	iface: string;
@@ -510,7 +562,7 @@ async function syncUplinksFile(known?: {
 			all.filter((i) => !selected.includes(i)).map((i) => i.ip),
 		);
 		const content = lines.map((line) => `${line}\n`).join("");
-		const onDisk = await Bun.file(UPLINKS_FILE)
+		const onDisk = await Bun.file(uplinksFilePath)
 			.text()
 			.catch(() => null);
 		const previous = core.config.DRY_RUN ? (dryRunUplinks ?? onDisk) : onDisk;
@@ -520,7 +572,7 @@ async function syncUplinksFile(known?: {
 			dryRunUplinks = content;
 			return { ips, lines, changed };
 		}
-		await core.writeFileAtomic(UPLINKS_FILE, content);
+		await core.writeFileAtomic(uplinksFilePath, content);
 		log.info(
 			lines.length
 				? `Uplinks file updated: ${lines.join(", ")}`
@@ -646,7 +698,7 @@ export async function ensureUplinksFile(): Promise<void> {
 		const lines = await syncUplinksAndNotify();
 		if (lines.length === 0) log.warn("No interfaces selected for bonding.");
 	} catch (err: unknown) {
-		log.warn(`Could not sync ${UPLINKS_FILE}: ${errorMessage(err)}`);
+		log.warn(`Could not sync ${uplinksFilePath}: ${errorMessage(err)}`);
 	}
 }
 

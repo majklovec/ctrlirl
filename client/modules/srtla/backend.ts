@@ -34,7 +34,9 @@ import {
 	removeProgrammaticUplink,
 	seedManagedTableCount,
 	startDefaultRouteFailover,
+	startUplinksResync,
 	stopDefaultRouteFailover,
+	stopUplinksResync,
 	UPLINKS_FILE,
 } from "./routing";
 import type { NetworkInterfaces, UplinkEntry } from "./types";
@@ -91,6 +93,7 @@ const registration: BackendModule<ModuleCore> = {
 			log.info(`SRTLA uplinks: ${result.ips.join(", ")}`);
 		}
 		startDefaultRouteFailover();
+		startUplinksResync();
 	},
 	async stop() {
 		reconcileUnsub?.();
@@ -98,6 +101,7 @@ const registration: BackendModule<ModuleCore> = {
 		selfGenUnsub?.();
 		selfGenUnsub = undefined;
 		stopDefaultRouteFailover();
+		stopUplinksResync();
 	},
 	async dispatch(method: string) {
 		throw new Error(`unknown method ${method}`);

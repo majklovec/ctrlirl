@@ -253,21 +253,86 @@ let monitorDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let monitorBusy = false;
 let monitorPending = false;
 let monitorWanted = false;
+let monitorBusySince = 0;
+/** Generation of the in-flight pass; a stale pass must not clear state
+ * owned by a newer one. */
+let monitorPassGen = 0;
+/** A reconcile pass that has been running longer than this is treated as
+ * stuck (a wedged handler would otherwise queue every later event behind it
+ * forever). Mirrors RECONCILE_STUCK_MS in the ctrlink_streamer udpip. */
+const MONITOR_STUCK_MS = 30_000;
+let monitorStuckMs = MONITOR_STUCK_MS;
+/** Test seam: shorten the stuck threshold. */
+export function setMonitorStuckMsForTest(ms: number): void {
+	monitorStuckMs = ms;
+}
+/** Test seam: run one reconcile pass the same way a netlink event would. */
+export function runReconcileForTest(reason: string): Promise<void> {
+	return runReconcile(reason);
+}
 
-/** Run every reconcile handler now; aggregates their results. */
-async function runReconcileHandlers(): Promise<{
+/** Run every reconcile handler now; aggregates their results. `timeoutMs`
+ * bounds the pass (the monitor passes one so a wedged handler cannot hold
+ * the pass flag forever; the manual path has no bound and reports the true
+ * outcome to the caller). */
+async function runReconcileHandlers(timeoutMs?: number): Promise<{
 	ok: boolean;
 	changed: boolean;
 	error?: string;
 }> {
-	const results = await Promise.all(
-		[...reconcileHandlers].map((handler) =>
-			handler().catch((err: unknown) => {
-				log.warn(`Reconcile handler failed: ${errorMessage(err)}`);
-				return { ok: false, changed: false, error: errorMessage(err) };
-			}),
-		),
-	);
+	let timeout: ReturnType<typeof setTimeout> | undefined;
+	// No `unref`: Bun's `Timeout.unref()` clears the timer. A running pass
+	// must still end on its own, even when nothing else is scheduled.
+	const timedOut = timeoutMs
+		? new Promise<never>((_, reject) => {
+				timeout = setTimeout(
+					() => reject(new Error("reconcile pass timed out")),
+					timeoutMs,
+				);
+			})
+		: null;
+	let results: unknown[];
+	try {
+		results = timedOut
+			? // The timeout leg rejects, so a slow pass settles as a rejection.
+				((await Promise.race([
+					Promise.all(
+						[...reconcileHandlers].map((handler) =>
+							handler().catch((err: unknown) => {
+								log.warn(`Reconcile handler failed: ${errorMessage(err)}`);
+								return {
+									ok: false,
+									changed: false,
+									error: errorMessage(err),
+								};
+							}),
+						),
+					),
+					timedOut,
+				])) as unknown[])
+			: ((await Promise.all(
+					[...reconcileHandlers].map((handler) =>
+						handler().catch((err: unknown) => {
+							log.warn(`Reconcile handler failed: ${errorMessage(err)}`);
+							return {
+								ok: false,
+								changed: false,
+								error: errorMessage(err),
+							};
+						}),
+					),
+				)) as unknown[]);
+	} catch {
+		// Timed out: the slow handlers keep draining in the background, but
+		// this pass moves on so the monitor can reconcile again.
+		return {
+			ok: false,
+			changed: false,
+			error: `reconcile pass timed out after ${timeoutMs}ms`,
+		};
+	} finally {
+		if (timeout) clearTimeout(timeout);
+	}
 	const errors: string[] = [];
 	let changed = false;
 	for (const r of results) {
@@ -310,37 +375,50 @@ function scheduleReconcile(reason: string): void {
 
 async function runReconcile(reason: string): Promise<void> {
 	if (monitorBusy) {
-		monitorPending = true;
-		return;
-	}
-	monitorBusy = true;
-	try {
-		const result = await runReconcileHandlers();
-		if (!result.ok) {
-			log.warn(`reconcile failed: ${result.error}`);
+		// A pass older than the stuck threshold is wedged: run over it so a
+		// hung handler cannot block every later event (the file keeps
+		// converging on the next live detection).
+		if (Date.now() - monitorBusySince <= monitorStuckMs) {
+			monitorPending = true;
 			return;
 		}
-		if (result.changed) {
+		log.warn(
+			`previous reconcile pass stuck for ${Math.round((Date.now() - monitorBusySince) / 1000)}s — overriding`,
+		);
+	}
+	monitorBusy = true;
+	monitorBusySince = Date.now();
+	const passGen = ++monitorPassGen;
+	try {
+		const result = await runReconcileHandlers(monitorStuckMs);
+		if (result.ok && result.changed) {
 			// `Uplinks file updated: ...` (from the srtla reconcile) carries
 			// the IPs; the srtla reconcile already ran the uplinks-changed
 			// handlers.
 			log.info(`${reason}: uplinks changed — SRTLA reloaded`);
-		} else if (process.env.NETWORK_VERBOSE) {
+		} else if (result.ok && process.env.NETWORK_VERBOSE) {
 			// No-ops are routine (any route event fires a reconcile); log them
 			// only when explicitly debugging the monitor.
 			log.info(`${reason}: uplinks unchanged — no reload`);
 		}
-		// The interface set (any interface, not only bonded ones) may have
-		// changed without the uplinks file changing — notify the
-		// per-interface consumers (ctrlink-relay).
-		fireInterfaceChangeIfChanged();
+		if (result.ok) {
+			// The interface set (any interface, not only bonded ones) may have
+			// changed without the uplinks file changing — notify the
+			// per-interface consumers (ctrlink-relay).
+			fireInterfaceChangeIfChanged();
+		}
+		if (!result.ok) log.warn(`reconcile failed: ${result.error}`);
 	} catch (err: unknown) {
 		log.error(`error: ${errorMessage(err)}`);
 	} finally {
-		monitorBusy = false;
-		if (monitorPending) {
-			monitorPending = false;
-			scheduleReconcile("queued follow-up");
+		// Only the newest pass owns the busy flag: a stale (stuck-overridden)
+		// pass waking up late must not clear a running successor's state.
+		if (passGen === monitorPassGen) {
+			monitorBusy = false;
+			if (monitorPending) {
+				monitorPending = false;
+				scheduleReconcile("queued follow-up");
+			}
 		}
 	}
 }
