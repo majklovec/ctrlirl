@@ -1,6 +1,6 @@
 {
     "name": "ctrlirl",
-    "version": "12.16.5",
+    "version": "12.16.6",
     "description": "IRL control application",
     "author": "Michal Vondráček",
     "scripts": {

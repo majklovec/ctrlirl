@@ -1,3 +1,10 @@
+## [12.16.6](https://github.com/majklovec/ctrlirl/compare/v12.16.5...v12.16.6) (2026-12-05)
+
+
+### Bug Fixes
+
+* **i18n:** translate remaining English strings across locales ([ca40dc4](https://github.com/majklovec/ctrlirl/commit/ca40dc4450b7984e6bbfaa9480f5c0fcdfcb8322))
+
 ## [12.16.5](https://github.com/majklovec/ctrlirl/compare/v12.16.4...v12.16.5) (2026-12-05)
 
 
