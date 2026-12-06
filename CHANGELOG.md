@@ -1,3 +1,10 @@
+## [12.19.1](https://github.com/majklovec/ctrlirl/compare/v12.19.0...v12.19.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **setup:** always offer the selected timezone ([ea5bdcb](https://github.com/majklovec/ctrlirl/commit/ea5bdcb15b53bfb3c9e16f28f0a28ac253d68456))
+
 # [12.19.0](https://github.com/majklovec/ctrlirl/compare/v12.18.0...v12.19.0) (2026-12-06)
 
 
