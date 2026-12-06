@@ -1,3 +1,10 @@
+# [12.18.0](https://github.com/majklovec/ctrlirl/compare/v12.17.0...v12.18.0) (2026-12-06)
+
+
+### Features
+
+* **setup:** apply host provisioning on complete ([4c25b2c](https://github.com/majklovec/ctrlirl/commit/4c25b2ccbd8765af5bb99ce182bea4e2b0334f73))
+
 # [12.17.0](https://github.com/majklovec/ctrlirl/compare/v12.16.7...v12.17.0) (2026-12-05)
 
 
