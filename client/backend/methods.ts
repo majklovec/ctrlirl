@@ -18,6 +18,7 @@
  *   status, log.list, log.clear
  *   setup.get, setup.install {role}, setup.complete {...wizard answers}
  *       (only while the device has no config file)
+ *   setup.geolocate — suggested timezone/country from IP geolocation
  *   settings.get, settings.update {hostname?, role?, color?, remoteUrl?, remoteToken?, language?}
  *   modules.list, modules.info, modules.enable {id}, modules.disable {id},
  *   modules.configure {id, config}
@@ -59,6 +60,7 @@ import { realProviderBundle } from "../install/providers";
 import { authEnabled, hashPassword } from "./auth";
 import { setAutostart } from "./autostart";
 import { CONFIG_FILE } from "./config";
+import { geolocate as geolocateDevice } from "./geolocate";
 import { provisionDevice } from "./provision";
 import { clearLog, logEntries, logEvent } from "./eventlog";
 import {
@@ -393,6 +395,8 @@ const CORE_METHODS: Record<string, Method> = {
 	}),
 	"setup.install": setupInstall,
 	"setup.complete": setupComplete,
+	/** Suggested timezone/country from IP geolocation (prefills the wizard). */
+	"setup.geolocate": async () => ({ geo: await geolocateDevice() }),
 	"settings.get": () => ({ settings: settingsView(), restartRequired: true }),
 	"settings.update": updateSettings,
 	"modules.list": () => ({ modules: safeModules() }),

@@ -69,6 +69,7 @@ const CORE_METHODS = [
     "log.list",
     "log.clear",
     "setup.get",
+    "setup.geolocate",
     "setup.complete",
     "settings.get",
     "settings.update",

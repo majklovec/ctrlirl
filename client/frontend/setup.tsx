@@ -15,7 +15,8 @@ import {
 	Page,
 	Select,
 } from "@ui/components/";
-import { languageOptions, setLanguage, t } from "@ui/i18n";
+import { suggestTimezone, type GeoResult } from "@ui/geolocate";
+import { currentLanguage, languageOptions, setLanguage, t } from "@ui/i18n";
 import { roleIcon } from "@ui/role_icon";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
@@ -23,20 +24,21 @@ import m from "mithril";
 import roleDiagrams from "../../generated/role_diagrams";
 import type { ModuleSetupStep } from "../../shared/contracts/frontend_module";
 import type {
+	ModuleInfoView,
 	Role,
 	SetupInfo,
-	ModuleInfoView,
 } from "../../shared/contracts/wire";
+import { DEFAULT_LANGUAGE } from "../../shared/languages";
 import type { LogEntry, LogEvent } from "../../shared/log_messages";
 import { attemptedSteps } from "../../shared/setup_progress";
 import { errorMessage } from "../../shared/util";
-import { schemaFor } from "./module_panel";
 import {
 	DEFAULT_COLOR,
 	HOSTNAME_RE,
 	PASSWORD_MIN,
 	USERNAME_RE,
 } from "../../shared/validate";
+import { schemaFor } from "./module_panel";
 import { setupStepsForRole } from "./setup_steps";
 
 interface WizardStep {
@@ -130,7 +132,10 @@ const f = {
 	remoteToken: "",
 	autostart: false,
 	/** Optional-module selection in the role step: per-module selection + config. */
-	optSel: {} as Record<string, { enabled: boolean; config: Record<string, unknown> }>,
+	optSel: {} as Record<
+		string,
+		{ enabled: boolean; config: Record<string, unknown> }
+	>,
 };
 
 /**
@@ -432,22 +437,15 @@ function coreStep(step: CoreStep): WizardStep {
 						t("setup.step.install_sub"),
 						{},
 						<div class="install-log">
-							<span class="install-log-title">
-								{t("setup.install_log")}
-							</span>
+							<span class="install-log-title">{t("setup.install_log")}</span>
 							<code class="install-log-entries">
 								{state.installLog.length
 									? state.installLog.map((entry) => (
-										  <li
-											key={entry.id}
-											class={`install-log-${entry.level}`}
-									  >
-											{entry.message}
-											{(entry.count ?? 1) > 1
-												? ` ×${entry.count}`
-												: null}
-									  </li>
-									  ))
+											<li key={entry.id} class={`install-log-${entry.level}`}>
+												{entry.message}
+												{(entry.count ?? 1) > 1 ? ` ×${entry.count}` : null}
+											</li>
+										))
 									: t("setup.install_wait")}
 							</code>
 						</div>,
@@ -471,7 +469,7 @@ function coreStep(step: CoreStep): WizardStep {
 /** The role's optional modules (from `setup.get`), empty when the role has none
  * — then the inline selection renders nothing. */
 const optionalInfos = (): readonly ModuleInfoView[] =>
-	f.role ? state.info?.optionalModuleInfo?.[f.role] ?? [] : [];
+	f.role ? (state.info?.optionalModuleInfo?.[f.role] ?? []) : [];
 
 /** The role's optional-module selection, shown inline below the role cards:
  * a checkbox per optional module, with a schema-driven config form revealed
@@ -499,8 +497,10 @@ function optionalModuleSelect(): m.Vnode | null {
 								checked={enabled}
 								onchange={(e: Event) => {
 									const on = (e.target as HTMLInputElement).checked;
-									f.optSel[info.id] =
-										f.optSel[info.id] ?? { enabled: false, config: {} };
+									f.optSel[info.id] = f.optSel[info.id] ?? {
+										enabled: false,
+										config: {},
+									};
 									f.optSel[info.id].enabled = on;
 									m.redraw();
 								}}
@@ -529,11 +529,7 @@ function visibleSteps(): WizardStep[] {
 	const modules = role
 		? setupStepsForRole(role).map((s) => moduleStep(s, role))
 		: [];
-	return [
-		...CORE_STEPS.map(coreStep),
-		...modules,
-		coreStep(FINISH_STEP),
-	];
+	return [...CORE_STEPS.map(coreStep), ...modules, coreStep(FINISH_STEP)];
 }
 
 const currentIndex = () => Math.min(state.current, visibleSteps().length - 1);
@@ -560,6 +556,39 @@ function goPrev(): void {
 }
 
 const rpc = new RpcClient(() => socketUrl("ws"));
+/**
+ * Preselect the language and timezone before the operator touches them —
+ * both stay editable, the wizard is the confirmation step. The signals,
+ * strongest first: the host's own zone (already in `info.timezone`), the
+ * browser's zone, IP geolocation, then the navigator locale's region. The
+ * language preselect only fires while the server still reports the default,
+ * so an explicitly configured device language is never overridden.
+ */
+function preselectDefaults(info: SetupInfo): void {
+	// Language: the UI already renders in the detected language (persisted
+	// choice, then the navigator locale); align the wizard's select with what
+	// the operator actually sees. Only while the server reports the default,
+	// so an explicitly configured device language is never overridden.
+	if (info.language === DEFAULT_LANGUAGE) {
+		f.language = currentLanguage();
+	}
+	// Timezone: only when the host reported none. The IP-geolocation lookup
+	// runs on the device (every provider is reachable from there); the chain
+	// then prefers the browser's own zone over its answer.
+	if (f.timezone) return;
+	void rpc
+		.call<{ geo?: GeoResult | null }>("setup.geolocate", {}, 30_000)
+		.then((res) => res?.geo ?? null)
+		.catch(() => null)
+		.then((geo) => {
+			const tz = suggestTimezone(geo, navigator.language);
+			// Skip when meanwhile the operator picked one or the host zone landed.
+			if (!tz || f.timezone) return;
+			f.timezone = tz;
+			m.redraw();
+		});
+}
+
 rpc.on("open", async () => {
 	state.connected = true;
 	m.redraw();
@@ -576,7 +605,10 @@ rpc.on("open", async () => {
 			language: info.language,
 			timezone: typeof info.timezone === "string" ? info.timezone : "",
 		});
-		setLanguage(info.language);
+		// The preselection may adjust f.language (aligning the wizard with the
+		// language the UI already renders in); sync the UI to the final value.
+		preselectDefaults(info);
+		setLanguage(f.language);
 		setHeaderColor(info.color);
 		state.loaded = true;
 	} catch (error: unknown) {
@@ -641,8 +673,7 @@ async function startInstall(role: Role): Promise<void> {
  * the role if the previous attempt failed or targeted a different role. */
 function ensureInstallStarted(): void {
 	if (!f.role) return;
-	if (state.install.role === f.role && state.install.status !== "idle")
-		return;
+	if (state.install.role === f.role && state.install.status !== "idle") return;
 	void startInstall(f.role);
 }
 
