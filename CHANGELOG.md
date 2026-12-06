@@ -1,3 +1,10 @@
+## [12.20.2](https://github.com/majklovec/ctrlirl/compare/v12.20.1...v12.20.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **release:** fail fast when armbian dispatch token missing ([1ec4a03](https://github.com/majklovec/ctrlirl/commit/1ec4a038efd31ccf85b469459c7d498fe5bbefa9))
+
 ## [12.20.1](https://github.com/majklovec/ctrlirl/compare/v12.20.0...v12.20.1) (2026-12-06)
 
 
