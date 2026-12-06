@@ -558,6 +558,10 @@ jobs:
               env:
                   GH_TOKEN: ${{ secrets.ARMBIAN_DISPATCH_TOKEN }}
               run: |
+                  if [ -z "$GH_TOKEN" ]; then
+                      echo "::error::ARMBIAN_DISPATCH_TOKEN secret is empty or missing — set it to a PAT with Actions:read/write on majklovec/ctrlirl-armbian."
+                      exit 1
+                  fi
                   gh workflow run release.yml \
                       --repo majklovec/ctrlirl-armbian \
                       --ref main
