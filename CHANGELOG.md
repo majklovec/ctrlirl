@@ -1,3 +1,10 @@
+## [12.20.5](https://github.com/majklovec/ctrlirl/compare/v12.20.4...v12.20.5) (2026-12-06)
+
+
+### Bug Fixes
+
+* **setup:** suggest timezone over placeholder UTC ([635f215](https://github.com/majklovec/ctrlirl/commit/635f2156d19a6b35f15c1e0cca18e6e46918b852))
+
 ## [12.20.4](https://github.com/majklovec/ctrlirl/compare/v12.20.3...v12.20.4) (2026-12-06)
 
 
