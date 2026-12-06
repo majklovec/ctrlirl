@@ -1,3 +1,10 @@
+# [12.19.0](https://github.com/majklovec/ctrlirl/compare/v12.18.0...v12.19.0) (2026-12-06)
+
+
+### Features
+
+* **setup:** suggest timezone via IP geolocation ([57022ea](https://github.com/majklovec/ctrlirl/commit/57022ea92a0be3dd7a3512a5b5195b72dbd8e061))
+
 # [12.18.0](https://github.com/majklovec/ctrlirl/compare/v12.17.0...v12.18.0) (2026-12-06)
 
 
