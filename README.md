@@ -188,3 +188,4 @@ curl -H "Authorization: Bearer <project token>" http://ctrl-irl:8090/metrics
 ```
 
 Server-native metrics (`ctrlirl_server_*`) track request duration and live WebSocket connections. The whole pipeline can be switched off with `CTRLIRL_METRICS_ENABLED=false` on the devices. Full metric catalogue, scrape config, alert rules and the add-a-metric recipe live in [docs/metrics.md](docs/metrics.md).
+.
