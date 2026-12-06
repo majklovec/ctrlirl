@@ -1,3 +1,10 @@
+## [12.20.1](https://github.com/majklovec/ctrlirl/compare/v12.20.0...v12.20.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **test:** ci test ([c6f40ce](https://github.com/majklovec/ctrlirl/commit/c6f40ce1ec4b9a63b9b4e240934d89d89b80e7b1))
+
 # [12.20.0](https://github.com/majklovec/ctrlirl/compare/v12.19.1...v12.20.0) (2026-12-06)
 
 
