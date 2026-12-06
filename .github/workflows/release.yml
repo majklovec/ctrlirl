@@ -541,3 +541,23 @@ jobs:
                   # the ctrlirl .deb packages.
                   files: artifacts/*
                   token: ${{ secrets.GITHUB_TOKEN }}
+
+    # Triggers the ctrlirl-armbian build+release workflow once this release is
+    # published. The armbian image ships the ctrlirl package, so it must be
+    # rebuilt (and re-released with the combined v<ctrlirl>-<armbian> tag)
+    # after every new ctrlirl version. Requires a PAT secret
+    # ARMBIAN_DISPATCH_TOKEN (fine-grained on majklovec/ctrlirl-armbian with
+    # "Actions: read/write") because the default GITHUB_TOKEN cannot trigger
+    # workflows in another repository.
+    trigger-armbian:
+        needs: [version, release]
+        if: needs.version.outputs.new_tag != ''
+        runs-on: ubuntu-latest
+        steps:
+            - name: Dispatch ctrlirl-armbian workflow
+              env:
+                  GH_TOKEN: ${{ secrets.ARMBIAN_DISPATCH_TOKEN }}
+              run: |
+                  gh workflow run release.yml \
+                      --repo majklovec/ctrlirl-armbian \
+                      --ref main
