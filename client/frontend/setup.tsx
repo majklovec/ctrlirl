@@ -15,7 +15,7 @@ import {
 	Page,
 	Select,
 } from "@ui/components/";
-import { suggestTimezone, type GeoResult } from "@ui/geolocate";
+import { type GeoResult, suggestTimezone } from "@ui/geolocate";
 import { currentLanguage, languageOptions, setLanguage, t } from "@ui/i18n";
 import { roleIcon } from "@ui/role_icon";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
@@ -142,6 +142,9 @@ const f = {
  * The timezone <option>s: the host's current zone first (prefilled default),
  * then every IANA zone the browser knows, sorted. `Intl.supportedValuesOf`
  * exists in every browser the UI targets; the fallback is a single option.
+ * The host zone is always offered even when the list lacks it — a device may
+ * run a compatibility alias (`Etc/UTC`) that the canonical list omits, and
+ * without a matching <option> the select would render empty.
  */
 const timezoneOptions = (): m.Children => {
 	const zones =
@@ -150,7 +153,7 @@ const timezoneOptions = (): m.Children => {
 			: [];
 	const current = f.timezone;
 	const ordered = [
-		...(current && zones.includes(current) ? [current] : []),
+		...(current ? [current] : []),
 		...zones.filter((z) => z !== current),
 	];
 	return ordered.map((zone) => (
