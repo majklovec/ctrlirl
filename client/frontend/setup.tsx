@@ -139,27 +139,41 @@ const f = {
 };
 
 /**
- * The timezone <option>s: the host's current zone first (prefilled default),
- * then every IANA zone the browser knows, sorted. `Intl.supportedValuesOf`
- * exists in every browser the UI targets; the fallback is a single option.
- * The host zone is always offered even when the list lacks it — a device may
- * run a compatibility alias (`Etc/UTC`) that the canonical list omits, and
- * without a matching <option> the select would render empty.
+ * The timezone <option>s: every IANA zone the browser knows grouped into
+ * `<optgroup>`s by region (`Europe` → `Prague`, …), sorted alphabetically.
+ * `Intl.supportedValuesOf` exists in every browser the UI targets; the
+ * fallback is a single "Other" option. Zones without a region prefix (`UTC`)
+ * also go into "Other". The currently selected zone is always offered even
+ * when the list lacks it — a device may run a compatibility alias
+ * (`Etc/UTC`) that the canonical list omits, and without a matching
+ * <option> the select would render empty.
  */
 const timezoneOptions = (): m.Children => {
-	const zones =
+	const zones = new Set(
 		typeof Intl.supportedValuesOf === "function"
 			? (Intl.supportedValuesOf("timeZone") as string[])
-			: [];
-	const current = f.timezone;
-	const ordered = [
-		...(current ? [current] : []),
-		...zones.filter((z) => z !== current),
-	];
-	return ordered.map((zone) => (
+			: [],
+	);
+	if (f.timezone) zones.add(f.timezone);
+	// Group by the region prefix (the part before the first "/"); the map is
+	// fed a sorted stream, so groups and members stay alphabetical.
+	const groups = new Map<string, string[]>();
+	for (const zone of Array.from(zones).sort()) {
+		const slash = zone.indexOf("/");
+		const region = slash === -1 ? "Other" : zone.slice(0, slash);
+		const bucket = groups.get(region);
+		if (bucket) bucket.push(zone);
+		else groups.set(region, [zone]);
+	}
+	const option = (zone: string) => (
 		<option key={zone} value={zone}>
-			{zone}
+			{zone.slice(zone.indexOf("/") + 1)}
 		</option>
+	);
+	return Array.from(groups, ([region, members]) => (
+		<optgroup key={region} label={region}>
+			{members.map(option)}
+		</optgroup>
 	));
 };
 
