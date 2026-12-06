@@ -119,6 +119,7 @@ const state = {
 
 const f = {
 	language: "en",
+	timezone: "",
 	role: undefined as Role | undefined,
 	hostname: "",
 	color: DEFAULT_COLOR,
@@ -130,6 +131,28 @@ const f = {
 	autostart: false,
 	/** Optional-module selection in the role step: per-module selection + config. */
 	optSel: {} as Record<string, { enabled: boolean; config: Record<string, unknown> }>,
+};
+
+/**
+ * The timezone <option>s: the host's current zone first (prefilled default),
+ * then every IANA zone the browser knows, sorted. `Intl.supportedValuesOf`
+ * exists in every browser the UI targets; the fallback is a single option.
+ */
+const timezoneOptions = (): m.Children => {
+	const zones =
+		typeof Intl.supportedValuesOf === "function"
+			? (Intl.supportedValuesOf("timeZone") as string[])
+			: [];
+	const current = f.timezone;
+	const ordered = [
+		...(current && zones.includes(current) ? [current] : []),
+		...zones.filter((z) => z !== current),
+	];
+	return ordered.map((zone) => (
+		<option key={zone} value={zone}>
+			{zone}
+		</option>
+	));
 };
 
 // The per-role architecture diagram each module ships (role_<role>.svg),
@@ -256,6 +279,14 @@ function coreStep(step: CoreStep): WizardStep {
 									onChange={(v) => setLanguage(v)}
 								>
 									{languageOptions()}
+								</Select>
+							}
+						/>,
+						<Field
+							label={t("setup.timezone")}
+							control={
+								<Select target={f} prop="timezone">
+									{timezoneOptions()}
 								</Select>
 							}
 						/>,
@@ -543,6 +574,7 @@ rpc.on("open", async () => {
 			hostname: info.hostname,
 			color: info.color,
 			language: info.language,
+			timezone: typeof info.timezone === "string" ? info.timezone : "",
 		});
 		setLanguage(info.language);
 		setHeaderColor(info.color);
@@ -624,6 +656,7 @@ async function complete(): Promise<void> {
 	state.message = "";
 	const payload: Record<string, unknown> = {
 		language: f.language,
+		timezone: f.timezone || undefined,
 		role,
 		hostname: f.hostname,
 		color: f.color,

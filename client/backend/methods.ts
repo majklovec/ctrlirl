@@ -32,6 +32,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { hostname } from "node:os";
 import type { Params } from "../../shared/contracts/backend_module";
 import { LANGUAGES, setCurrentLanguage, t } from "../../shared/i18n";
@@ -58,6 +59,7 @@ import { realProviderBundle } from "../install/providers";
 import { authEnabled, hashPassword } from "./auth";
 import { setAutostart } from "./autostart";
 import { CONFIG_FILE } from "./config";
+import { provisionDevice } from "./provision";
 import { clearLog, logEntries, logEvent } from "./eventlog";
 import {
 	callModule,
@@ -103,6 +105,25 @@ export async function buildStatus(): Promise<Record<string, unknown>> {
 		state: { ...(fragments.state as object), autostart: !!state.autostart },
 		modules: safeModules(),
 	};
+}
+
+/**
+ * The IANA zone the host currently runs in (empty when unknown).
+ * Prefills the setup wizard's timezone select so keeping it is the
+ * default; read once, when the backend starts.
+ */
+const systemTimezone = (): string => {
+	const env = process.env.TZ?.trim();
+	if (env && /^[\w+-]+\/[\w+-]+$/.test(env)) return env;
+	// /etc/localtime is usually a symlink into /usr/share/zoneinfo.
+	try {
+		const real = realpathSync("/etc/localtime");
+		const idx = real.indexOf("/usr/share/zoneinfo/");
+		if (idx !== -1) return real.slice(idx + "/usr/share/zoneinfo/".length);
+	} catch {
+		/* no localtime — leave empty */
+	}
+	return "";
 }
 
 const settingsView = () => {
@@ -204,10 +225,11 @@ async function setupComplete(p: Params): Promise<object> {
 	const language =
 		p.language === undefined ? "en" : oneOf(p.language, "language", LANGUAGES);
 	const role = oneOf(requireString(p, "role"), "role", registeredRoleIds());
-	const hostname = checkHostname(requireString(p, "hostname").trim());
-	const username = checkUsername(requireString(p, "username").trim());
+	const hostname = checkHostname(requireString(p, "hostname").trim())!;
+	const username = checkUsername(requireString(p, "username").trim())!;
 	const password = checkPassword(requireString(p, "password"));
 	if (password === undefined) throw new ApiError("password is required");
+	const pwd: string = password;
 	const color = checkColor(requireString(p, "color"));
 	const remoteUrl = checkRemoteUrl(
 		optionalSettingString(p, "remoteUrl", undefined),
@@ -228,6 +250,7 @@ async function setupComplete(p: Params): Promise<object> {
 		const config = isPlainObject(raw) ? raw : {};
 		validateModuleConfig(mod, config);
 	}
+	const timezone = optionalSettingString(p, "timezone", undefined);
 	const applyModules = await setupModules(p, role);
 
 	// Everything is valid: apply
@@ -249,6 +272,28 @@ async function setupComplete(p: Params): Promise<object> {
 	setCurrentLanguage(language);
 	await finishSetup(role);
 	await seedOptionalModules(role, optionalModules);
+	// Host-side pieces the web wizard replaces in the first-login console:
+	// the system user with passwordless sudo, the hostname and the timezone.
+	const prov = await provisionDevice({
+		username,
+		password: pwd,
+		hostname,
+		timezone,
+	});
+	if (prov.skipped)
+		logEvent(
+			"warn",
+			"Setup",
+			t("log.setup_provision_ski…root"),
+		);
+	for (const warning of prov.warnings)
+		logEvent("warn", "Setup", warning);
+	if (prov.user)
+		logEvent(
+			"info",
+			"Setup",
+			t("log.setup_provision_user", { user: prov.user }),
+		);
 	if (remoteUrl) applyRemoteSettings(remoteUrl, remoteToken);
 	// The wizard's install step already applied the role's host rules.
 	return { completed: true, restartRequired: true };
@@ -335,6 +380,8 @@ const CORE_METHODS: Record<string, Method> = {
 		required: setupRequired,
 		// Prefill the wizard's device-name field with the system hostname.
 		hostname: state.settings.hostname || (setupRequired ? hostname() : ""),
+		// and timezone, so the wizard offers them as the defaults.
+		timezone: systemTimezone(),
 		color: state.settings.color ?? DEFAULT_COLOR,
 		language: uiLanguage(),
 		...(await moduleSetupInfo()),

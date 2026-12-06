@@ -279,11 +279,11 @@
     "profile.tokens.empty": "Zatím žádné tokeny. Přidejte jeden, aby se vaše zařízení mohla připojit.",
     "profile.tokens.remove": "Odebrat",
     "profile.tokens.title": "Tokeny",
-    "projects.deviceTokens": "Tokeny zařízení",
     "projects.create_new": "Vytvořit nový projekt",
     "projects.created": "Projekt vytvořen.",
     "projects.delete": "Smazat projekt",
     "projects.delete_confirm": "Smazat projekt „{{name}}“ a odebrat jeho členy i odkazy na pozvánky? Tuto akci nelze vrátit zpět.",
+    "projects.deviceTokens": "Tokeny zařízení",
     "projects.empty": "Zatím nemáte žádné projekty. Začněte vytvořením nového.",
     "projects.invites.create": "Vytvořit odkaz na pozvánku",
     "projects.invites.empty": "Zatím žádné odkazy na pozvánky. Vytvořte odkaz pro sdílení projektu.",
@@ -451,5 +451,8 @@
     "ui.save": "Uložit",
     "ui.start": "Spustit",
     "ui.stop": "Zastavit",
-    "ui.title_suffix": "- Ctrl-IRL"
+    "ui.title_suffix": "- Ctrl-IRL",
+    "log.setup_provision_skipped_not_root": "Not running as root — the system user, hostname and timezone were not applied to this device",
+    "log.setup_provision_user": "System user {{user}} created with passwordless sudo",
+    "setup.timezone": "Timezone"
 }

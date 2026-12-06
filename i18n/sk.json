@@ -451,5 +451,8 @@
   "ui.save": "Uložiť",
   "ui.start": "Spustiť",
   "ui.stop": "Zastaviť",
-  "ui.title_suffix": "- Ctrl-IRL"
+  "ui.title_suffix": "- Ctrl-IRL",
+  "log.setup_provision_skipped_not_root": "Not running as root — the system user, hostname and timezone were not applied to this device",
+  "log.setup_provision_user": "System user {{user}} created with passwordless sudo",
+  "setup.timezone": "Timezone"
 }
