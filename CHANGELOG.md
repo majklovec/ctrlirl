@@ -1,3 +1,10 @@
+# [12.20.0](https://github.com/majklovec/ctrlirl/compare/v12.19.1...v12.20.0) (2026-12-06)
+
+
+### Features
+
+* **setup:** group timezone options by region ([3aa5893](https://github.com/majklovec/ctrlirl/commit/3aa58935694756e402db75153e4ad846f637b8e8))
+
 ## [12.19.1](https://github.com/majklovec/ctrlirl/compare/v12.19.0...v12.19.1) (2026-12-06)
 
 
