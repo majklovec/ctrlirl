@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	countryToTimezone,
+	isPlaceholderZone,
 	normalizeGeoResult,
 	regionFromTag,
 } from "../shared/geolocate";
@@ -46,6 +47,15 @@ describe("geolocate helpers", () => {
 		expect(normalizeGeoResult({})).toBeNull();
 		expect(normalizeGeoResult({ timezone: "Nowhere/None" })).toBeNull();
 		expect(normalizeGeoResult({ countryCode: "xx" })).toBeNull();
+	});
+
+	test("isPlaceholderZone flags the UTC defaults fresh images report", () => {
+		expect(isPlaceholderZone("UTC")).toBe(true);
+		expect(isPlaceholderZone("Etc/UTC")).toBe(true);
+		expect(isPlaceholderZone("Etc/GMT")).toBe(true);
+		expect(isPlaceholderZone("Europe/Prague")).toBe(false);
+		expect(isPlaceholderZone("")).toBe(false);
+		expect(isPlaceholderZone(null)).toBe(false);
 	});
 
 	test("suggestTimezone prefers the browser's own zone without any network call", () => {

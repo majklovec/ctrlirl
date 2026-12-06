@@ -72,6 +72,18 @@ export function regionFromTag(tag: string): string | null {
 	return region && /^[A-Za-z]{2}$/.test(region) ? region.toUpperCase() : null;
 }
 
+/** Zones that carry no location information. Fresh images default to UTC, so
+ * a host reporting one is treated as unconfigured: the setup wizard then runs
+ * its suggestion chain (browser zone → IP geolocation) instead of keeping it. */
+const PLACEHOLDER_ZONES: ReadonlySet<string> = new Set([
+	"UTC",
+	"Etc/UTC",
+	"Etc/GMT",
+]);
+
+export const isPlaceholderZone = (tz: unknown): boolean =>
+	typeof tz === "string" && PLACEHOLDER_ZONES.has(tz);
+
 /** Normalize a raw provider answer: validate the zone (deriving it from the
  * country when the provider only gave one or an invalid zone) and the country
  * code. `null` when neither survived. */

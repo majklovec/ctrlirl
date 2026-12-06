@@ -15,7 +15,11 @@ import {
 	Page,
 	Select,
 } from "@ui/components/";
-import { type GeoResult, suggestTimezone } from "@ui/geolocate";
+import {
+	type GeoResult,
+	isPlaceholderZone,
+	suggestTimezone,
+} from "@ui/geolocate";
 import { currentLanguage, languageOptions, setLanguage, t } from "@ui/i18n";
 import { roleIcon } from "@ui/role_icon";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
@@ -577,9 +581,11 @@ const rpc = new RpcClient(() => socketUrl("ws"));
  * Preselect the language and timezone before the operator touches them —
  * both stay editable, the wizard is the confirmation step. The signals,
  * strongest first: the host's own zone (already in `info.timezone`), the
- * browser's zone, IP geolocation, then the navigator locale's region. The
- * language preselect only fires while the server still reports the default,
- * so an explicitly configured device language is never overridden.
+ * browser's zone, IP geolocation, then the navigator locale's region. A host
+ * reporting a placeholder zone (UTC) counts as unconfigured — fresh images
+ * default to it — so the suggestion chain still runs. The language preselect
+ * only fires while the server still reports the default, so an explicitly
+ * configured device language is never overridden.
  */
 function preselectDefaults(info: SetupInfo): void {
 	// Language: the UI already renders in the detected language (persisted
@@ -589,18 +595,21 @@ function preselectDefaults(info: SetupInfo): void {
 	if (info.language === DEFAULT_LANGUAGE) {
 		f.language = currentLanguage();
 	}
-	// Timezone: only when the host reported none. The IP-geolocation lookup
-	// runs on the device (every provider is reachable from there); the chain
-	// then prefers the browser's own zone over its answer.
-	if (f.timezone) return;
+	// Timezone: only when the host reported none — or a placeholder (UTC),
+	// which on a fresh box means nobody configured one yet. The
+	// IP-geolocation lookup runs on the device (every provider is reachable
+	// from there); the chain then prefers the browser's own zone over its
+	// answer. A placeholder left over is kept as the last-resort prefill when
+	// the chain has nothing better to suggest.
+	if (f.timezone && !isPlaceholderZone(f.timezone)) return;
 	void rpc
 		.call<{ geo?: GeoResult | null }>("setup.geolocate", {}, 30_000)
 		.then((res) => res?.geo ?? null)
 		.catch(() => null)
 		.then((geo) => {
 			const tz = suggestTimezone(geo, navigator.language);
-			// Skip when meanwhile the operator picked one or the host zone landed.
-			if (!tz || f.timezone) return;
+			// Skip when meanwhile the operator picked a real zone.
+			if (!tz || (f.timezone && !isPlaceholderZone(f.timezone))) return;
 			f.timezone = tz;
 			m.redraw();
 		});

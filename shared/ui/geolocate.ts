@@ -9,12 +9,13 @@
 import {
 	countryToTimezone,
 	type GeoResult,
+	isPlaceholderZone,
 	isValidTimeZone,
 	regionFromTag,
 } from "../geolocate";
 
-export { countryToTimezone, isValidTimeZone, regionFromTag };
 export type { GeoResult };
+export { countryToTimezone, isPlaceholderZone, isValidTimeZone, regionFromTag };
 
 /** The browser's own timezone setting — the strongest local signal. */
 export function browserTimezone(): string | null {
