@@ -58,6 +58,7 @@ import { registeredRoleIds, roleDefinitions } from "../../shared/registry";
 import { errorMessage, isPlainObject, textOf } from "../../shared/util";
 import { DEFAULT_COLOR, type Role } from "../../shared/validate";
 import { autoInstallRole } from "../install/auto_install";
+import { installDepsRequested } from "../install/cli";
 import { isRoot } from "../install/host";
 import { realProviderBundle } from "../install/providers";
 import { switchRole } from "../install/switch";
@@ -190,6 +191,9 @@ async function runRoleInstall(role: Role): Promise<{
 		providers: realProviderBundle(),
 		cfg,
 		moduleRoot: installModuleRoot(),
+		// Honor the `--install-deps` the process was started with (the device
+		// service passes it), so missing packages are apt-installed here too.
+		installDeps: installDepsRequested(),
 		// Stream each step's lines the moment it finishes — a live log,
 		// not a dump at the end of the module.
 		onStep: (_module, _step, lines) =>
@@ -265,6 +269,10 @@ async function runRoleSwitch(
 			cfg: await loadDeviceConfig(),
 			moduleRoot: installModuleRoot(),
 			oldRoleDef: oldRole ? roleDefOf(oldRole) : undefined,
+			// Same as the wizard install: honor the process's `--install-deps`
+			// so a role whose packages are missing (e.g. ctrlink_relay needs
+			// `conntrack`) is apt-installed instead of failing.
+			installDeps: installDepsRequested(),
 			// Stream each step's lines the moment it finishes — a live log.
 			onStep: (_module, _step, lines) => {
 				for (const line of lines) logEvent("info", "Install", line);

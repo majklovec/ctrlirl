@@ -40,6 +40,19 @@ import { switchRole } from "./switch";
 
 export type CliOutcome = "start" | "handled";
 
+/**
+ * The `--install-deps` flag the process was started with. The runtime install
+ * paths (the setup wizard and the settings-page role switch in backend
+ * methods.ts) run inside the served process — long after argv parsing — so
+ * they read this instead of re-parsing: a device service started with
+ * `--install-deps` must apt-install missing packages on those paths too, not
+ * only for the CLI subcommands.
+ */
+let cliInstallDeps = false;
+
+/** Whether the process was started with `--install-deps`. */
+export const installDepsRequested = (): boolean => cliInstallDeps;
+
 const options = {
     ...coreOptions,
     board: {
@@ -109,6 +122,7 @@ const loadCfg = async (file: string): Promise<Record<string, unknown>> => {
 
 /** The role, its config and its install plan — shared by every command but `validate`. */
 async function context(args: Args): Promise<Context> {
+    cliInstallDeps = args["install-deps"] === true;
     const roleId = args.role ?? defaultRole();
     const role = roleDef(roleId);
     const cfg = await loadCfg(args.config);

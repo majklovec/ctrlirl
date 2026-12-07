@@ -154,7 +154,10 @@ bun    client/backend/client.ts install validate
 - `--dry-run` prints the resolved per-module plan and exits 0 (no host
   changes, no root needed)
 - `--install-deps` lets the installer `apt-get install -y` missing packages
-  (off by default: a missing package is an error)
+  (off by default: a missing package is an error). It also applies to the
+  runtime install paths — the setup wizard's install step and the settings
+  page's role switch — when the device process itself was started with the
+  flag (as the deb's systemd unit does)
 - `--board <id>` (or the `BOARD_ID` env var) overrides board auto-detection;
   without it the board is derived from the device tree / CPU. An unknown id is
   a usage error (exit 1). Applies to `install`/`reinstall`/`switch-from`
