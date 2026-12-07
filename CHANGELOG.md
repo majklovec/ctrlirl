@@ -1,3 +1,15 @@
+# [12.21.0](https://github.com/majklovec/ctrlirl/compare/v12.20.5...v12.21.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **dashboards:** count chatters per widget window ([d312876](https://github.com/majklovec/ctrlirl/commit/d3128763c27dad4acdae190f579fa8177de49227))
+
+
+### Features
+
+* **dashboards:** add chatter widgets ([423498c](https://github.com/majklovec/ctrlirl/commit/423498c33403a15bb9ac4e8f55e3d251749ebeab))
+
 ## [12.20.5](https://github.com/majklovec/ctrlirl/compare/v12.20.4...v12.20.5) (2026-12-06)
 
 
