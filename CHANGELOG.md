@@ -1,3 +1,10 @@
+## [12.24.1](https://github.com/majklovec/ctrlirl/compare/v12.24.0...v12.24.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **relay:** apply netplan before dnsmasq start ([bfa3a7a](https://github.com/majklovec/ctrlirl/commit/bfa3a7acc2f133a6a8be671327c99ea29138ead3))
+
 # [12.24.0](https://github.com/majklovec/ctrlirl/compare/v12.23.0...v12.24.0) (2026-12-07)
 
 
