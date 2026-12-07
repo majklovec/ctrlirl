@@ -1,3 +1,10 @@
+# [12.23.0](https://github.com/majklovec/ctrlirl/compare/v12.22.1...v12.23.0) (2026-12-07)
+
+
+### Features
+
+* **relay:** provision dnsmasq dhcp on install ([ba392ab](https://github.com/majklovec/ctrlirl/commit/ba392abfa806bc0953ec2e1c3368c528360d9c35))
+
 ## [12.22.1](https://github.com/majklovec/ctrlirl/compare/v12.22.0...v12.22.1) (2026-12-07)
 
 
