@@ -12,7 +12,7 @@ EOF
 chmod 600 ./etc/netplan/*
 netplan apply
 
-cat <<'EOF' >/etc/dnsmasq.d/eth1.conf
+cat <<'EOF' >/etc/dnsmasq.d/01-eth1.conf
 interface=eth1
 bind-interfaces
 dhcp-range=192.168.10.100,192.168.10.199,255.255.255.0,12h

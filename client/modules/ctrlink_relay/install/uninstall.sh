@@ -1,4 +1,4 @@
-rm /etc/netplan/01-eth1.yaml /etc/dnsmasq.d/eth1.conf
+rm /etc/netplan/01-eth1.yaml /etc/dnsmasq.d/01-eth1.conf
 
-netplan apply
 systemctl restart dnsmasq
+netplan apply
