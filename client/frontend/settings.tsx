@@ -124,11 +124,17 @@ async function save(): Promise<void> {
 	state.saving = true;
 	state.message = "";
 	const { remoteToken, ...rest } = draft;
+	// A role change also uninstalls / installs the host rules on the device
+	// (can take minutes) — wait as long as the setup wizard's install step.
 	const result = await run(() =>
-		rpc.call<{ settings: Settings }>("settings.update", {
-			...rest,
-			...(remoteToken ? { remoteToken } : {}),
-		}),
+		rpc.call<{ settings: Settings }>(
+			"settings.update",
+			{
+				...rest,
+				...(remoteToken ? { remoteToken } : {}),
+			},
+			30 * 60 * 1000,
+		),
 	);
 	if (!result) {
 		state.saving = false;

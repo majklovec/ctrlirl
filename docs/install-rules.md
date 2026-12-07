@@ -135,6 +135,12 @@ deltas are torn down / installed. Plain `start` does the same when the
 requested role has no state yet — it auto-installs first (opt out with
 `--skip-install`).
 
+The same diff runs at runtime, not only in the setup wizard: changing the
+role on the device's settings page (`settings.update`) uninstalls the old
+role's non-shared modules and installs the new role's right away (the device
+backend must run as root; otherwise the switch is skipped with a warning in
+the log). Progress streams to the `Install` log section while it runs.
+
 ## CLI
 
 ```

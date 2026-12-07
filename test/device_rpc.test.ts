@@ -7,6 +7,8 @@ import {
     moduleById,
 } from "../client/backend/modules";
 import { state } from "../client/backend/state";
+import * as installHost from "../client/install/host";
+import * as installSwitch from "../client/install/switch";
 import {
     parseBitrates,
     parseEncoderConfig,
@@ -204,6 +206,63 @@ describe("device RPC surface", () => {
         expect(next.speedtest?.custom).toBe("kept");
         // Modules the new role doesn't list are removed from the config.
         expect(next.ctrlink_relay).toBeUndefined();
+    });
+
+    test("role switch applies the host rules at runtime, not only in setup", async () => {
+        silenceLog();
+        const sw = spyOn(installSwitch, "switchRole").mockResolvedValue({
+            role: "encoder",
+            unchanged: [],
+            removed: ["ctrlink_relay"],
+            added: ["encoder"],
+        });
+        const root = spyOn(installHost, "isRoot").mockReturnValue(true);
+        restores.push(() => {
+            sw.mockRestore();
+            root.mockRestore();
+        });
+        const modules = defaultModules("ctrlink_relay");
+        state.settings = {
+            ...originalSettings,
+            role: "ctrlink_relay",
+            language: "en",
+            modules,
+        };
+        const response = await request("settings.update", { role: "encoder" });
+        expect(response.ok).toBe(true);
+        expect(sw).toHaveBeenCalledTimes(1);
+        const [oldRole, newRole] = sw.mock.calls[0] as unknown as [
+            string | null,
+            string,
+        ];
+        expect(oldRole).toBe("ctrlink_relay");
+        expect(newRole).toBe("encoder");
+    });
+
+    test("role switch skips the host rules when not running as root", async () => {
+        silenceLog();
+        const sw = spyOn(installSwitch, "switchRole").mockResolvedValue({
+            role: "encoder",
+            unchanged: [],
+            removed: [],
+            added: [],
+        });
+        const root = spyOn(installHost, "isRoot").mockReturnValue(false);
+        restores.push(() => {
+            sw.mockRestore();
+            root.mockRestore();
+        });
+        state.settings = {
+            ...originalSettings,
+            role: "ctrlink_relay",
+            language: "en",
+            modules: defaultModules("ctrlink_relay"),
+        };
+        const response = await request("settings.update", { role: "encoder" });
+        // The settings still save; only the host rules are skipped.
+        expect(response.ok).toBe(true);
+        expect(state.settings.role).toBe("encoder");
+        expect(sw).not.toHaveBeenCalled();
     });
 
     test("status composes the module fragments", async () => {

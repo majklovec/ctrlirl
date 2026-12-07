@@ -20,6 +20,7 @@
  *       (only while the device has no config file)
  *   setup.geolocate — suggested timezone/country from IP geolocation
  *   settings.get, settings.update {hostname?, role?, color?, remoteUrl?, remoteToken?, language?}
+ *       (switching `role` also uninstalls / installs the host rules at runtime)
  *   modules.list, modules.info, modules.enable {id}, modules.disable {id},
  *   modules.configure {id, config}
  *   autostart.set {enabled}   resume the last run when the service starts
@@ -36,6 +37,7 @@ import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { hostname } from "node:os";
 import type { Params } from "../../shared/contracts/backend_module";
+import type { RoleDefinition } from "../../shared/contracts/roles";
 import { LANGUAGES, setCurrentLanguage, t } from "../../shared/i18n";
 import { isLoggedMethod, methodLog } from "../../shared/log_messages";
 import { logger } from "../../shared/logger";
@@ -56,7 +58,9 @@ import { registeredRoleIds, roleDefinitions } from "../../shared/registry";
 import { errorMessage, isPlainObject, textOf } from "../../shared/util";
 import { DEFAULT_COLOR, type Role } from "../../shared/validate";
 import { autoInstallRole } from "../install/auto_install";
+import { isRoot } from "../install/host";
 import { realProviderBundle } from "../install/providers";
+import { switchRole } from "../install/switch";
 import { authEnabled, hashPassword } from "./auth";
 import { setAutostart } from "./autostart";
 import { CONFIG_FILE } from "./config";
@@ -156,6 +160,18 @@ const settingFields: ReadonlyArray<
 	["color", "color"],
 ];
 
+/** The device config the install providers template against (missing → {}). */
+async function loadDeviceConfig(): Promise<Record<string, unknown>> {
+	try {
+		const data: unknown = await Bun.file(CONFIG_FILE).json();
+		if (typeof data === "object" && data !== null)
+			return data as Record<string, unknown>;
+	} catch {
+		/* no config yet */
+	}
+	return {};
+}
+
 /**
  * Apply the role's host rules (systemd units, firewall, dependencies, …) and
  * stream the install log to the UI as `log` events (section "Install"). The
@@ -169,14 +185,7 @@ async function runRoleInstall(role: Role): Promise<{
 	skipped?: "skip" | "not-root";
 }> {
 	logEvent("info", "Install", t("log.install_started", { role }));
-	let cfg: Record<string, unknown> = {};
-	try {
-		const data: unknown = await Bun.file(CONFIG_FILE).json();
-		if (typeof data === "object" && data !== null)
-			cfg = data as Record<string, unknown>;
-	} catch {
-		cfg = {};
-	}
+	const cfg = await loadDeviceConfig();
 	const res = await autoInstallRole(role, {
 		providers: realProviderBundle(),
 		cfg,
@@ -218,6 +227,72 @@ async function setupInstall(p: Params): Promise<object> {
 		throw new ApiError("Setup has already been completed", 409);
 	const role = oneOf(requireString(p, "role"), "role", registeredRoleIds());
 	return runRoleInstall(role);
+}
+
+const roleDefOf = (id: string): RoleDefinition => {
+	const def = roleDefinitions().find((r) => r.id === id);
+	if (!def) throw new Error(`unknown role: ${id}`);
+	return def;
+};
+
+/**
+ * Host-side role switch from the settings page: uninstall what the old role
+ * added that the new one doesn't share, install the new role's remaining
+ * pieces (the module-for-module diff of `switchRole`). Like the wizard's
+ * install step it is awaited — it can take minutes — and streams its lines to
+ * the `Install` log section. A failure here does not fail the settings update:
+ * the new settings are already saved, so the error only lands in the log.
+ */
+async function runRoleSwitch(
+	oldRole: string | null,
+	newRole: Role,
+): Promise<void> {
+	if (!isRoot()) {
+		logEvent(
+			"warn",
+			"Install",
+			t("log.install_skipped_not_root", { role: newRole }),
+		);
+		return;
+	}
+	const started = oldRole
+		? t("log.role_switch_started", { old: oldRole, new: newRole })
+		: t("log.install_started", { role: newRole });
+	logEvent("info", "Install", started);
+	try {
+		await switchRole(oldRole, newRole, roleDefOf(newRole), {
+			providers: realProviderBundle(),
+			cfg: await loadDeviceConfig(),
+			moduleRoot: installModuleRoot(),
+			oldRoleDef: oldRole ? roleDefOf(oldRole) : undefined,
+			// Stream each step's lines the moment it finishes — a live log.
+			onStep: (_module, _step, lines) => {
+				for (const line of lines) logEvent("info", "Install", line);
+			},
+		});
+		logEvent(
+			"info",
+			"Install",
+			oldRole
+				? t("log.role_switch_done", { old: oldRole, new: newRole })
+				: t("log.install_done", { role: newRole }),
+		);
+	} catch (err) {
+		logEvent(
+			"error",
+			"Install",
+			oldRole
+				? t("log.role_switch_failed", {
+						old: oldRole,
+						new: newRole,
+						error: errorMessage(err),
+					})
+				: t("log.install_failed", {
+						role: newRole,
+						error: errorMessage(err),
+					}),
+		);
+	}
 }
 
 /** First-run wizard: validate all fields, write the initial state and bring the role up. */
@@ -360,6 +435,10 @@ async function updateSettings(p: Params): Promise<object> {
 			? t("log.settings_saved_fields", { fields: changed.join(", ") })
 			: t("mlog.done.settings_saved"),
 	);
+	// The host rules follow the role too: uninstall what the old role added
+	// and install the new role's pieces now — not only in the setup wizard.
+	if (role !== undefined && role !== (current.role ?? ""))
+		await runRoleSwitch(current.role || null, role);
 	return { settings: settingsView(), restartRequired: true };
 }
 
