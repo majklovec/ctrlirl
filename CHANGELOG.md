@@ -1,3 +1,10 @@
+# [12.22.0](https://github.com/majklovec/ctrlirl/compare/v12.21.0...v12.22.0) (2026-12-07)
+
+
+### Features
+
+* **settings:** apply host rules on role change ([dec7c5d](https://github.com/majklovec/ctrlirl/commit/dec7c5d2f3be8be80572c09ad092a133bfb3edec))
+
 # [12.21.0](https://github.com/majklovec/ctrlirl/compare/v12.20.5...v12.21.0) (2026-12-07)
 
 
