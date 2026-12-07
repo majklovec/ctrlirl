@@ -426,3 +426,7 @@ p.message {
     background: none;
     box-shadow: none;
 }
+
+header h1 {
+    margin: 0 !important;
+}

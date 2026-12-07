@@ -1,0 +1,99 @@
+/* Platform brand colours (the chatters rows and chart lines). */
+.dash-widget-body {
+    --brand-youtube: #ff0000;
+    --brand-twitch: #9146ff;
+    --brand-kick: #53fc18;
+    --brand-tiktok: #00f2ea;
+}
+
+/* chatters widget body — scoped to the dashboard card (.dash-widget-body) */
+
+.dash-widget-body .chatters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+}
+
+/* Concise per-channel table: platform | channel | active chatters */
+.dash-widget-body .chatters-table {
+    display: flex;
+    flex-direction: column;
+}
+.dash-widget-body .chatters-row {
+    display: grid;
+    grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 2px 0;
+    font-size: 0.85rem;
+}
+.dash-widget-body .chatters-row-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    color: var(--muted);
+}
+.dash-widget-body .chatters-row-label::before {
+    content: "";
+    width: 9px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+.dash-widget-body .chatters-row-youtube .chatters-row-label::before {
+    background: var(--brand-youtube);
+}
+.dash-widget-body .chatters-row-twitch .chatters-row-label::before {
+    background: var(--brand-twitch);
+}
+.dash-widget-body .chatters-row-kick .chatters-row-label::before {
+    background: var(--brand-kick);
+}
+.dash-widget-body .chatters-row-tiktok .chatters-row-label::before {
+    background: var(--brand-tiktok);
+}
+.dash-widget-body .chatters-row-channel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dash-widget-body .chatters-row-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.dash-widget-body .chatters-row-total {
+    border-top: 1px solid var(--border);
+    margin-top: 2px;
+    padding-top: 4px;
+    font-weight: 700;
+}
+.dash-widget-body .chatters-row-total .chatters-row-label::before {
+    background: var(--accent-hover);
+}
+
+/* Active-chatters line chart (the shared svg.lc — see @ui/components/linechart). */
+.dash-widget-body .chatters-spark {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+}
+.dash-widget-body .chatters svg.lc .lc-line-youtube {
+    stroke: var(--brand-youtube);
+}
+.dash-widget-body .chatters svg.lc .lc-line-twitch {
+    stroke: var(--brand-twitch);
+}
+.dash-widget-body .chatters svg.lc .lc-line-kick {
+    stroke: var(--brand-kick);
+}
+.dash-widget-body .chatters svg.lc .lc-line-tiktok {
+    stroke: var(--brand-tiktok);
+}
+.dash-widget-body .chatters svg.lc .lc-line-total {
+    stroke: var(--accent-hover);
+    stroke-width: 1.75;
+}

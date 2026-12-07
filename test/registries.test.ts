@@ -48,7 +48,7 @@ const DEVICE_ORDER = [
 	"wifi",
 ];
 /** The channel widget modules (device-independent dashboard widgets). */
-const WIDGET_IDS = ["stats", "chat"];
+const WIDGET_IDS = ["stats", "chat", "chatters", "lastchatters"];
 
 /**
  * The frontend registry cannot be imported outside the browser graph (it

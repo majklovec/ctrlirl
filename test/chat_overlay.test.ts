@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { APP_VERSION } from "../generated/version";
 import { chatOverlayRoutes } from "../server/pages/overlays/elements/chat/overlay_server";
-import type { ChatSnapshot } from "../server/pages/dashboards/modules/chat/types";
+import type { ChatSnapshot } from "../shared/channel_providers/types";
 
 const BunWebSocket = WebSocket as unknown as new (
     url: string,
@@ -98,11 +98,13 @@ function fixture() {
         "twitch:alice": {
             connected: true,
             messages: [{ id: "1", username: "Viewer", text: "Hello", ts: 1 }],
+            chatters: 1,
         },
-        "youtube:creator": { connected: false, messages: [] },
+        "youtube:creator": { connected: false, messages: [], chatters: 0 },
         "twitch:bob": {
             connected: true,
             messages: [{ id: "private", text: "Another widget" }],
+            chatters: 1,
         },
     };
     // The scene-token endpoint's model: a project token + scene id map to the

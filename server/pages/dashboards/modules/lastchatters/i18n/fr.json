@@ -1,0 +1,18 @@
+{
+    "wtype.lastchatters": "Deriers pseudos",
+    "lastchatters.empty": "Personne dans la fenêtre",
+    "lastchatters.youtube": "YouTube",
+    "lastchatters.twitch": "Twitch",
+    "lastchatters.tiktok": "TikTok",
+    "lastchatters.kick": "Kick",
+    "dash.widget_window": "Fenêtre (minutes)",
+    "lastchatters.time.just_now": "à l'instant",
+    "lastchatters.time.minutes_one": "il y a {{count}} minute",
+    "lastchatters.time.minutes_few": "il y a {{count}} minutes",
+    "lastchatters.time.minutes_other": "il y a {{count}} minutes",
+    "lastchatters.time.hours_one": "il y a {{count}} heure",
+    "lastchatters.time.hours_few": "il y a {{count}} heures",
+    "lastchatters.time.hours_other": "il y a {{count}} heures",
+    "lastchatters.time.days_one": "il y a {{count}} jour",
+    "lastchatters.time.days_other": "il y a {{count}} jours"
+}

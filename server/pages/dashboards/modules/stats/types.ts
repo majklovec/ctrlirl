@@ -1,17 +1,22 @@
 /**
- * stats widget — local wire/state types. The module is self-contained:
- * it declares the shapes it exchanges over the dashboard websocket and the
- * hub/manager contract it implements.
+ * stats widget — local wire/state types. The channel vocabulary (specs,
+ * publish fn, event frame, config fields) comes from the shared channel
+ * layer; this file adds the stats-specific shapes.
  */
 
-import { serializeEventFrame } from "../../../../../shared/event_frame";
 import type { StatsPlatform } from "./config";
 
+export {
+	eventFrame,
+	type ChannelSpecs,
+	type PublishFn,
+	type WidgetConfigField,
+} from "../../../../../shared/channel_providers/types";
+
+import type { ChartSample } from "../../../../../shared/chart_series";
+
 /** One viewer-count sample for the line chart (oldest first). */
-export interface StatsSample {
-    t: number;
-    v: number;
-}
+export type StatsSample = ChartSample;
 
 /** Latest stats sample for one platform channel. */
 export interface StatsLive {
@@ -31,18 +36,3 @@ export interface StatsLive {
 export interface ChannelLive {
     stats?: StatsLive | null;
 }
-
-/** Channels to keep attached (spec keys `<platform>:<channel>`). */
-export type ChannelSpecs = Set<string>;
-
-/** Deliver a serialized event frame to subscribers. */
-export type PublishFn = (msg: string) => void;
-
-/** Serialize an event frame for the module websockets. */
-export const eventFrame = serializeEventFrame;
-
-/** A config parameter: free text or a fixed-choice dropdown. */
-export type WidgetConfigField =
-    | string
-    | { name: string; type: "select"; options: readonly string[] }
-    | { name: string; type: "hidden" };

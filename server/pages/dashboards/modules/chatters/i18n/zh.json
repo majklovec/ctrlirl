@@ -1,0 +1,11 @@
+{
+    "wtype.chatters": "聊天用户",
+    "chatters.chart": "活跃聊天用户",
+    "chatters.total": "总计",
+    "chatters.waiting": "等待聊天消息…",
+    "chatters.youtube": "YouTube",
+    "chatters.twitch": "Twitch",
+    "chatters.tiktok": "TikTok",
+    "chatters.kick": "Kick",
+    "dash.widget_chatterWindow": "活跃时间窗口（分钟）"
+}

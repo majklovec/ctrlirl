@@ -9,9 +9,10 @@
  * channel is offline (`livestream.is_live` is not true) the provider reports
  * `disconnected` and re-polls until the stream goes live.
  */
-import type { ChatBadge, ChatLive, PublishFn } from "../types";
+import type { ChatBadge, ChatLive, PublishFn } from "./types";
 import { kickRoleBadgeUrl } from "./kick_badges";
 import { ChatProvider } from "./base";
+import type { PlatformStats } from "../stats/types";
 
 /** Channel slug -> chatroom id lookup. */
 const KICK_CHANNEL_API = "https://kick.com/api/v2/channels";
@@ -80,8 +81,12 @@ export class KickChatProvider extends ChatProvider {
     #pusher: { key: string; cluster: string } = PUSHER_DEFAULT;
     #staleKey = "";
 
-    constructor(channel: string, publish: PublishFn) {
-        super("kick", channel, publish);
+    constructor(
+        channel: string,
+        publish: PublishFn,
+        onMessage?: (line: ChatLive) => void,
+    ) {
+        super("kick", channel, publish, onMessage);
     }
 
     protected connect(): void {
@@ -531,4 +536,44 @@ function resolveSubscriberUrl(
     if (exact) return exact.url;
     const milestone = tiers.filter((t) => t.months <= count).at(-1);
     return milestone?.url;
+}
+
+// ------------------------------------------------- viewer stats
+const FETCH_TIMEOUT_MS = 10_000;
+const KICK_API = "https://kick.com/api/v1";
+
+function parseKickTime(value: string | undefined): number | undefined {
+    if (!value) return undefined;
+    const ms = Date.parse(`${value.replace(" ", "T")}Z`);
+    return Number.isNaN(ms) ? undefined : ms;
+}
+
+export async function fetchKickStats(channel: string): Promise<PlatformStats> {
+    const res = await fetch(
+        `${KICK_API}/channels/${encodeURIComponent(channel)}`,
+        {
+            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            headers: { accept: "application/json" },
+        },
+    );
+    if (!res.ok) throw new Error(`Kick stats HTTP ${res.status}`);
+    const payload = (await res.json()) as {
+        followersCount?: number;
+        livestream?: {
+            viewers?: number;
+            is_live?: boolean;
+            session_title?: string;
+            start_time?: string;
+            categories?: { name?: string }[];
+        } | null;
+    };
+    const stream = payload.livestream ?? null;
+    return {
+        viewers: stream?.viewers ?? 0,
+        followers: payload.followersCount,
+        isLive: Boolean(stream?.is_live),
+        title: stream?.session_title,
+        category: stream?.categories?.[0]?.name,
+        startTime: parseKickTime(stream?.start_time),
+    };
 }

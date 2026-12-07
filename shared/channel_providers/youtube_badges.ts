@@ -18,7 +18,7 @@
 // (membership) + booleans, so we read the raw renderers instead to keep every
 // badge and its order.
 
-import type { ChatBadge } from "../types";
+import type { ChatBadge } from "./types";
 import type {
     Action,
     AuthorBadge,

@@ -2,9 +2,18 @@
  * chat widget — config parameters and feed options, shared by the backend
  * hub (spec computation, validation) and the frontend (editor form, merged
  * feed). Pure: this file must stay free of any package import (the frontend
- * bundle imports it; the providers in `providers/` carry the npm deps and
+ * bundle imports it; the shared channel providers carry the npm deps and
  * are backend-only).
  */
+import {
+	CHANNEL_PLATFORMS,
+	type ChannelPlatform,
+} from "../../../../../shared/channel_providers/config";
+
+/** The chat platforms (the shared channel vocabulary). */
+export const CHAT_PLATFORMS = CHANNEL_PLATFORMS;
+export type ChatPlatform = ChannelPlatform;
+
 /** TTS speech-rate options (the `ttsRate` select). eSpeak voices run fast,
  * so the lower values are clearer; `1.0` is normal Web Speech speed. */
 export const CHAT_TTS_RATE_OPTIONS = ["0.75", "0.85", "0.95", "1.0"] as const;
@@ -34,7 +43,7 @@ export const CHAT_CONFIG_FIELDS = [
     "ignoredWords",
     "ignoredUsernames",
 ] as const;
-export const CHAT_PLATFORMS = ["youtube", "twitch", "tiktok", "kick"] as const;
+
 /** Default visible history size — matches the backend rolling-history cap. */
 export const DEFAULT_HISTORY_LINES = 500;
 /** Where new messages enter the feed: "top" (the default, newest first) or

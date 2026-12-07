@@ -1,0 +1,18 @@
+{
+    "wtype.lastchatters": "Последние в чате",
+    "lastchatters.empty": "Никого в окне",
+    "lastchatters.youtube": "YouTube",
+    "lastchatters.twitch": "Twitch",
+    "lastchatters.tiktok": "TikTok",
+    "lastchatters.kick": "Kick",
+    "dash.widget_window": "Окно (минуты)",
+    "lastchatters.time.just_now": "только что",
+    "lastchatters.time.minutes_one": "{{count}} минуту назад",
+    "lastchatters.time.minutes_few": "{{count}} минуты назад",
+    "lastchatters.time.minutes_other": "{{count}} минут назад",
+    "lastchatters.time.hours_one": "{{count}} час назад",
+    "lastchatters.time.hours_few": "{{count}} часа назад",
+    "lastchatters.time.hours_other": "{{count}} часов назад",
+    "lastchatters.time.days_one": "{{count}} день назад",
+    "lastchatters.time.days_other": "{{count}} дней назад"
+}

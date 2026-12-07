@@ -1,0 +1,18 @@
+{
+    "wtype.lastchatters": "Last chatters",
+    "lastchatters.empty": "No chatters in the window",
+    "lastchatters.youtube": "YouTube",
+    "lastchatters.twitch": "Twitch",
+    "lastchatters.tiktok": "TikTok",
+    "lastchatters.kick": "Kick",
+    "dash.widget_window": "Time window (minutes)",
+    "lastchatters.time.just_now": "just now",
+    "lastchatters.time.minutes_one": "{{count}} minute ago",
+    "lastchatters.time.minutes_few": "{{count}} minutes ago",
+    "lastchatters.time.minutes_other": "{{count}} minutes ago",
+    "lastchatters.time.hours_one": "{{count}} hour ago",
+    "lastchatters.time.hours_few": "{{count}} hours ago",
+    "lastchatters.time.hours_other": "{{count}} hours ago",
+    "lastchatters.time.days_one": "{{count}} day ago",
+    "lastchatters.time.days_other": "{{count}} days ago"
+}

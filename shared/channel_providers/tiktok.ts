@@ -10,7 +10,7 @@ import {
     TikTokLiveConnection,
     WebcastEvent,
 } from "tiktok-live-connector";
-import type { ChatLive, PublishFn } from "../types";
+import type { ChatLive, PublishFn } from "./types";
 import { ChatProvider } from "./base";
 
 /** Max ms to wait for fetchRoomId (signs in to get the room id) before giving
@@ -21,8 +21,12 @@ export class TiktokChatProvider extends ChatProvider {
     #conn: TikTokLiveConnection | null = null;
     #connectTimer: ReturnType<typeof setTimeout> | null = null;
 
-    constructor(channel: string, publish: PublishFn) {
-        super("tiktok", channel, publish);
+    constructor(
+        channel: string,
+        publish: PublishFn,
+        onMessage?: (line: ChatLive) => void,
+    ) {
+        super("tiktok", channel, publish, onMessage);
     }
 
     protected connect(): void {

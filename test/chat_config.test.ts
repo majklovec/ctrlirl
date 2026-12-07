@@ -72,3 +72,4 @@ describe("chat sender badges", () => {
         expect(chatBadgesFromConfig({ badges: " OFF " })).toBe(false);
     });
 });
+

@@ -2,104 +2,43 @@
  * chat backend — the server-side chat hub, one instance for every `chat`
  * widget. Each widget config lists a channel per platform (`youtube`,
  * `twitch`, `tiktok`, `kick`); every filled channel becomes a spec
- * `<platform>:<channel>` the hub keeps attached through a platform provider
- * (providers/{youtube,twitch,tiktok,kick}.ts) that owns the transport and
- * pushes the platform's `*.chat` events to the dashboard websocket topic.
- *
- * All channels are device-independent and public (no auth), so the hub serves
- * all chat widgets: two widgets with the same platform channel share one
- * provider. The providers keep a rolling message history so reconnections
+ * `<platform>:<channel>` the hub keeps attached through the shared provider
+ * registry (shared/channel_providers) — one connection per channel across
+ * all widget hubs and overlay viewers, refcounted. The providers own the
+ * transport and push the platform's `*.chat` events to the dashboard
+ * websocket topic; they keep a rolling message history so reconnections
  * don't re-send, and a `seen` set that dedupes message ids across
- * reconnections (in providers/base.ts).
+ * reconnections (shared/channel_providers/base.ts).
  *
  * The widget's `history` config caps how many merged lines the frontend shows
  * and `order` places new messages at the top (newest first, the default) or
  * the bottom (oldest first, like a normal log).
  */
 
-import { logger } from "../../../../../shared/logger";
-import {
-	CHAT_CONFIG_FIELDS,
-	CHAT_PLATFORMS,
-	chatSpecsFromConfig,
-} from "./config";
-import { ChatProvider } from "./providers/base";
-import { KickChatProvider } from "./providers/kick";
-import { TiktokChatProvider } from "./providers/tiktok";
-import { TwitchChatProvider } from "./providers/twitch";
-import { YoutubeChatProvider } from "./providers/youtube";
-import type { ChannelSpecs, ChatSnapshot, PublishFn } from "./types";
+import { channelProviders } from "../../../../../shared/channel_providers/registry";
+import type { ChatSnapshot } from "../../../../../shared/channel_providers/types";
+import { CHAT_CONFIG_FIELDS, chatSpecsFromConfig } from "./config";
 
-export type { ChatSnapshot } from "./types";
-
-/** Split a spec into its platform and channel halves (null on a bad spec). */
-function parseSpec(spec: string): { platform: string; channel: string } | null {
-	const at = spec.indexOf(":");
-	if (at <= 0 || at === spec.length - 1) return null;
-	const platform = spec.slice(0, at);
-	if (!(CHAT_PLATFORMS as readonly string[]).includes(platform)) return null;
-	return {
-		platform,
-		channel: spec
-			.slice(at + 1)
-			.trim()
-			.toLowerCase(),
-	};
-}
-
-/** Build one provider for a spec key (`<platform>:<channel>`). */
-function providerFor(spec: string, publish: PublishFn): ChatProvider | null {
-	const parts = parseSpec(spec);
-	if (!parts) return null;
-	switch (parts.platform) {
-		case "youtube":
-			return new YoutubeChatProvider(parts.channel, publish);
-		case "twitch":
-			return new TwitchChatProvider(parts.channel, publish);
-		case "tiktok":
-			return new TiktokChatProvider(parts.channel, publish);
-		case "kick":
-			return new KickChatProvider(parts.channel, publish);
-		default:
-			return null;
-	}
-}
+export type { ChatSnapshot } from "../../../../../shared/channel_providers/types";
 
 /**
- * State manager for chat channels across all platforms. A provider stays
- * attached while it is needed by either source: the dashboard widgets'
- * `sync(specs)` (the `#synced` set) or a refcounted `acquire(specs)` (the
- * `#refs` map — the standalone overlay chat elements start it for as long as a
- * viewer is connected). `reconcile()` starts what is needed and stops the rest.
+ * State manager for chat channels across all platforms. The providers live in
+ * the shared registry; this hub only refcounts the specs its widgets (and the
+ * overlay viewers via `acquire`/`release`) need: `sync(specs)` replaces the
+ * widget-held set, `reconcile()` acquires what is new and releases what was
+ * dropped.
  */
 export class ChatChannelManager {
-	#providers = new Map<string, ChatProvider>();
-	#publish: PublishFn;
+	#publish: (msg: string) => void;
 	/** Specs kept attached by the dashboard widgets (last `sync`). */
 	#synced = new Set<string>();
 	/** Per-spec viewer reference counts (standalone overlay chat). */
 	#refs = new Map<string, number>();
+	/** The specs this hub currently holds in the registry (its refcount side). */
+	#held = new Set<string>();
 
-	constructor(publish: PublishFn) {
+	constructor(publish: (msg: string) => void) {
 		this.#publish = publish;
-	}
-
-	start(spec: string): void {
-		if (this.#providers.has(spec)) return;
-		const provider = providerFor(spec, this.#publish);
-		if (!provider) {
-			logger.warn({ spec }, "Bad chat channel spec");
-			return;
-		}
-		this.#providers.set(spec, provider);
-		provider.start();
-	}
-
-	stop(spec: string): void {
-		const provider = this.#providers.get(spec);
-		if (!provider) return;
-		this.#providers.delete(spec);
-		provider.stop();
 	}
 
 	/** The union of specs still needed by dashboard widgets or a viewer. */
@@ -109,15 +48,18 @@ export class ChatChannelManager {
 		return out;
 	}
 
-	/** Start the needed specs and stop the ones no longer needed. */
+	/** Acquire the newly needed specs and release the dropped ones in the
+	 * registry (the diff against `#held` keeps other hubs' specs attached). */
 	#reconcile(): void {
 		const needed = this.#needed();
-		for (const spec of needed) this.start(spec);
-		for (const spec of [...this.#providers.keys()])
-			if (!needed.has(spec)) this.stop(spec);
+		for (const spec of needed)
+			if (!this.#held.has(spec)) channelProviders.acquire([spec], this.#publish);
+		for (const spec of this.#held)
+			if (!needed.has(spec)) channelProviders.release([spec]);
+		this.#held = new Set(needed);
 	}
 
-	sync(specs: ChannelSpecs): void {
+	sync(specs: Set<string>): void {
 		this.#synced = new Set(
 			[...specs].filter((spec): spec is string => spec !== null && spec !== ""),
 		);
@@ -142,21 +84,22 @@ export class ChatChannelManager {
 	}
 
 	startedChannels(): string[] {
-		return [...this.#providers.keys()];
+		return [...this.#held];
 	}
 
 	/** Rolling history (newest first) per channel plus transport state. */
 	snapshot(): ChatSnapshot {
+		const all = channelProviders.snapshot();
 		const out: ChatSnapshot = {};
-		for (const [spec, provider] of this.#providers)
-			out[spec] = provider.snapshot();
+		for (const spec of this.#held) if (all[spec]) out[spec] = all[spec];
 		return out;
 	}
 
 	destroy(): void {
 		this.#synced = new Set();
 		this.#refs = new Map();
-		for (const spec of this.startedChannels()) this.stop(spec);
+		for (const spec of [...this.#held]) channelProviders.release([spec]);
+		this.#held.clear();
 	}
 }
 
@@ -172,7 +115,7 @@ export default {
 		defaultSize: { w: 3, h: 8 },
 		configFields: CHAT_CONFIG_FIELDS,
 		channelSpec: chatSpecsFromConfig,
-		create: (publish: PublishFn): ChatChannelManager =>
+		create: (publish: (msg: string) => void): ChatChannelManager =>
 			new ChatChannelManager(publish),
 	},
 };

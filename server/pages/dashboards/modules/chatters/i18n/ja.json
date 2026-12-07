@@ -1,0 +1,11 @@
+{
+    "wtype.chatters": "チャター",
+    "chatters.chart": "アクティブユーザー",
+    "chatters.total": "合計",
+    "chatters.waiting": "チャットメッセージを待っています…",
+    "chatters.youtube": "YouTube",
+    "chatters.twitch": "Twitch",
+    "chatters.tiktok": "TikTok",
+    "chatters.kick": "Kick",
+    "dash.widget_chatterWindow": "アクティブ期間（分）"
+}

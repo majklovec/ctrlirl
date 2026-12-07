@@ -1,0 +1,51 @@
+/* lastchatters widget body — scoped to the dashboard card (.dash-widget-body) */
+
+.dash-widget-body .lastchatters {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    overflow-y: auto;
+}
+
+.dash-widget-body .lastchatters-channel-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+    margin-bottom: 2px;
+}
+
+.dash-widget-body .lastchatters-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.dash-widget-body .lastchatters-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 0.85rem;
+    min-width: 0;
+}
+
+.dash-widget-body .lastchatters-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dash-widget-body .lastchatters-time {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+    flex-shrink: 0;
+}
+
+.dash-widget-body .lastchatters-empty {
+    font-size: 0.85rem;
+}

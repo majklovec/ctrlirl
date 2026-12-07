@@ -4,6 +4,7 @@
  * published as a platform-tagged `stats.update` event.
  */
 
+import { fetchPlatformStats } from "../../../../../shared/stats";
 import { logger } from "../../../../../shared/logger";
 import {
 	DEFAULT_SERIES_CAP,
@@ -12,7 +13,6 @@ import {
 	statsSeriesCapFromConfig,
 	statsSpecsFromConfig,
 } from "./config";
-import { fetchPlatformStats } from "./providers";
 import {
 	type ChannelSpecs,
 	eventFrame,

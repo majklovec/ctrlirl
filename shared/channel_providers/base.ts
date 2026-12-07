@@ -7,14 +7,14 @@
  * exponential reconnect backoff, and the connection-state frames
  * (`reconnect` with the rolling buffer, `disconnected`).
  */
-import { logger } from "../../../../../../shared/logger";
+import { logger } from "../logger";
 import {
 	CHAT_BANNED_TYPE,
 	type ChatLive,
 	type ChatPlatform,
 	eventFrame,
 	type PublishFn,
-} from "../types";
+} from "./types";
 
 /** Rolling history size per channel (newest first). */
 export const HISTORY_CAP = 500;
@@ -35,11 +35,19 @@ export abstract class ChatProvider {
 	/** recent message ids, deduped across reconnects */
 	protected seen = new Set<string>();
 	protected reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+	/** The manager's per-delivered-message hook (active-chatter tracking). */
+	private readonly onMessage?: (line: ChatLive) => void;
 
-	constructor(platform: ChatPlatform, channel: string, publish: PublishFn) {
+	constructor(
+		platform: ChatPlatform,
+		channel: string,
+		publish: PublishFn,
+		onMessage?: (line: ChatLive) => void,
+	) {
 		this.platform = platform;
 		this.channel = channel;
 		this.publish = publish;
+		this.onMessage = onMessage;
 	}
 
 	/** The snapshot entry for this channel (`widget.snapshot` feed). */
@@ -77,6 +85,7 @@ export abstract class ChatProvider {
 			const oldest = this.history.pop();
 			if (oldest) this.seen.delete(String(oldest.id));
 		}
+		this.onMessage?.(line);
 		const event = `${this.platformName()}.chat`;
 		this.publish(eventFrame(event, { channel: this.channel, message: line }));
 	}

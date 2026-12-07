@@ -1,0 +1,18 @@
+{
+    "wtype.lastchatters": "最近のチャター",
+    "lastchatters.empty": "ウィンドウ内にユーザーはいません",
+    "lastchatters.youtube": "YouTube",
+    "lastchatters.twitch": "Twitch",
+    "lastchatters.tiktok": "TikTok",
+    "lastchatters.kick": "Kick",
+    "dash.widget_window": "時間ウィンドウ（分）",
+    "lastchatters.time.just_now": "たった今",
+    "lastchatters.time.minutes_one": "{{count}}分前",
+    "lastchatters.time.minutes_few": "{{count}}分前",
+    "lastchatters.time.minutes_other": "{{count}}分前",
+    "lastchatters.time.hours_one": "{{count}}時間前",
+    "lastchatters.time.hours_few": "{{count}}時間前",
+    "lastchatters.time.hours_other": "{{count}}時間前",
+    "lastchatters.time.days_one": "{{count}}日前",
+    "lastchatters.time.days_other": "{{count}}日前"
+}

@@ -1,0 +1,159 @@
+// Chatters dashboard widget — the active-chatters table + graph, laid out
+// like the stats module: one row per channel with its current count, a total
+// row, and the combined multi-series chart below. The chat-side hub (shared
+// provider registry) publishes `chat.chatters` frames per channel (flushed
+// within a second of each message); this module folds them into per-channel
+// rolling histories.
+
+import { Badge, LineChart } from "@ui/components/";
+import { t } from "@ui/i18n";
+import m from "mithril";
+import {
+	mergeChartSeries,
+	type ChartSample,
+} from "../../../../../shared/chart_series";
+import type {
+	ChannelWidgetModule,
+	WidgetContext,
+} from "../../../../../shared/contracts/frontend_module";
+import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
+import { parseChannelSpec } from "../../../../../shared/channel_providers/config";
+import { CHATTERS_CONFIG_FIELDS, chattersSpecsFromConfig } from "./config";
+import "./styles.css";
+
+/** Rolling history size per channel (samples arrive within ~1 s of messages,
+ * so this covers a few hours of chat). */
+const SERIES_CAP = 240;
+
+/** Latest active-chatter count and rolling history per channel spec. */
+const counts = new Map<string, number>();
+const series = new Map<string, ChartSample[]>();
+
+function pushSample(spec: string, count: number): void {
+	const history = series.get(spec) ?? [];
+	history.push({ t: Date.now(), v: count });
+	series.set(spec, history.slice(-SERIES_CAP));
+}
+
+/** Fold one count update: always advances the timeline (the graph samples on
+ * every frame, like the stats module), so a steady count still draws. */
+function setCount(spec: string, count: number): void {
+	counts.set(spec, count);
+	pushSample(spec, count);
+}
+
+function onFrame(event: string, data: unknown): void {
+	if (event === "widget.snapshot") {
+		const snapshot = data as { chatters?: Record<string, number> };
+		for (const [spec, count] of Object.entries(snapshot.chatters ?? {}))
+			setCount(spec, count);
+	} else if (event === "chat.chatters") {
+		const frame = data as { channel?: string; chatters?: number };
+		if (frame.channel && typeof frame.chatters === "number")
+			setCount(frame.channel, frame.chatters);
+	}
+}
+
+function configuredSpecs(w: ServerDashboardWidget): string[] {
+	return chattersSpecsFromConfig(w.config).filter(
+		(spec): spec is string => spec !== null,
+	);
+}
+
+function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
+	const specs = configuredSpecs(w);
+	if (specs.length === 0)
+		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
+	const known = specs.filter((spec) => counts.has(spec));
+	if (known.length === 0) return <Badge text={t("dash.widget_waiting")} kind="warn" />;
+	const total = known.reduce((sum, spec) => sum + (counts.get(spec) ?? 0), 0);
+	return <Badge text={total.toLocaleString()} kind="on" />;
+}
+
+function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
+	const specs = configuredSpecs(w);
+	if (specs.length === 0)
+		return <p class="muted">{t("dash.widget_not_configured")}</p>;
+
+	// One config slot per platform, so the platform doubles as the chart key
+	// and drives the brand-coloured `lc-line-{platform}` hooks.
+	const rows = specs.map((spec) => ({
+		spec,
+		parsed: parseChannelSpec(spec),
+		count: counts.get(spec) ?? null,
+	}));
+	const known = rows.filter((row) => row.count !== null);
+	const total = known.length
+		? known.reduce((sum, row) => sum + (row.count ?? 0), 0)
+		: null;
+
+	const lines = mergeChartSeries(
+		rows.flatMap(({ spec, parsed }) =>
+			parsed
+				? [
+						{
+							key: parsed.platform,
+							label: t(`chatters.${parsed.platform}`, {
+								defaultValue: parsed.platform,
+							}),
+							points: series.get(spec) ?? [],
+						},
+					]
+				: [],
+		),
+		t("chatters.total"),
+	);
+
+	return (
+		<div class="chatters">
+			<div class="chatters-table">
+				{rows.map(({ spec, parsed, count }) =>
+					parsed ? (
+						<div class={`chatters-row chatters-row-${parsed.platform}`} key={spec}>
+							<span class="chatters-row-label">
+								{t(`chatters.${parsed.platform}`, {
+									defaultValue: parsed.platform,
+								})}
+							</span>
+							<span class="chatters-row-channel" title={parsed.channel}>
+								{parsed.channel}
+							</span>
+							<span class="chatters-row-value">
+								{count === null ? "—" : count.toLocaleString()}
+							</span>
+						</div>
+					) : (
+						<span key={spec} />
+					),
+				)}
+				<div class="chatters-row chatters-row-total">
+					<span class="chatters-row-label">{t("chatters.total")}</span>
+					<span class="chatters-row-channel" />
+					<span class="chatters-row-value">
+						{total === null ? "—" : total.toLocaleString()}
+					</span>
+				</div>
+			</div>
+			<div class="chatters-spark">
+				{lines.some((line) => line.points.length >= 2) ? (
+					<LineChart series={lines} title={t("chatters.chart")} />
+				) : (
+					<span class="muted">{t("chatters.waiting")}</span>
+				)}
+			</div>
+		</div>
+	);
+}
+
+const chattersModule: ChannelWidgetModule<ServerDashboardWidget> = {
+	id: "chatters",
+	kind: "widget",
+	widgetTypes: ["chatters"],
+	defaultSize: { w: 4, h: 3 },
+	configFields: CHATTERS_CONFIG_FIELDS,
+	body,
+	badge,
+	onFrame,
+};
+
+export default chattersModule;

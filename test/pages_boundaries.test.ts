@@ -29,6 +29,7 @@ const ELEMENT_CATALOG_DIRS = [
         .filter((entry) => entry.isDirectory())
         .map((entry) => `${OVERLAY_ELEMENT_ROOT}/${entry.name}/i18n`),
     "server/pages/dashboards/modules/chat/i18n",
+    "server/pages/dashboards/modules/chatters/i18n",
 ];
 
 const PAGE_DIRS = readdirSync(join(ROOT, PAGES_ROOT), {

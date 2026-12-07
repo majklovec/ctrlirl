@@ -41,7 +41,7 @@ import {
 	type ChannelLive,
 	type ChatLive,
 	type ChatPlatform,
-} from "./types";
+} from "../../../../../shared/channel_providers/types";
 import "./styles.css";
 
 /** Live chat buffer size per channel; matches the backend rolling buffer. */

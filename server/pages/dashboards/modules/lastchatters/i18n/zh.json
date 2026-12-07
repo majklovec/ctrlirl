@@ -1,0 +1,18 @@
+{
+    "wtype.lastchatters": "最近聊天用户",
+    "lastchatters.empty": "窗口内无用户",
+    "lastchatters.youtube": "YouTube",
+    "lastchatters.twitch": "Twitch",
+    "lastchatters.tiktok": "TikTok",
+    "lastchatters.kick": "Kick",
+    "dash.widget_window": "时间窗口（分钟）",
+    "lastchatters.time.just_now": "刚刚",
+    "lastchatters.time.minutes_one": "{{count}} 分钟前",
+    "lastchatters.time.minutes_few": "{{count}} 分钟前",
+    "lastchatters.time.minutes_other": "{{count}} 分钟前",
+    "lastchatters.time.hours_one": "{{count}} 小时前",
+    "lastchatters.time.hours_few": "{{count}} 小时前",
+    "lastchatters.time.hours_other": "{{count}} 小时前",
+    "lastchatters.time.days_one": "{{count}} 天前",
+    "lastchatters.time.days_other": "{{count}} 天前"
+}

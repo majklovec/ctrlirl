@@ -1,0 +1,11 @@
+{
+    "wtype.chatters": "Chatter",
+    "chatters.chart": "Aktive Chatter",
+    "chatters.total": "Gesamt",
+    "chatters.waiting": "Warte auf Chatnachrichten…",
+    "chatters.youtube": "YouTube",
+    "chatters.twitch": "Twitch",
+    "chatters.tiktok": "TikTok",
+    "chatters.kick": "Kick",
+    "dash.widget_chatterWindow": "Aktivitätsfenster (Minuten)"
+}

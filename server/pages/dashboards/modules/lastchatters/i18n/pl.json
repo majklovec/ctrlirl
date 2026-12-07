@@ -1,0 +1,18 @@
+{
+    "wtype.lastchatters": "Ostatni z czatu",
+    "lastchatters.empty": "Nikogo w oknie",
+    "lastchatters.youtube": "YouTube",
+    "lastchatters.twitch": "Twitch",
+    "lastchatters.tiktok": "TikTok",
+    "lastchatters.kick": "Kick",
+    "dash.widget_window": "Okno (minuty)",
+    "lastchatters.time.just_now": "właśnie teraz",
+    "lastchatters.time.minutes_one": "{{count}} minutę temu",
+    "lastchatters.time.minutes_few": "{{count}} minuty temu",
+    "lastchatters.time.minutes_other": "{{count}} minut temu",
+    "lastchatters.time.hours_one": "{{count}} godzinę temu",
+    "lastchatters.time.hours_few": "{{count}} godziny temu",
+    "lastchatters.time.hours_other": "{{count}} godzin temu",
+    "lastchatters.time.days_one": "{{count}} dzień temu",
+    "lastchatters.time.days_other": "{{count}} dni temu"
+}

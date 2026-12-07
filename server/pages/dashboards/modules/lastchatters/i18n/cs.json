@@ -1,0 +1,18 @@
+{
+    "wtype.lastchatters": "Poslední v chatu",
+    "lastchatters.empty": "V oknu nikdo",
+    "lastchatters.youtube": "YouTube",
+    "lastchatters.twitch": "Twitch",
+    "lastchatters.tiktok": "TikTok",
+    "lastchatters.kick": "Kick",
+    "dash.widget_window": "Okno (minuty)",
+    "lastchatters.time.just_now": "právě teď",
+    "lastchatters.time.minutes_one": "před {{count}} minutou",
+    "lastchatters.time.minutes_few": "před {{count}} minutami",
+    "lastchatters.time.minutes_other": "před {{count}} minutami",
+    "lastchatters.time.hours_one": "před {{count}} hodinou",
+    "lastchatters.time.hours_few": "před {{count}} hodinami",
+    "lastchatters.time.hours_other": "před {{count}} hodinami",
+    "lastchatters.time.days_one": "před {{count}} dnem",
+    "lastchatters.time.days_other": "před {{count}} dny"
+}
