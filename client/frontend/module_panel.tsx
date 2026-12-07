@@ -15,9 +15,9 @@ import { Badge, Button, Card, DynamicForm, Modal } from "@ui/components/";
 import { t } from "@ui/i18n";
 import type { RpcClient } from "@ui/services/rpc";
 import m from "mithril";
-import {
-	type ModuleInfoField,
-	type ModuleInfoView,
+import type {
+	ModuleInfoField,
+	ModuleInfoView,
 } from "../../shared/contracts/wire";
 import type {
 	FieldSchema,
@@ -226,9 +226,13 @@ async function toggle(info: ModuleInfoView): Promise<void> {
 	const rpc = panelState.rpc;
 	if (rpc === undefined) return;
 	try {
-		await rpc.call(info.enabled ? "modules.disable" : "modules.enable", {
-			id: info.id,
-		});
+		// Toggling also installs / uninstalls the module's host rules on the
+		// device (can take minutes) — wait as long as the setup wizard.
+		await rpc.call(
+			info.enabled ? "modules.disable" : "modules.enable",
+			{ id: info.id },
+			30 * 60 * 1000,
+		);
 		await loadPanel();
 	} catch {
 		await loadPanel();

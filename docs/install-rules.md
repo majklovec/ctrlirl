@@ -141,6 +141,12 @@ role's non-shared modules and installs the new role's right away (the device
 backend must run as root; otherwise the switch is skipped with a warning in
 the log). Progress streams to the `Install` log section while it runs.
 
+A module's rules also follow its enabled switch on the Modules panel:
+enabling a module (`modules.enable`) runs its install rules before it starts,
+disabling (`modules.disable`) stops it and then removes them. Both are no-ops
+when the module has no install spec for the device's role or its rules are
+already in the wanted state.
+
 ## CLI
 
 ```

@@ -8,6 +8,9 @@ import {
 } from "../client/backend/modules";
 import { state } from "../client/backend/state";
 import * as installHost from "../client/install/host";
+import * as installInstaller from "../client/install/installer";
+import * as installState from "../client/install/state";
+import { emptyModuleState } from "../client/install/state";
 import * as installSwitch from "../client/install/switch";
 import {
     parseBitrates,
@@ -265,6 +268,96 @@ describe("device RPC surface", () => {
         expect(sw).not.toHaveBeenCalled();
     });
 
+    // The encoder role lists `uvc` as optional and it carries an install spec.
+    const uvcDevice = () => {
+        state.settings = {
+            ...originalSettings,
+            role: "encoder",
+            language: "en",
+            modules: defaultModules("encoder"),
+        };
+    };
+
+    test("module enable installs that module's host rules", async () => {
+        silenceLog();
+        const ip = spyOn(installInstaller, "installPlan").mockResolvedValue({
+            ok: true,
+            role: "encoder",
+            results: [],
+        });
+        const ls = spyOn(installState, "loadState").mockResolvedValue({
+            role: "encoder",
+            updatedAt: new Date(0).toISOString(),
+            modules: {},
+        });
+        const root = spyOn(installHost, "isRoot").mockReturnValue(true);
+        restores.push(() => {
+            ip.mockRestore();
+            ls.mockRestore();
+            root.mockRestore();
+        });
+        uvcDevice();
+        const slice = state.settings.modules?.uvc;
+        if (slice) slice.enabled = false;
+        const response = await request("modules.enable", { id: "uvc" });
+        expect(response.ok).toBe(true);
+        expect(ip).toHaveBeenCalledTimes(1);
+        // The plan is scoped to the enabled module only.
+        const plan = ip.mock.calls[0][0] as { ordered: { name: string }[] };
+        expect(plan.ordered.map((m) => m.name)).toEqual(["uvc"]);
+    });
+
+    test("module disable uninstalls that module's host rules", async () => {
+        silenceLog();
+        const ur = spyOn(installInstaller, "uninstallRole").mockResolvedValue({
+            ok: true,
+            role: "encoder",
+            results: [],
+        });
+        const ls = spyOn(installState, "loadState").mockResolvedValue({
+            role: "encoder",
+            updatedAt: new Date(0).toISOString(),
+            modules: { uvc: emptyModuleState() },
+        });
+        const root = spyOn(installHost, "isRoot").mockReturnValue(true);
+        restores.push(() => {
+            ur.mockRestore();
+            ls.mockRestore();
+            root.mockRestore();
+        });
+        uvcDevice();
+        const response = await request("modules.disable", { id: "uvc" });
+        expect(response.ok).toBe(true);
+        expect(ur).toHaveBeenCalledTimes(1);
+        expect(ur.mock.calls[0][0]).toBe("encoder");
+    });
+
+    test("module enable skips the host rules when already installed", async () => {
+        silenceLog();
+        const ip = spyOn(installInstaller, "installPlan").mockResolvedValue({
+            ok: true,
+            role: "encoder",
+            results: [],
+        });
+        const ls = spyOn(installState, "loadState").mockResolvedValue({
+            role: "encoder",
+            updatedAt: new Date(0).toISOString(),
+            modules: { uvc: emptyModuleState() },
+        });
+        const root = spyOn(installHost, "isRoot").mockReturnValue(true);
+        restores.push(() => {
+            ip.mockRestore();
+            ls.mockRestore();
+            root.mockRestore();
+        });
+        uvcDevice();
+        const slice = state.settings.modules?.uvc;
+        if (slice) slice.enabled = false;
+        const response = await request("modules.enable", { id: "uvc" });
+        expect(response.ok).toBe(true);
+        expect(ip).not.toHaveBeenCalled();
+    });
+
     test("status composes the module fragments", async () => {
         encoderDevice();
         const response = await request("status");
@@ -511,14 +604,22 @@ describe("encoder parameter parsing", () => {
         state.data = { ...originalData, encoder: undefined };
         const params = { pipeline: "test" };
         expect(parseEncoderConfig(params, "host", "6000").sink).toBe("srtla");
-        const direct = parseEncoderConfig({ ...params, sink: "srt" }, "host", "9000");
+        const direct = parseEncoderConfig(
+            { ...params, sink: "srt" },
+            "host",
+            "9000",
+        );
         expect(direct.sink).toBe("srt");
         state.data.encoder = direct;
         expect(parseEncoderConfig(params, "host", "9000").sink).toBe("srt");
-        expect(parseEncoderConfig({ ...params, sink: "srtla" }, "host", "6000").sink).toBe("srtla");
+        expect(
+            parseEncoderConfig({ ...params, sink: "srtla" }, "host", "6000")
+                .sink,
+        ).toBe("srtla");
         for (const sink of ["rtmp", "", 123]) {
-            expect(() => parseEncoderConfig({ ...params, sink }, "host", "6000"))
-                .toThrow("sink must be one of srt, srtla");
+            expect(() =>
+                parseEncoderConfig({ ...params, sink }, "host", "6000"),
+            ).toThrow("sink must be one of srt, srtla");
         }
     });
 });
