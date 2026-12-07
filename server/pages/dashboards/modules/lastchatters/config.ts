@@ -36,23 +36,3 @@ export function lastChattersSpecsFromConfig(
 		channelSpecFor(platform, config?.[platform]),
 	);
 }
-
-/** The `<platform>:<channel>` spec a `<platform>.chat` wire frame carries:
- * the event names the platform, the payload only the channel — and YouTube
- * keeps its handle case while the other platforms lowercase (the same rule
- * `channelSpecFor` applies to config values). `null` for events that are not
- * chat frames. */
-export function lastChattersSpecFromEvent(
-	event: string,
-	channel: string,
-): string | null {
-	const separator = event.indexOf(".");
-	if (separator <= 0 || !event.endsWith(".chat")) return null;
-	const platform = event.slice(0, separator);
-	if (!(CHANNEL_PLATFORMS as readonly string[]).includes(platform))
-		return null;
-	return channelSpecFor(
-		platform as ChannelPlatform,
-		channel,
-	);
-}

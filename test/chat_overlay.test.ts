@@ -98,13 +98,11 @@ function fixture() {
         "twitch:alice": {
             connected: true,
             messages: [{ id: "1", username: "Viewer", text: "Hello", ts: 1 }],
-            chatters: 1,
         },
-        "youtube:creator": { connected: false, messages: [], chatters: 0 },
+        "youtube:creator": { connected: false, messages: [] },
         "twitch:bob": {
             connected: true,
             messages: [{ id: "private", text: "Another widget" }],
-            chatters: 1,
         },
     };
     // The scene-token endpoint's model: a project token + scene id map to the

@@ -13,7 +13,6 @@ import {
     CHATTERS_CONFIG_FIELDS,
 } from "../server/pages/dashboards/modules/chatters/config";
 import {
-    lastChattersSpecFromEvent,
     lastChattersSpecsFromConfig,
     lastChattersWindowMinutesFromConfig,
     LASTCHATTERS_CONFIG_FIELDS,
@@ -114,41 +113,5 @@ describe("lastchatters widget configuration", () => {
         expect(
             lastChattersSpecsFromConfig({ twitch: "Streamer", kick: "Channel" }),
         ).toEqual([null, "twitch:streamer", null, "kick:channel"]);
-    });
-
-    test("folds a chat wire frame onto the spec its config produces", () => {
-        // The `<platform>.chat` event names the platform; the payload only the
-        // channel. The folded spec must equal what lastChattersSpecsFromConfig
-        // yields for the same channel, or live frames never match the widget.
-        expect(lastChattersSpecFromEvent("youtube.chat", "@Creator")).toBe(
-            "youtube:@Creator",
-        );
-        expect(lastChattersSpecFromEvent("twitch.chat", "Streamer")).toBe(
-            "twitch:streamer",
-        );
-        expect(lastChattersSpecFromEvent("kick.chat", " Channel ")).toBe(
-            "kick:channel",
-        );
-        for (const [event, channel] of [
-            ["youtube.chat", "@Creator"],
-            ["twitch.chat", "Streamer"],
-            ["tiktok.chat", "Creator"],
-            ["kick.chat", "Channel"],
-        ] as const) {
-            const platform = event.slice(0, event.indexOf("."));
-            expect(lastChattersSpecFromEvent(event, channel)).toBe(
-                lastChattersSpecsFromConfig({ [platform]: channel })[
-                    CHANNEL_PLATFORMS.indexOf(platform as (typeof CHANNEL_PLATFORMS)[number])
-                ],
-            );
-        }
-    });
-
-    test("rejects events that are not chat frames", () => {
-        expect(lastChattersSpecFromEvent("chat.chatters", "x")).toBeNull();
-        expect(lastChattersSpecFromEvent("stats.update", "x")).toBeNull();
-        expect(lastChattersSpecFromEvent("widget.snapshot", "x")).toBeNull();
-        expect(lastChattersSpecFromEvent(".chat", "x")).toBeNull();
-        expect(lastChattersSpecFromEvent("nope.chat", "x")).toBeNull();
     });
 });

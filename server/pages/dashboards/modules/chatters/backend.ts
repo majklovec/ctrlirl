@@ -4,23 +4,22 @@
  * `tiktok`, `kick`); every filled channel becomes a spec `<platform>:<channel>`
  * the hub holds in the shared provider registry (shared/channel_providers) —
  * one connection per channel across all widget hubs and overlay viewers.
- * The registry tracks each user's last message per channel and publishes
- * `chat.chatters` frames whenever a channel's active count (users whose last
- * message is within the `chatterWindow` config, minutes) changes; this hub
- * feeds it the widest window any chatters widget asks for.
+ * The registry tracks each user's last message per channel and publishes raw
+ * `chat.chatters` activity lists; each widget applies its own `chatterWindow`
+ * config when counting, so widgets on different windows never fight over one
+ * global count.
  */
 
 import { channelProviders } from "../../../../../shared/channel_providers/registry";
-import {
-	chatterWindowMinutesFromConfig,
-	chattersSpecsFromConfig,
-	CHATTERS_CONFIG_FIELDS,
-} from "./config";
+import { chattersSpecsFromConfig, CHATTERS_CONFIG_FIELDS } from "./config";
+
+/** One channel's warm-start entry: the raw chatter activity list (newest
+ * message first) the registry tracks over its maximum window. */
+export type ChattersSnapshot = Record<string, { list: [string, number][] }>;
 
 /**
  * State manager for the chatters widget's channels: refcounts the configured
- * specs in the shared registry and keeps the active-chatter window at the
- * widest value any of its widgets configures.
+ * specs in the shared registry.
  */
 export class ChattersChannelManager {
 	#publish: (msg: string) => void;
@@ -31,20 +30,9 @@ export class ChattersChannelManager {
 		this.#publish = publish;
 	}
 
-	sync(
-		specs: Set<string>,
-		configs: readonly (Record<string, string> | undefined)[] = [],
-	): void {
+	sync(specs: Set<string>): void {
 		const needed = new Set(
 			[...specs].filter((spec): spec is string => spec !== null && spec !== ""),
-		);
-		// This holder's window request; the registry applies the widest one.
-		channelProviders.setChatterWindow(
-			"chatters",
-			Math.max(
-				...configs.map(chatterWindowMinutesFromConfig),
-				chatterWindowMinutesFromConfig(undefined),
-			),
 		);
 		for (const spec of needed)
 			if (!this.#held.has(spec))
@@ -58,18 +46,17 @@ export class ChattersChannelManager {
 		return [...this.#held];
 	}
 
-	/** Current active-chatter count per held channel (`widget.snapshot` feed). */
-	snapshot(): Record<string, number> {
+	/** Raw chatter activity per held channel (`widget.snapshot` warm start). */
+	snapshot(): ChattersSnapshot {
 		const all = channelProviders.chatterSnapshot();
-		const out: Record<string, number> = {};
-		for (const spec of this.#held) out[spec] = all[spec] ?? 0;
+		const out: ChattersSnapshot = {};
+		for (const spec of this.#held) out[spec] = { list: all[spec] ?? [] };
 		return out;
 	}
 
 	destroy(): void {
 		for (const spec of [...this.#held]) channelProviders.release([spec]);
 		this.#held.clear();
-		channelProviders.clearChatterWindow("chatters");
 	}
 }
 

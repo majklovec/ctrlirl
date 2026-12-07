@@ -16,6 +16,7 @@ import {
 	validateDeviceWidgetConfig,
 	WIDGET_SIZES,
 	widgetConfigFields,
+	widgetHubSnapshot,
 } from "../../../../shared/registry";
 import type { AppDatabase } from "../../../core/db";
 import {
@@ -305,7 +306,17 @@ export function createDashboards({
 
 	/** Channel widget hubs needed by the persisted dashboards; fans out to dashboard viewers. */
 	initWidgetHub((msg) => publish(WIDGET_HUB_TOPIC, msg));
-	const syncHub = (): void => syncWidgetHub(dashboards);
+	/** Re-sync the channel hubs with the persisted dashboards and push the
+	 * fresh widget snapshot to every open viewer: a widget added or edited in
+	 * another session must warm-start its history immediately instead of
+	 * waiting for the next page load. */
+	const syncHub = (): void => {
+		syncWidgetHub(dashboards);
+		publish(
+			WIDGET_HUB_TOPIC,
+			event("widget.snapshot", widgetHubSnapshot()),
+		);
+	};
 	syncHub();
 
 	class ApiError extends Error {

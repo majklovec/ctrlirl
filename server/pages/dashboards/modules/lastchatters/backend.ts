@@ -9,44 +9,36 @@
  * attached while a lastchatters widget references them.
  */
 
+import { MAX_CHATTER_WINDOW_MINUTES } from "../../../../../shared/channel_providers/config";
 import { channelProviders } from "../../../../../shared/channel_providers/registry";
 import {
 	LASTCHATTERS_CONFIG_FIELDS,
 	lastChattersSpecsFromConfig,
-	lastChattersWindowMinutesFromConfig,
 } from "./config";
 
-/** One channel's warm-start entry: its chatters active within the window,
- * newest message first (`[username, lastMessageAt]` pairs). */
+/** One channel's warm-start entry: its raw chatter activity (newest message
+ * first, `[username, lastMessageAt]` pairs) over the registry's maximum
+ * window; each widget filters by its own configured window. */
 export type LastChattersSnapshot = Record<string, [string, number][]>;
 
 /**
  * State manager for the lastchatters widget's channels: refcounts the
- * configured specs in the shared registry. The list itself is folded
- * client-side from the providers' `*.chat` frames; the snapshot only
- * warm-starts a freshly opened dashboard.
+ * configured specs in the shared registry. The activity lists arrive via
+ * `chat.chatters` frames; the snapshot only warm-starts a freshly opened
+ * dashboard.
  */
 export class LastChattersChannelManager {
 	#publish: (msg: string) => void;
 	/** Specs this hub currently holds in the registry. */
 	#held = new Set<string>();
-	/** The time window (minutes): the widest one any widget configures. */
-	#windowMinutes = lastChattersWindowMinutesFromConfig(undefined);
 
 	constructor(publish: (msg: string) => void) {
 		this.#publish = publish;
 	}
 
-	sync(
-		specs: Set<string>,
-		configs: readonly (Record<string, string> | undefined)[] = [],
-	): void {
+	sync(specs: Set<string>): void {
 		const needed = new Set(
 			[...specs].filter((spec): spec is string => spec !== null && spec !== ""),
-		);
-		this.#windowMinutes = Math.max(
-			...configs.map(lastChattersWindowMinutesFromConfig),
-			lastChattersWindowMinutesFromConfig(undefined),
 		);
 		for (const spec of needed)
 			if (!this.#held.has(spec))
@@ -60,11 +52,15 @@ export class LastChattersChannelManager {
 		return [...this.#held];
 	}
 
-	/** Recent chatters per held channel (`widget.snapshot` feed). */
+	/** Raw activity lists per held channel (`widget.snapshot` feed), over the
+	 * registry's maximum window — the frontend re-filters per widget config. */
 	snapshot(): LastChattersSnapshot {
 		const out: LastChattersSnapshot = {};
 		for (const spec of this.#held)
-			out[spec] = channelProviders.recentChatters(spec, this.#windowMinutes);
+			out[spec] = channelProviders.recentChatters(
+				spec,
+				MAX_CHATTER_WINDOW_MINUTES,
+			);
 		return out;
 	}
 

@@ -5,19 +5,16 @@
  * channel referenced by several widgets (or kept up by an overlay viewer)
  * stays attached exactly once and drops when the last holder releases it.
  *
- * The registry also owns active-chatter tracking: each delivered message
- * refreshes its sender's last-message time; a timer recomputes the count of
- * users active within the configured window and publishes `chat.chatters`
- * frames whenever a channel's count changes. The snapshot carries the current
- * counts for warm-starting viewers.
+ * The registry also owns chatter tracking: each delivered message refreshes
+ * its sender's last-message time, and `chat.chatters` frames carry the raw
+ * per-user activity (the full list, newest first). The window is a display
+ * parameter of each widget — widgets filter the list by their own configured
+ * window, so two widgets over the same channel with different windows never
+ * fight over one global count.
  */
 
 import { logger } from "../logger";
-import {
-	DEFAULT_CHATTER_WINDOW_MINUTES,
-	MAX_CHATTER_WINDOW_MINUTES,
-	parseChannelSpec,
-} from "./config";
+import { MAX_CHATTER_WINDOW_MINUTES, parseChannelSpec } from "./config";
 import { ChatProvider } from "./base";
 import { eventFrame } from "./types";
 import { KickChatProvider } from "./kick";
@@ -26,11 +23,11 @@ import { TwitchChatProvider } from "./twitch";
 import { YoutubeChatProvider } from "./youtube";
 import type { ChatLive, ChatSnapshotEntry, PublishFn } from "./types";
 
-/** How often the registry recomputes and publishes the active-chatter counts
- * even without chat traffic (chatters leave the window as their messages age). */
+/** How often the registry republishes the chatter lists even without chat
+ * traffic, so widgets can age entries out of their windows. */
 export const CHATTER_POLL_MS = 15_000;
 
-/** Trailing throttle: after a chat message the counts republish at most once
+/** Trailing throttle: after a chat message the lists republish at most once
  * per second, so busy chats stay near-realtime without frame floods. */
 export const CHATTER_FLUSH_MS = 1_000;
 
@@ -61,14 +58,12 @@ class ChannelProviderRegistry {
 	#providers = new Map<string, ChatProvider>();
 	/** Per-spec viewer reference counts (dashboard hubs + overlay viewers). */
 	#refs = new Map<string, number>();
-	/** Per-holder requested active windows (minutes); the effective window is
-	 * the widest request, so every holder sees at least its own window. */
-	#windows = new Map<string, number>();
 	/** Per spec: lowercased username (dedupe key) → display name + last-message
 	 * epoch ms; the original casing is kept for display. */
 	#chatters = new Map<string, Map<string, { name: string; ts: number }>>();
-	/** Last count published per spec (frames go out only on a change). */
-	#lastChatters = new Map<string, number>();
+	/** Last serialized list published per spec (message-driven frames go out
+	 * only when the activity actually changed). */
+	#lastLists = new Map<string, string>();
 	#publish: PublishFn | null = null;
 	#chatterTimer: ReturnType<typeof setInterval> | null = null;
 	/** Pending trailing flush of the message-driven chatter updates. */
@@ -78,33 +73,6 @@ class ChannelProviderRegistry {
 	 * widget hub publishes to the same dashboard topic). */
 	#publisher(): PublishFn | null {
 		return this.#publish;
-	}
-
-	/** One holder's requested active-chatter window (minutes); invalid values
-	 * fall back to the default. Holders: the chatters and lastchatters hubs. */
-	setChatterWindow(holder: string, minutes: unknown): void {
-		const value = Number(minutes);
-		this.#windows.set(
-			holder,
-			Number.isFinite(value) &&
-				value >= 1 &&
-				value <= MAX_CHATTER_WINDOW_MINUTES
-				? value
-				: DEFAULT_CHATTER_WINDOW_MINUTES,
-		);
-	}
-
-	/** Drop a holder's window request (its hub is gone). */
-	clearChatterWindow(holder: string): void {
-		this.#windows.delete(holder);
-	}
-
-	/** The effective window in minutes: the widest holder request. */
-	chatterWindow(): number {
-		return Math.max(
-			DEFAULT_CHATTER_WINDOW_MINUTES,
-			...this.#windows.values(),
-		);
 	}
 
 	/** Hold these specs attached (idempotent per caller batch). */
@@ -145,10 +113,7 @@ class ChannelProviderRegistry {
 		if (!provider) return;
 		this.#providers.delete(spec);
 		this.#chatters.delete(spec);
-		if (this.#lastChatters.get(spec) !== 0) {
-			this.#lastChatters.set(spec, 0);
-			this.#publishChatters(spec, 0);
-		}
+		this.#publishChatters(spec, []);
 		provider.stop();
 	}
 
@@ -160,15 +125,17 @@ class ChannelProviderRegistry {
 	snapshot(): Record<string, ChatSnapshotEntry> {
 		const out: Record<string, ChatSnapshotEntry> = {};
 		for (const [spec, provider] of this.#providers)
-			out[spec] = { ...provider.snapshot(), chatters: this.activeChatters(spec) };
+			out[spec] = { ...provider.snapshot() };
 		return out;
 	}
 
-	/** Current active-chatter count per started channel. */
-	chatterSnapshot(): Record<string, number> {
-		const out: Record<string, number> = {};
+	/** The raw chatter activity per started channel: `[username, lastMessageAt]`
+	 * pairs, newest first (the chatters hub feeds these to the `widget.snapshot`
+	 * warm start; widgets apply their own window). */
+	chatterSnapshot(): Record<string, [string, number][]> {
+		const out: Record<string, [string, number][]> = {};
 		for (const spec of this.#providers.keys())
-			out[spec] = this.activeChatters(spec);
+			out[spec] = this.recentChatters(spec, MAX_CHATTER_WINDOW_MINUTES);
 		return out;
 	}
 
@@ -201,51 +168,50 @@ class ChannelProviderRegistry {
 		}, CHATTER_FLUSH_MS);
 	}
 
-	/** The chatters active within `windowMinutes` (default: the effective
-	 * window), newest message first: `[username, lastMessageAt]` pairs with
-	 * the username in its original casing. */
-	recentChatters(
-		spec: string,
-		windowMinutes = this.chatterWindow(),
-	): [string, number][] {
+	/** The chatters active within `windowMinutes`, newest message first:
+	 * `[username, lastMessageAt]` pairs with the username in its original
+	 * casing. Entries are never pruned at the query cutoff — widgets may count
+	 * over different windows; only the generous absolute cap drops them. */
+	recentChatters(spec: string, windowMinutes: number): [string, number][] {
 		const users = this.#chatters.get(spec);
 		if (!users) return [];
-		const cutoff = Date.now() - windowMinutes * 60_000;
+		const now = Date.now();
+		const cutoff = now - windowMinutes * 60_000;
+		const cap = now - MAX_CHATTER_WINDOW_MINUTES * 60_000;
 		const active: [string, number][] = [];
 		for (const [key, chatter] of users) {
-			if (chatter.ts >= cutoff) active.push([chatter.name, chatter.ts]);
-			else users.delete(key);
+			if (chatter.ts < cap) users.delete(key);
+			else if (chatter.ts >= cutoff) active.push([chatter.name, chatter.ts]);
 		}
 		return active.sort((a, b) => b[1] - a[1]);
 	}
 
-	/** Distinct users whose last message is within the effective window. */
-	activeChatters(spec: string): number {
-		return this.recentChatters(spec).length;
+	/** Publish the raw chatter activity of one spec (the single source of
+	 * truth both chatter widgets fold; each applies its own window). */
+	#publishChatters(spec: string, list: [string, number][]): void {
+		this.#publisher()?.(
+			eventFrame("chat.chatters", { channel: spec, list }),
+		);
 	}
 
-	#publishChatters(spec: string, active: number): void {
-		this.#publisher()?.(eventFrame("chat.chatters", { channel: spec, chatters: active }));
-	}
-
-	/** Publish the current count for every started spec whose count changed. */
+	/** Publish the current activity for every started spec whose list changed
+	 * (message-driven; the periodic tick publishes unconditionally). */
 	#publishChatterUpdates(): void {
 		for (const spec of this.#providers.keys()) {
-			const active = this.activeChatters(spec);
-			if (this.#lastChatters.get(spec) === active) continue;
-			this.#lastChatters.set(spec, active);
-			this.#publishChatters(spec, active);
+			const list = this.recentChatters(spec, MAX_CHATTER_WINDOW_MINUTES);
+			if (this.#lastLists.get(spec) === JSON.stringify(list)) continue;
+			this.#lastLists.set(spec, JSON.stringify(list));
+			this.#publishChatters(spec, list);
 		}
 	}
 
-	/** Publish every started spec's current count unconditionally: the graph
-	 * widgets sample from these frames, so a steady count must still advance
-	 * their timelines (the message-driven flush stays change-based). */
+	/** Publish every started spec's activity unconditionally so quiet channels
+	 * still tick (widgets age entries out of their windows on receipt). */
 	#publishChatterTick(): void {
 		for (const spec of this.#providers.keys()) {
-			const active = this.activeChatters(spec);
-			this.#lastChatters.set(spec, active);
-			this.#publishChatters(spec, active);
+			const list = this.recentChatters(spec, MAX_CHATTER_WINDOW_MINUTES);
+			this.#lastLists.set(spec, JSON.stringify(list));
+			this.#publishChatters(spec, list);
 		}
 	}
 
@@ -269,8 +235,7 @@ class ChannelProviderRegistry {
 		if (this.#flushTimer) clearTimeout(this.#flushTimer);
 		this.#flushTimer = null;
 		this.#chatters.clear();
-		this.#lastChatters.clear();
-		this.#windows.clear();
+		this.#lastLists.clear();
 		this.#publish = null;
 	}
 }

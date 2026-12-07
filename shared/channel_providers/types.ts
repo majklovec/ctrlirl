@@ -61,8 +61,6 @@ export interface ChannelLive {
 export interface ChatSnapshotEntry {
 	connected: boolean;
 	messages: ChatLive[];
-	/** Chatters whose last message is within the configured window. */
-	chatters: number;
 }
 
 /** Per-channel registry snapshot, keyed by `<platform>:<channel>`. */

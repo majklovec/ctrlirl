@@ -1,13 +1,15 @@
 // Lastchatters dashboard widget — the last chatters list: each channel's
 // chatters whose last message is within the configured time window, newest
-// first. The names and timestamps are folded client-side from the providers'
-// `*.chat` frames (every dashboard viewer receives them); the hub only keeps
-// the channels attached, and the snapshot warm-starts a fresh dashboard.
+// first. The registry (shared/channel_providers) is the single source of
+// truth for who chatted when — both this list and the chatters counts derive
+// from it, so the two widgets can never drift apart. The widget folds the
+// registry's `chat.chatters` lists (published within a second of each
+// message) and warm-starts from the `widget.snapshot`; it only re-filters
+// locally by its own configured window.
 
 import { Badge } from "@ui/components/";
 import { t } from "@ui/i18n";
 import m from "mithril";
-import type { ChatLive } from "../../../../../shared/channel_providers/types";
 import { parseChannelSpec } from "../../../../../shared/channel_providers/config";
 import type {
 	ChannelWidgetModule,
@@ -16,7 +18,6 @@ import type {
 import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
 import {
 	LASTCHATTERS_CONFIG_FIELDS,
-	lastChattersSpecFromEvent,
 	lastChattersSpecsFromConfig,
 	lastChattersWindowMinutesFromConfig,
 } from "./config";
@@ -28,22 +29,18 @@ interface Chatter {
 	ts: number;
 }
 
-/** Per channel spec: lowercased username → the chatter entry. */
+/** Per channel spec: lowercased username → the chatter entry, folded from the
+ * registry's authoritative lists (never tracked independently — that is how
+ * the list and the chatters counts used to drift apart). */
 const chatters = new Map<string, Map<string, Chatter>>();
 
-function track(spec: string, line: ChatLive): void {
-	const username = (line.username ?? "").trim();
-	if (!username) return;
-	let users = chatters.get(spec);
-	if (!users) {
-		users = new Map();
-		chatters.set(spec, users);
-	}
-	const key = username.toLowerCase();
-	const previous = users.get(key);
-	const ts = line.ts ?? Date.now();
-	// Keep the newest message per user (frames may arrive out of order).
-	if (!previous || ts >= previous.ts) users.set(key, { name: username, ts });
+/** Fold one registry list (`[username, lastMessageAt]`, newest first) into a
+ * spec's state: the registry list is authoritative, so it replaces whatever
+ * the spec had (a stale local entry can only come from an older window). */
+function foldList(spec: string, entries: readonly [string, number][]): void {
+	const users = new Map<string, Chatter>();
+	for (const [name, ts] of entries) users.set(name.toLowerCase(), { name, ts });
+	chatters.set(spec, users);
 }
 
 /** The list re-renders at least this often even without chat traffic: stale
@@ -86,44 +83,20 @@ function onFrame(event: string, data: unknown): void {
 		const snapshot = data as {
 			lastchatters?: Record<string, [string, number][]>;
 		};
-		for (const [spec, entries] of Object.entries(snapshot.lastchatters ?? {})) {
-			let users = chatters.get(spec);
-			if (!users) {
-				users = new Map();
-				chatters.set(spec, users);
-			}
-			for (const [name, ts] of entries) {
-				const key = name.toLowerCase();
-				const previous = users.get(key);
-				if (!previous || ts >= previous.ts)
-					users.set(key, { name, ts });
-			}
-		}
+		for (const [spec, entries] of Object.entries(snapshot.lastchatters ?? {}))
+			foldList(spec, entries);
 		return;
 	}
-	if (!event.endsWith(".chat")) return;
+	if (event !== "chat.chatters") return;
 	const frame = data as {
 		channel?: string;
-		message?: ChatLive;
-		messages?: ChatLive[];
+		list?: [string, number][];
 	};
-	if (!frame.channel) return;
-	// The event is platform-tagged (`youtube.chat`); the payload carries only
-	// the channel — rebuild the `<platform>:<channel>` spec the config and
-	// snapshots use, or the folded entries never match the configured specs.
-	const spec = lastChattersSpecFromEvent(event, frame.channel);
-	if (!spec) return;
-	let tracked = false;
-	if (frame.message) {
-		track(spec, frame.message);
-		tracked = true;
-	}
-	// A reconnect re-delivers the provider's rolling buffer (newest first).
-	for (const line of frame.messages ?? []) {
-		track(spec, line);
-		tracked = true;
-	}
-	if (tracked) scheduleFlush();
+	// The registry publishes the authoritative list with every count update;
+	// folding it keeps this widget and the chatters counts in lockstep.
+	if (!frame.channel || !Array.isArray(frame.list)) return;
+	foldList(frame.channel, frame.list);
+	scheduleFlush();
 }
 
 function configuredSpecs(w: ServerDashboardWidget): string[] {

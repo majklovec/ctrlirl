@@ -77,7 +77,13 @@ function ensureDashboardsConn(): void {
 	rpcConn.onAny((event, data) => {
 		// Cross-client sync: the control server broadcasts `dashboards.changed`
 		// here whenever any client saves a dashboard; the owning page rebases.
-		if (event === "dashboards.changed") return onDashboardsChanged(data);
+		// Redraw too — widgets whose render reads their config (e.g. the
+		// chatters time window) must re-render with the new values at once.
+		if (event === "dashboards.changed") {
+			onDashboardsChanged(data);
+			m.redraw();
+			return;
+		}
 		// Live device list: feeds widget titles / badges without HTTP polling.
 		if (event === "devices.snapshot" || event === "devices.changed") {
 			applyDeviceList(data as DeviceSummary[]);
