@@ -1,3 +1,10 @@
+## [12.25.1](https://github.com/majklovec/ctrlirl/compare/v12.25.0...v12.25.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **relay:** harden ctrlink relay install scripts ([8d7e323](https://github.com/majklovec/ctrlirl/commit/8d7e3230ea551e7ff3b6d21131a39e8027674c3c))
+
 # [12.25.0](https://github.com/majklovec/ctrlirl/compare/v12.24.1...v12.25.0) (2026-12-07)
 
 
