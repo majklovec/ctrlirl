@@ -1,3 +1,10 @@
+# [12.24.0](https://github.com/majklovec/ctrlirl/compare/v12.23.0...v12.24.0) (2026-12-07)
+
+
+### Features
+
+* **modules:** apply host rules on enable toggle ([d798045](https://github.com/majklovec/ctrlirl/commit/d79804533903982dfaedd76308514906a9f1dac7))
+
 # [12.23.0](https://github.com/majklovec/ctrlirl/compare/v12.22.1...v12.23.0) (2026-12-07)
 
 
