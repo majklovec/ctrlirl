@@ -1,3 +1,15 @@
+# [12.25.0](https://github.com/majklovec/ctrlirl/compare/v12.24.1...v12.25.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **relay:** align dnsmasq config name with uninstall cleanup ([8d3606a](https://github.com/majklovec/ctrlirl/commit/8d3606ab40814d94b0f15de442a9a9d02150c334))
+
+
+### Features
+
+* **chatters:** rebuild chart after refresh ([ee3fc84](https://github.com/majklovec/ctrlirl/commit/ee3fc849145fbdb281c82a7bbfa44323acb2cacc))
+
 ## [12.24.1](https://github.com/majklovec/ctrlirl/compare/v12.24.0...v12.24.1) (2026-12-07)
 
 
