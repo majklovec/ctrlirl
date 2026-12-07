@@ -1,4 +1,4 @@
-rm /etc/netplan/01-eth1.yaml /etc/dnsmasq.d/01-eth1.conf
+rm -f /etc/netplan/01-ctrlink-relay.yaml /etc/dnsmasq.d/01-ctrlink-relay.conf
 
-systemctl restart dnsmasq
 netplan apply
+systemctl restart dnsmasq
