@@ -5,10 +5,10 @@
  * message id, badges); every PRIVMSG becomes a `twitch.chat` push;
  * PING/PONG keeps the connection alive.
  */
-import type { ChatLive, PublishFn } from "./types";
-import { ChatProvider } from "./base";
-import type { PlatformStats } from "../stats/types";
-import { parseTwitchBadges } from "./twitch_badges";
+import type { ChatLive, PublishFn } from "../types";
+import { ChatProvider } from "../base";
+import type { PlatformStats } from "../../stats/types";
+import { parseTwitchBadges } from "./badges";
 
 /** Twitch's public IRC relay (no auth, anonymous `justinfan` nick). */
 const TWITCH_WS_URL = "wss://irc-ws.chat.twitch.tv:443";

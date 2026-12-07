@@ -1,8 +1,8 @@
 import type { ChannelPlatform } from "../channel_providers/config";
-import { fetchKickStats } from "../channel_providers/kick";
-import { fetchTwitchStats } from "../channel_providers/twitch";
+import { fetchKickStats } from "../channel_providers/kick/provider";
+import { fetchTwitchStats } from "../channel_providers/twitch/provider";
 import type { PlatformStats } from "./types";
-import { fetchYoutubeStats } from "../channel_providers/youtube";
+import { fetchYoutubeStats } from "../channel_providers/youtube/provider";
 
 /** Dispatch one stats poll to its platform-specific fetcher (the fetchers
  * live in the per-platform provider files — one provider per platform). */

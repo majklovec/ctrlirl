@@ -7,7 +7,7 @@ import type { ChatLive } from "../shared/channel_providers/types";
 import {
     badgesByItemId,
     parseYtBadges,
-} from "../shared/channel_providers/youtube_badges";
+} from "../shared/channel_providers/youtube/badges";
 
 const originalFetch = globalThis.fetch;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -200,7 +200,7 @@ describe("YouTube provider badge wiring", () => {
 
     test("a poll message carries member + moderator badges on the wire", async () => {
         const { YoutubeChatProvider } = await import(
-            "../shared/channel_providers/youtube"
+            "../shared/channel_providers/youtube/provider"
         );
         const frames: string[] = [];
         const provider = new YoutubeChatProvider("channel", (msg) =>

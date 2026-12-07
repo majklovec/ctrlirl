@@ -16,8 +16,8 @@
 // moments/10, ...) and channel-specific subscriber tiers
 // (`subscriber_badge_<n>`), which have no pre-generated global art.
 
-import type { ChatBadge } from "./types";
-import { TWITCH_BADGE_ART } from "./twitch_badge_art";
+import type { ChatBadge } from "../types";
+import { TWITCH_BADGE_ART } from "./badge_art";
 
 const BADGE_CDN = "https://static-cdn.jtvnw.net/badges/v1";
 

@@ -17,10 +17,10 @@ import { logger } from "../logger";
 import { MAX_CHATTER_WINDOW_MINUTES, parseChannelSpec } from "./config";
 import { ChatProvider } from "./base";
 import { eventFrame } from "./types";
-import { KickChatProvider } from "./kick";
-import { TiktokChatProvider } from "./tiktok";
-import { TwitchChatProvider } from "./twitch";
-import { YoutubeChatProvider } from "./youtube";
+import { KickChatProvider } from "./kick/provider";
+import { TiktokChatProvider } from "./tiktok/provider";
+import { TwitchChatProvider } from "./twitch/provider";
+import { YoutubeChatProvider } from "./youtube/provider";
 import type { ChatLive, ChatSnapshotEntry, PublishFn } from "./types";
 
 /** How often the registry republishes the chatter lists even without chat

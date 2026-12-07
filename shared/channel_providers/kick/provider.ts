@@ -9,10 +9,10 @@
  * channel is offline (`livestream.is_live` is not true) the provider reports
  * `disconnected` and re-polls until the stream goes live.
  */
-import type { ChatBadge, ChatLive, PublishFn } from "./types";
-import { kickRoleBadgeUrl } from "./kick_badges";
-import { ChatProvider } from "./base";
-import type { PlatformStats } from "../stats/types";
+import type { ChatBadge, ChatLive, PublishFn } from "../types";
+import { kickRoleBadgeUrl } from "./badges";
+import { ChatProvider } from "../base";
+import type { PlatformStats } from "../../stats/types";
 
 /** Channel slug -> chatroom id lookup. */
 const KICK_CHANNEL_API = "https://kick.com/api/v2/channels";
