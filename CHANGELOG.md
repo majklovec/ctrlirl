@@ -1,3 +1,10 @@
+## [12.22.1](https://github.com/majklovec/ctrlirl/compare/v12.22.0...v12.22.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **install:** honor --install-deps at runtime ([ad04565](https://github.com/majklovec/ctrlirl/commit/ad045654915917706fa7c52fe794593aa5d13265))
+
 # [12.22.0](https://github.com/majklovec/ctrlirl/compare/v12.21.0...v12.22.0) (2026-12-07)
 
 
