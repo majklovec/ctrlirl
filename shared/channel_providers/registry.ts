@@ -14,14 +14,18 @@
  */
 
 import { logger } from "../logger";
-import { MAX_CHATTER_WINDOW_MINUTES, parseChannelSpec } from "./config";
 import { ChatProvider } from "./base";
-import { eventFrame } from "./types";
+import {
+	CHATTER_HISTORY_SAMPLES,
+	MAX_CHATTER_WINDOW_MINUTES,
+	parseChannelSpec,
+} from "./config";
 import { KickChatProvider } from "./kick/provider";
 import { TiktokChatProvider } from "./tiktok/provider";
 import { TwitchChatProvider } from "./twitch/provider";
-import { YoutubeChatProvider } from "./youtube/provider";
 import type { ChatLive, ChatSnapshotEntry, PublishFn } from "./types";
+import { eventFrame } from "./types";
+import { YoutubeChatProvider } from "./youtube/provider";
 
 /** How often the registry republishes the chatter lists even without chat
  * traffic, so widgets can age entries out of their windows. */
@@ -30,6 +34,11 @@ export const CHATTER_POLL_MS = 15_000;
 /** Trailing throttle: after a chat message the lists republish at most once
  * per second, so busy chats stay near-realtime without frame floods. */
 export const CHATTER_FLUSH_MS = 1_000;
+
+/** One persisted chatter-history sample: the raw activity list as of a whole
+ * minute (epoch ms aligned to the minute boundary), oldest first in the
+ * history array. Widgets recount each sample under their own window. */
+export type ChatterHistorySample = { t: number; list: [string, number][] };
 
 /** Build one provider for a spec key (`<platform>:<channel>`). */
 function providerFor(
@@ -64,6 +73,12 @@ class ChannelProviderRegistry {
 	/** Last serialized list published per spec (message-driven frames go out
 	 * only when the activity actually changed). */
 	#lastLists = new Map<string, string>();
+	/** Per-minute rolling history of raw activity lists per spec (oldest
+	 * first) — survives dashboard refreshes so a warm start rebuilds the
+	 * chart instead of restarting empty. */
+	#chatterHistory = new Map<string, ChatterHistorySample[]>();
+	/** Last minute boundary recorded per spec (one sample per wall minute). */
+	#lastHistoryMinute = new Map<string, number>();
 	#publish: PublishFn | null = null;
 	#chatterTimer: ReturnType<typeof setInterval> | null = null;
 	/** Pending trailing flush of the message-driven chatter updates. */
@@ -96,8 +111,10 @@ class ChannelProviderRegistry {
 
 	#start(spec: string): void {
 		if (this.#providers.has(spec)) return;
-		const provider = providerFor(spec, this.#publisher() ?? (() => {}), (line) =>
-			this.#trackMessage(spec, line),
+		const provider = providerFor(
+			spec,
+			this.#publisher() ?? (() => {}),
+			(line) => this.#trackMessage(spec, line),
 		);
 		if (!provider) {
 			logger.warn({ spec }, "Bad channel spec");
@@ -113,6 +130,8 @@ class ChannelProviderRegistry {
 		if (!provider) return;
 		this.#providers.delete(spec);
 		this.#chatters.delete(spec);
+		this.#chatterHistory.delete(spec);
+		this.#lastHistoryMinute.delete(spec);
 		this.#publishChatters(spec, []);
 		provider.stop();
 	}
@@ -137,6 +156,30 @@ class ChannelProviderRegistry {
 		for (const spec of this.#providers.keys())
 			out[spec] = this.recentChatters(spec, MAX_CHATTER_WINDOW_MINUTES);
 		return out;
+	}
+
+	/** The per-minute rolling chatter history per started channel (oldest
+	 * first): raw activity lists the widgets recount under their own window,
+	 * so a warm start rebuilds the chart history after a page refresh. */
+	chatterHistorySnapshot(): Record<string, ChatterHistorySample[]> {
+		const out: Record<string, ChatterHistorySample[]> = {};
+		for (const spec of this.#providers.keys())
+			out[spec] = [...(this.#chatterHistory.get(spec) ?? [])];
+		return out;
+	}
+
+	// ------------------------------------------------- per-minute history
+
+	/** Record one history sample for `spec` if the current wall minute has no
+	 * sample yet (the publish tick runs every CHATTER_POLL_MS, so quiet
+	 * channels still get their minute recorded). */
+	#recordHistorySample(spec: string, list: [string, number][]): void {
+		const minute = Math.floor(Date.now() / 60_000) * 60_000;
+		if (this.#lastHistoryMinute.get(spec) === minute) return;
+		this.#lastHistoryMinute.set(spec, minute);
+		const history = this.#chatterHistory.get(spec) ?? [];
+		history.push({ t: minute, list });
+		this.#chatterHistory.set(spec, history.slice(-CHATTER_HISTORY_SAMPLES));
 	}
 
 	// ---------------------------------------------------------- active chatters
@@ -189,9 +232,7 @@ class ChannelProviderRegistry {
 	/** Publish the raw chatter activity of one spec (the single source of
 	 * truth both chatter widgets fold; each applies its own window). */
 	#publishChatters(spec: string, list: [string, number][]): void {
-		this.#publisher()?.(
-			eventFrame("chat.chatters", { channel: spec, list }),
-		);
+		this.#publisher()?.(eventFrame("chat.chatters", { channel: spec, list }));
 	}
 
 	/** Publish the current activity for every started spec whose list changed
@@ -199,6 +240,7 @@ class ChannelProviderRegistry {
 	#publishChatterUpdates(): void {
 		for (const spec of this.#providers.keys()) {
 			const list = this.recentChatters(spec, MAX_CHATTER_WINDOW_MINUTES);
+			this.#recordHistorySample(spec, list);
 			if (this.#lastLists.get(spec) === JSON.stringify(list)) continue;
 			this.#lastLists.set(spec, JSON.stringify(list));
 			this.#publishChatters(spec, list);
@@ -210,6 +252,7 @@ class ChannelProviderRegistry {
 	#publishChatterTick(): void {
 		for (const spec of this.#providers.keys()) {
 			const list = this.recentChatters(spec, MAX_CHATTER_WINDOW_MINUTES);
+			this.#recordHistorySample(spec, list);
 			this.#lastLists.set(spec, JSON.stringify(list));
 			this.#publishChatters(spec, list);
 		}
@@ -236,6 +279,8 @@ class ChannelProviderRegistry {
 		this.#flushTimer = null;
 		this.#chatters.clear();
 		this.#lastLists.clear();
+		this.#chatterHistory.clear();
+		this.#lastHistoryMinute.clear();
 		this.#publish = null;
 	}
 }

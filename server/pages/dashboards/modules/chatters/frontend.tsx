@@ -9,77 +9,113 @@ import { Badge, LineChart } from "@ui/components/";
 import { t } from "@ui/i18n";
 import m from "mithril";
 import {
-	mergeChartSeries,
+	CHATTER_HISTORY_SAMPLES,
+	parseChannelSpec,
+} from "../../../../../shared/channel_providers/config";
+import {
 	type ChartSample,
+	mergeChartSeries,
 } from "../../../../../shared/chart_series";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
 } from "../../../../../shared/contracts/frontend_module";
 import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
-import { parseChannelSpec } from "../../../../../shared/channel_providers/config";
 import {
-	chatterWindowMinutesFromConfig,
 	CHATTERS_CONFIG_FIELDS,
 	chattersSpecsFromConfig,
+	chatterWindowMinutesFromConfig,
 } from "./config";
 import "./styles.css";
 
-/** Rolling history size per channel (samples arrive within ~1 s of messages,
- * so this covers a few hours of chat). */
-const SERIES_CAP = 240;
+/** Rolling history size per channel: one sample per minute, matching the
+ * server-side per-minute history (`CHATTER_HISTORY_SAMPLES`). */
+const SERIES_CAP = CHATTER_HISTORY_SAMPLES;
 
 /** Raw chatter activity per channel spec: `[username, lastMessageAt]` pairs
  * (newest first) as the registry tracks them. The window filter is applied at
  * render time, so every widget counts over its own configured window. */
 const lists = new Map<string, [string, number][]>();
 
-/** One timeline sample: a received activity list plus the wall-clock time it
- * arrived (oldest first). Sampling the raw list — not a count — keeps the
- * history valid under any widget's window. */
+/** One timeline sample: a raw activity list captured at a whole minute
+ * (epoch ms aligned to the minute boundary; oldest first in the history).
+ * Sampling the raw list — not a count — keeps the history valid under any
+ * widget's window, which recounts each sample at render time. */
 type ListSample = { t: number; list: [string, number][] };
 
-/** Rolling list history per channel spec (oldest first). */
+/** Rolling per-minute list history per channel spec (oldest first). */
 const samples = new Map<string, ListSample[]>();
 
-/** Replace one channel's activity list and advance its timeline (the graph
- * samples on every frame, like the stats module), so a steady count still
- * draws. */
-function setList(spec: string, list: [string, number][]): void {
-	lists.set(spec, list);
-	const history = samples.get(spec) ?? [];
-	history.push({ t: Date.now(), list });
-	samples.set(spec, history.slice(-SERIES_CAP));
+/** The current wall minute's boundary (epoch ms). */
+function currentMinute(): number {
+	return Math.floor(Date.now() / 60_000) * 60_000;
 }
 
-/** Count a channel's actives within `windowMinutes` (the widget's own config). */
-function countWithin(list: [string, number][], windowMinutes: number): number {
-	const cutoff = Date.now() - windowMinutes * 60_000;
+/** Replace one channel's activity list and record it in the per-minute
+ * timeline: each wall minute holds one sample, refreshed in place as new
+ * lists arrive, so the chart keeps a minute-resolution history that survives
+ * page refreshes (re-seeded from the server's `widget.snapshot` history). */
+function setList(spec: string, list: [string, number][]): void {
+	lists.set(spec, list);
+	const minute = currentMinute();
+	const history = samples.get(spec) ?? [];
+	const last = history[history.length - 1];
+	if (last && last.t === minute)
+		history[history.length - 1] = { t: minute, list };
+	else {
+		history.push({ t: minute, list });
+		samples.set(spec, history.slice(-SERIES_CAP));
+	}
+}
+
+/** Count a channel's actives within `windowMinutes` (the widget's own
+ * config), relative to `now` (a past sample recounts against its own time). */
+function countWithin(
+	list: [string, number][],
+	windowMinutes: number,
+	now = Date.now(),
+): number {
+	const cutoff = now - windowMinutes * 60_000;
 	let n = 0;
 	for (const [, ts] of list) if (ts >= cutoff) n++;
 	return n;
 }
 
-/** The rolling chart history for one channel under a given window. */
-function chartPoints(
-	spec: string,
-	windowMinutes: number,
-): ChartSample[] {
+/** The rolling chart history for one channel under a given window: each
+ * per-minute sample is recounted relative to its own capture time (the
+ * current minute's sample tracks live). */
+function chartPoints(spec: string, windowMinutes: number): ChartSample[] {
+	const now = Date.now();
 	return (samples.get(spec) ?? []).map(({ t, list }) => ({
 		t,
-		v: countWithin(list, windowMinutes),
+		v: countWithin(list, windowMinutes, t < currentMinute() ? t : now),
 	}));
 }
 
 function onFrame(event: string, data: unknown): void {
 	if (event === "widget.snapshot") {
-		// Warm start: the registry ships its raw activity lists (max window),
-		// so a refreshed dashboard picks up where it left off.
+		// Warm start: the registry ships its raw activity lists (max window)
+		// plus the per-minute history samples, so a refreshed dashboard picks
+		// its chart back up instead of starting empty. Local samples newer
+		// than the server's history are kept on top.
 		const snapshot = data as {
-			chatters?: Record<string, { list?: [string, number][] }>;
+			chatters?: Record<
+				string,
+				{ list?: [string, number][]; history?: ListSample[] }
+			>;
 		};
-		for (const [spec, entry] of Object.entries(snapshot.chatters ?? {}))
-			setList(spec, entry?.list ?? []);
+		for (const [spec, entry] of Object.entries(snapshot.chatters ?? {})) {
+			const list = entry?.list ?? [];
+			const serverHistory = [...(entry?.history ?? [])].sort(
+				(a, b) => a.t - b.t,
+			);
+			const lastServerT = serverHistory.length
+				? serverHistory[serverHistory.length - 1].t
+				: 0;
+			const local = (samples.get(spec) ?? []).filter((s) => s.t > lastServerT);
+			samples.set(spec, [...serverHistory, ...local].slice(-SERIES_CAP));
+			lists.set(spec, list);
+		}
 	} else if (event === "chat.chatters") {
 		const frame = data as { channel?: string; list?: [string, number][] };
 		if (!frame.channel || !Array.isArray(frame.list)) return;
@@ -104,7 +140,8 @@ function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
 		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
 	const window = ownWindow(w);
 	const known = specs.filter((spec) => lists.has(spec));
-	if (known.length === 0) return <Badge text={t("dash.widget_waiting")} kind="warn" />;
+	if (known.length === 0)
+		return <Badge text={t("dash.widget_waiting")} kind="warn" />;
 	const total = known.reduce(
 		(sum, spec) => sum + countWithin(lists.get(spec) ?? [], window),
 		0,
@@ -123,9 +160,7 @@ function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
 	const rows = specs.map((spec) => ({
 		spec,
 		parsed: parseChannelSpec(spec),
-		count: lists.has(spec)
-			? countWithin(lists.get(spec) ?? [], window)
-			: null,
+		count: lists.has(spec) ? countWithin(lists.get(spec) ?? [], window) : null,
 	}));
 	const known = rows.filter((row) => row.count !== null);
 	const total = known.length
@@ -154,7 +189,10 @@ function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
 			<div class="chatters-table">
 				{rows.map(({ spec, parsed, count }) =>
 					parsed ? (
-						<div class={`chatters-row chatters-row-${parsed.platform}`} key={spec}>
+						<div
+							class={`chatters-row chatters-row-${parsed.platform}`}
+							key={spec}
+						>
 							<span class="chatters-row-label">
 								{t(`chatters.${parsed.platform}`, {
 									defaultValue: parsed.platform,

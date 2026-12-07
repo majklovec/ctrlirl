@@ -43,6 +43,11 @@ export function channelSpecFor(
 export const DEFAULT_CHATTER_WINDOW_MINUTES = 30;
 export const MAX_CHATTER_WINDOW_MINUTES = 24 * 60;
 
+/** Per-minute rolling chatter-history size the registry keeps for warm
+ * starts (~4 h): one raw activity list per minute per channel, so a refreshed
+ * dashboard rebuilds its chart instead of starting empty. */
+export const CHATTER_HISTORY_SAMPLES = 240;
+
 /** An active-chatter window in minutes, validated from a config value: how
  * long after their last message a chatter still counts as active.
  * Non-numeric, non-positive or absurd values fall back to the default. */

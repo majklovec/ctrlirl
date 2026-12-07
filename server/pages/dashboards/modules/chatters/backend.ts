@@ -10,12 +10,19 @@
  * global count.
  */
 
-import { channelProviders } from "../../../../../shared/channel_providers/registry";
-import { chattersSpecsFromConfig, CHATTERS_CONFIG_FIELDS } from "./config";
+import {
+	type ChatterHistorySample,
+	channelProviders,
+} from "../../../../../shared/channel_providers/registry";
+import { CHATTERS_CONFIG_FIELDS, chattersSpecsFromConfig } from "./config";
 
 /** One channel's warm-start entry: the raw chatter activity list (newest
- * message first) the registry tracks over its maximum window. */
-export type ChattersSnapshot = Record<string, { list: [string, number][] }>;
+ * message first) the registry tracks over its maximum window, plus the
+ * per-minute history samples so a refreshed dashboard rebuilds its chart. */
+export type ChattersSnapshot = Record<
+	string,
+	{ list: [string, number][]; history: ChatterHistorySample[] }
+>;
 
 /**
  * State manager for the chatters widget's channels: refcounts the configured
@@ -46,11 +53,14 @@ export class ChattersChannelManager {
 		return [...this.#held];
 	}
 
-	/** Raw chatter activity per held channel (`widget.snapshot` warm start). */
+	/** Raw chatter activity plus per-minute history per held channel
+	 * (`widget.snapshot` warm start). */
 	snapshot(): ChattersSnapshot {
 		const all = channelProviders.chatterSnapshot();
+		const history = channelProviders.chatterHistorySnapshot();
 		const out: ChattersSnapshot = {};
-		for (const spec of this.#held) out[spec] = { list: all[spec] ?? [] };
+		for (const spec of this.#held)
+			out[spec] = { list: all[spec] ?? [], history: history[spec] ?? [] };
 		return out;
 	}
 
