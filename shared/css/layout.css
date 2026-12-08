@@ -47,6 +47,9 @@
 .card-head h2 {
     margin: 0;
 }
+.card h2 {
+    margin-top: 0;
+}
 
 .muted {
     color: var(--muted);
