@@ -1,3 +1,10 @@
+# [12.27.0](https://github.com/majklovec/ctrlirl/compare/v12.26.0...v12.27.0) (2026-12-08)
+
+
+### Features
+
+* **dashboards:** add dashboard duplication ([5879cbe](https://github.com/majklovec/ctrlirl/commit/5879cbe7336d6c02bef0128a7196ada274da08d5))
+
 # [12.26.0](https://github.com/majklovec/ctrlirl/compare/v12.25.1...v12.26.0) (2026-12-08)
 
 
