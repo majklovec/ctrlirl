@@ -164,6 +164,20 @@ function dashRenameInput() {
 	);
 }
 
+/** Duplicate a dashboard (overlay-style): the server copies it under a fresh
+ * id with a " (copy)" name; the live feed refresh is not relied on here so the
+ * new row shows immediately. */
+async function duplicateDashboard(d: ServerDashboard): Promise<void> {
+	const body = await apiTry<{ dashboards: ServerDashboard[] }>(
+		`/api/dashboards/${encodeURIComponent(d.id)}/duplicate`,
+		{ method: "POST" },
+	);
+	if (body) {
+		state.dashboards = body.dashboards;
+		m.redraw();
+	}
+}
+
 async function deleteDashboard(d: ServerDashboard): Promise<void> {
 	if (
 		!(await confirmDialog(t("dash.delete_confirm", { name: d.name }), {
@@ -216,6 +230,11 @@ function list(): m.Vnode {
 							href={dashboardViewUrl(d.id)}
 							label={t("dash.view")}
 							icon={<Icon name="view" class="role-icon" />}
+						/>
+						<IconButton
+							label={t("dash.duplicate")}
+							icon={<Icon name="copy" class="role-icon" />}
+							onclick={() => void duplicateDashboard(d)}
 						/>
 						<IconButton
 							label={t("dash.rename")}

@@ -38,6 +38,7 @@
   "dash.delete_confirm": "Odstrániť prehľad „{{name}}“?",
   "dash.delete_fail": "Odstránenie zlyhalo",
   "dash.done": "Hotovo",
+  "dash.duplicate": "Duplikovať dashboard",
   "dash.edit": "Upraviť",
   "dash.empty": "Zatiaľ žiadne dashboardy",
   "dash.exit_fullscreen": "Ukončiť režim celej obrazovky",

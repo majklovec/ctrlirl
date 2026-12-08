@@ -38,6 +38,7 @@
   "dash.delete_confirm": "Удалить панель управления «{{name}}»?",
   "dash.delete_fail": "Не удалось удалить",
   "dash.done": "Готово",
+  "dash.duplicate": "Дублировать дашборд",
   "dash.edit": "Изменить",
   "dash.empty": "Дашбордов пока нет",
   "dash.exit_fullscreen": "Выйти из полноэкранного режима",

@@ -221,6 +221,63 @@ describe("control-server domain contracts", () => {
         });
     });
 
+    test("duplicate clones a dashboard under a fresh id and name", async () => {
+        const call = (method: string, path: string, body?: unknown) => {
+            const req = new Request(`http://localhost${path}`, {
+                method,
+                ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            });
+            return dashboards.dashApi(req, new URL(req.url), "alice");
+        };
+        const created = await call("POST", "/api/dashboards", {
+            name: "Source",
+            widgets: [{ id: "w1", type: "modems", deviceId: "relay" }],
+        });
+        expect(created.status).toBe(201);
+        const { dashboard } = await created.json();
+
+        // Only POST duplicates
+        const wrongMethod = await call(
+            "GET",
+            `/api/dashboards/${dashboard.id}/duplicate`,
+        );
+        expect(await wrongMethod.json()).toEqual({
+            ok: false,
+            error: "Method not allowed",
+            code: 405,
+        });
+        // An unknown dashboard's duplicate 404s
+        const missing = await call("POST", "/api/dashboards/nope/duplicate");
+        expect(missing.status).toBe(200);
+        expect(await missing.json()).toEqual({
+            ok: false,
+            error: "Unknown dashboard",
+            code: 404,
+        });
+
+        const dup = await call("POST", `/api/dashboards/${dashboard.id}/duplicate`);
+        expect(dup.status).toBe(201);
+        const body = (await dup.json()) as {
+            dashboard: {
+                id: string;
+                name: string;
+                version: number;
+                widgets: { id: string }[];
+            };
+            dashboards: unknown[];
+        };
+        expect(body.dashboard.id).not.toBe(dashboard.id);
+        expect(body.dashboard.name).toBe("Source (copy)");
+        expect(body.dashboard.version).toBe(1);
+        expect(body.dashboard.widgets).toEqual([
+            expect.objectContaining({ id: "w1", type: "modems" }),
+        ]);
+        expect(body.dashboards).toHaveLength(2);
+
+        for (const d of [dashboard, body.dashboard])
+            await call("DELETE", `/api/dashboards/${d.id}`);
+    });
+
     test("PUT keeps widgets bound to pruned devices, POST stays strict", async () => {
         // relay: owned + exists, other: exists but foreign, gone: pruned.
         const dash = createDashboards({

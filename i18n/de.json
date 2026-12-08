@@ -38,6 +38,7 @@
   "dash.delete_confirm": "Übersicht „{{name}}“ löschen?",
   "dash.delete_fail": "Löschen fehlgeschlagen",
   "dash.done": "Fertig",
+  "dash.duplicate": "Dashboard duplizieren",
   "dash.edit": "Bearbeiten",
   "dash.empty": "Noch keine Dashboards",
   "dash.exit_fullscreen": "Vollbild beenden",

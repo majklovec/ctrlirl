@@ -38,6 +38,7 @@
   "dash.delete_confirm": "确定删除仪表板“{{name}}”吗？",
   "dash.delete_fail": "删除失败",
   "dash.done": "完成",
+  "dash.duplicate": "复制仪表盘",
   "dash.edit": "编辑",
   "dash.empty": "还没有仪表盘",
   "dash.exit_fullscreen": "退出全屏",

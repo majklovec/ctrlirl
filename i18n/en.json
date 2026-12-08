@@ -38,6 +38,7 @@
   "dash.delete_confirm": "Delete dashboard “{{name}}”?",
   "dash.delete_fail": "Delete failed",
   "dash.done": "Done",
+  "dash.duplicate": "Duplicate dashboard",
   "dash.edit": "Edit",
   "dash.empty": "No dashboards yet",
   "dash.exit_fullscreen": "Exit fullscreen",

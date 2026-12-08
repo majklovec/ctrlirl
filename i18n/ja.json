@@ -38,6 +38,7 @@
   "dash.delete_confirm": "ダッシュボード「{{name}}」を削除しますか？",
   "dash.delete_fail": "削除に失敗しました",
   "dash.done": "完了",
+  "dash.duplicate": "ダッシュボードを複製",
   "dash.edit": "編集",
   "dash.empty": "ダッシュボードはまだありません",
   "dash.exit_fullscreen": "全画面表示を終了",

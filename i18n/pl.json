@@ -38,6 +38,7 @@
   "dash.delete_confirm": "Usunąć pulpit „{{name}}”?",
   "dash.delete_fail": "Nie udało się usunąć",
   "dash.done": "Gotowe",
+  "dash.duplicate": "Duplikuj dashboard",
   "dash.edit": "Edytuj",
   "dash.empty": "Brak dashboardów",
   "dash.exit_fullscreen": "Wyłącz pełny ekran",

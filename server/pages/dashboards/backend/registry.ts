@@ -29,7 +29,8 @@ import {
 import { dashboards as dashboardsTable } from "../../../core/schema";
 import { logger } from "../../../logger";
 
-const DASH_PATH_RE = /^\/api\/dashboards(?:\/([\w.-]{1,64}))?$/;
+const DASH_PATH_RE =
+	/^\/api\/dashboards(?:\/([\w.-]{1,64})(?:\/(duplicate))?)?$/;
 const DASH_COLUMNS = 12;
 
 interface DashboardRow {
@@ -360,6 +361,7 @@ export function createDashboards({
 					code: 404,
 				});
 			const id = m[1];
+			const sub = m[2] || null;
 			if (!id) {
 				// The list is always scoped to the target project
 				if (req.method === "GET")
@@ -408,6 +410,43 @@ export function createDashboards({
 			const dashboardsById = dashboards.find(
 				(d) => d.id === id && (d.project ?? LOCAL_PROJECT_ID) === project,
 			);
+			// ── duplicate: POST /api/dashboards/:id/duplicate ───────────────
+			// Checked before the generic method dispatch so other methods on the
+			// path 405 instead of hitting the plain dashboard routes.
+			if (sub === "duplicate") {
+				if (req.method !== "POST")
+					return Response.json({
+						ok: false,
+						error: "Method not allowed",
+						code: 405,
+					});
+				if (!dashboardsById) return dashError(404, "Unknown dashboard");
+				// A copy is a fresh dashboard: deep-clone the source, rename it,
+				// and restart its version counter.
+				const copy: ServerDashboard = {
+					id: randomUUID(),
+					project,
+					name: `${dashboardsById.name} (copy)`,
+					color: dashboardsById.color,
+					version: 1,
+					columns: dashboardsById.columns,
+					widgets: JSON.parse(
+						JSON.stringify(dashboardsById.widgets),
+					) as ServerDashboardWidget[],
+				};
+				dashboards.push(copy);
+				saveDashboards();
+				syncHub();
+				broadcastDashboard(copy);
+				return Response.json(
+					{
+						ok: true,
+						dashboard: copy,
+						dashboards: dashboardsFor(project),
+					},
+					{ status: 201 },
+				);
+			}
 			if (req.method === "DELETE") {
 				if (!dashboardsById) return dashError(404, "Unknown dashboard");
 				dashboards = dashboards.filter((d) => d.id !== id);

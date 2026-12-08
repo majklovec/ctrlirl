@@ -38,6 +38,7 @@
   "dash.delete_confirm": "Eliminar o painel «{{name}}»?",
   "dash.delete_fail": "Falha ao eliminar",
   "dash.done": "Concluído",
+  "dash.duplicate": "Duplicar painel",
   "dash.edit": "Editar",
   "dash.empty": "Ainda não há dashboards",
   "dash.exit_fullscreen": "Sair do ecrã inteiro",

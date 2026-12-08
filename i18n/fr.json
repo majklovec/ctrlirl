@@ -38,6 +38,7 @@
   "dash.delete_confirm": "Supprimer le tableau de bord « {{name}} » ?",
   "dash.delete_fail": "Échec de la suppression",
   "dash.done": "Terminé",
+  "dash.duplicate": "Dupliquer le tableau de bord",
   "dash.edit": "Modifier",
   "dash.empty": "Aucun tableau de bord",
   "dash.exit_fullscreen": "Quitter le plein écran",
