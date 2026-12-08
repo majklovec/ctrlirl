@@ -632,6 +632,7 @@ identically here and on the runtime page */
 .ov-bind-chk {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     flex-shrink: 0;
     margin: 0;
     padding: 2px;
@@ -655,6 +656,7 @@ identically here and on the runtime page */
 .ov-bind-copy {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     flex-shrink: 0;
     margin: 0;
     padding: 2px;
@@ -1043,7 +1045,7 @@ instead of truncating */
     width: auto;
     height: auto;
     border: none;
-    padding: 0 2px;
+    padding: 2px;
 }
 
 /* Second strip flush under the main header (the overlay editor's icon

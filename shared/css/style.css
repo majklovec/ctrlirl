@@ -2,6 +2,7 @@
 
 /* The app stylesheet: tokens first, then base, layout, the components and the pages, in cascade order. */
 @import "./base.css";
+@import "../ui/components/main.css";
 @import "../ui/components/header.css";
 @import "../../server/shell/auth.css";
 @import "../../server/shell/project_select.css";

@@ -12,7 +12,14 @@
    usages of the same class (e.g. the encoder module card). */
 .role-icon {
     height: 1em;
+    /* Icons render at a fixed square size (width follows from the viewBox);
+     * as grid/flex items they would otherwise shrink to content. */
+    width: 1em;
     flex: none;
+    /* Inline SVGs sit on the text baseline, which knocks them off-centre
+     * next to text and inside buttons; middle alignment keeps the glyph
+     * centred on the vertical axis wherever the icon is placed. */
+    vertical-align: middle;
     fill: none;
     stroke: currentColor;
     stroke-width: 2;

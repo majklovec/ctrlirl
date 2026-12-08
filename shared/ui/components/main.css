@@ -1,8 +1,10 @@
 .icon-link {
-    display: inline-grid;
-    place-items: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 2rem;
     height: 2rem;
+    padding: 2px;
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
