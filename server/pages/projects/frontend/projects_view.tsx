@@ -835,8 +835,8 @@ const App: m.Component = {
 					<p class="muted">{t("projects.not_found")}</p>
 				) : (
 					<>
-						{membersCard()}
 						{channelsCard()}
+						{membersCard()}
 						{invitesCard()}
 						{tokensCard()}
 						{project.role === "owner" ? dangerCard() : null}
