@@ -29,15 +29,30 @@ header > .actions {
     margin-left: auto;
 }
 
-/* Main menu in the server header (device list / dashboards) */
+/* Main menu in the server header (device list / dashboards). The nav spans
+ * the header so its right group can sit flush against the right edge. */
 .main-nav {
     display: flex;
+    flex: 1;
     min-width: 0;
 }
+/* The menu wrapper stretches so .nav-right can push itself to the far edge. */
 .main-nav > span {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 1.25rem;
+}
+.main-nav .nav-group {
     display: flex;
     flex-wrap: wrap;
     gap: 1.25rem;
+}
+/* Right-aligned menu group (Assets, Templates), anchored to the right edge
+ * ahead of the project selector. */
+.main-nav .nav-right {
+    margin-left: auto;
 }
 
 .nav-link {

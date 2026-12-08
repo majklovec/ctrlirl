@@ -1,13 +1,11 @@
-/* The main-menu project selector: a compact dropdown pinned to the header's
- * right, just left of the profile trigger (which floats at `right: 1.25rem`,
- * 2.5rem wide — so `right: 4.25rem` leaves a gap and clears it). */
+/* The main-menu project selector: a compact dropdown flowing in the nav
+ * row at its right end (behind the right-aligned menu group), with a right
+ * margin clearing the profile trigger (which floats at `right: 1.25rem`,
+ * 2.5rem wide). */
 
 .project-select {
-    position: absolute;
-    top: 50%;
-    right: 4.25rem;
-    transform: translateY(-50%);
-    z-index: 39;
+    align-self: center;
+    margin-right: 3rem;
     padding: 0.35rem 0.6rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);

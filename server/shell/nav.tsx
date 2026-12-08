@@ -18,6 +18,10 @@ const MENU_ITEMS = [...MENUS].sort(
 	(a, b) => (a.order ?? 100) - (b.order ?? 100),
 );
 
+/** Menu ids rendered in the right-aligned group (Assets, Templates);
+ * everything else stays in the main (left) group. */
+const RIGHT_MENU_IDS = new Set(["assets", "templates"]);
+
 /** Session user shown in the profile menu + whether its menu is open. */
 const profile = { username: null as string | null, open: false };
 
@@ -45,17 +49,16 @@ const ServerNavComponent: m.Component<{ active?: string }> = {
 	},
 	view: ({ attrs: { active } }) => (
 		<span>
+			{menuGroup(
+				MENU_ITEMS.filter((item) => !RIGHT_MENU_IDS.has(item.id)),
+				active,
+			)}
+			{menuGroup(
+				MENU_ITEMS.filter((item) => RIGHT_MENU_IDS.has(item.id)),
+				active,
+				"nav-right",
+			)}
 			<ProjectSelect />
-			{MENU_ITEMS.map((item) => (
-				<a
-					key={item.id}
-					href={item.path}
-					class={active === item.id ? "nav-link active" : "nav-link"}
-					aria-current={active === item.id ? "page" : undefined}
-				>
-					{t(item.labelKey)}
-				</a>
-			))}
 			<span
 				class={profile.open ? "profile-menu open" : "profile-menu"}
 				onclick={(ev: Event) => ev.stopPropagation()}
@@ -93,6 +96,30 @@ const ServerNavComponent: m.Component<{ active?: string }> = {
 export const ServerNav = ServerNavComponent as MithrilJSXComponent<{
 	active?: string;
 }>;
+
+/** One menu group — a `.nav-group` span (right group adds `.nav-right`)
+ * wrapping the links for the given menu items. */
+function menuGroup(
+	items: typeof MENU_ITEMS,
+	active: string | undefined,
+	extraClass?: string,
+) {
+	if (items.length === 0) return null;
+	return (
+		<span class={extraClass ? `nav-group ${extraClass}` : "nav-group"}>
+			{items.map((item) => (
+				<a
+					key={item.id}
+					href={item.path}
+					class={active === item.id ? "nav-link active" : "nav-link"}
+					aria-current={active === item.id ? "page" : undefined}
+				>
+					{t(item.labelKey)}
+				</a>
+			))}
+		</span>
+	);
+}
 
 /** Drop the session cookie, then back to the login page. */
 async function logout(): Promise<void> {
