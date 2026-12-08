@@ -1,3 +1,25 @@
+# [13.0.0](https://github.com/majklovec/ctrlirl/compare/v12.28.0...v13.0.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **layout:** drop default top margin on headings in cards ([6c5129a](https://github.com/majklovec/ctrlirl/commit/6c5129abd9b28bde92c1abe77069b852cfcb4400))
+* **projects:** list the channels card above members ([7fbcf2b](https://github.com/majklovec/ctrlirl/commit/7fbcf2be531b3be45221f1f04b901f68a22e7583))
+
+
+### Features
+
+* **projects:** add global channel definitions ([b7a914d](https://github.com/majklovec/ctrlirl/commit/b7a914dd57015e928e16469d10cefb02037984e7))
+* **shell:** right-align secondary nav menu group ([a857370](https://github.com/majklovec/ctrlirl/commit/a8573708fa553ddb27b37ff5ca2b57138bac776a))
+
+
+### BREAKING CHANGES
+
+* **projects:** channel widgets and overlay chat elements no longer use
+their own channel configuration. Per-widget and per-element channel
+fields are kept but ignored; channels come from the project's global
+definitions and migrate over on upgrade.
+
 # [12.28.0](https://github.com/majklovec/ctrlirl/compare/v12.27.0...v12.28.0) (2026-12-08)
 
 
