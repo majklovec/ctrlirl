@@ -8,8 +8,13 @@ import { Elysia } from "elysia";
 import { originAllowed, text, upgradeRequired } from "../../shared/http";
 import { widgetHubSnapshot } from "../../shared/registry";
 import { projectParam } from "../../shared/project_param";
-import type { PageServices, ProjectAccess } from "./contracts";
+import type {
+    PageServices,
+    ProjectAccess,
+    ProjectChannels,
+} from "./contracts";
 import {
+    channelsTopic,
     dashboardsTopic,
     devicesTopic,
     event,
@@ -67,10 +72,19 @@ export function liveFeedRoutes(s: PageServices) {
                 );
                 const devices = capabilities.require<DevicesFeed>("devices");
 
+                const channels = capabilities.require<ProjectChannels>(
+                    "projectChannels",
+                );
                 ws.subscribe(WIDGET_HUB_TOPIC);
                 ws.subscribe(dashboardsTopic(projectId));
                 ws.subscribe(devicesTopic(projectId));
+                ws.subscribe(channelsTopic(projectId));
                 ws.send(event("widget.snapshot", widgetHubSnapshot()));
+                ws.send(
+                    event("project.channels", {
+                        channels: channels.list(projectId),
+                    }),
+                );
                 ws.send(
                     event("dashboards.snapshot", {
                         dashboards: dashboards.dashboardsFor(projectId),

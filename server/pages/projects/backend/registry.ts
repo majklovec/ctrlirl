@@ -12,6 +12,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { AppDatabase } from "../../../core/db";
 import {
+    projectChannels as projectChannelsTable,
     projectInvites,
     projectMembers,
     projects as projectsTable,
@@ -20,11 +21,18 @@ import {
 } from "../../../core/schema";
 import { randomBytes, randomUUID } from "node:crypto";
 import { ApiError } from "../../../../shared/params";
+import { parseChannelDefinitions } from "../../../../shared/channel_providers/config";
 import { LOCAL_PROJECT_ID } from "../../../core/runtime";
 
 export type ProjectRole = "owner" | "editor" | "viewer";
 /** The roles an invite link can grant (never `owner`). */
 export type InviteRole = "editor" | "viewer";
+
+/** One project-global chat channel definition (a `project_channels` row). */
+export interface ProjectChannel {
+    platform: string;
+    channel: string;
+}
 
 export interface ProjectSummary {
     id: string;
@@ -212,11 +220,28 @@ export interface Projects {
         name: string;
         role: InviteRole;
     };
+    /** The project's global chat channel definitions, in stored order
+     * (any member; the shared widget hubs and overlay runtime read them). */
+    channels(projectId: string): ProjectChannel[];
+    /** Replace the project's channel definitions (editor / owner); the list
+     * is validated + normalized and duplicates dropped. Subscribers of
+     * `onChannelsChanged` fire after a successful write. */
+    setChannels(
+        actor: string,
+        projectId: string,
+        channels: unknown,
+    ): ProjectChannel[];
+    /** Subscribe to channel-definition changes (widget-hub / overlay
+     * resync); the callback receives the changed project ids. */
+    onChannelsChanged(cb: (projectIds: string[]) => void): () => void;
 }
 
 export function createProjects(db: AppDatabase | null): Projects {
     /** The db, or the 503 throw in `--no-auth` mode (narrows `db` to non-null). */
     const useDb = (): AppDatabase => (db ? db : noDb());
+
+    /** Subscribers of the channel-definition changes (widget-hub / overlay resync). */
+    const channelChangeSubs = new Set<(projectIds: string[]) => void>();
 
     const userIdOf = (login: string): number => {
         const d = useDb();
@@ -688,6 +713,57 @@ export function createProjects(db: AppDatabase | null): Projects {
                 name: row.name,
                 role: row.role,
             };
+        },
+
+        channels: (projectId) => {
+            const d = useDb();
+            const rows = d
+                .select({
+                    platform: projectChannelsTable.platform,
+                    channel: projectChannelsTable.channel,
+                })
+                .from(projectChannelsTable)
+                .where(eq(projectChannelsTable.projectId, projectId))
+                .orderBy(projectChannelsTable.position)
+                .all() as ProjectChannel[];
+            return rows;
+        },
+
+        setChannels: (actor, projectId, channels) => {
+            const d = useDb();
+            requireRole(actor, projectId, ["owner", "editor"]);
+            let defs: ReturnType<typeof parseChannelDefinitions>;
+            try {
+                defs = parseChannelDefinitions(channels);
+            } catch (err) {
+                throw new ApiError(
+                    err instanceof Error ? err.message : "Invalid channels",
+                    400,
+                );
+            }
+            d.transaction((t) => {
+                t.delete(projectChannelsTable)
+                    .where(eq(projectChannelsTable.projectId, projectId))
+                    .run();
+                if (defs.length === 0) return;
+                t.insert(projectChannelsTable)
+                    .values(
+                        defs.map((def, i) => ({
+                            projectId,
+                            platform: def.platform,
+                            channel: def.channel,
+                            position: i,
+                        })),
+                    )
+                    .run();
+            });
+            for (const cb of channelChangeSubs) cb([projectId]);
+            return defs;
+        },
+
+        onChannelsChanged: (cb) => {
+            channelChangeSubs.add(cb);
+            return () => channelChangeSubs.delete(cb);
         },
     };
 }

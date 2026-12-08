@@ -116,6 +116,7 @@ export const widgetChannel = (w: ServerDashboardWidget): string =>
  * info — the module reads what it composes structurally. */
 export const widgetCtx = (w: ServerDashboardWidget): WidgetContext => ({
 	channel: widgetChannel(w),
+	channels: serverLive.projectChannels,
 	deviceLive: (connectionFor(effectiveDeviceId(w))?.live ?? null) as Record<
 		string,
 		unknown

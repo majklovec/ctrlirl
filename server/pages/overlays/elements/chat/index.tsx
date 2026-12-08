@@ -29,11 +29,9 @@ import { bindableForm } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
-import { ChannelsField } from "../../lib/list_field";
 import {
 	type ChatLine,
 	LiveChatFeed,
-	normalizeChannels,
 } from "../../lib/live_chat_feed";
 import {
 	type ChannelRow,
@@ -119,11 +117,12 @@ function feedView(
 	const cut = shownLines(p, lines);
 	if (!cut.length) return null;
 
-	const channels = normalizeChannels(p.channels);
-	const channelCount = channels.filter((c) => c.channel).length;
+	// Derive the channel count from the live lines (project channels are no
+	// longer an element prop).
+	const platformCount = new Set(lines.map((l) => l.platform)).size;
 	const showPlatformIcons =
 		p.platformIcons === "on" ||
-		(p.platformIcons === "auto" && channelCount > 1);
+		(p.platformIcons === "auto" && platformCount > 1);
 	const bottom = p.order === "bottom";
 
 	return m(ChatFeedView, {
@@ -190,7 +189,6 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 			{m(LiveChatFeed, {
 				token: ctx.token ?? "",
 				overlayId: ctx.overlayId ?? "",
-				channels: normalizeChannels(p.channels),
 				render({ ready, lines }: { ready: boolean; lines: ChatLine[] }) {
 					return ready
 						? feedView(element, p, lines)
@@ -215,9 +213,6 @@ function editForm({
 		variables,
 		variableUrl,
 		rows: [
-			// The channel rows are a composite list widget, not a descriptor
-			// per row, so it stays a raw Vnode (never gets a binding toggle).
-			<ChannelsField element={e} mutate={mutate} variables={variables} />,
 			[
 				{
 					path: "props.order",

@@ -33,6 +33,9 @@ export type Publish = (topic: string, message: string) => void;
 export const viewersTopic = (id: string) => `viewers:${id}`;
 export const dashboardsTopic = (user: string) => `dashboards:${user}`;
 export const devicesTopic = (user: string) => `devices:${user}`;
+/** Per-project topic of the project's global channel definitions
+ * (`project.channels` frames). */
+export const channelsTopic = (project: string) => `channels:${project}`;
 // keyed per overlay id (not per user) so one owner's overlays can't feed
 // each other's OBS runtime pages
 export const overlayRuntimeTopic = (overlayId: string) =>

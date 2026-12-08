@@ -10,7 +10,10 @@
 import { Badge } from "@ui/components/";
 import { t } from "@ui/i18n";
 import m from "mithril";
-import { parseChannelSpec } from "../../../../../shared/channel_providers/config";
+import {
+	definitionSpecs,
+	parseChannelSpec,
+} from "../../../../../shared/channel_providers/config";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
@@ -18,7 +21,6 @@ import type {
 import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
 import {
 	LASTCHATTERS_CONFIG_FIELDS,
-	lastChattersSpecsFromConfig,
 	lastChattersWindowMinutesFromConfig,
 } from "./config";
 import "./styles.css";
@@ -99,10 +101,10 @@ function onFrame(event: string, data: unknown): void {
 	scheduleFlush();
 }
 
-function configuredSpecs(w: ServerDashboardWidget): string[] {
-	return lastChattersSpecsFromConfig(w.config).filter(
-		(spec): spec is string => spec !== null,
-	);
+/** The project's channel definitions as hub specs (the channels the widget
+ * lists one section for). */
+function configuredSpecs(ctx: WidgetContext): string[] {
+	return definitionSpecs(ctx.channels);
 }
 
 /** Display label for a channel spec (`<platform>:<channel>`). */
@@ -134,8 +136,8 @@ function activeChattersOf(spec: string, windowMs: number): Chatter[] {
 		.sort((a, b) => b.ts - a.ts);
 }
 
-function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
-	const specs = configuredSpecs(w);
+function badge(w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
+	const specs = configuredSpecs(ctx);
 	if (specs.length === 0)
 		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
 	ensureExpireTimer();
@@ -148,8 +150,8 @@ function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
 	return <Badge text={total.toLocaleString()} kind="on" />;
 }
 
-function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
-	const specs = configuredSpecs(w);
+function body(w: ServerDashboardWidget, ctx: WidgetContext): m.Children {
+	const specs = configuredSpecs(ctx);
 	if (specs.length === 0)
 		return <p class="muted">{t("dash.widget_not_configured")}</p>;
 	ensureExpireTimer();

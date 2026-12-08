@@ -9,6 +9,7 @@ import { Badge, LineChart } from "@ui/components/";
 import { t } from "@ui/i18n";
 import m from "mithril";
 import {
+	definitionSpecs,
 	DEFAULT_CHATTER_SERIES_CAP,
 	parseChannelSpec,
 } from "../../../../../shared/channel_providers/config";
@@ -24,7 +25,6 @@ import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire
 import {
 	CHATTERS_CONFIG_FIELDS,
 	chattersSeriesCapFromConfig,
-	chattersSpecsFromConfig,
 	chatterWindowMinutesFromConfig,
 } from "./config";
 import "./styles.css";
@@ -137,10 +137,10 @@ function onFrame(event: string, data: unknown): void {
 	}
 }
 
-function configuredSpecs(w: ServerDashboardWidget): string[] {
-	return chattersSpecsFromConfig(w.config).filter(
-		(spec): spec is string => spec !== null,
-	);
+/** The project's channel definitions as hub specs (the channels the widget
+ * lists one row for). */
+function configuredSpecs(ctx: WidgetContext): string[] {
+	return definitionSpecs(ctx.channels);
 }
 
 /** The widget's own active window (minutes) — the count filter. */
@@ -153,8 +153,8 @@ function ownSeriesCap(w: ServerDashboardWidget): number {
 	return chattersSeriesCapFromConfig(w.config);
 }
 
-function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
-	const specs = configuredSpecs(w);
+function badge(w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
+	const specs = configuredSpecs(ctx);
 	if (specs.length === 0)
 		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
 	const window = ownWindow(w);
@@ -168,8 +168,8 @@ function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
 	return <Badge text={total.toLocaleString()} kind="on" />;
 }
 
-function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
-	const specs = configuredSpecs(w);
+function body(w: ServerDashboardWidget, ctx: WidgetContext): m.Children {
+	const specs = configuredSpecs(ctx);
 	if (specs.length === 0)
 		return <p class="muted">{t("dash.widget_not_configured")}</p>;
 	const window = ownWindow(w);
@@ -177,8 +177,8 @@ function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
 	// so a freshly raised `seriesCap` keeps what the server warm-started.
 	noteSeriesCap(w);
 
-	// One config slot per platform, so the platform doubles as the chart key
-	// and drives the brand-coloured `lc-line-{platform}` hooks.
+	// The chart keys by channel spec (one row per project channel); the
+	// platform drives the brand-coloured `lc-line-{platform}` table hooks.
 	const rows = specs.map((spec) => ({
 		spec,
 		parsed: parseChannelSpec(spec),
@@ -194,10 +194,8 @@ function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
 			parsed
 				? [
 						{
-							key: parsed.platform,
-							label: t(`chatters.${parsed.platform}`, {
-								defaultValue: parsed.platform,
-							}),
+							key: spec,
+							label: `${parsed.platform}: ${spec.slice(parsed.platform.length + 1)}`,
 							points: chartPoints(spec, window, ownSeriesCap(w)),
 						},
 					]

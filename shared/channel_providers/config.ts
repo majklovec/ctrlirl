@@ -39,6 +39,86 @@ export function channelSpecFor(
 	return channel ? `${platform}:${channel}` : null;
 }
 
+/** One project-global channel definition (a row of the `project_channels`
+ * table): a platform plus its handle. */
+export interface ChannelDefinition {
+	platform: ChannelPlatform;
+	channel: string;
+}
+
+/** Hard maximum number of channel definitions one project may hold. */
+export const MAX_PROJECT_CHANNELS = 16;
+
+/** Validate and normalize an inbound channel-definition list (parsed JSON
+ * body from the project page): platforms must be known, handles must be
+ * non-empty after trimming (normalized per platform), duplicates drop, and
+ * the list is capped at `MAX_PROJECT_CHANNELS`. Throws on a malformed
+ * payload or an unusable row. */
+export function parseChannelDefinitions(raw: unknown): ChannelDefinition[] {
+	if (!Array.isArray(raw))
+		throw new Error("channels must be an array of {platform, channel}");
+	const out: ChannelDefinition[] = [];
+	const seen = new Set<string>();
+	for (const item of raw) {
+		if (typeof item !== "object" || item === null)
+			throw new Error("each channel must be an object");
+		const { platform, channel } = item as {
+			platform?: unknown;
+			channel?: unknown;
+		};
+		if (
+			typeof platform !== "string" ||
+			!(CHANNEL_PLATFORMS as readonly string[]).includes(platform)
+		)
+			throw new Error(`unknown platform: ${String(platform)}`);
+		if (typeof channel !== "string" || channel.trim() === "")
+			throw new Error("channel handle is required");
+		const def: ChannelDefinition = {
+			platform: platform as ChannelPlatform,
+			channel: normalizeChannel(platform as ChannelPlatform, channel),
+		};
+		const spec = channelSpecFor(def.platform, def.channel);
+		if (!spec || seen.has(spec)) continue;
+		seen.add(spec);
+		out.push(def);
+		if (out.length >= MAX_PROJECT_CHANNELS) break;
+	}
+	return out;
+}
+
+/** The deduped `<platform>:<channel>` specs of a loose channel-definition
+ * list (as pushed to the frontend over the `project.channels` frame): rows
+ * with a non-string platform or an empty handle drop out. */
+export function definitionSpecs(
+	defs: readonly { platform: string; channel: string }[],
+): string[] {
+	const out: string[] = [];
+	const seen = new Set<string>();
+	for (const def of defs) {
+		const platform = typeof def?.platform === "string" ? def.platform : "";
+		const handle = typeof def?.channel === "string" ? def.channel.trim() : "";
+		if (!platform || !handle) continue;
+		const spec = `${platform}:${handle}`;
+		if (seen.has(spec)) continue;
+		seen.add(spec);
+		out.push(spec);
+	}
+	return out;
+}
+
+/** The `<platform>:<channel>` specs of a channel-definition list (empty
+ * handles produce no spec). */
+export function channelSpecsOf(
+	defs: readonly ChannelDefinition[],
+): string[] {
+	const out: string[] = [];
+	for (const def of defs) {
+		const spec = channelSpecFor(def.platform, def.channel);
+		if (spec) out.push(spec);
+	}
+	return out;
+}
+
 /** Default and hard maximum active-chatter window (minutes). */
 export const DEFAULT_CHATTER_WINDOW_MINUTES = 30;
 export const MAX_CHATTER_WINDOW_MINUTES = 24 * 60;

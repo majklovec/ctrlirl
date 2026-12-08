@@ -20,7 +20,8 @@ describe("stats channel configuration", () => {
             return m("label", { key: name }, m("input"));
         });
         expect(() => m("div", children)).not.toThrow();
-        expect(fields).toEqual(["youtube", "twitch", "kick", "seriesCap"]);
+        // Platform fields are hidden now; only seriesCap remains visible.
+        expect(fields).toEqual(["seriesCap"]);
     });
 
     test("includes a configurable series cap in the editor", () => {
@@ -44,11 +45,13 @@ describe("stats channel configuration", () => {
         expect(statsSeriesCapFromConfig({ seriesCap: "240" })).toBe(240);
     });
 
-    test("exposes Kick, YouTube, and Twitch in both widget config editors", () => {
+    test("exposes Kick, YouTube, and Twitch as hidden config fields", () => {
+        // Legacy platform entries are hidden fields now (channels come from
+        // project-global definitions).
         expect(STATS_EDITOR_FIELDS.slice(0, 3)).toEqual([
-            "youtube",
-            "twitch",
-            "kick",
+            { name: "youtube", type: "hidden" },
+            { name: "twitch", type: "hidden" },
+            { name: "kick", type: "hidden" },
         ]);
         expect(STATS_EDITOR_FIELDS[3]).toBe("seriesCap");
     });

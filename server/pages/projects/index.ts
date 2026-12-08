@@ -7,10 +7,12 @@
  * invite links and the project selector (the shell nav) both talk to.
  */
 import { Elysia } from "elysia";
+import { ApiError } from "../../../shared/params";
 import type {
     PageModule,
     PageServices,
     ProjectAccess,
+    ProjectChannels,
 } from "../../core/contracts";
 import { LOCAL_PROJECT_ID } from "../../core/runtime";
 import { createProjects } from "./backend/registry";
@@ -50,6 +52,25 @@ export default {
                       personalProjectId: () => LOCAL_PROJECT_ID,
                   };
             s.capabilities.provide("projectAccess", access);
+            // The per-project channel definitions every channel consumer
+            // (dashboard channel widgets, overlay chat) reads from.
+            // No-auth mode has no database, so channels are simply empty.
+            const channelStore: ProjectChannels = s.db
+                ? {
+                      list: (projectId: string) => projects.channels(projectId),
+                      set: (actor: string, projectId: string, channels: unknown) =>
+                          projects.setChannels(actor, projectId, channels),
+                      onChanged: (cb: (projectIds: string[]) => void) =>
+                          projects.onChannelsChanged(cb),
+                  }
+                : {
+                      list: () => [],
+                      set: () => {
+                          throw new ApiError("Channels unavailable", 503);
+                      },
+                      onChanged: () => () => {},
+                  };
+            s.capabilities.provide("projectChannels", channelStore);
             mountProjectRoutes(routes, s, projects);
         },
     },

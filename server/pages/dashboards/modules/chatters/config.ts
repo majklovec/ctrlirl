@@ -15,7 +15,13 @@ import {
  * chatter still counts as active) and the chart history size (per-minute
  * samples kept, like the stats widget's series cap). */
 export const CHATTERS_CONFIG_FIELDS = [
-	...CHANNEL_PLATFORMS,
+	// Legacy per-platform channel entries: the widget's channels come from
+	// the project's global channel definitions now; kept as hidden fields so
+	// stored configs round-trip through validation unchanged.
+	...CHANNEL_PLATFORMS.map((platform) => ({
+		name: platform,
+		type: "hidden" as const,
+	})),
 	"chatterWindow",
 	"seriesCap",
 ] as const;

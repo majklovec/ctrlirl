@@ -20,6 +20,7 @@ import {
 } from "../../../../shared/registry";
 import type { AppDatabase } from "../../../core/db";
 import {
+	channelsTopic,
 	dashboardsTopic,
 	event,
 	LOCAL_PROJECT_ID,
@@ -51,11 +52,19 @@ export function createDashboards({
 	ownsDevice,
 	deviceExists,
 	deviceStatus,
+	projectChannels,
 }: {
 	db: AppDatabase | null;
 	databaseFile: string;
 	publish: Publish;
 	ownsDevice: (id: string, project: string) => boolean;
+	/** The projects page's global channel definitions the channel widgets
+	 * (chat, chatters, lastchatters, stats) draw their channels from; the hub
+	 * re-syncs and pushes `project.channels` frames when they change. */
+	projectChannels?: {
+		list(projectId: string): readonly { platform: string; channel: string }[];
+		onChanged(cb: (projectIds: string[]) => void): () => void;
+	};
 	/** `true` when the device exists (owned or not), `false`/`null` when it no
 	 * longer exists at all. Lets a save keep widgets bound to pruned devices
 	 * (they simply cannot connect) instead of rejecting the whole dashboard. */
@@ -307,18 +316,37 @@ export function createDashboards({
 
 	/** Channel widget hubs needed by the persisted dashboards; fans out to dashboard viewers. */
 	initWidgetHub((msg) => publish(WIDGET_HUB_TOPIC, msg));
-	/** Re-sync the channel hubs with the persisted dashboards and push the
-	 * fresh widget snapshot to every open viewer: a widget added or edited in
-	 * another session must warm-start its history immediately instead of
-	 * waiting for the next page load. */
+
+	/** A project's channel definitions as hub specs (`<platform>:<channel>`). */
+	const specChannelsOf = (
+		project: string,
+	): readonly string[] => (projectChannels?.list(project) ?? []).map((c) => `${c.platform}:${c.channel}`);
+
+	/** Re-sync the channel hubs with the persisted dashboards (their channels
+	 * come from the projects' global channel definitions) and push the fresh
+	 * widget snapshot to every open viewer: a widget added or edited in another
+	 * session must warm-start its history immediately instead of waiting for
+	 * the next page load. */
 	const syncHub = (): void => {
-		syncWidgetHub(dashboards);
+		syncWidgetHub(dashboards, specChannelsOf);
 		publish(
 			WIDGET_HUB_TOPIC,
 			event("widget.snapshot", widgetHubSnapshot()),
 		);
 	};
 	syncHub();
+	/** A project's global channel definitions changed: re-sync the hubs and
+	 * tell every open viewer of that project the new channel list. */
+	projectChannels?.onChanged((projectIds) => {
+		syncHub();
+		for (const projectId of projectIds)
+			publish(
+				channelsTopic(projectId),
+				event("project.channels", {
+					channels: projectChannels.list(projectId),
+				}),
+			);
+	});
 
 	class ApiError extends Error {
 		constructor(

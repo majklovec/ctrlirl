@@ -41,6 +41,23 @@ export const projects = sqliteTable("projects", {
 	updatedAt: text("updated_at").notNull().default(sql`(CURRENT_TIMESTAMP)`),
 });
 
+/** The project-global chat channel definitions (migration 0016): one
+ * ordered `{platform, channel}` list per project, read (not edited) by every
+ * channel widget and chat-driven overlay element. */
+export const projectChannels = sqliteTable(
+	"project_channels",
+	{
+		id: integer("id").primaryKey({ autoIncrement: true }),
+		projectId: text("project_id")
+			.notNull()
+			.references(() => projects.id, { onDelete: "cascade" }),
+		platform: text("platform").notNull(),
+		channel: text("channel").notNull(),
+		position: integer("position").notNull().default(0),
+	},
+	(t) => [index("project_channels_project").on(t.projectId, t.position)],
+);
+
 /** A project member's role (`owner` row is fixed, one per project). */
 export const projectMembers = sqliteTable(
 	"project_members",

@@ -84,8 +84,8 @@ Tyto běží uvnitř ovládacího serveru / dashboardu, pod `server/pages/<slice
 
 | Modul              | Popis                                                                                                                                                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stats`            | Widgety statistik kanálů per platforma (YouTube, Twitch, TikTok, Kick) s živými grafy.                                                                    |
-| `chat`             | Serverový chat hub — jeden provider na kanál platformy sdílený všemi chat widgety, zásobuje dashboard a prvek overlaye OBS; TTS předčítá zprávy nahlas.   |
+| `stats`            | Widgety statistik kanálů per platforma (YouTube, Twitch, Kick) s živými grafy; kanály se odebírají z globálních definic kanálů projektu.                    |
+| `chat`             | Serverový chat hub — jeden provider na kanál platformy sdílený všemi chat widgety, zásobuje dashboard a prvek overlaye OBS; kanály jsou definovány globálně per projekt; TTS předčítá zprávy nahlas. |
 | `deck`             | Widget dashboardu skupiny zařízení („Buttons“) — virtuální StreamDeck napříč zařízeními; tlačítko spustí metodu jiného modulu na zařízení, které jmenuje. |
 | `overlay_elements` | Vestavěné prvky overlaye OBS (frontendové pluginy) plus WebSocket trasa pro scene-token chat toku.                                                        |
 | `webrtc`           | Samostatný WebRTC prvek overlaye: publikuje feed z telefonu (kamera/obrazovka) do overlaye přes vlastní signaling backend.                                |
@@ -102,6 +102,16 @@ Moduly komunikují **pouze přes capability bus** — nikdy přímým importem.
 - Jádro neví o jednotlivých capabilities nic — překládá jen požadavky a události podle jména.
 
 To z modulů dělá vyměnitelné a role deklarativní: výměna implementace je otázka poskytnutí stejného názvu capability pod jiným modulem.
+
+## Projekty — globální definice kanálů
+
+Projekty jsou sdílené kontejnery, na které se navazují dashboardy, zařízení i overlaye. Každý projekt uchovává **globální seznam kanálů** (až 16 dvojic platforma+kanál napříč YouTube, Twitch, TikTok a Kick), ze kterého čerpají všechny channel widgety i overlay chat prvky — není potřeba konfigurovat kanály zvlášť pro každý widget nebo prvek.
+
+- **Dashboard channel widgety** (chat, chatters, lastchatters, stats) automaticky zobrazují data pro všechny kanály definované v projektu; widget statistik přeskočí platformy, které neoceňuje (TikTok).
+- **Overlay chat prvky** (chat, featured) streamují z kanálů projektu — definovány jednou, použity všude.
+- Seznam kanálů se edituje na stránce projektu (`/projects/<id>/`) přes project API (`GET` / `PATCH /api/projects/:id/channels`; zápis má owner/editor) a ostatním stránkám se poskytuje přes capability `projectChannels`; změny se živě promítnou do otevřených dashboardů i overlayů.
+- Uložené per-widget kanálové pole ze starých verzí se zachovávají, ale přejímají se definice projektu — stávající dashboardy se při upgradu přesunou na kanály projektu.
+- Projekt může mít více dashboardů a overlayů; všechny sdílejí stejné definice kanálů.
 
 ## Ctrlink — transport uplinků
 

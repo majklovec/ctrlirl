@@ -8,6 +8,8 @@
  *   PATCH  /api/projects/:id          {name} → rename (owner / editor)
  *   DELETE /api/projects/:id          delete (owner)
  *   GET    /api/projects/:id/members  `[{userId, login, role}]`
+ *   GET    /api/projects/:id/channels `[{platform, channel}]` (any member)
+ *   PATCH  /api/projects/:id/channels {channels} → `[{platform, channel}]` (owner / editor)
  *   PATCH  /api/projects/:id/members/:userId  {role} (owner)
  *   DELETE /api/projects/:id/members/:userId  (owner; the owner row is fixed)
  *   POST   /api/projects/:id/invites  {role} → {invite} (owner / editor)
@@ -92,6 +94,10 @@ export function mountProjectRoutes(
 				if (sub === "members")
 					return run(() => ({
 						body: { members: projects.members(id) },
+					}));
+				if (sub === "channels")
+					return run(() => ({
+						body: { channels: projects.channels(id) },
 					}));
 				if (sub === "invites")
 					return run(() => ({
@@ -178,6 +184,17 @@ export function mountProjectRoutes(
 					return run(() => {
 						projects.setMemberRole(user, id, uid, body?.role as InviteRole);
 						return { body: { ok: true } };
+					});
+				}
+				if (sub === "channels") {
+					const body = await readJsonObject(request);
+					return run(() => {
+						const channels = projects.setChannels(
+							user,
+							id,
+							body?.channels,
+						);
+						return { body: { channels } };
 					});
 				}
 				return notFound();

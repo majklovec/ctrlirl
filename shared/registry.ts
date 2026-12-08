@@ -592,15 +592,39 @@ export function widgetChannelSpecsForConfig(
     return WIDGETS.find((w) => w.type === type)?.spec(config) ?? [];
 }
 
-/** Sync the widget backends with the dashboard configs (the dashboards write path). */
-export function syncWidgetHub(dashboards: ServerDashboard[]): void {
+/** Sync the widget backends with the channel widgets' data sources. The
+ * channel widgets draw their channels from the projects' global channel
+ * definitions: with `channelsOf`, a type's specs are the union of every
+ * project that has a widget of that type's channels (`<platform>:<channel>`
+ * specs). Without it (tests, legacy callers) the specs come from the widget
+ * configs via each type's `channelSpec`. */
+export function syncWidgetHub(
+    dashboards: ServerDashboard[],
+    channelsOf?: (project: string) => readonly string[],
+): void {
     for (const w of WIDGETS) {
-        const configs = dashboards.flatMap((dashboard) =>
-            dashboard.widgets
-                .filter((widget) => widget.type === w.type)
-                .map((widget) => widget.config),
+        const widgets = dashboards.flatMap(
+            (dashboard) =>
+                dashboard.widgets.filter((widget) => widget.type === w.type),
         );
-        w.hub?.sync(widgetChannelSpecs(dashboards, w.type, w.spec), configs);
+        const configs = widgets.map((widget) => widget.config);
+        const channels = new Set<string>();
+        if (channelsOf) {
+            const seen = new Set<string>();
+            for (const dashboard of dashboards) {
+                if (!dashboard.widgets.some((widget) => widget.type === w.type))
+                	continue;
+                const project = dashboard.project ?? "";
+                if (!project || seen.has(project)) continue;
+                seen.add(project);
+                for (const spec of channelsOf(project))
+                	if (spec) channels.add(spec);
+            }
+        } else {
+            for (const spec of widgetChannelSpecs(dashboards, w.type, w.spec))
+                channels.add(spec);
+        }
+        w.hub?.sync(channels, configs);
     }
 }
 

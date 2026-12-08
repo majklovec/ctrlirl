@@ -89,9 +89,11 @@ describe("chatters widget configuration", () => {
     test("includes the chatter window and series cap in the widget config fields", () => {
         expect(CHATTERS_CONFIG_FIELDS).toContain("chatterWindow");
         expect(CHATTERS_CONFIG_FIELDS).toContain("seriesCap");
-        expect([...CHATTERS_CONFIG_FIELDS].slice(0, 4)).toEqual([
-            ...CHANNEL_PLATFORMS,
-        ]);
+        // Legacy platform entries are hidden fields (the channels come from
+        // project-global definitions now).
+        expect([...CHATTERS_CONFIG_FIELDS].slice(0, 4)).toEqual(
+            CHANNEL_PLATFORMS.map((platform) => ({ name: platform, type: "hidden" })),
+        );
     });
 
     test("reads the window from the widget config", () => {
@@ -124,9 +126,10 @@ describe("chatters widget configuration", () => {
 describe("lastchatters widget configuration", () => {
     test("includes the time window in the widget config fields", () => {
         expect(LASTCHATTERS_CONFIG_FIELDS).toContain("window");
-        expect([...LASTCHATTERS_CONFIG_FIELDS].slice(0, 4)).toEqual([
-            ...CHANNEL_PLATFORMS,
-        ]);
+        // Legacy platform entries are hidden fields now.
+        expect([...LASTCHATTERS_CONFIG_FIELDS].slice(0, 4)).toEqual(
+            CHANNEL_PLATFORMS.map((platform) => ({ name: platform, type: "hidden" })),
+        );
     });
 
     test("reads the window from the widget config", () => {

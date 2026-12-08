@@ -114,6 +114,11 @@ export interface FrontendModule extends FrontendModuleContributions {
 export interface WidgetContext {
     /** The widget's normalized channel key ("" when not configured). */
     channel: string;
+    /** The active project's global channel definitions — the channels the
+     * channel widgets (chat, chatters, lastchatters, stats) display; the
+     * server pushes them over the live feed (`project.channels`). Empty until
+     * the feed delivers them. */
+    channels: readonly { platform: string; channel: string }[];
     deviceLive?: Record<string, unknown> | null;
     device?: Record<string, unknown> | null;
 }

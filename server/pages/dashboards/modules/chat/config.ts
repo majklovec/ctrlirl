@@ -21,10 +21,13 @@ export const CHAT_TTS_RATE_OPTIONS = ["0.75", "0.85", "0.95", "1.0"] as const;
  * validation and the frontend editor): one channel per platform, then the
  * shared feed options, then the Czech TTS options. */
 export const CHAT_CONFIG_FIELDS = [
-    "youtube",
-    "twitch",
-    "tiktok",
-    "kick",
+    // Legacy per-platform channel entries: the widget's channels come from
+    // the project's global channel definitions now; kept as hidden fields so
+    // stored configs round-trip through validation unchanged.
+    { name: "youtube", type: "hidden" },
+    { name: "twitch", type: "hidden" },
+    { name: "tiktok", type: "hidden" },
+    { name: "kick", type: "hidden" },
     "history",
     { name: "order", type: "select", options: ["top", "bottom"] },
     { name: "bannedMessages", type: "select", options: ["strike", "hide"] },

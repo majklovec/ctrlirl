@@ -6,8 +6,13 @@ export type StatsPlatform = (typeof STATS_PLATFORMS)[number];
 export const DEFAULT_SERIES_CAP = 120;
 export const MAX_SERIES_CAP = 10_000;
 
-/** The stats widget's configurable channel references, in editor order. */
-export const STATS_CONFIG_FIELDS = STATS_PLATFORMS;
+/** The legacy per-platform channel entries, kept as hidden fields (the
+ * widget's channels come from the project's global channel definitions
+ * now; the hidden entries keep stored configs round-tripping). */
+export const STATS_CONFIG_FIELDS = STATS_PLATFORMS.map((platform) => ({
+	name: platform,
+	type: "hidden" as const,
+}));
 export const STATS_EDITOR_FIELDS = [
     ...STATS_CONFIG_FIELDS,
     "seriesCap",

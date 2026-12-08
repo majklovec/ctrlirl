@@ -121,8 +121,10 @@ export interface LiveChatFeedAttrs {
 	token: string;
 	/** The overlay id (selects which overlay's channels stream). */
 	overlayId: string;
-	/** The channels to subscribe to (a normalized `ChatChannel[]`). */
-	channels: ChatChannel[];
+	/** The channels to subscribe to (a normalized `ChatChannel[]`). When
+	 * empty or not provided, the component accepts whatever specs the server
+	 * snapshot delivers (project-global channels). */
+	channels?: ChatChannel[];
 	/** Fired once per new message for one of the element's channels. Use it
 	 * for imperative side effects (spawn a floating emote, bump a combo). */
 	onMessage?: (line: ChatLine) => void;
@@ -164,13 +166,13 @@ export const LiveChatFeed: m.Component<
 		vnode.state.seen = new Set();
 		vnode.state.seq = 0;
 		vnode.state.lines = [];
-		vnode.state.specs = new Set(chatSpecs(vnode.attrs.channels));
+		vnode.state.specs = new Set(chatSpecs(vnode.attrs.channels ?? []));
 		connect(vnode);
 	},
 	onupdate(vnode) {
 		// Channels added/removed in the inspector change the spec set; refresh
 		// it and reconnect so the narrowed stream tracks the config.
-		const wanted = new Set(chatSpecs(vnode.attrs.channels));
+		const wanted = new Set(chatSpecs(vnode.attrs.channels ?? []));
 		if (!sameSet(vnode.state.specs, wanted)) {
 			vnode.state.specs = wanted;
 			// Drop the connection AND any pending retry: a retry that fires
@@ -237,6 +239,12 @@ function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 			const snap = frame.data as {
 				chat?: Record<string, { messages?: ChatMessage[] }>;
 			};
+			// When no explicit channel list is configured, adopt whatever specs
+			// the server snapshot contains (project-global channels).
+			if (s.specs.size === 0) {
+				for (const spec of Object.keys(snap.chat ?? {}))
+					s.specs.add(spec);
+			}
 			// Seed the buffer with the rolling history for our channels. The
 			// server sends each channel's history NEWEST first; the widgets
 			// read the tail of `lines` as "most recent", so sort oldest→newest.
@@ -287,7 +295,7 @@ function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 		const dot = frame.event.indexOf(".");
 		const platform = frame.event.slice(0, dot).toLowerCase() as ChatPlatform;
 		const spec = `${platform}:${channel}`;
-		if (!s.specs.has(spec)) return;
+		if (s.specs.size > 0 && !s.specs.has(spec)) return;
 		// `reconnect` re-sends rolling history (newest first); a plain frame
 		// carries one new `message`.
 		const batch: ChatMessage[] = data.reconnect

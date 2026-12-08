@@ -9,11 +9,11 @@ import type {
 	WidgetContext,
 } from "../../../../../shared/contracts/frontend_module";
 import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
+import { definitionSpecs } from "../../../../../shared/channel_providers/config";
 import {
 	parseStatsSpec,
 	STATS_EDITOR_FIELDS,
 	statsSeriesCapFromConfig,
-	statsSpecsFromConfig,
 } from "./config";
 import { currentViewerTotal, mergeViewerSeries } from "./series";
 import type { StatsLive } from "./types";
@@ -36,14 +36,14 @@ function onFrame(event: string, data: unknown): void {
 	}
 }
 
-function configuredSpecs(w: ServerDashboardWidget): string[] {
-	return statsSpecsFromConfig(w.config).filter(
-		(spec): spec is string => spec !== null,
-	);
+/** The project's channel definitions as stats hub specs — a channel the
+ * stats fetchers do not cover (e.g. TikTok) drops out. */
+function configuredSpecs(ctx: WidgetContext): string[] {
+	return definitionSpecs(ctx.channels).filter((spec) => parseStatsSpec(spec));
 }
 
-function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
-	const specs = configuredSpecs(w);
+function badge(_w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
+	const specs = configuredSpecs(ctx);
 	if (specs.length === 0)
 		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
 	const samples = specs.map((spec) => live.get(spec));
@@ -61,8 +61,8 @@ function durationMinutes(fromMs: number, toMs: number): string {
 	return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
-function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
-	const specs = configuredSpecs(w);
+function body(w: ServerDashboardWidget, ctx: WidgetContext): m.Children {
+	const specs = configuredSpecs(ctx);
 	if (specs.length === 0)
 		return <p class="muted">{t("dash.widget_not_configured")}</p>;
 
@@ -78,8 +78,8 @@ function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
 			return parsed && sample
 				? [
 						{
-							key: parsed.platform,
-							label: t(`stats.${parsed.platform}`),
+							key: spec,
+							label: `${t(`stats.${parsed.platform}`, { defaultValue: parsed.platform })} ${parsed.channel}`,
 							points: sample.series.slice(-statsSeriesCapFromConfig(w.config)),
 						},
 					]

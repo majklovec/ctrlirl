@@ -15,7 +15,6 @@ import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire
 import {
 	bannedMessagesFromConfig,
 	CHAT_CONFIG_FIELDS,
-	CHAT_PLATFORMS,
 	chatBadgesFromConfig,
 	chatOrderFromConfig,
 	chatPlatformIconsFromConfig,
@@ -23,8 +22,8 @@ import {
 	chatTtsConfig,
 	chatTtsShouldSpeak,
 	historyLengthFromConfig,
-	platformChannel,
 } from "./config";
+import { definitionSpecs } from "../../../../../shared/channel_providers/config";
 import {
 	banSpeech,
 	enqueueSpeech,
@@ -97,16 +96,13 @@ type MergedLine = {
 	banned: boolean;
 };
 
-/** One `<platform>:<channel>` spec for each configured platform channel. */
-function chatSpecsOf(w: Pick<FeedWidget, "config">): ChatSpec[] {
-	const out: ChatSpec[] = [];
-
-	for (const platform of CHAT_PLATFORMS) {
-		const channel = platformChannel(platform, w.config);
-		if (channel) out.push({ platform, spec: `${platform}:${channel}` });
-	}
-
-	return out;
+/** One `<platform>:<channel>` spec for each of the project's global channel
+ * definitions (deduped, empty handles dropped). */
+function chatSpecsOf(ctx: WidgetContext): ChatSpec[] {
+	return definitionSpecs(ctx.channels).map((spec) => ({
+		platform: spec.slice(0, spec.indexOf(":")) as ChatPlatform,
+		spec,
+	}));
 }
 
 /** Live data accumulated from dashboard websocket frames. */
@@ -238,8 +234,8 @@ function mergedLines(
 
 /** Status badge: one icon per configured platform, green when its channel is
  * connected, red while disconnected. */
-function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
-	const specs = chatSpecsOf(w);
+function badge(_w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
+	const specs = chatSpecsOf(ctx);
 
 	if (!specs.length) {
 		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
@@ -283,15 +279,19 @@ if (typeof addEventListener === "function") {
 	addEventListener("beforeunload", stopSpeech);
 }
 
-/** The merged feed for every configured platform channel. */
-function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
+/** The merged feed for every channel the project defines. */
+function body(w: ServerDashboardWidget, ctx: WidgetContext): m.Children {
 	ttsSync(w);
-	return chatFeed(w);
+	return chatFeed(w, ctx);
 }
 
 /** Shared rendering without dashboard chrome or TTS side effects. */
-export function chatFeed(w: FeedWidget, showEmpty = true): m.Children {
-	const specs = chatSpecsOf(w);
+export function chatFeed(
+	w: FeedWidget,
+	ctx: WidgetContext,
+	showEmpty = true,
+): m.Children {
+	const specs = chatSpecsOf(ctx);
 
 	if (!specs.length) {
 		return showEmpty ? (

@@ -89,6 +89,33 @@ export interface ProjectAccess {
     personalProjectId(user: string): string;
 }
 
+/**
+ * The project-global chat channel definitions (migration 0016's
+ * `project_channels` table, owned by the projects page). Every channel
+ * widget (chat, chatters, lastchatters, stats) and every chat-driven
+ * overlay element reads this one list instead of carrying its own channel
+ * config. Provided by the projects page under the capability id
+ * `projectChannels`; pulls run through declared dependencies.
+ */
+export interface ProjectChannels {
+	/** The project's channel definitions, in stored order. */
+	list(projectId: string): { platform: string; channel: string }[];
+	/**
+	 * Replace one project's channel definitions (validated + normalized by
+	 * the store); throws `ApiError` (404 non-member, 403 without the editor
+	 * role) for an unauthorized actor. Every `onChanged` subscriber fires
+	 * after a successful write.
+	 */
+	set(
+		actor: string,
+		projectId: string,
+		channels: unknown,
+	): { platform: string; channel: string }[];
+	/** Subscribe to definition changes (widget-hub / overlay resync); the
+	 * callback receives the changed project ids. Returns an unsubscribe. */
+	onChanged(cb: (projectIds: string[]) => void): () => void;
+}
+
 /** A menu entry contributed by a page (rendered by the shell nav). */
 export interface MenuContribution {
     /** Must equal the page directory name. */

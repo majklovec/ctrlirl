@@ -5,7 +5,11 @@
  * in `dependencies` so it inits first).
  */
 import { Elysia } from "elysia";
-import type { PageModule, PageServices } from "../../core/contracts";
+import type {
+	PageModule,
+	PageServices,
+	ProjectChannels,
+} from "../../core/contracts";
 import type { Assets } from "../assets/backend/registry";
 import { createOverlays } from "./backend/registry";
 import { mountOverlayRoutes } from "./backend/routes";
@@ -25,6 +29,8 @@ export default {
                 db: s.db,
                 databaseFile: s.config.databaseFile,
                 publish: s.publish,
+                projectChannels:
+                    s.capabilities.require<ProjectChannels>("projectChannels"),
             });
             s.capabilities.provide("overlays", overlays);
             mountOverlayRoutes(routes, s, overlays, assets);

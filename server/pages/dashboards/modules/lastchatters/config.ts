@@ -13,7 +13,13 @@ import {
  * platform, then the time window (minutes — chatters whose last message is
  * within it are listed). */
 export const LASTCHATTERS_CONFIG_FIELDS = [
-	...CHANNEL_PLATFORMS,
+	// Legacy per-platform channel entries: the widget's channels come from
+	// the project's global channel definitions now; kept as hidden fields so
+	// stored configs round-trip through validation unchanged.
+	...CHANNEL_PLATFORMS.map((platform) => ({
+		name: platform,
+		type: "hidden" as const,
+	})),
 	"window",
 ] as const;
 

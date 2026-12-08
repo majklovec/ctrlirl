@@ -19,11 +19,9 @@ import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
-import { ChannelsField } from "../../lib/list_field";
 import {
 	ChatLine,
 	LiveChatFeed,
-	normalizeChannels,
 } from "../../lib/live_chat_feed";
 import type { ChannelRow } from "../../lib/schema_utils";
 import { normalizeChannelRows } from "../../lib/schema_utils";
@@ -56,7 +54,6 @@ export const DEFAULT_FEATURED_PROPS: Required<FeaturedProps> = {
 
 function draw(element: OverlayElement, ctx: ElementContext): Vnode<any, any> {
 	const p = element.props;
-	const channels = normalizeChannels(p.channels);
 	const kind = strProp(p, "kind", "message");
 	const title = strProp(p, "title", "").trim();
 	const color = strProp(p, "color", "#ffffff");
@@ -69,7 +66,6 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode<any, any> {
 	return m(LiveChatFeed, {
 		token: ctx.token ?? "",
 		overlayId: ctx.overlayId ?? "",
-		channels,
 		render({ lines }: { ready: boolean; lines: ChatLine[] }) {
 			const latest = lines.length > 0 ? lines[lines.length - 1] : undefined;
 			return (
@@ -174,7 +170,6 @@ function editForm({ element: e, mutate, variables, variableUrl }: ElementProps):
 		variables,
 		variableUrl,
 		rows: [
-			<ChannelsField element={e} mutate={mutate} variables={variables} />,
 			[
 				{
 					path: "props.kind",

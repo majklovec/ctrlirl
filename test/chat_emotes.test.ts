@@ -43,7 +43,7 @@ function emoteImages(text: string): m.Vnode[] {
     chat.default.onFrame?.("widget.snapshot", {
         chat: { "kick:example": { connected: true, messages: [{ id: text, text }] } },
     });
-    const feed = chat.chatFeed({ id: "emote-test", config: { kick: "example" } });
+    const feed = chat.chatFeed({ id: "emote-test", config: { kick: "example" } }, { channel: "", channels: [{ platform: "kick", channel: "example" }] });
     if (!feed || typeof feed !== "object" || Array.isArray(feed) || !("tag" in feed)) {
         throw new Error("Missing chat feed");
     }

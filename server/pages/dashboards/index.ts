@@ -4,7 +4,11 @@
  * deviceExists / deviceStatus), reached through the "devices" capability.
  */
 import { Elysia } from "elysia";
-import type { PageModule, PageServices } from "../../core/contracts";
+import type {
+	PageModule,
+	PageServices,
+	ProjectChannels,
+} from "../../core/contracts";
 import type { createDevices } from "../devices/backend/registry";
 import { createDashboards } from "./backend/registry";
 import { mountDashboardRoutes } from "./backend/routes";
@@ -29,6 +33,10 @@ export default {
                 ownsDevice: (id, project) => devices.ownsDevice(id, project),
                 deviceExists: (id) => !!devices.getDevice(id),
                 deviceStatus: (id) => devices.getDevice(id)?.status,
+                // The channel widgets' data sources: the projects' global
+                // channel definitions (contract: core/contracts.ts).
+                projectChannels:
+                    s.capabilities.require<ProjectChannels>("projectChannels"),
             });
             s.capabilities.provide("dashboards", dashboards);
             mountDashboardRoutes(routes, s, dashboards);

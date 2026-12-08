@@ -44,6 +44,9 @@ let dashboards: ServerDashboard[] = [];
  * page has registered its `onAny` handler (the client connects at module load,
  * the page subscribes at mount) — late subscribers get a copy on registration. */
 let widgetSnapshot: unknown = null;
+/** The active project's global channel definitions (the `project.channels`
+ * frame the feed opens with); replayed to late subscribers like the snapshot. */
+let projectChannels: { platform: string; channel: string }[] = [];
 
 const applyDevices = (list: DeviceSummary[]): void => {
     for (const h of handlers) h.devices?.(list);
@@ -82,6 +85,11 @@ rpc.on("dashboards.changed", (data) => {
 rpc.on("widget.snapshot", (data) => {
     widgetSnapshot = data;
 });
+rpc.on("project.channels", (data) => {
+    projectChannels =
+        (data as { channels?: { platform: string; channel: string }[] })
+            .channels ?? [];
+});
 rpc.on("open", () => {
     for (const h of handlers) h.open?.();
 });
@@ -114,5 +122,10 @@ export const serverLive = {
      * handler, so the page replays it into the widget modules on registration. */
     get widgetSnapshot(): unknown {
         return widgetSnapshot;
+    },
+    /** The active project's global channel definitions (empty until the feed
+     * delivered them). */
+    get projectChannels(): readonly { platform: string; channel: string }[] {
+        return projectChannels;
     },
 };

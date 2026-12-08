@@ -65,14 +65,6 @@ export interface OverlaySummary {
     updatedAt: number;
 }
 
-/** Element types that carry a `props.channels` list the runtime must attach
- * chat providers for: the `chat` element itself plus the chat-driven widgets
- * (all of them render live chat lines in the OBS overlay). */
-const CHAT_CARRYING_ELEMENT_TYPES: ReadonlySet<string> = new Set([
-    "chat",
-    "featured",
-]);
-
 const NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 const VALID_TYPES: Variable["type"][] = [
     "string",
@@ -175,10 +167,19 @@ export function createOverlays({
     db,
     databaseFile,
     publish,
+    projectChannels,
 }: {
     db: AppDatabase | null;
     databaseFile: string;
     publish: Publish;
+    /** The projects page's global channel definitions — the channels the
+     * overlay chat elements stream (no element names channels any more). */
+    projectChannels?: {
+        list(projectId: string): readonly {
+            platform: string;
+            channel: string;
+        }[];
+    };
 }): Overlays {
     const stores = loadOverlayStores(db);
 
@@ -869,28 +870,13 @@ export function createOverlays({
         ): string[] | null => {
             const store = runtimeStore(project, overlayId);
             if (!store) return null;
+            // The channels are the project's global channel definitions now —
+            // chat elements no longer carry a per-element channel list.
             const specs = new Set<string>();
-            for (const el of store.overlay.elements) {
-                // The chat element and the chat-driven widgets (emote wall,
-                // emote combo, featured, viewer chat) all carry a normalized
-                // `props.channels` list; every one of them needs its
-                // channels' providers attached for this overlay's viewers.
-                if (!CHAT_CARRYING_ELEMENT_TYPES.has(el.type)) continue;
-                // `props.channels` is already normalized by the chat schema
-                // (a clean `{platform, channel}[]`), so it can be mapped to
-                // specs without re-importing the chat module.
-                const channels = el.props?.channels;
-                if (!Array.isArray(channels)) continue;
-                for (const c of channels) {
-                    if (
-                        typeof c === "object" &&
-                        c !== null &&
-                        typeof c.platform === "string" &&
-                        typeof c.channel === "string" &&
-                        c.channel
-                    )
-                        specs.add(`${c.platform}:${c.channel}`);
-                }
+            for (const { platform, channel } of projectChannels?.list(
+                project,
+            ) ?? []) {
+                if (platform && channel) specs.add(`${platform}:${channel}`);
             }
             return [...specs];
         },
