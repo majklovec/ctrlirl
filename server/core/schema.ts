@@ -14,6 +14,7 @@ import {
 	real,
 	sqliteTable,
 	text,
+	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {
@@ -241,6 +242,52 @@ export const mapPoints = sqliteTable(
 		recordedAt: integer("recorded_at").notNull(),
 	},
 	(t) => [index("map_points_overlay").on(t.overlayId, t.recordedAt)],
+);
+
+/** One live-stream session of a channel (statistics, migration 0016). */
+export const statsStreams = sqliteTable(
+	"stats_streams",
+	{
+		id: integer("id").primaryKey({ autoIncrement: true }),
+		channelId: text("channel_id").notNull(),
+		startedAt: integer("started_at").notNull(),
+		endedAt: integer("ended_at"),
+	},
+	(t) => [index("stats_streams_channel").on(t.channelId, t.startedAt)],
+);
+
+/** One viewer-count sample for a channel (statistics, migration 0016). */
+export const statsViewerSamples = sqliteTable(
+	"stats_viewer_samples",
+	{
+		id: integer("id").primaryKey({ autoIncrement: true }),
+		channelId: text("channel_id").notNull(),
+		streamId: integer("stream_id"),
+		ts: integer("ts").notNull(),
+		count: integer("count").notNull(),
+	},
+	(t) => [index("stats_viewer_samples_channel_ts").on(t.channelId, t.ts)],
+);
+
+/** One persisted chat message; `(channelId, externalId)` is the idempotency
+ * key that makes re-ingestion after a restart a no-op. */
+export const statsMessages = sqliteTable(
+	"stats_messages",
+	{
+		id: integer("id").primaryKey({ autoIncrement: true }),
+		channelId: text("channel_id").notNull(),
+		streamId: integer("stream_id"),
+		externalId: text("external_id").notNull(),
+		userId: text("user_id").notNull(),
+		userName: text("user_name").notNull(),
+		ts: integer("ts").notNull(),
+		body: text("body"),
+	},
+	(t) => [
+		uniqueIndex("stats_messages_dedupe").on(t.channelId, t.externalId),
+		index("stats_messages_channel_ts").on(t.channelId, t.ts),
+		index("stats_messages_channel_user").on(t.channelId, t.userId),
+	],
 );
 
 /** The migration runner's applied-file tracker (see db.ts). */
