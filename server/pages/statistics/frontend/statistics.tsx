@@ -148,6 +148,9 @@ async function refresh(): Promise<void> {
 		state.payload = null;
 	} finally {
 		state.loading = false;
+		// The fetch resolves outside mithril's event cycle — schedule the
+		// redraw the state change deserves.
+		void m.redraw();
 	}
 }
 
