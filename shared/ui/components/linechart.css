@@ -19,6 +19,36 @@
     font-size: 0.9rem;
 }
 
+.lc .lc-hover line {
+    stroke: var(--border-strong);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+.lc .lc-hover text {
+    fill: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    pointer-events: none;
+}
+
+.lc .lc-hover .lc-hover-bg {
+    fill: var(--card-solid);
+    stroke: var(--border);
+    stroke-width: 0.75;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+.lc .lc-hover circle {
+    fill: var(--accent);
+    stroke: var(--bg);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
 .lc .lc-line polyline {
     stroke: var(--accent);
     fill: none;

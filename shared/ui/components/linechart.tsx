@@ -29,6 +29,8 @@ interface LineChartState {
 	width: number | null;
 	height: number | null;
 	observer: ResizeObserver;
+	/** Index of the hovered point along the shared x axis, if any. */
+	hoverIdx: number | null;
 }
 
 const W_FALLBACK = 260;
@@ -37,6 +39,9 @@ const M = { left: 44, right: 10, top: 12, bottom: 20 } as const;
 const BOTTOM_NO_AXIS = 6;
 const GRID_SPACING = 28;
 const TICK_MIN_WIDTH = 56;
+/** Approximate glyph width for hover labels (0.9rem font) — SVG can't measure text. */
+const HOVER_CHAR_WIDTH = 7.8;
+const HOVER_PILL_PAD = 4;
 
 function gridLines(
 	vertical: number,
@@ -73,6 +78,7 @@ export const LineChart = {
 		const el = vnode.dom as SVGElement;
 		vnode.state.width = null;
 		vnode.state.height = null;
+		vnode.state.hoverIdx = null;
 		vnode.state.observer = new ResizeObserver(() => {
 			const r = el.getBoundingClientRect();
 			const widthChanged =
@@ -124,6 +130,23 @@ export const LineChart = {
 			n < 2
 				? 1
 				: Math.max(2, Math.min(5, n, Math.floor((x1 - x0) / TICK_MIN_WIDTH)));
+		const hoverIdx =
+			vnode.state?.hoverIdx != null && vnode.state.hoverIdx < n
+				? vnode.state.hoverIdx
+				: null;
+		const hx = hoverIdx != null ? xs(hoverIdx) : 0;
+		const labelRight = hx <= x0 + (x1 - x0) * 0.65;
+		const onHoverMove = (e: MouseEvent) => {
+			const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+			if (rect.width <= 0) return;
+			const svgX = ((e.clientX - rect.left) * w) / rect.width;
+			const idx = n <= 1 ? 0 : Math.round(((svgX - x0) / (x1 - x0)) * (n - 1));
+			const clamped = Math.max(0, Math.min(n - 1, idx));
+			if (vnode.state.hoverIdx !== clamped) {
+				vnode.state.hoverIdx = clamped;
+				void m.redraw();
+			}
+		};
 		const xTicks: m.Children[] = [];
 		for (let i = 0; i < tickCount; i++) {
 			const idx =
@@ -136,8 +159,86 @@ export const LineChart = {
 			);
 		}
 
+		const hoverLabels: m.Children[] = [];
+		const hoverParts: string[] = [];
+		if (hoverIdx != null) {
+			let lastLy = -Infinity;
+			for (const line of series) {
+				const point = line.points[hoverIdx];
+				if (!point) continue;
+				const value = `${series.length > 1 ? `${line.label} ` : ""}${fmt(point.v)}`;
+				hoverParts.push(value);
+				// Skip above the previous label to avoid stacking overlapping values.
+				const ly = Math.max(
+					y0 + 9,
+					lastLy + 15,
+					Math.min(y1 - 3, ys(point.v) - 5),
+				);
+				lastLy = ly;
+				const lx = labelRight ? hx + 6 : hx - 6;
+				const tw = value.length * HOVER_CHAR_WIDTH + 2 * HOVER_PILL_PAD;
+				const rx = labelRight ? lx - HOVER_PILL_PAD : lx - tw + HOVER_PILL_PAD;
+				hoverLabels.push(
+					<g key={`hv-${line.key}`}>
+						<rect
+							class="lc-hover-bg"
+							x={rx}
+							y={ly - 10.5}
+							width={tw}
+							height={14}
+							rx={3}
+						/>
+						<text x={lx} y={ly} text-anchor={labelRight ? "start" : "end"}>
+							{value}
+						</text>
+					</g>,
+					<circle key={`hd-${line.key}`} cx={hx} cy={ys(point.v)} r={2.5} />,
+				);
+			}
+		}
+
+		// Bottom readout: hovered timestamp plus that point's values.
+		let hoverBottom: m.Children | null = null;
+		if (hoverIdx != null) {
+			const time = timeLabel(timeline[hoverIdx]?.t ?? 0);
+			const text = hoverParts.length
+				? `${time} · ${hoverParts.join(" · ")}`
+				: time;
+			const tw = text.length * HOVER_CHAR_WIDTH + 2 * HOVER_PILL_PAD;
+			const by = y1 + bottom - 5;
+			let bx = labelRight ? hx + 6 : hx - 6 - tw;
+			bx = Math.max(1, Math.min(w - tw - 1, bx));
+			hoverBottom = (
+				<g>
+					<rect
+						class="lc-hover-bg"
+						x={bx}
+						y={by - 10.5}
+						width={tw}
+						height={14}
+						rx={3}
+					/>
+					<text x={bx + HOVER_PILL_PAD} y={by}>
+						{text}
+					</text>
+				</g>
+			);
+		}
+
 		return (
-			<svg class="lc" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title}>
+			<svg
+				class="lc"
+				viewBox={`0 0 ${w} ${h}`}
+				role="img"
+				aria-label={title}
+				onmousemove={onHoverMove}
+				onmouseleave={() => {
+					if (vnode.state.hoverIdx != null) {
+						vnode.state.hoverIdx = null;
+						void m.redraw();
+					}
+				}}
+			>
 				{[
 					<g class="lc-grid">{gridLines(gridV, gridH, x0, x1, y0, y1)}</g>,
 					<g class="lc-axis">
@@ -162,6 +263,12 @@ export const LineChart = {
 							/>
 						))}
 					</g>,
+					hoverIdx != null ? (
+						<g class="lc-hover">
+							<line x1={hx} x2={hx} y1={y0} y2={y1} />
+							{hoverLabels}
+						</g>
+					) : null,
 				]}
 			</svg>
 		);
