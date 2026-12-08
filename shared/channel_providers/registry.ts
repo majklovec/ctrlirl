@@ -16,7 +16,8 @@
 import { logger } from "../logger";
 import { ChatProvider } from "./base";
 import {
-	CHATTER_HISTORY_SAMPLES,
+	DEFAULT_CHATTER_SERIES_CAP,
+	MAX_CHATTER_SERIES_CAP,
 	MAX_CHATTER_WINDOW_MINUTES,
 	parseChannelSpec,
 } from "./config";
@@ -79,6 +80,10 @@ class ChannelProviderRegistry {
 	#chatterHistory = new Map<string, ChatterHistorySample[]>();
 	/** Last minute boundary recorded per spec (one sample per wall minute). */
 	#lastHistoryMinute = new Map<string, number>();
+	/** Per-minute history size kept per channel — the maximum `seriesCap`
+	 * configured across the chatters widgets (the hub pushes it via
+	 * `setChatterSeriesCap`). */
+	#chatterSeriesCap = DEFAULT_CHATTER_SERIES_CAP;
 	#publish: PublishFn | null = null;
 	#chatterTimer: ReturnType<typeof setInterval> | null = null;
 	/** Pending trailing flush of the message-driven chatter updates. */
@@ -170,6 +175,20 @@ class ChannelProviderRegistry {
 
 	// ------------------------------------------------- per-minute history
 
+	/** Set how many per-minute history samples to keep per channel (the
+	 * chatters hub pushes the maximum `seriesCap` across its widgets);
+	 * existing histories are trimmed to the new cap immediately. */
+	setChatterSeriesCap(cap: number): void {
+		const clamped = Math.min(
+			MAX_CHATTER_SERIES_CAP,
+			Math.max(1, Math.floor(cap) || DEFAULT_CHATTER_SERIES_CAP),
+		);
+		if (clamped === this.#chatterSeriesCap) return;
+		this.#chatterSeriesCap = clamped;
+		for (const [spec, history] of this.#chatterHistory)
+			this.#chatterHistory.set(spec, history.slice(-clamped));
+	}
+
 	/** Record one history sample for `spec` if the current wall minute has no
 	 * sample yet (the publish tick runs every CHATTER_POLL_MS, so quiet
 	 * channels still get their minute recorded). */
@@ -179,7 +198,7 @@ class ChannelProviderRegistry {
 		this.#lastHistoryMinute.set(spec, minute);
 		const history = this.#chatterHistory.get(spec) ?? [];
 		history.push({ t: minute, list });
-		this.#chatterHistory.set(spec, history.slice(-CHATTER_HISTORY_SAMPLES));
+		this.#chatterHistory.set(spec, history.slice(-this.#chatterSeriesCap));
 	}
 
 	// ---------------------------------------------------------- active chatters

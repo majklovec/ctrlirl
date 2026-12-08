@@ -9,7 +9,7 @@ import { Badge, LineChart } from "@ui/components/";
 import { t } from "@ui/i18n";
 import m from "mithril";
 import {
-	CHATTER_HISTORY_SAMPLES,
+	DEFAULT_CHATTER_SERIES_CAP,
 	parseChannelSpec,
 } from "../../../../../shared/channel_providers/config";
 import {
@@ -23,14 +23,23 @@ import type {
 import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
 import {
 	CHATTERS_CONFIG_FIELDS,
+	chattersSeriesCapFromConfig,
 	chattersSpecsFromConfig,
 	chatterWindowMinutesFromConfig,
 } from "./config";
 import "./styles.css";
 
-/** Rolling history size per channel: one sample per minute, matching the
- * server-side per-minute history (`CHATTER_HISTORY_SAMPLES`). */
-const SERIES_CAP = CHATTER_HISTORY_SAMPLES;
+/** Rolling history size per channel: one sample per minute. The widget's own
+ * `seriesCap` config decides how many the chart shows (like the stats
+ * module); this is the local retention floor, grown to the largest cap seen
+ * so a configured history survives between renders. */
+let seriesCap = DEFAULT_CHATTER_SERIES_CAP;
+
+/** Remember the largest history size any widget configures, so locally kept
+ * samples never drop below what a chart asks for. */
+function noteSeriesCap(w: ServerDashboardWidget): void {
+	seriesCap = Math.max(seriesCap, chattersSeriesCapFromConfig(w.config));
+}
 
 /** Raw chatter activity per channel spec: `[username, lastMessageAt]` pairs
  * (newest first) as the registry tracks them. The window filter is applied at
@@ -64,7 +73,7 @@ function setList(spec: string, list: [string, number][]): void {
 		history[history.length - 1] = { t: minute, list };
 	else {
 		history.push({ t: minute, list });
-		samples.set(spec, history.slice(-SERIES_CAP));
+		samples.set(spec, history.slice(-seriesCap));
 	}
 }
 
@@ -81,12 +90,17 @@ function countWithin(
 	return n;
 }
 
-/** The rolling chart history for one channel under a given window: each
- * per-minute sample is recounted relative to its own capture time (the
- * current minute's sample tracks live). */
-function chartPoints(spec: string, windowMinutes: number): ChartSample[] {
+/** The rolling chart history for one channel under a given window, limited
+ * to the widget's own `seriesCap`: each per-minute sample is recounted
+ * relative to its own capture time (the current minute's sample tracks
+ * live). */
+function chartPoints(
+	spec: string,
+	windowMinutes: number,
+	cap = seriesCap,
+): ChartSample[] {
 	const now = Date.now();
-	return (samples.get(spec) ?? []).map(({ t, list }) => ({
+	return (samples.get(spec) ?? []).slice(-cap).map(({ t, list }) => ({
 		t,
 		v: countWithin(list, windowMinutes, t < currentMinute() ? t : now),
 	}));
@@ -113,7 +127,7 @@ function onFrame(event: string, data: unknown): void {
 				? serverHistory[serverHistory.length - 1].t
 				: 0;
 			const local = (samples.get(spec) ?? []).filter((s) => s.t > lastServerT);
-			samples.set(spec, [...serverHistory, ...local].slice(-SERIES_CAP));
+			samples.set(spec, [...serverHistory, ...local].slice(-seriesCap));
 			lists.set(spec, list);
 		}
 	} else if (event === "chat.chatters") {
@@ -132,6 +146,11 @@ function configuredSpecs(w: ServerDashboardWidget): string[] {
 /** The widget's own active window (minutes) — the count filter. */
 function ownWindow(w: ServerDashboardWidget): number {
 	return chatterWindowMinutesFromConfig(w.config);
+}
+
+/** The widget's own chart history size (per-minute samples). */
+function ownSeriesCap(w: ServerDashboardWidget): number {
+	return chattersSeriesCapFromConfig(w.config);
 }
 
 function badge(w: ServerDashboardWidget, _ctx: WidgetContext): m.Vnode {
@@ -154,6 +173,9 @@ function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
 	if (specs.length === 0)
 		return <p class="muted">{t("dash.widget_not_configured")}</p>;
 	const window = ownWindow(w);
+	// Grow the local retention to this widget's cap before reading samples,
+	// so a freshly raised `seriesCap` keeps what the server warm-started.
+	noteSeriesCap(w);
 
 	// One config slot per platform, so the platform doubles as the chart key
 	// and drives the brand-coloured `lc-line-{platform}` hooks.
@@ -176,7 +198,7 @@ function body(w: ServerDashboardWidget, _ctx: WidgetContext): m.Children {
 							label: t(`chatters.${parsed.platform}`, {
 								defaultValue: parsed.platform,
 							}),
-							points: chartPoints(spec, window),
+							points: chartPoints(spec, window, ownSeriesCap(w)),
 						},
 					]
 				: [],

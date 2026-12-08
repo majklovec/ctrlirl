@@ -2,12 +2,16 @@ import { describe, expect, test } from "bun:test";
 import {
     CHANNEL_PLATFORMS,
     channelSpecFor,
+    DEFAULT_CHATTER_SERIES_CAP,
     DEFAULT_CHATTER_WINDOW_MINUTES,
+    MAX_CHATTER_SERIES_CAP,
     MAX_CHATTER_WINDOW_MINUTES,
     parseChannelSpec,
+    parseChatterSeriesCap,
     parseChatterWindow,
 } from "../shared/channel_providers/config";
 import {
+    chattersSeriesCapFromConfig,
     chatterWindowMinutesFromConfig,
     chattersSpecsFromConfig,
     CHATTERS_CONFIG_FIELDS,
@@ -64,11 +68,27 @@ describe("shared channel configuration", () => {
         expect(parseChatterWindow("5")).toBe(5);
         expect(parseChatterWindow(" 90 ")).toBe(90);
     });
+
+    test("validates the chatter series cap", () => {
+        expect(parseChatterSeriesCap(undefined)).toBe(
+            DEFAULT_CHATTER_SERIES_CAP,
+        );
+        expect(parseChatterSeriesCap("")).toBe(DEFAULT_CHATTER_SERIES_CAP);
+        expect(parseChatterSeriesCap("0")).toBe(DEFAULT_CHATTER_SERIES_CAP);
+        expect(parseChatterSeriesCap("abc")).toBe(DEFAULT_CHATTER_SERIES_CAP);
+        expect(parseChatterSeriesCap("1.5")).toBe(DEFAULT_CHATTER_SERIES_CAP);
+        expect(
+            parseChatterSeriesCap(String(MAX_CHATTER_SERIES_CAP + 1)),
+        ).toBe(DEFAULT_CHATTER_SERIES_CAP);
+        expect(parseChatterSeriesCap("600")).toBe(600);
+        expect(parseChatterSeriesCap(" 1440 ")).toBe(1440);
+    });
 });
 
 describe("chatters widget configuration", () => {
-    test("includes the chatter window in the widget config fields", () => {
+    test("includes the chatter window and series cap in the widget config fields", () => {
         expect(CHATTERS_CONFIG_FIELDS).toContain("chatterWindow");
+        expect(CHATTERS_CONFIG_FIELDS).toContain("seriesCap");
         expect([...CHATTERS_CONFIG_FIELDS].slice(0, 4)).toEqual([
             ...CHANNEL_PLATFORMS,
         ]);
@@ -79,6 +99,16 @@ describe("chatters widget configuration", () => {
             DEFAULT_CHATTER_WINDOW_MINUTES,
         );
         expect(chatterWindowMinutesFromConfig({ chatterWindow: "15" })).toBe(15);
+    });
+
+    test("reads the series cap from the widget config", () => {
+        expect(chattersSeriesCapFromConfig(undefined)).toBe(
+            DEFAULT_CHATTER_SERIES_CAP,
+        );
+        expect(chattersSeriesCapFromConfig({ seriesCap: "720" })).toBe(720);
+        expect(chattersSeriesCapFromConfig({ seriesCap: "-3" })).toBe(
+            DEFAULT_CHATTER_SERIES_CAP,
+        );
     });
 
     test("creates one spec per configured platform channel", () => {

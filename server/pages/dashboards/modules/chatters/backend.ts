@@ -10,11 +10,16 @@
  * global count.
  */
 
+import { DEFAULT_CHATTER_SERIES_CAP } from "../../../../../shared/channel_providers/config";
 import {
 	type ChatterHistorySample,
 	channelProviders,
 } from "../../../../../shared/channel_providers/registry";
-import { CHATTERS_CONFIG_FIELDS, chattersSpecsFromConfig } from "./config";
+import {
+	CHATTERS_CONFIG_FIELDS,
+	chattersSeriesCapFromConfig,
+	chattersSpecsFromConfig,
+} from "./config";
 
 /** One channel's warm-start entry: the raw chatter activity list (newest
  * message first) the registry tracks over its maximum window, plus the
@@ -37,9 +42,21 @@ export class ChattersChannelManager {
 		this.#publish = publish;
 	}
 
-	sync(specs: Set<string>): void {
+	sync(
+		specs: Set<string>,
+		configs: readonly (Record<string, string> | undefined)[] = [],
+	): void {
 		const needed = new Set(
 			[...specs].filter((spec): spec is string => spec !== null && spec !== ""),
+		);
+		// The registry keeps the maximum history any widget asks for (same
+		// contract as the stats hub), so widgets over different caps never
+		// fight over one global history size.
+		channelProviders.setChatterSeriesCap(
+			configs.reduce(
+				(cap, config) => Math.max(cap, chattersSeriesCapFromConfig(config)),
+				DEFAULT_CHATTER_SERIES_CAP,
+			),
 		);
 		for (const spec of needed)
 			if (!this.#held.has(spec))

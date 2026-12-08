@@ -43,10 +43,13 @@ export function channelSpecFor(
 export const DEFAULT_CHATTER_WINDOW_MINUTES = 30;
 export const MAX_CHATTER_WINDOW_MINUTES = 24 * 60;
 
-/** Per-minute rolling chatter-history size the registry keeps for warm
- * starts (~4 h): one raw activity list per minute per channel, so a refreshed
- * dashboard rebuilds its chart instead of starting empty. */
-export const CHATTER_HISTORY_SAMPLES = 240;
+/** Default and hard maximum rolling chatter-history size (per-minute samples)
+ * the registry keeps for warm starts: one raw activity list per minute per
+ * channel, so a refreshed dashboard rebuilds its chart instead of starting
+ * empty. Widgets may request a larger cap through their `seriesCap` config
+ * (the hub trims to the maximum configured across its widgets). */
+export const DEFAULT_CHATTER_SERIES_CAP = 240;
+export const MAX_CHATTER_SERIES_CAP = 10_000;
 
 /** An active-chatter window in minutes, validated from a config value: how
  * long after their last message a chatter still counts as active.
@@ -62,6 +65,19 @@ export function parseChatterWindow(value: string | undefined): number {
 	)
 		return DEFAULT_CHATTER_WINDOW_MINUTES;
 	return minutes;
+}
+
+/** The number of per-minute history samples the chatters chart keeps,
+ * validated from a widget's `seriesCap` config (same contract as the stats
+ * widget's series cap). Non-integer or out-of-range values fall back to the
+ * default. */
+export function parseChatterSeriesCap(value: string | undefined): number {
+	const trimmed = (value ?? "").trim();
+	if (!trimmed) return DEFAULT_CHATTER_SERIES_CAP;
+	const cap = Number(trimmed);
+	if (!Number.isInteger(cap) || cap < 1 || cap > MAX_CHATTER_SERIES_CAP)
+		return DEFAULT_CHATTER_SERIES_CAP;
+	return cap;
 }
 
 /** Split a spec into its platform and channel halves (`null` on a bad spec). */
