@@ -1,3 +1,10 @@
+# [12.26.0](https://github.com/majklovec/ctrlirl/compare/v12.25.1...v12.26.0) (2026-12-08)
+
+
+### Features
+
+* **chatters:** make history size configurable ([8d2b943](https://github.com/majklovec/ctrlirl/commit/8d2b94350ffeb18cc756712a9a51571a9ec42f8f))
+
 ## [12.25.1](https://github.com/majklovec/ctrlirl/compare/v12.25.0...v12.25.1) (2026-12-07)
 
 
