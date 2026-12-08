@@ -1,0 +1,134 @@
+/* The statistics page (server/pages/statistics). */
+
+.stat-controls-card .card-body,
+.stat-controls-card > :not(h2) {
+	margin-top: 0.75rem;
+}
+
+.stat-controls {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.stat-channel-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	align-items: center;
+}
+
+.stat-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.15rem 0.3rem 0.15rem 0.5rem;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	font-size: 0.9rem;
+}
+
+.stat-chip-platform {
+	color: var(--muted);
+	text-transform: uppercase;
+	font-size: 0.7rem;
+	letter-spacing: 0.04em;
+}
+
+.stat-chip-remove {
+	border: none;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+	font-size: 1rem;
+	line-height: 1;
+	padding: 0 0.2rem;
+}
+
+.stat-chip-remove:hover {
+	color: var(--text);
+}
+
+.stat-add {
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.stat-add select,
+.stat-add input {
+	background: var(--bg);
+	color: var(--text);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 0.35rem 0.5rem;
+}
+
+.stat-range {
+	display: flex;
+	gap: 0.4rem;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.stat-range-btn {
+	border: 1px solid var(--border);
+	background: none;
+	color: var(--muted);
+	border-radius: 6px;
+	padding: 0.3rem 0.6rem;
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.9rem;
+}
+
+.stat-range-btn.active {
+	color: var(--text);
+	border-color: var(--accent);
+}
+
+.stat-total-toggle {
+	display: inline-flex;
+	gap: 0.4rem;
+	align-items: center;
+	color: var(--muted);
+	font-size: 0.9rem;
+}
+
+.stat-error {
+	color: var(--danger);
+}
+
+.stat-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+	gap: 1rem;
+	margin-top: 1rem;
+}
+
+.stat-chart {
+	height: 220px;
+}
+
+.stat-sankey {
+	height: 320px;
+}
+
+.stat-summary {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.95rem;
+}
+
+.stat-summary th,
+.stat-summary td {
+	text-align: left;
+	padding: 0.35rem 0.6rem 0.35rem 0;
+	border-bottom: 1px solid var(--border);
+}
+
+.stat-summary th {
+	color: var(--muted);
+	font-weight: 500;
+}

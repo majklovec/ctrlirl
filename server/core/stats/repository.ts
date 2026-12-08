@@ -17,11 +17,7 @@
  */
 import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { AppDatabase } from "../db";
-import {
-	statsMessages,
-	statsStreams,
-	statsViewerSamples,
-} from "../schema";
+import { statsMessages, statsStreams, statsViewerSamples } from "../schema";
 
 /** Inclusive time range in epoch milliseconds. */
 export interface StatsRange {
@@ -154,6 +150,16 @@ export class StatsRepository {
 		return row ? row.id : null;
 	}
 
+	/** Every still-open stream session (`ended_at IS NULL`) — the recorder
+	 * warms its channel → stream map with these at boot. */
+	openStreamSpecs(): Array<{ id: number; channelId: string }> {
+		return this.#db
+			.select({ id: statsStreams.id, channelId: statsStreams.channelId })
+			.from(statsStreams)
+			.where(isNull(statsStreams.endedAt))
+			.all();
+	}
+
 	/** Delete viewer samples older than the retention window (the nightly
 	 * maintenance the recorder runs at boot; messages are never deleted). */
 	pruneViewerSamples(before: number): number {
@@ -168,7 +174,10 @@ export class StatsRepository {
 	// ------------------------------------------------------------- reads
 
 	/** Raw viewer samples of the range, oldest first per channel. */
-	viewerSeries(channelIds: readonly string[], range: StatsRange): ViewerPoint[] {
+	viewerSeries(
+		channelIds: readonly string[],
+		range: StatsRange,
+	): ViewerPoint[] {
 		if (!channelIds.length) return [];
 		return this.#db
 			.select({
@@ -184,8 +193,8 @@ export class StatsRepository {
 					lte(statsViewerSamples.ts, range.to),
 				),
 			)
-				.orderBy(statsViewerSamples.ts)
-				.all();
+			.orderBy(statsViewerSamples.ts)
+			.all();
 	}
 
 	/** Distinct senders per `(channelId, bucketMs)` bucket of the range. */
@@ -295,10 +304,7 @@ export class StatsRepository {
 
 	/** Users → channels ribbons weighted by message count, capped at the
 	 * top `SANKEY_TOP_USERS` users per channel. */
-	sankeyData(
-		channelIds: readonly string[],
-		range: StatsRange,
-	): SankeyData {
+	sankeyData(channelIds: readonly string[], range: StatsRange): SankeyData {
 		if (!channelIds.length) return { nodes: [], links: [] };
 		const rows = this.#db
 			.select({

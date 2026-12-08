@@ -45,6 +45,11 @@ export {
 } from "./login_form";
 export { Modal } from "./modal";
 export { Footer, Page, TitleWithBack } from "./page";
+export {
+	SanChart,
+	type SankeyLinkInput,
+	type SankeyNodeInput,
+} from "./sanchart";
 export { Sparkline } from "./sparkline";
 export { RowActions, Table, type TableColumn } from "./table";
 export { Toast, type ToastSlot, useToast } from "./toast";

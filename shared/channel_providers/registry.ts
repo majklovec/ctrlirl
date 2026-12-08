@@ -25,6 +25,10 @@ import { KickChatProvider } from "./kick/provider";
 import { TiktokChatProvider } from "./tiktok/provider";
 import { TwitchChatProvider } from "./twitch/provider";
 import type { ChatLive, ChatSnapshotEntry, PublishFn } from "./types";
+
+/** A subscriber to every delivered chat message (see `onMessage`). */
+export type ChatMessageListener = (spec: string, line: ChatLive) => void;
+
 import { eventFrame } from "./types";
 import { YoutubeChatProvider } from "./youtube/provider";
 
@@ -74,6 +78,8 @@ class ChannelProviderRegistry {
 	/** Last serialized list published per spec (message-driven frames go out
 	 * only when the activity actually changed). */
 	#lastLists = new Map<string, string>();
+	/** Global chat-message subscribers (statistics persistence). */
+	#messageListeners = new Set<ChatMessageListener>();
 	/** Per-minute rolling history of raw activity lists per spec (oldest
 	 * first) — survives dashboard refreshes so a warm start rebuilds the
 	 * chart instead of restarting empty. */
@@ -119,7 +125,10 @@ class ChannelProviderRegistry {
 		const provider = providerFor(
 			spec,
 			this.#publisher() ?? (() => {}),
-			(line) => this.#trackMessage(spec, line),
+			(line) => {
+				this.#notifyMessageListeners(spec, line);
+				this.#trackMessage(spec, line);
+			},
 		);
 		if (!provider) {
 			logger.warn({ spec }, "Bad channel spec");
@@ -199,6 +208,27 @@ class ChannelProviderRegistry {
 		const history = this.#chatterHistory.get(spec) ?? [];
 		history.push({ t: minute, list });
 		this.#chatterHistory.set(spec, history.slice(-this.#chatterSeriesCap));
+	}
+
+	// ------------------------------------------------------- message listeners
+
+	/** Subscribe to every delivered chat message (spec + line). Returns the
+	 * unsubscribe function; listeners run before the chatter tracking and
+	 * may throw — a failing listener never breaks delivery. The server-side
+	 * statistics recorder is the intended consumer (message persistence). */
+	onMessage(listener: ChatMessageListener): () => void {
+		this.#messageListeners.add(listener);
+		return () => this.#messageListeners.delete(listener);
+	}
+
+	#notifyMessageListeners(spec: string, line: ChatLive): void {
+		for (const listener of this.#messageListeners) {
+			try {
+				listener(spec, line);
+			} catch (err) {
+				logger.warn({ spec, err }, "Chat message listener failed");
+			}
+		}
 	}
 
 	// ---------------------------------------------------------- active chatters
@@ -300,6 +330,7 @@ class ChannelProviderRegistry {
 		this.#lastLists.clear();
 		this.#chatterHistory.clear();
 		this.#lastHistoryMinute.clear();
+		this.#messageListeners.clear();
 		this.#publish = null;
 	}
 }

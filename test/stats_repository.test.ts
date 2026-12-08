@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openDatabase, type AppDatabase } from "../server/core/db";
+import { type AppDatabase, openDatabase } from "../server/core/db";
 import {
 	SANKEY_TOP_USERS,
 	StatsRepository,
@@ -168,9 +168,9 @@ describe("StatsRepository", () => {
 				body: null,
 			});
 		const sankey = repo.sankeyData([channelId], range);
-		expect(
-			sankey.links.filter((l) => l.target === channelId),
-		).toHaveLength(SANKEY_TOP_USERS);
+		expect(sankey.links.filter((l) => l.target === channelId)).toHaveLength(
+			SANKEY_TOP_USERS,
+		);
 	});
 
 	test("empty channel sets return empty arrays, never null", () => {

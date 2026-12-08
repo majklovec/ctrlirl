@@ -1,0 +1,26 @@
+/* Sankey diagram (svg.sk — see sanchart.tsx). */
+.sk {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.sk .sk-node {
+    fill: var(--accent);
+}
+
+.sk .sk-ribbon {
+    fill: var(--accent);
+    opacity: 0.35;
+    transition: opacity 0.1s ease;
+}
+
+.sk .sk-ribbon:hover {
+    opacity: 0.7;
+}
+
+.sk .sk-labels text {
+    fill: var(--muted);
+    font-family: inherit;
+    font-size: 0.85rem;
+}

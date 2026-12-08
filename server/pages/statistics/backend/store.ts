@@ -1,0 +1,163 @@
+/*
+ * The statistics store — the page's read/write core. One instance built at
+ * page init (see index.ts): it owns the recorder (writes + stream
+ * lifecycle), the viewer poll loop per tracked channel spec and the
+ * chat-message subscription that persists messages through the shared
+ * provider registry. Every query goes through the stats repository — no
+ * SQL lives here.
+ *
+ * Channels become tracked when the API is called with them (and stay
+ * tracked until shutdown): tracking starts a viewer stats poll (the
+ * platforms with viewer counts) and attaches the channel's chat provider
+ * so its messages can be recorded.
+ */
+import {
+	parseChannelSpec,
+	STATS_PLATFORMS,
+} from "../../../../shared/channel_providers/config";
+import {
+	type ChatMessageListener,
+	channelProviders,
+} from "../../../../shared/channel_providers/registry";
+import type { PublishFn } from "../../../../shared/channel_providers/types";
+import { logger } from "../../../../shared/logger";
+import { fetchPlatformStats } from "../../../../shared/stats";
+import type { StatsRecorder } from "../../../core/stats/recorder";
+import type {
+	ChatterPoint,
+	MessageRatePoint,
+	SankeyData,
+	StatsRange,
+	StreamSummaryRow,
+	ViewerPoint,
+} from "../../../core/stats/repository";
+
+/** Viewer poll period — the same cadence as the dashboards stats hub. */
+export const STATS_POLL_MS = 30_000;
+/** messageRate bucket (the API contract buckets message rates per second). */
+export const MESSAGE_RATE_BUCKET_MS = 1_000;
+/** activeChatter bucket (per the API contract, per minute). */
+export const CHATTER_BUCKET_MS = 60_000;
+
+/** The §5 payload of GET /api/statistics. */
+export interface StatisticsPayload {
+	viewers: ViewerPoint[];
+	chatters: ChatterPoint[];
+	messageRate: MessageRatePoint[];
+	summary: StreamSummaryRow[];
+	sankey: SankeyData;
+}
+
+const EMPTY_PAYLOAD: StatisticsPayload = {
+	viewers: [],
+	chatters: [],
+	messageRate: [],
+	summary: [],
+	sankey: { nodes: [], links: [] },
+};
+
+/** Valid channel spec (any chat platform; only STATS_PLATFORMS poll viewers). */
+function validSpec(spec: string): boolean {
+	return parseChannelSpec(spec) !== null;
+}
+
+export function createStatisticsStore({
+	publish,
+}: {
+	/** Frame sink for the attached chat providers (they publish to it). */
+	publish: PublishFn;
+}) {
+	/** null in --no-auth mode (no database): reads/writes degrade to empty. */
+	let recorder: StatsRecorder | null = null;
+	/** Tracked channel specs (viewer poll + provider attach). */
+	const specs = new Set<string>();
+	let unsubscribe: (() => void) | null = null;
+	const timers: ReturnType<typeof setInterval>[] = [];
+
+	function setRecorder(next: StatsRecorder | null): void {
+		recorder = next;
+		if (!next) return;
+		// Boot maintenance: drop viewer samples past the retention window.
+		next.pruneOldSamples();
+		if (!unsubscribe) {
+			const listener: ChatMessageListener = (spec, line) => {
+				if (specs.has(spec)) recorder?.recordMessage(spec, line);
+			};
+			unsubscribe = channelProviders.onMessage(listener);
+		}
+	}
+
+	/** Hold these specs attached: chat provider + (where the platform has
+	 * viewer counts) a viewer poll. Idempotent per spec. */
+	function track(channelIds: Iterable<string>): void {
+		for (const spec of new Set(channelIds)) {
+			if (!validSpec(spec) || specs.has(spec)) continue;
+			specs.add(spec);
+			channelProviders.acquire([spec], publish);
+			const parts = parseChannelSpec(spec, STATS_PLATFORMS);
+			if (!parts) continue; // e.g. tiktok: chat-only, no viewer counts
+			void poll(spec, parts.platform, parts.channel);
+			timers.push(
+				setInterval(
+					() => void poll(spec, parts.platform, parts.channel),
+					STATS_POLL_MS,
+				),
+			);
+		}
+	}
+
+	async function poll(
+		spec: string,
+		platform: (typeof STATS_PLATFORMS)[number],
+		channel: string,
+	): Promise<void> {
+		if (!recorder || !specs.has(spec)) return;
+		try {
+			const sample = await fetchPlatformStats(platform, channel);
+			if (!specs.has(spec) || !recorder) return;
+			recorder.recordViewers(spec, {
+				isLive: sample.isLive,
+				viewers: sample.viewers ?? 0,
+			});
+		} catch (err: unknown) {
+			logger.warn(
+				{ spec, err: err instanceof Error ? err : undefined },
+				"Statistics poll failed",
+			);
+		}
+	}
+
+	/** Release everything (server shutdown). */
+	function destroy(): void {
+		for (const timer of timers) clearInterval(timer);
+		timers.length = 0;
+		for (const spec of specs) channelProviders.release([spec]);
+		specs.clear();
+		unsubscribe?.();
+		unsubscribe = null;
+	}
+
+	/** The §5 payload for one range over the given channels. */
+	function payload(
+		channels: readonly string[],
+		range: StatsRange,
+	): StatisticsPayload {
+		const repo = recorder?.repository ?? null;
+		if (!repo || !channels.length) return EMPTY_PAYLOAD;
+		return {
+			viewers: repo.viewerSeries(channels, range),
+			chatters: repo.activeChatterSeries(channels, range, CHATTER_BUCKET_MS),
+			messageRate: repo.messageRateSeries(
+				channels,
+				range,
+				MESSAGE_RATE_BUCKET_MS,
+			),
+			summary: repo.streamSummary(channels, range),
+			sankey: repo.sankeyData(channels, range),
+		};
+	}
+
+	return { setRecorder, track, tracked: () => [...specs], destroy, payload };
+}
+
+export type StatisticsStore = ReturnType<typeof createStatisticsStore>;
