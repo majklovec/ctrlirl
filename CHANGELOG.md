@@ -1,3 +1,10 @@
+# [12.28.0](https://github.com/majklovec/ctrlirl/compare/v12.27.0...v12.28.0) (2026-12-08)
+
+
+### Features
+
+* **linechart:** add hover crosshair and value readout ([1f11219](https://github.com/majklovec/ctrlirl/commit/1f1121995356acfbe09af4ad0f2f08928bb51304))
+
 # [12.27.0](https://github.com/majklovec/ctrlirl/compare/v12.26.0...v12.27.0) (2026-12-08)
 
 
