@@ -18,6 +18,7 @@ Every capability is a **self-contained module** that talks to the rest of the sy
 ## Architecture at a glance
 
 ![Architecture](docs/img/architecture.svg)
+
 - **Device client** (`client/`) — runs on the streaming box. Picks a role and starts the modules that role declares.
 - **Control server** (`server/`) — optional. Aggregates telemetry from devices, serves the dashboard, and exposes overlays for OBS.
 - **Modules** — the unit of functionality. Each module is a directory with a backend (Bun, no DOM) and an optional frontend (device-page card, dashboard widget, overlay element).
@@ -30,12 +31,12 @@ Every capability is a **self-contained module** that talks to the rest of the sy
 
 A role is a directory under `client/roles/<role>/` with a `role.json` that lists the modules to load. The device client runs exactly one role at a time, chosen with `--role`.
 
-| Role                | What it does                                                  | Key modules                                    | Capabilities it provides / consumes                                    |
-| ------------------- | ------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- |
-| `encoder` (default) | Runs ctrlirl-coder with its built-in SRTLA sender             | `encoder`, `network`, `srtla`, `modems`, `ctrlink_streamer` | provides `network.uplinks`, `network.ctrlink`; consumes `network.interfaces`, `modems.source` |
-| `obs`               | Connects to OBS Studio and exposes a scene switcher           | `obs`                                          | provides `streamdeck.events`                                           |
-| `broadcaster`       | SRTLA ingress + RTMP output via ffmpeg                        | `broadcaster`                                  | provides `streamdeck.events`                                           |
-| `ctrlink_relay`     | Extends the relay's LAN uplinks to the encoder over plain-UDP↔TUN tunnels | `ctrlink_relay`, `network`, `modems`           | provides `network.ctrlink` (per-uplink tunnel offers)                  |
+| Role                | What it does                                                              | Key modules                                                 | Capabilities it provides / consumes                                                           |
+| ------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `encoder` (default) | Runs ctrlirl-coder with its built-in SRTLA sender                         | `encoder`, `network`, `srtla`, `modems`, `ctrlink_streamer` | provides `network.uplinks`, `network.ctrlink`; consumes `network.interfaces`, `modems.source` |
+| `obs`               | Connects to OBS Studio and exposes a scene switcher                       | `obs`                                                       | provides `streamdeck.events`                                                                  |
+| `broadcaster`       | SRTLA ingress + RTMP output via ffmpeg                                    | `broadcaster`                                               | provides `streamdeck.events`                                                                  |
+| `ctrlink_relay`     | Extends the relay's LAN uplinks to the encoder over plain-UDP↔TUN tunnels | `ctrlink_relay`, `network`, `modems`                        | provides `network.ctrlink` (per-uplink tunnel offers)                                         |
 
 <!-- IMAGE: device dashboard / role picker — e.g. ![Roles](docs/img/roles.png) -->
 
@@ -44,6 +45,7 @@ Capability names in the last column are illustrative. The source of truth is the
 ## Modules
 
 Modules are the unit of functionality. Each lives in its own directory and exposes:
+
 - `backend.ts` — Bun-side code (no DOM). Registers capabilities, event handlers, and lifecycle hooks.
 - `frontend.tsx` — optional. Device-page card, dashboard widget, or overlay element.
 - `setup.tsx` — optional. Device setup steps, loaded independently of live cards.
@@ -55,42 +57,43 @@ A module **never names a role**. It only knows the capabilities it provides and 
 
 These run on the box, under `client/modules/`.
 
-| Module             | Description                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `encoder`          | Starts and supervises `ctrlirl-coder` with selectable native SRT or bonded SRTLA output. Pipeline discovery, automatic restart, live bitrate.                             |
-| `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                                    |
-| `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the SRTLA uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`. |
+| Module             | Description                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `encoder`          | Starts and supervises `ctrlirl-coder` with selectable native SRT or bonded SRTLA output. Pipeline discovery, automatic restart, live bitrate.                                                                      |
+| `network`          | Interface discovery, bond selection and the live `ip monitor`. Provides `network.interfaces` (detection + the bond + reconcile hooks).                                                                             |
+| `srtla`            | The SRTLA leg's source routing (per-uplink `ip rule`/`ip route` tables), the SRTLA uplinks file and the default-route failover. Encoder-only. Provides `network.uplinks`.                                          |
 | `modems`           | ModemManager (`mmcli`) integration — modem state, enable/disable/reset/connect actions, RAT band selection, autodial and a dual-stack UDP keepalive that holds the cellular bearer open. Provides `modems.source`. |
-| `obs`              | Native obs-websocket v5 connection; forwards events into the device event stream.                                                                                         |
-| `broadcaster`      | SRTLA ingress + RTMP publishing via ffmpeg.                                                                                                                               |
-| `ssh`              | sshd management and SSH account password handling.                                                                                                                        |
-| `ctrlink_relay`    | Creates one plain-UDP↔TUN leg per uplink on the relay box (leg TUN `rtltun_<if>`, see **Ctrlink** below).                                                                 |
-| `ctrlink_streamer` | Creates the matching `rltun<R>_<if>` TUN virtual interfaces on the encoder and registers their IPs as SRTLA uplinks, so each relay uplink provides full Internet egress.  |
-| `led`               | Drives the Pi board LEDs (blue / green) through their sysfs triggers; named states let other modules mark their phase. Provides `led.control`.                            |
-| `speedtest`         | Runs `librespeed-cli` against a LibreSpeed server and streams live NDJSON progress to the device card.                                                                    |
-| `streamdeck`        | Reads Elgato Stream Deck presses over USB HID; pushes `streamdeck.press` / `.release` events and provides `streamdeck.events`.                                            |
-| `systeminfo`        | Board-agnostic hardware telemetry (CPU, disk, network, temperatures) from an auto-detected provider.                                                                      |
-| `software_update`   | apt-based system updates with streaming `dist-upgrade` progress and reboot detection; opt-in per role (`optional-off`).                                                  |
-| `uvc`               | Reads/writes UVC standard controls (brightness, contrast, gain, exposure, focus, zoom) of USB webcams. Provides `uvc.devices`.                                            |
-| `wifi`              | WiFi uplink through NetworkManager (`nmcli`) — scan, connect/disconnect, persist the network parameters.                                                                  |
+| `obs`              | Native obs-websocket v5 connection; forwards events into the device event stream.                                                                                                                                  |
+| `broadcaster`      | SRTLA ingress + RTMP publishing via ffmpeg.                                                                                                                                                                        |
+| `ssh`              | sshd management and SSH account password handling.                                                                                                                                                                 |
+| `ctrlink_relay`    | Creates one plain-UDP↔TUN leg per uplink on the relay box (leg TUN `rtltun_<if>`, see **Ctrlink** below).                                                                                                          |
+| `ctrlink_streamer` | Creates the matching `rltun<R>_<if>` TUN virtual interfaces on the encoder and registers their IPs as SRTLA uplinks, so each relay uplink provides full Internet egress.                                           |
+| `led`              | Drives the Pi board LEDs (blue / green) through their sysfs triggers; named states let other modules mark their phase. Provides `led.control`.                                                                     |
+| `speedtest`        | Runs `librespeed-cli` against a LibreSpeed server and streams live NDJSON progress to the device card.                                                                                                             |
+| `streamdeck`       | Reads Elgato Stream Deck presses over USB HID; pushes `streamdeck.press` / `.release` events and provides `streamdeck.events`.                                                                                     |
+| `systeminfo`       | Board-agnostic hardware telemetry (CPU, disk, network, temperatures) from an auto-detected provider.                                                                                                               |
+| `software_update`  | apt-based system updates with streaming `dist-upgrade` progress and reboot detection; opt-in per role (`optional-off`).                                                                                            |
+| `uvc`              | Reads/writes UVC standard controls (brightness, contrast, gain, exposure, focus, zoom) of USB webcams. Provides `uvc.devices`.                                                                                     |
+| `wifi`             | WiFi uplink through NetworkManager (`nmcli`) — scan, connect/disconnect, persist the network parameters.                                                                                                           |
 
 ### Server modules
 
 These run inside the control server / dashboard, under `server/pages/<slice>/modules/` (or as an overlay element with its own backend), and are loaded only when their slice is active.
 
-| Module             | Description                                                   |
-| ------------------ | ------------------------------------------------------------- |
-| `stats`            | Per-platform channel stat widgets (YouTube, Twitch, Kick) with live charts; channels come from the project's global channel definitions. |
+| Module             | Description                                                                                                                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stats`            | Per-platform channel stat widgets (YouTube, Twitch, Kick) with live charts; channels come from the project's global channel definitions.                                                                         |
 | `chat`             | The server-side chat hub — one provider per platform channel shared by all chat widgets, feeding the dashboard and the OBS overlay element; channels are defined globally per project; TTS reads messages aloud. |
-| `deck`             | Fleet dashboard widget ("Buttons") — a virtual StreamDeck across devices; a button fires another module's method on the device it names. |
-| `overlay_elements` | Built-in OBS overlay elements (frontend plugins) plus the scene-token WebSocket route for the chat feed. |
-| `webrtc`           | A standalone WebRTC overlay element: publishes a phone camera/screen feed to the overlay via its own signaling backend. |
+| `deck`             | Fleet dashboard widget ("Buttons") — a virtual StreamDeck across devices; a button fires another module's method on the device it names.                                                                         |
+| `overlay_elements` | Built-in OBS overlay elements (frontend plugins) plus the scene-token WebSocket route for the chat feed.                                                                                                         |
+| `webrtc`           | A standalone WebRTC overlay element: publishes a phone camera/screen feed to the overlay via its own signaling backend.                                                                                          |
 
 ### Capability bus
 
 ![Capability bus](docs/img/capability-bus.svg)
 
 Modules communicate **only over the capability bus** — never by direct import.
+
 - A **capability** is a named contract (e.g. `network.uplinks`, `modems.source`, `stream.encoder`).
 - A module **provides** a capability by registering it in its backend registration.
 - Another module **consumes** it by asking the bus for that name.
@@ -113,6 +116,7 @@ Projects are the shared containers that dashboards, devices, and overlays scope 
 ![Ctrlink](docs/img/ctrlink.svg)
 
 Ctrlink extends the CtrLink box's LAN uplinks to the encoder so the encoder can reach the Internet (or other destinations) through them. It is a **plain-UDP↔TUN** transport and consists of two cooperating modules:
+
 - **`ctrlink_relay`** (on the CtrLink box) — creates one leg TUN `rtltun_<uplink>` per uplink, each paired with a UDP socket, an egress policy route and NAT.
 - **`ctrlink_streamer`** (on the encoder) — creates the matching `rltun<R>_<if>` TUN virtual interfaces. Each becomes a routable uplink the encoder can use for full Internet egress through that relay uplink.
 
@@ -178,12 +182,14 @@ sudo bun client/backend/client.ts --role encoder
 ## Logging
 
 The device client and the control server log through [Pino](https://getpino.io) to stdout — structured JSON in production, pretty-printed in a development terminal.
+
 - `LOG_LEVEL` sets the minimum level (`trace | debug | info | warn | error | fatal`); defaults to `debug` in a dev terminal and `info` otherwise.
 - The web UI's event log (the `--log-file` journal of recorded events) is a separate, operator-facing view — every recorded event also appears in the process log.
 
 ## Error reporting (Sentry)
 
 The device client and the control server can report uncaught exceptions, unhandled rejections, and any `captureException()` call to [Sentry](https://sentry.io). It is entirely opt-in via environment variables:
+
 - Set `SENTRY_DSN` in `.env` to enable reporting. Without it, all Sentry code paths are no-ops and nothing changes.
 - Reports are tagged with a release built from the package name, version, and role — the control server is `name-server@version` (e.g. `ctrlirl-server@12.2.0`), and the device client is `name-<role>@version` (e.g. `ctrlirl-encoder@12.2.0`) — so you can tell at a glance which box reported. `SENTRY_RELEASE` overrides it if you need a custom value. Production runs use `NODE_ENV=production`, so events land in the production environment automatically.
 - Telemetry is sampled: `tracesSampleRate` is `1.0` in development and `0.2` in production.
@@ -198,4 +204,3 @@ curl -H "Authorization: Bearer <project token>" http://ctrl-irl:8090/metrics
 ```
 
 Server-native metrics (`ctrlirl_server_*`) track request duration and live WebSocket connections. The whole pipeline can be switched off with `CTRLIRL_METRICS_ENABLED=false` on the devices. Full metric catalogue, scrape config, alert rules and the add-a-metric recipe live in [docs/metrics.md](docs/metrics.md).
-.
