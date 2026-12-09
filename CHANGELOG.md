@@ -1,3 +1,10 @@
+## [13.0.1](https://github.com/majklovec/ctrlirl/compare/v13.0.0...v13.0.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **readme:** align tables and pad lists with blank lines ([ca63d68](https://github.com/majklovec/ctrlirl/commit/ca63d687cf718b37bd60c1e833354664ad353c23))
+
 # [13.0.0](https://github.com/majklovec/ctrlirl/compare/v12.28.0...v13.0.0) (2026-12-08)
 
 
