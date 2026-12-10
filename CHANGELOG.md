@@ -1,3 +1,10 @@
+## [13.0.3](https://github.com/majklovec/ctrlirl/compare/v13.0.2...v13.0.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **nat:** translate iptables plans to nft rules ([b91cc11](https://github.com/majklovec/ctrlirl/commit/b91cc114b478659040fbbf57c5bb84f2f2fbe0b0))
+
 ## [13.0.2](https://github.com/majklovec/ctrlirl/compare/v13.0.1...v13.0.2) (2026-12-10)
 
 
