@@ -74,3 +74,6 @@ Bun, Linux with `iproute2` + `iptables`/`nftables`, ModemManager (`mmcli`), `ctr
 
 [`README.md`](README.md) · [`docs/MANUAL.md`](docs/MANUAL.md) · [`docs/overlays.md`](docs/overlays.md) · [`docs/install-rules.md`](docs/install-rules.md) · [`shared/contracts/`](shared/contracts/)
 ````
+
+When using sshpass use
+`env -u SSH_ASKPASS_REQUIRE -u SSH_ASKPASS -u DISPLAY sshpass <options> `

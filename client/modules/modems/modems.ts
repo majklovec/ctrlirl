@@ -10,7 +10,7 @@
  * NetworkManager and cannot auto-reconnect.
  */
 
-import { errorMessage } from "../../../shared/util";
+import { errorMessage, stableStringify } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import { createModemAutodial } from "./autodial";
 import { log } from "./log_client";
@@ -140,6 +140,9 @@ export async function bearerGateways(detail: Record<string, string>): Promise<{
 	};
 }
 
+/** Fingerprint of the previous scan — drives the change-only status push. */
+let lastScanKey = "";
+
 async function scanModems(): Promise<ModemInfo[]> {
 	const list = [...(await mmcli("-L")).matchAll(/Modem\/(\d+)\s+(.*)$/gm)];
 	const modems = await Promise.all(
@@ -147,7 +150,16 @@ async function scanModems(): Promise<ModemInfo[]> {
 	);
 	// `mmcli -L` order is not guaranteed (10 sorts before 2 as text) — keep a
 	// stable numeric index order for the panels and the auto-dial loop.
-	return modems.sort((a, b) => a.index - b.index);
+	modems.sort((a, b) => a.index - b.index);
+	// Modem state changes (registration, plug/unplug, signal) must reach the
+	// UI on their own: the `status` frame is only pushed when the app is told
+	// something changed, so diff each scan against the previous one and notify.
+	const key = stableStringify(modems);
+	if (key !== lastScanKey) {
+		lastScanKey = key;
+		core?.notifyStateChange?.();
+	}
+	return modems;
 }
 
 let scanning: Promise<ModemInfo[]> | null = null;

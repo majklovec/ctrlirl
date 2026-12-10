@@ -157,6 +157,48 @@ describe("detectModems", () => {
         expect(calls.filter((call) => call.includes("-m 2"))).toHaveLength(1);
         expect(calls.filter((call) => call.includes("-b 7"))).toHaveLength(1);
     });
+
+    test("notifies the UI exactly when the modem picture changes", async () => {
+        let state = "registered-home";
+        let present = true;
+        const { core } = coreStub(async (cmd, args) => {
+            if (cmd !== "mmcli") return "";
+            if (args[0] === "-L") {
+                return present
+                    ? "/org/freedesktop/ModemManager1/Modem/2 [Generic] Test modem"
+                    : "";
+            }
+            if (args[0] === "-m") {
+                return [
+                    `modem.generic.state: ${state}`,
+                    "modem.generic.power-state: on",
+                    "modem.generic.model: Test modem",
+                ].join("\n");
+            }
+            return "";
+        });
+        let notifications = 0;
+        (core as unknown as { notifyStateChange: () => void })
+            .notifyStateChange = () => notifications++;
+        bindModemManager(core);
+
+        await detectModems(); // first sight of the modem
+        expect(notifications).toBe(1);
+        await detectModems(); // identical picture — silent
+        expect(notifications).toBe(1);
+
+        state = "searching"; // state change (e.g. dropping off the air)
+        await detectModems();
+        expect(notifications).toBe(2);
+
+        present = false; // unplug
+        await detectModems();
+        expect(notifications).toBe(3);
+
+        present = true; // plug back in
+        await detectModems();
+        expect(notifications).toBe(4);
+    });
 });
 
 describe("bearerGateways", () => {
