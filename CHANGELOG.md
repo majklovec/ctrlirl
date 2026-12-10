@@ -1,3 +1,10 @@
+## [13.0.4](https://github.com/majklovec/ctrlirl/compare/v13.0.3...v13.0.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **modules:** keep required modules enabled ([84f58f4](https://github.com/majklovec/ctrlirl/commit/84f58f4332fb4e33e20f15690e97f5f155138e12))
+
 ## [13.0.3](https://github.com/majklovec/ctrlirl/compare/v13.0.2...v13.0.3) (2026-12-10)
 
 
