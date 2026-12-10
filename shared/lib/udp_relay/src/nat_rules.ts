@@ -59,24 +59,22 @@ export const LEG_TABLE_MAX = 99;
 export const LEG_TUN_NAME_RE = /^rtltun_[a-z0-9_.-]+$/u;
 
 export function relayTunName(iface: string): string {
-    if (typeof iface !== "string" || iface.length === 0)
-        throw new Error(`iface must be a non-empty string (${String(iface)})`);
-    const name = `rtltun_${iface}`;
-    if (!LEG_TUN_NAME_RE.test(name))
-        throw new Error(
-            `relay TUN name does not match the leg pattern: ${name}`,
-        );
-    return name;
+	if (typeof iface !== "string" || iface.length === 0)
+		throw new Error(`iface must be a non-empty string (${String(iface)})`);
+	const name = `rtltun_${iface}`;
+	if (!LEG_TUN_NAME_RE.test(name))
+		throw new Error(`relay TUN name does not match the leg pattern: ${name}`);
+	return name;
 }
 
 /** Routing table for leg `slot` (40 + slot, bounded below 100). */
 export function legTable(slot: number): number {
-    const t = LEG_TABLE_BASE + slot;
-    if (t >= LEG_TABLE_MAX)
-        throw new Error(
-            `leg table out of range for slot ${slot} (max ${LEG_TABLE_MAX - LEG_TABLE_BASE - 1})`,
-        );
-    return t;
+	const t = LEG_TABLE_BASE + slot;
+	if (t >= LEG_TABLE_MAX)
+		throw new Error(
+			`leg table out of range for slot ${slot} (max ${LEG_TABLE_MAX - LEG_TABLE_BASE - 1})`,
+		);
+	return t;
 }
 
 /**
@@ -88,29 +86,222 @@ export function legTable(slot: number): number {
  * dead end (see NAT.md §16 / optimize-udp-relay.md §16).
  */
 export interface LegPlan {
-    /** Leg index (0-based; selects the routing table). */
-    slot: number;
-    /** TUN device name (see `relayTunName`). */
-    tun: string;
-    /** Uplink interface the leg exits through. */
-    uplinkIface: string;
-    /**
-     * Uplink gateway for the leg egress table (`default via gw dev uplink`).
-     * Required when the destination is off the uplink's own subnet (public /
-     * CGNAT peers); a no-gateway `scope link` default ARPs for the destination
-     * directly on the uplink segment and fails. Resolved by the backend at
-     * provision time; omit for a no-gateway `default dev uplink` (direct-attach).
-     */
-    uplinkGateway?: string;
-    /**
-     * MASQUERADE the vif to the uplink's source (default). When false, the leg
-     * forwards the vif's source IP unmodified (no NAT) - the uplink must then
-     * be able to route the vif directly.
-     */
-    nat?: boolean;
+	/** Leg index (0-based; selects the routing table). */
+	slot: number;
+	/** TUN device name (see `relayTunName`). */
+	tun: string;
+	/** Uplink interface the leg exits through. */
+	uplinkIface: string;
+	/**
+	 * Uplink gateway for the leg egress table (`default via gw dev uplink`).
+	 * Required when the destination is off the uplink's own subnet (public /
+	 * CGNAT peers); a no-gateway `scope link` default ARPs for the destination
+	 * directly on the uplink segment and fails. Resolved by the backend at
+	 * provision time; omit for a no-gateway `default dev uplink` (direct-attach).
+	 */
+	uplinkGateway?: string;
+	/**
+	 * MASQUERADE the vif to the uplink's source (default). When false, the leg
+	 * forwards the vif's source IP unmodified (no NAT) - the uplink must then
+	 * be able to route the vif directly.
+	 */
+	nat?: boolean;
 }
 
 type Cmd = [string, ...string[]];
+
+/**
+ * The kernel firewall command dialect a host speaks. The leg/vif plans below
+ * are written for the classic `iptables` compat tool; a nftables-only distro
+ * (recent Ubuntu/Armbian images) ships NO `iptables` binary at all, and then
+ * every FORWARD/MASQUERADE step fails — silently under the del/add tolerance —
+ * and the tunnels carry traffic without NAT (nothing comes back). On those
+ * boxes the backend wraps its runner so the iptables-shaped steps are applied
+ * natively through `nft` instead (see the module's runner seam).
+ */
+export type FirewallBackend = "iptables" | "nft";
+
+/**
+ * Probe the host's firewall backend. `iptables` when the compat tool exists,
+ * otherwise `nft` when that does. A backend that can spawn neither is reported
+ * as `iptables` (the plans then fail per-step exactly as they always did).
+ */
+export async function detectFirewallBackend(
+	runCommand: CommandRunner,
+	/** Resolves `name` to an executable path, or null when it is not in PATH
+	 * (the module passes `Bun.which` / `findExecutable`; tests a recorder). */
+	probe?: (name: string) => string | null,
+): Promise<FirewallBackend> {
+	const has = async (cmd: string): Promise<boolean> => {
+		// When the caller provides a PATH lookup, TRUST it for both answers:
+		// the sudo-elevated runner swallows exit codes (every command
+		// reports success), so a spawn-based probe cannot distinguish
+		// "missing" from "present" through it. (`command -v` itself is a
+		// shell built-in and does not exist as a binary either.)
+		if (probe) return probe(cmd) !== null;
+		const r = await runCommand(cmd);
+		return r.error === undefined && r.exitCode !== 127;
+	};
+	return (await has("iptables"))
+		? "iptables"
+		: (await has("nft"))
+			? "nft"
+			: "iptables";
+}
+
+/** The module-owned nftables table every native ctrlink rule lives in
+ * (isolated from a host `nft flush ruleset`-style config). */
+export const NFT_TABLE = "ctrlirl";
+
+/**
+ * Translate one iptables command EMITTED by the plans below into native
+ * `nft` commands, or `undefined` when it is not one of those shapes.
+ *
+ * The rule lives in its own per-direction / per-uplink chain (`fwd-in`,
+ * `fwd-out`, `nat-legs`) so add / delete map 1:1 onto `nft add rule` /
+ * `nft delete rule` and re-applying stays idempotent. The chains are hooked
+ * once through `nftBaseCommands` (the module applies them before the first
+ * leg plan — every `add` is a harmless "already exists" on re-runs).
+ *
+ *   FORWARD -D/-I <pos> -i|-o <dev> -j ACCEPT            → one accept rule
+ *         in `fwd-in`/`fwd-out` (dir match on the leg TUN)
+ *   nat POSTROUTING -D/-I <pos> -s <vif>/32 -o <uplink>
+ *        -j MASQUERADE                                    → one masquerade rule
+ *         in `nat-legs` (oif + saddr match)
+ */
+export function iptablesToNft(
+	cmd: string,
+	args: string[],
+): readonly Cmd[] | undefined {
+	if (cmd !== "iptables") return undefined;
+	const val = (flag: string): string | undefined => {
+		const i = args.indexOf(flag);
+		return i >= 0 ? args[i + 1] : undefined;
+	};
+	const table = val("-t") ?? "";
+	// Chain position = the plan-shaped chain token: FORWARD (no `-t`: the
+	// filter table) or POSTROUTING (`-t nat`). Both plans always emit the
+	// token; a device name can never be mistaken for one.
+	const position = args.includes("POSTROUTING")
+		? "POSTROUTING"
+		: args.includes("FORWARD")
+			? "FORWARD"
+			: "";
+	const op = args.includes("-D")
+		? "delete"
+		: args.includes("-I")
+			? "add"
+			: undefined;
+	if (!op) return undefined;
+
+	if (position === "FORWARD" && !table) {
+		const dir = args.includes("-i")
+			? "-i"
+			: args.includes("-o")
+				? "-o"
+				: undefined;
+		const dev = dir ? val(dir) : undefined;
+		if (!dev || val("-j") !== "ACCEPT") return undefined;
+		return [
+			[
+				"nft",
+				op,
+				"rule",
+				"inet",
+				NFT_TABLE,
+				dir === "-i" ? "fwd-in" : "fwd-out",
+				"meta",
+				dir === "-i" ? "iifname" : "oifname",
+				`"${dev}"`,
+				"accept",
+			],
+		];
+	}
+	if (position === "POSTROUTING" && table === "nat") {
+		const s = val("-s");
+		const o = val("-o");
+		if (!s || !o || val("-j") !== "MASQUERADE") return undefined;
+		return [
+			[
+				"nft",
+				op,
+				"rule",
+				"ip",
+				NFT_TABLE,
+				"nat-legs",
+				"oifname",
+				`"${o}"`,
+				"ip",
+				"saddr",
+				s,
+				"masquerade",
+			],
+		];
+	}
+	return undefined;
+}
+
+/**
+ * The one-time native-backend declarations: the module-owned table with the
+ * three leg chains hooked into the kernel (`fwd-in`/`fwd-out` accepts in the
+ * forward path, `nat-legs` masquerade in the nat path). Applied best-effort
+ * before the first leg/vif plan — every `nft add` fails harmlessly when the
+ * object already exists (same tolerance as the del-steps of the plans).
+ */
+export function nftBaseCommands(): Cmd[] {
+	return [
+		["nft", "add", "table", "inet", NFT_TABLE],
+		[
+			"nft",
+			"add",
+			"chain",
+			"inet",
+			NFT_TABLE,
+			"fwd-in",
+			"{",
+			"type",
+			"filter",
+			"hook",
+			"forward",
+			"priority",
+			"0;",
+			"}",
+		],
+		[
+			"nft",
+			"add",
+			"chain",
+			"inet",
+			NFT_TABLE,
+			"fwd-out",
+			"{",
+			"type",
+			"filter",
+			"hook",
+			"forward",
+			"priority",
+			"0;",
+			"}",
+		],
+		["nft", "add", "table", "ip", NFT_TABLE],
+		[
+			"nft",
+			"add",
+			"chain",
+			"ip",
+			NFT_TABLE,
+			"nat-legs",
+			"{",
+			"type",
+			"nat",
+			"hook",
+			"postrouting",
+			"priority",
+			"srcnat;",
+			"}",
+		],
+	];
+}
 
 /**
  * The vif-INDEPENDENT command plan for one leg, applied up-front at provision
@@ -119,43 +310,43 @@ type Cmd = [string, ...string[]];
  * (the runner ignores del failures).
  */
 export function planLegBaseCommands(p: LegPlan): Cmd[] {
-    const table = legTable(p.slot);
-    const egressAdd: Cmd = p.uplinkGateway
-        ? [
-            "ip",
-            "route",
-            "add",
-            "default",
-            "via",
-            p.uplinkGateway,
-            "dev",
-            p.uplinkIface,
-            "table",
-            String(table),
-        ]
-        : [
-            "ip",
-            "route",
-            "add",
-            "default",
-            "dev",
-            p.uplinkIface,
-            "table",
-            String(table),
-        ];
-    return [
-        // 1. Leg table: egress pin for packets arriving on the TUN.
-        ["ip", "route", "del", "default", "table", String(table)],
-        egressAdd,
-        ["ip", "rule", "del", "lookup", String(table)],
-        ["ip", "rule", "add", "iif", p.tun, "table", String(table)],
-        // 2. FORWARD accepts (host default policy is DROP under Docker).
-        // Always on: the forward path exists even when NAT is off.
-        ["iptables", "-D", "FORWARD", "-i", p.tun, "-j", "ACCEPT"],
-        ["iptables", "-I", "FORWARD", "1", "-i", p.tun, "-j", "ACCEPT"],
-        ["iptables", "-D", "FORWARD", "-o", p.tun, "-j", "ACCEPT"],
-        ["iptables", "-I", "FORWARD", "2", "-o", p.tun, "-j", "ACCEPT"],
-    ];
+	const table = legTable(p.slot);
+	const egressAdd: Cmd = p.uplinkGateway
+		? [
+				"ip",
+				"route",
+				"add",
+				"default",
+				"via",
+				p.uplinkGateway,
+				"dev",
+				p.uplinkIface,
+				"table",
+				String(table),
+			]
+		: [
+				"ip",
+				"route",
+				"add",
+				"default",
+				"dev",
+				p.uplinkIface,
+				"table",
+				String(table),
+			];
+	return [
+		// 1. Leg table: egress pin for packets arriving on the TUN.
+		["ip", "route", "del", "default", "table", String(table)],
+		egressAdd,
+		["ip", "rule", "del", "lookup", String(table)],
+		["ip", "rule", "add", "iif", p.tun, "table", String(table)],
+		// 2. FORWARD accepts (host default policy is DROP under Docker).
+		// Always on: the forward path exists even when NAT is off.
+		["iptables", "-D", "FORWARD", "-i", p.tun, "-j", "ACCEPT"],
+		["iptables", "-I", "FORWARD", "1", "-i", p.tun, "-j", "ACCEPT"],
+		["iptables", "-D", "FORWARD", "-o", p.tun, "-j", "ACCEPT"],
+		["iptables", "-I", "FORWARD", "2", "-o", p.tun, "-j", "ACCEPT"],
+	];
 }
 
 /**
@@ -164,7 +355,7 @@ export function planLegBaseCommands(p: LegPlan): Cmd[] {
  * on a strict `all=2` host. See the file header for the reasoning.
  */
 export function legRpFilterCommand(tun: string): Cmd {
-    return ["sysctl", "-w", `net.ipv4.conf.${tun}.rp_filter=1`];
+	return ["sysctl", "-w", `net.ipv4.conf.${tun}.rp_filter=1`];
 }
 
 /**
@@ -175,14 +366,14 @@ export function legRpFilterCommand(tun: string): Cmd {
  * leg - forwarding works without it, only the local-delivery case degrades.
  */
 export async function setLegRpFilter(
-    runCommand: CommandRunner,
-    tun: string,
+	runCommand: CommandRunner,
+	tun: string,
 ): Promise<void> {
-    try {
-        await runCommand(...legRpFilterCommand(tun));
-    } catch {
-        // best effort
-    }
+	try {
+		await runCommand(...legRpFilterCommand(tun));
+	} catch {
+		// best effort
+	}
 }
 
 /**
@@ -193,45 +384,45 @@ export async function setLegRpFilter(
  * ENCODER's dedicated non-local vif (e.g. `10.{90+x}.{y}.1`).
  */
 export function planVifCommands(p: LegPlan, vifIp: string): Cmd[] {
-    const vif = `${vifIp}/32`;
-    const cmds: Cmd[] = [
-        // 1. Reply routing in the main table: vif /32 out the TUN.
-        ["ip", "route", "del", vif, "dev", p.tun],
-        ["ip", "route", "add", vif, "dev", p.tun],
-    ];
-    if (p.nat ?? true) {
-        // 2. Conntrack NAT: masquerade the encoder vif to the uplink's source.
-        cmds.push(
-            [
-                "iptables",
-                "-t",
-                "nat",
-                "-D",
-                "POSTROUTING",
-                "-s",
-                vif,
-                "-o",
-                p.uplinkIface,
-                "-j",
-                "MASQUERADE",
-            ],
-            [
-                "iptables",
-                "-t",
-                "nat",
-                "-I",
-                "POSTROUTING",
-                "1",
-                "-s",
-                vif,
-                "-o",
-                p.uplinkIface,
-                "-j",
-                "MASQUERADE",
-            ],
-        );
-    }
-    return cmds;
+	const vif = `${vifIp}/32`;
+	const cmds: Cmd[] = [
+		// 1. Reply routing in the main table: vif /32 out the TUN.
+		["ip", "route", "del", vif, "dev", p.tun],
+		["ip", "route", "add", vif, "dev", p.tun],
+	];
+	if (p.nat ?? true) {
+		// 2. Conntrack NAT: masquerade the encoder vif to the uplink's source.
+		cmds.push(
+			[
+				"iptables",
+				"-t",
+				"nat",
+				"-D",
+				"POSTROUTING",
+				"-s",
+				vif,
+				"-o",
+				p.uplinkIface,
+				"-j",
+				"MASQUERADE",
+			],
+			[
+				"iptables",
+				"-t",
+				"nat",
+				"-I",
+				"POSTROUTING",
+				"1",
+				"-s",
+				vif,
+				"-o",
+				p.uplinkIface,
+				"-j",
+				"MASQUERADE",
+			],
+		);
+	}
+	return cmds;
 }
 
 /**
@@ -242,9 +433,9 @@ export function planVifCommands(p: LegPlan, vifIp: string): Cmd[] {
  * `applyVifPlan`).
  */
 export function planLegCommands(p: LegPlan, vifIp?: string): Cmd[] {
-    const cmds = planLegBaseCommands(p);
-    if (vifIp !== undefined) cmds.push(...planVifCommands(p, vifIp));
-    return cmds;
+	const cmds = planLegBaseCommands(p);
+	if (vifIp !== undefined) cmds.push(...planVifCommands(p, vifIp));
+	return cmds;
 }
 
 /**
@@ -252,23 +443,23 @@ export function planLegCommands(p: LegPlan, vifIp?: string): Cmd[] {
  * when the learned vif may no longer be served (leg stop / vif change).
  */
 export function planVifRemoval(p: LegPlan, vifIp: string): Cmd[] {
-    const vif = `${vifIp}/32`;
-    const cmds: Cmd[] = [["ip", "route", "del", vif, "dev", p.tun]];
-    if (p.nat ?? true)
-        cmds.push([
-            "iptables",
-            "-t",
-            "nat",
-            "-D",
-            "POSTROUTING",
-            "-s",
-            vif,
-            "-o",
-            p.uplinkIface,
-            "-j",
-            "MASQUERADE",
-        ]);
-    return cmds;
+	const vif = `${vifIp}/32`;
+	const cmds: Cmd[] = [["ip", "route", "del", vif, "dev", p.tun]];
+	if (p.nat ?? true)
+		cmds.push([
+			"iptables",
+			"-t",
+			"nat",
+			"-D",
+			"POSTROUTING",
+			"-s",
+			vif,
+			"-o",
+			p.uplinkIface,
+			"-j",
+			"MASQUERADE",
+		]);
+	return cmds;
 }
 
 /**
@@ -277,16 +468,16 @@ export function planVifRemoval(p: LegPlan, vifIp: string): Cmd[] {
  * disappears with it (`ip link del`).
  */
 export function planLegRemoval(p: LegPlan): Cmd[] {
-    const table = legTable(p.slot);
-    const cmds: Cmd[] = [
-        ["ip", "rule", "del", "lookup", String(table)],
-        ["ip", "route", "del", "default", "table", String(table)],
-    ];
-    cmds.push(
-        ["iptables", "-D", "FORWARD", "-i", p.tun, "-j", "ACCEPT"],
-        ["iptables", "-D", "FORWARD", "-o", p.tun, "-j", "ACCEPT"],
-    );
-    return cmds;
+	const table = legTable(p.slot);
+	const cmds: Cmd[] = [
+		["ip", "rule", "del", "lookup", String(table)],
+		["ip", "route", "del", "default", "table", String(table)],
+	];
+	cmds.push(
+		["iptables", "-D", "FORWARD", "-i", p.tun, "-j", "ACCEPT"],
+		["iptables", "-D", "FORWARD", "-o", p.tun, "-j", "ACCEPT"],
+	);
+	return cmds;
 }
 
 /**
@@ -296,21 +487,21 @@ export function planLegRemoval(p: LegPlan): Cmd[] {
  * exists and is applied by `setLegRpFilter`.)
  */
 async function applyCommands(
-    runCommand: CommandRunner,
-    label: string,
-    cmds: Cmd[],
+	runCommand: CommandRunner,
+	label: string,
+	cmds: Cmd[],
 ): Promise<void> {
-    for (let i = 0; i < cmds.length; i++) {
-        const args = cmds[i].slice(1);
-        const isDel = args.includes("del") || args.includes("-D");
-        const res = await runCommand(...cmds[i]);
-        if (res.exitCode !== 0 && !isDel) {
-            throw new Error(
-                `${label} step ${i} failed (${cmds[i][0]} ${cmds[i].slice(1).join(" ")}): ` +
-                    `exit ${res.exitCode} ${res.stdout.trim().split("\n").pop() ?? ""}`,
-            );
-        }
-    }
+	for (let i = 0; i < cmds.length; i++) {
+		const args = cmds[i].slice(1);
+		const isDel = args.includes("del") || args.includes("-D");
+		const res = await runCommand(...cmds[i]);
+		if (res.exitCode !== 0 && !isDel) {
+			throw new Error(
+				`${label} step ${i} failed (${cmds[i][0]} ${cmds[i].slice(1).join(" ")}): ` +
+					`exit ${res.exitCode} ${res.stdout.trim().split("\n").pop() ?? ""}`,
+			);
+		}
+	}
 }
 
 /**
@@ -319,10 +510,10 @@ async function applyCommands(
  * `applyVifPlan` once the encoder's vif is learned.
  */
 export async function applyLegPlan(
-    runCommand: CommandRunner,
-    p: LegPlan,
+	runCommand: CommandRunner,
+	p: LegPlan,
 ): Promise<void> {
-    await applyCommands(runCommand, "leg plan", planLegBaseCommands(p));
+	await applyCommands(runCommand, "leg plan", planLegBaseCommands(p));
 }
 
 /**
@@ -331,44 +522,44 @@ export async function applyLegPlan(
  * precedes the `add`). Called from the relay's `onEncoderVifLearned`.
  */
 export async function applyVifPlan(
-    runCommand: CommandRunner,
-    p: LegPlan,
-    vifIp: string,
+	runCommand: CommandRunner,
+	p: LegPlan,
+	vifIp: string,
 ): Promise<void> {
-    await applyCommands(
-        runCommand,
-        `vif plan ${vifIp}`,
-        planVifCommands(p, vifIp),
-    );
+	await applyCommands(
+		runCommand,
+		`vif plan ${vifIp}`,
+		planVifCommands(p, vifIp),
+	);
 }
 
 /** Tear a leg's base down. All steps are best-effort (idempotent). */
 export async function removeLegPlan(
-    runCommand: CommandRunner,
-    p: LegPlan,
+	runCommand: CommandRunner,
+	p: LegPlan,
 ): Promise<void> {
-    for (const cmd of planLegRemoval(p)) {
-        try {
-            await runCommand(...cmd);
-        } catch {
-            // best effort: tearing down a half-provisioned leg is normal.
-        }
-    }
+	for (const cmd of planLegRemoval(p)) {
+		try {
+			await runCommand(...cmd);
+		} catch {
+			// best effort: tearing down a half-provisioned leg is normal.
+		}
+	}
 }
 
 /** Tear down a learned vif's route + NAT. Best-effort (idempotent). */
 export async function removeVifPlan(
-    runCommand: CommandRunner,
-    p: LegPlan,
-    vifIp: string,
+	runCommand: CommandRunner,
+	p: LegPlan,
+	vifIp: string,
 ): Promise<void> {
-    for (const cmd of planVifRemoval(p, vifIp)) {
-        try {
-            await runCommand(...cmd);
-        } catch {
-            // best effort: the vif may never have been provisioned.
-        }
-    }
+	for (const cmd of planVifRemoval(p, vifIp)) {
+		try {
+			await runCommand(...cmd);
+		} catch {
+			// best effort: the vif may never have been provisioned.
+		}
+	}
 }
 
 /**
@@ -381,24 +572,24 @@ export async function removeVifPlan(
  * so any TUN matching here is stale.
  */
 export async function sweepStaleLegTuns(
-    runCommand: CommandRunner,
+	runCommand: CommandRunner,
 ): Promise<string[]> {
-    const res = await runCommand("ip", "-o", "link", "show");
-    if (res.exitCode !== 0) return [];
-    const names: string[] = [];
-    for (const line of res.stdout.split("\n")) {
-        const m = /^\d+:\s+([a-zA-Z0-9_.@-]+):/.exec(line);
-        if (!m) continue;
-        const name = m[1].split("@")[0];
-        if (LEG_TUN_NAME_RE.test(name) || CTRLINK_TUN_NAME_RE.test(name))
-            names.push(name);
-    }
-    for (const name of names) {
-        try {
-            await runCommand("ip", "link", "del", name);
-        } catch {
-            // already gone
-        }
-    }
-    return names;
+	const res = await runCommand("ip", "-o", "link", "show");
+	if (res.exitCode !== 0) return [];
+	const names: string[] = [];
+	for (const line of res.stdout.split("\n")) {
+		const m = /^\d+:\s+([a-zA-Z0-9_.@-]+):/.exec(line);
+		if (!m) continue;
+		const name = m[1].split("@")[0];
+		if (LEG_TUN_NAME_RE.test(name) || CTRLINK_TUN_NAME_RE.test(name))
+			names.push(name);
+	}
+	for (const name of names) {
+		try {
+			await runCommand("ip", "link", "del", name);
+		} catch {
+			// already gone
+		}
+	}
+	return names;
 }

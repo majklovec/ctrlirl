@@ -30,6 +30,8 @@
  *      `interface_removed` / `interface_up` / `interface_down` events; after
  *      every reconnect it re-sends a full snapshot.
  */
+
+import { statSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -38,7 +40,10 @@ import {
 	type CommandRunner,
 	createUdpRelay,
 	deleteTun,
+	detectFirewallBackend,
+	iptablesToNft,
 	type LegPlan,
+	nftBaseCommands,
 	type RelaySocketFactory,
 	removeLegPlan,
 	removeVifPlan,
@@ -413,6 +418,13 @@ export function relayIfaceList(): CtrlinkRelayIface[] {
  * The one place the transport's kernel commands get issued: every `ip` /
  * `iptables` / `sysctl` run is a `CommandRunner` (tests inject a no-op
  * recorder; production elevates through `sudo -n`). Kept at a single seam.
+ *
+ * On a nftables-only box (recent Ubuntu/Armbian images ship no `iptables`
+ * binary at all) the raw sudo adapter made every FORWARD/MASQUERADE step of
+ * the leg plans fail — silently under the del/add tolerance — so the tunnels
+ * flowed without NAT and nothing ever came back ("registered tunnel, 0%
+ * ping"). The production runner therefore TRANSLATES the iptables-shaped
+ * steps to native `nft` rules in the module-owned `ctrlirl` table.
  */
 let commandRunnerOverride: CommandRunner | null = null;
 let cachedRunner: CommandRunner | null = null;
@@ -423,17 +435,80 @@ export function setCommandRunner(r: CommandRunner | null): void {
 	cachedRunner = null;
 }
 
-/** Resolve the active runner (cached; a fresh `core.run`-based sudo adapter). */
+/** The sudo-elevated primitive every production runner is built on. */
+const sudoRun: CommandRunner = (cmd, ...args) =>
+	core.run("/usr/bin/sudo", ["-n", cmd, ...args], true).then(
+		(stdout): CommandResult => ({ stdout, exitCode: 0 }),
+		(err: unknown): CommandResult => ({
+			stdout: "",
+			exitCode: 1,
+			error: errorMessage(err),
+		}),
+	);
+
+/**
+ * Resolve the active runner (cached; a fresh `core.run`-based sudo adapter).
+ *
+ * The leg/vif plans are written for the `iptables` compat tool. On a
+ * nftables-only box (no `iptables` binary at all — recent Ubuntu/Armbian
+ * images) every FORWARD/MASQUERADE step would silently fail under the del/add
+ * tolerance and the tunnels would flow without NAT (nothing comes back —
+ * "registered tunnel, 0% ping"). For those boxes the runner is WRAPPED: the
+ * iptables-shaped steps are translated to `nft` set-element ops in the
+ * module-owned `ctrlirl` table (`iptablesToNft`), and the one-time native
+ * declarations (`nftBaseCommands`) are applied before the first leg plan.
+ * The backend is probed lazily on the first iptables call and cached.
+ */
 function runner(): CommandRunner {
 	if (commandRunnerOverride) return commandRunnerOverride;
-	if (!cachedRunner) {
-		cachedRunner = (cmd, ...args) =>
-			core
-				.run("/usr/bin/sudo", ["-n", cmd, ...args], true)
-				.then((stdout) => ({ stdout, exitCode: 0 }))
-				.catch(() => ({ stdout: "", exitCode: 1 }));
-	}
+	if (!cachedRunner) cachedRunner = productionRunner();
 	return cachedRunner;
+}
+
+type CommandResult = { stdout: string; exitCode: number; error?: string };
+
+/** The production runner: transparent iptables→nft translation when the host
+ * has no iptables binary. */
+function productionRunner(): CommandRunner {
+	/** `undefined` = not probed; a promise once probing started. */
+	let backend: Promise<"iptables" | "nft"> | undefined;
+	let nftBaseApplied = false;
+	const detect = (): Promise<"iptables" | "nft"> => {
+		// Filesystem probe (no sudo needed for an existence check, no PATH
+		// dependency): the sudo runner swallows exit codes, so the probe must
+		// answer definitively. `iptables` and `nft` both live under the sbin
+		// dirs on every supported image.
+		backend ??= detectFirewallBackend(sudoRun, (name) => {
+			for (const dir of ["/usr/sbin", "/sbin", "/usr/bin", "/bin"]) {
+				const path = join(dir, name);
+				// `throwIfNoEntry: false` → statSync returns `undefined` for a
+				// missing file (it does NOT throw), so check the result.
+				if (statSync(path, { throwIfNoEntry: false }) !== undefined)
+					return path;
+			}
+			return null;
+		});
+		return backend;
+	};
+	/** Apply the native table/set/rule declarations (nft backend only). */
+	const ensureNftBase = async (): Promise<void> => {
+		if (nftBaseApplied) return;
+		nftBaseApplied = true;
+		for (const cmd of nftBaseCommands()) {
+			await sudoRun(...cmd); // best effort; re-runs are harmless errors
+		}
+	};
+	return async (cmd, ...args) => {
+		if (cmd !== "iptables") return sudoRun(cmd, ...args);
+		const fw = await detect();
+		if (fw === "iptables") return sudoRun(cmd, ...args);
+		await ensureNftBase();
+		const nft = iptablesToNft(cmd, args);
+		if (!nft) return sudoRun(cmd, ...args);
+		let result: CommandResult = { stdout: "", exitCode: 0 };
+		for (const translated of nft) result = await sudoRun(...translated);
+		return result;
+	};
 }
 
 /** Guard so the tunnel module is wired exactly once (module start). */
