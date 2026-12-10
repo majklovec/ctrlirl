@@ -1,3 +1,10 @@
+## [13.0.5](https://github.com/majklovec/ctrlirl/compare/v13.0.4...v13.0.5) (2026-12-10)
+
+
+### Bug Fixes
+
+* **obs:** use ctrlirl-obs-srtla-source vendor name ([31e52cd](https://github.com/majklovec/ctrlirl/commit/31e52cd1d0b8f7509406dfb25c7d58f567b7aa1e))
+
 ## [13.0.4](https://github.com/majklovec/ctrlirl/compare/v13.0.3...v13.0.4) (2026-12-10)
 
 
