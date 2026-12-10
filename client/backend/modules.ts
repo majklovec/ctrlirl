@@ -23,7 +23,11 @@ import {
 	ROLES,
 	roleDefinitions,
 } from "../../shared/registry";
-import { roleEnablesModule, roleServesModule } from "../../shared/roles";
+import {
+	roleEnablesModule,
+	roleModuleEntry,
+	roleServesModule,
+} from "../../shared/roles";
 import { deepMerge, isPlainObject } from "../../shared/util";
 import type { Role } from "../../shared/validate";
 import { runAutostart as runAutostartWith } from "./autostart";
@@ -115,6 +119,9 @@ export function ensureModuleSlices(
 					break;
 				}
 		modules[key] = deepMerge(defaultSlice(mod, role), stored[key]);
+		// Required ("on") modules are always enabled — a stored `enabled:false`
+		// (older config, hand edit, stale slice) cannot take them off the role.
+		if (isRoleRequiredModule(role, mod.id)) modules[key].enabled = true;
 	}
 	state.settings.modules = modules;
 	return modules;
@@ -218,6 +225,10 @@ export function validateModuleConfig(mod: Module, config: Params): void {
 /** Apply a `modules.configure` payload (the module's hook, or its declared
  * fields + `enabled` when the module declares none of its own). */
 export function configureModule(mod: Module, config: Params): void {
+	// A required module stays on: reject disabling through the config payload
+	// too (the UI toggles go through `setModuleEnabled`, this is the other door).
+	if (config.enabled === false && isRequiredModule(mod.id))
+		throw new ApiError(`Required module cannot be disabled: ${mod.id}`, 400);
 	const slice = ensureModuleSlices()[configKey(mod)];
 	if (mod.configure) {
 		mod.configure(config, slice);
@@ -306,11 +317,18 @@ export async function moduleInfos(): Promise<ModuleInfoView[]> {
 	return Promise.all(entries.map((m) => build(m)));
 }
 
+/** True when `role` lists `id` as required (`enabled: "on"`) — the module
+ * cannot be disabled while that role is active. */
+export function isRoleRequiredModule(
+	role: Role | undefined,
+	id: string,
+): boolean {
+	return roleModuleEntry(ROLES, role, id)?.enabled === "on";
+}
+
 /** True when the active role lists this module as required (`enabled: "on"`, not user-toggleable). */
 export function isRequiredModule(id: string): boolean {
-	const role = effectiveRole();
-	const def = role === undefined ? undefined : ROLES.find((r) => r.id === role);
-	return def?.requires.modules.find((m) => m.name === id)?.enabled === "on";
+	return isRoleRequiredModule(effectiveRole(), id);
 }
 
 /**
@@ -360,6 +378,8 @@ const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
 	});
 
 export function setModuleEnabled(mod: Module, enabled: boolean): void {
+	if (!enabled && isRequiredModule(mod.id))
+		throw new ApiError(`Required module cannot be disabled: ${mod.id}`, 400);
 	ensureModuleSlices()[configKey(mod)].enabled = enabled;
 }
 
