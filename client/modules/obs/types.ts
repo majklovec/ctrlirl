@@ -16,7 +16,7 @@ export type { Emit };
 export type SwitcherState = "NORMAL" | "LOW" | "OFFLINE";
 
 /**
- * One OBS SRT sample as the engine sees it (from the obs-srtla-source vendor
+ * One OBS SRT sample as the engine sees it (from the ctrlirl-obs-srtla-source vendor
  * stats). A field is null when the sample does not carry it (its triggers are
  * skipped, not treated as a fault).
  */

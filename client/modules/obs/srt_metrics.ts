@@ -1,5 +1,5 @@
 /**
- * Shared SRT stats sampling — the obs-srtla-source vendor read
+ * Shared SRT stats sampling — the ctrlirl-obs-srtla-source vendor read
  * (CallVendorRequest → GetSrtStats) plus the recent-bitrate delta math. Pure:
  * no module state, no core bag. Both the box module (backend.ts) and the
  * standalone OBS proxy (obs-client.ts) sample through here, so the SRT
@@ -18,7 +18,7 @@ import { randomUUID } from "node:crypto";
 import type { SwitcherMetrics } from "./types";
 
 /** The SRTLA source's obs-websocket vendor (registered when obs-websocket 5 is loaded). */
-const SRT_VENDOR_NAME = "obs-srtla-source";
+const SRT_VENDOR_NAME = "ctrlirl-obs-srtla-source";
 /** The vendor request that returns the SRT connection statistics. */
 const SRT_STATS_REQUEST = "GetSrtStats";
 
@@ -48,7 +48,7 @@ export interface SrtCollectResult {
 }
 
 /**
- * Read one SRT sample through the obs-srtla-source vendor. Returns a `null`
+ * Read one SRT sample through the ctrlirl-obs-srtla-source vendor. Returns a `null`
  * sample when the vendor is unreachable (obs-websocket 5 not loaded) or the
  * query fails; the caller then sees a metrics gap and stays put.
  *
