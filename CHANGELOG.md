@@ -1,3 +1,10 @@
+## [13.0.2](https://github.com/majklovec/ctrlirl/compare/v13.0.1...v13.0.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **modems:** notify UI when scan results change ([5e292ef](https://github.com/majklovec/ctrlirl/commit/5e292ef6fb5561827799b62d1ff806f052bfaac7))
+
 ## [13.0.1](https://github.com/majklovec/ctrlirl/compare/v13.0.0...v13.0.1) (2026-12-09)
 
 
