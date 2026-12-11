@@ -1,3 +1,10 @@
+## [14.0.1](https://github.com/majklovec/ctrlirl/compare/v14.0.0...v14.0.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **modules:** let dhcp_server own DHCP ([86699cf](https://github.com/majklovec/ctrlirl/commit/86699cf5771f4c2b9f7d8565d22c8fc5a2c3c24b))
+
 # [14.0.0](https://github.com/majklovec/ctrlirl/compare/v13.2.0...v14.0.0) (2026-12-11)
 
 
