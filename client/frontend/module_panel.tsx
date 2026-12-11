@@ -173,9 +173,15 @@ function openEdit(info: ModuleInfoView): void {
 	ensureModalRoot();
 	const draft: Record<string, unknown> = {};
 	for (const f of info.fields) {
-		// Secrets start empty (the stored value is never echoed back); booleans
-		// default off, everything else blank (the device keeps omitted values).
-		draft[f.name] = f.type === "boolean" ? false : "";
+		// A declared default pre-fills the form; otherwise secrets start empty
+		// (the stored value is never echoed back) and booleans default off
+		// (the device keeps omitted values).
+		draft[f.name] =
+			f.defaultValue !== undefined
+				? f.defaultValue
+				: f.type === "boolean"
+					? false
+					: "";
 	}
 	panelState.editing = info;
 	panelState.draft = draft;

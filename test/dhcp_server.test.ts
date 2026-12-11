@@ -35,6 +35,7 @@ describe("dhcp_server renderers", () => {
 	test("netplan carries the static address, routes and nameservers", () => {
 		const c = { ...cfg(), gateway: "192.168.10.254", dns: "1.1.1.1, 8.8.8.8" };
 		const out = renderNetplan(c);
+		expect(out).toContain("renderer: NetworkManager");
 		expect(out).toContain("- 192.168.10.1/24");
 		expect(out).toContain("via: 192.168.10.254");
 		expect(out).toContain("- 1.1.1.1");
@@ -90,8 +91,13 @@ describe("dhcp_server registration", () => {
 			"dhcp.nat.status",
 		]);
 		expect(dhcp.events).toContain("dhcp.status");
-		expect(dhcp.configDefaults?.interface).toBe("br0");
+		// Prefilled from the ctrlink_relay install layout.
+		expect(dhcp.configDefaults?.interface).toBe("eth1");
+		expect(dhcp.configDefaults?.staticAddress).toBe("192.168.10.1");
+		expect(dhcp.configDefaults?.rangeStart).toBe("192.168.10.100");
+		expect(dhcp.configDefaults?.rangeEnd).toBe("192.168.10.199");
 		expect(dhcp.configDefaults?.leaseTime).toBe("12h");
+		expect(dhcp.configDefaults?.dns).toBe("1.1.1.1, 8.8.8.8");
 		const names = (dhcp.configFields ?? []).map((f) => f.name);
 		for (const key of [
 			"interface",
@@ -108,5 +114,14 @@ describe("dhcp_server registration", () => {
 			"enableNat",
 		])
 			expect(names).toContain(key);
+		// Every field the operator sees starts at its default (gateway/domain
+		// stay blank on purpose — the interface IP / no domain).
+		const defaults = dhcp.configDefaults as Record<string, unknown> | undefined;
+		for (const f of dhcp.configFields ?? []) {
+			if (f.name === "gateway" || f.name === "domain") continue;
+			expect(f.defaultValue, f.name).toBe(
+				defaults?.[f.name] as string | number | boolean | undefined,
+			);
+		}
 	});
 });

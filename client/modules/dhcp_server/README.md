@@ -15,7 +15,8 @@ toggleable in the Modules panel.
 
 - `dnsmasq` (`/usr/sbin/dnsmasq`)
 - `nftables` (`/usr/sbin/nft`, `nftables.service` present)
-- `netplan.io` with `systemd-networkd` as renderer (`/usr/sbin/netplan`)
+- `netplan.io` with `NetworkManager` as renderer (the boxes run NetworkManager,
+  matching the ctrlink_relay install layout) (`/usr/sbin/netplan`)
 - directories writable by the backend process (typically root): `/etc/ctrlirl/`,
   `/var/lib/ctrlirl/`, `/etc/systemd/system/`, `/etc/netplan/`, `/etc/sysctl.d/`
 - the backend must be able to run, as root or via sudoers: `systemctl`,

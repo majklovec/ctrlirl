@@ -81,7 +81,9 @@ export function renderNetplan(cfg: DhcpServerConfig): string {
 	const lines = [
 		"network:",
 		"  version: 2",
-		"  renderer: networkd",
+		// NetworkManager, matching the ctrlink_relay install's netplan
+		// layout (the boxes run NM — the wifi/network modules drive it).
+		"  renderer: NetworkManager",
 		"  ethernets:",
 		`    ${cfg.interface}:`,
 		"      dhcp4: false",
@@ -196,11 +198,28 @@ ExecStop=${NFT} delete table ip ${NFT_TABLE}
 WantedBy=multi-user.target
 `;
 
-/** netplan must be applied before dnsmasq starts, or dhcp-range binding fails. */
+/** netplan must be applied before dnsmasq starts, or dhcp-range binding fails
+ * (NM applies addresses asynchronously — wait for the static IP, same as the
+ * ctrlink_relay install). The file is 0600 like netplan expects. */
 async function applyNetplan(cfg: DhcpServerConfig): Promise<void> {
-	await core.writeFileAtomic(netplanPath(cfg), renderNetplan(cfg));
+	await core.writeFileAtomic(netplanPath(cfg), renderNetplan(cfg), 0o600);
 	await core.run("netplan", ["generate"]);
 	await core.run("netplan", ["apply"]);
+	await waitForAddress(cfg.staticAddress);
+}
+
+/** Block until the interface carries the address (or give up after 30 s). */
+async function waitForAddress(address: string): Promise<void> {
+	for (let i = 0; i < 30; i++) {
+		const addrs = await core.run("ip", ["-4", "-o", "addr", "show"], true);
+		if (addrs.includes(address)) return;
+		await new Promise((r) => setTimeout(r, 1_000));
+	}
+	core.logEvent(
+		"warn",
+		"dhcp_server",
+		`${address} did not appear on an interface within 30s`,
+	);
 }
 
 async function removeNetplan(cfg: DhcpServerConfig): Promise<void> {
@@ -359,15 +378,18 @@ const registration: BackendModule<ModuleCore> = {
 	id: "dhcp_server",
 	title: "DHCP Server",
 	titleKey: "dev.dhcp.server_title",
+	// Prefilled from the ctrlink_relay install's known-good layout
+	// (client/modules/ctrlink_relay/install/install.sh): LAN 192.168.10.1/24,
+	// pool .100–.199, 12h leases, 1.1.1.1 + 8.8.8.8 pushed to clients.
 	configDefaults: {
-		interface: "br0",
+		interface: "eth1",
 		staticAddress: "192.168.10.1",
 		prefixLength: 24,
 		rangeStart: "192.168.10.100",
-		rangeEnd: "192.168.10.200",
+		rangeEnd: "192.168.10.199",
 		leaseTime: "12h",
 		gateway: "",
-		dns: "",
+		dns: "1.1.1.1, 8.8.8.8",
 		domain: "",
 		netplanFile: "90-ctrlirl-dhcp.yaml",
 		wanInterface: "eth0",
@@ -378,12 +400,14 @@ const registration: BackendModule<ModuleCore> = {
 			name: "interface",
 			labelKey: "dev.dhcp.interface",
 			type: "text",
+			defaultValue: "eth1",
 			helpKey: "dev.dhcp.interface_help",
 		},
 		{
 			name: "staticAddress",
 			labelKey: "dev.dhcp.static_address",
 			type: "text",
+			defaultValue: "192.168.10.1",
 		},
 		{
 			name: "prefixLength",
@@ -391,13 +415,25 @@ const registration: BackendModule<ModuleCore> = {
 			type: "number",
 			min: 0,
 			max: 32,
+			defaultValue: 24,
 		},
-		{ name: "rangeStart", labelKey: "dev.dhcp.range_start", type: "text" },
-		{ name: "rangeEnd", labelKey: "dev.dhcp.range_end", type: "text" },
+		{
+			name: "rangeStart",
+			labelKey: "dev.dhcp.range_start",
+			type: "text",
+			defaultValue: "192.168.10.100",
+		},
+		{
+			name: "rangeEnd",
+			labelKey: "dev.dhcp.range_end",
+			type: "text",
+			defaultValue: "192.168.10.199",
+		},
 		{
 			name: "leaseTime",
 			labelKey: "dev.dhcp.lease_time",
 			type: "select",
+			defaultValue: "12h",
 			options: [
 				["1h", "dev.dhcp.lease_1h"],
 				["6h", "dev.dhcp.lease_6h"],
@@ -412,24 +448,32 @@ const registration: BackendModule<ModuleCore> = {
 			type: "text",
 			helpKey: "dev.dhcp.gateway_help",
 		},
-		{ name: "dns", labelKey: "dev.dhcp.dns_servers", type: "text" },
+		{
+			name: "dns",
+			labelKey: "dev.dhcp.dns_servers",
+			type: "text",
+			defaultValue: "1.1.1.1, 8.8.8.8",
+		},
 		{ name: "domain", labelKey: "dev.dhcp.domain", type: "text" },
 		{
 			name: "netplanFile",
 			labelKey: "dev.dhcp.netplan_file",
 			type: "text",
+			defaultValue: "90-ctrlirl-dhcp.yaml",
 			helpKey: "dev.dhcp.netplan_file_help",
 		},
 		{
 			name: "wanInterface",
 			labelKey: "dev.dhcp.wan_interface",
 			type: "text",
+			defaultValue: "eth0",
 			helpKey: "dev.dhcp.wan_interface_help",
 		},
 		{
 			name: "enableNat",
 			labelKey: "dev.dhcp.enable_nat",
 			type: "boolean",
+			defaultValue: true,
 			helpKey: "dev.dhcp.enable_nat_help",
 		},
 	],

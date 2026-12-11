@@ -195,6 +195,9 @@ export interface ModuleConfigField {
 	helpKey?: string;
 	/** Select options: [value, i18n label key]. */
 	options?: readonly (readonly [string, string])[];
+	/** Value the web UI's config form starts from (shown to the operator and
+	 * stored unchanged if they save the form as-is). */
+	defaultValue?: string | number | boolean;
 	/** Number bounds (type "number"). */
 	min?: number;
 	max?: number;

@@ -272,6 +272,7 @@ const infoFields = (
 		min: f.min,
 		max: f.max,
 		step: f.step,
+		defaultValue: f.defaultValue,
 		secret: secrets.has(f.name),
 		configured:
 			f.type === "password" &&
