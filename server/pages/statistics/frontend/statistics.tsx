@@ -28,6 +28,7 @@ import {
 } from "../../../../shared/channel_providers/config";
 import { mergeChartSeries } from "../../../../shared/chart_series";
 import { ServerNav } from "../../../shell/nav";
+import { StreamingCalendar } from "./streaming_calendar";
 import "./statistics.css";
 
 interface ChannelRef {
@@ -61,7 +62,14 @@ interface SankeyData {
 	nodes: { id: string; name: string }[];
 	links: { source: string; target: string; value: number }[];
 }
+interface StatCards {
+	currentViewers: number;
+	totalMessages: number;
+	activeChatters: number;
+	streamHours: number;
+}
 interface StatisticsPayload {
+	cards: StatCards;
 	viewers: ViewerPoint[];
 	chatters: ChatterPoint[];
 	messageRate: MessageRatePoint[];
@@ -304,6 +312,29 @@ function rangeControls(): m.Children {
 	);
 }
 
+/** The four headline numbers of the selected range. */
+function statCards(): m.Children {
+	const cards = state.payload?.cards;
+	const values: Array<[string, number | undefined]> = [
+		[t("statistics.cards_viewers"), cards?.currentViewers],
+		[t("statistics.cards_messages"), cards?.totalMessages],
+		[t("statistics.cards_chatters"), cards?.activeChatters],
+		[t("statistics.cards_hours"), cards?.streamHours],
+	];
+	return (
+		<div class="stat-cards">
+			{values.map(([label, value]) => (
+				<div class="stat-card" key={label}>
+					<span class="stat-card-value">
+						{value === undefined ? "–" : value.toLocaleString()}
+					</span>
+					<span class="stat-card-label">{label}</span>
+				</div>
+			))}
+		</div>
+	);
+}
+
 function summaryTable(): m.Children {
 	const summary = state.payload?.summary ?? [];
 	if (!summary.length) return <p class="muted">Nothing recorded yet.</p>;
@@ -361,52 +392,58 @@ const statisticsPage: m.Component = {
 			) : state.loading ? (
 				<p class="muted">Loading…</p>
 			) : (
-				<div class="stat-grid">
-					{chartCard(
-						"Viewers",
-						mergeChartSeries(
-							toSeries(
-								state.payload?.viewers ?? [],
-								(p) => p.ts,
-								(p) => p.count,
+				<>
+					{state.payload ? statCards() : null}
+					<StreamingCalendar specs={specs()} />
+					<div class="stat-grid">
+						{chartCard(
+							"Viewers",
+							mergeChartSeries(
+								toSeries(
+									state.payload?.viewers ?? [],
+									(p) => p.ts,
+									(p) => p.count,
+								),
+								"total",
+								state.includeTotal,
 							),
-							"total",
-							state.includeTotal,
-						),
-					)}
-					{chartCard(
-						"Active chatters",
-						toSeries(
-							state.payload?.chatters ?? [],
-							(p) => p.bucket,
-							(p) => p.chatters,
-						),
-						"No chat recorded for the selected range yet.",
-					)}
-					{chartCard(
-						"Messages",
-						toSeries(
-							state.payload?.messageRate ?? [],
-							(p) => p.bucket,
-							(p) => p.msgs,
-						),
-						"No chat recorded for the selected range yet.",
-					)}
-					<Card title="Per-stream summary">{summaryTable()}</Card>
-					<Card title="Top users by channel" class="stat-sankey-card">
-						{state.payload && state.payload.sankey.links.length ? (
-							<div class="stat-sankey">
-								<SanChart
-									nodes={state.payload.sankey.nodes}
-									links={state.payload.sankey.links}
-									title="Users by channel"
-								/>
-							</div>
-						) : (
-							<p class="muted">No chat recorded for the selected range yet.</p>
 						)}
-					</Card>
-				</div>
+						{chartCard(
+							"Active chatters",
+							toSeries(
+								state.payload?.chatters ?? [],
+								(p) => p.bucket,
+								(p) => p.chatters,
+							),
+							"No chat recorded for the selected range yet.",
+						)}
+						{chartCard(
+							"Messages",
+							toSeries(
+								state.payload?.messageRate ?? [],
+								(p) => p.bucket,
+								(p) => p.msgs,
+							),
+							"No chat recorded for the selected range yet.",
+						)}
+						<Card title="Per-stream summary">{summaryTable()}</Card>
+						<Card title="Top users by channel" class="stat-sankey-card">
+							{state.payload && state.payload.sankey.links.length ? (
+								<div class="stat-sankey">
+									<SanChart
+										nodes={state.payload.sankey.nodes}
+										links={state.payload.sankey.links}
+										title="Users by channel"
+									/>
+								</div>
+							) : (
+								<p class="muted">
+									No chat recorded for the selected range yet.
+								</p>
+							)}
+						</Card>
+					</div>
+				</>
 			)}
 		</Page>
 	),

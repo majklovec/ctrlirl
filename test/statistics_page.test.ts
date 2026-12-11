@@ -171,11 +171,23 @@ afterAll(async () => {
 });
 
 interface Payload {
+	cards: {
+		currentViewers: number;
+		totalMessages: number;
+		activeChatters: number;
+		streamHours: number;
+	};
 	viewers: unknown[];
 	chatters: unknown[];
 	messageRate: unknown[];
 	summary: Array<{ channelId: string; messages: number; peakViewers: number }>;
 	sankey: { nodes: unknown[]; links: unknown[] };
+}
+
+interface CalendarPayload {
+	year: number;
+	days: Array<{ date: string; hours: number; streams: number }>;
+	weeks: Array<{ weekIndex: number; daysStreamed: number }>;
 }
 
 const queryFor = () => {
@@ -189,6 +201,13 @@ describe("statistics page API", () => {
 		const response = await getStatistics(queryFor());
 		expect(response.status).toBe(200);
 		const payload = (await response.json()) as Payload;
+		// The headline cards cover the range: 20 seeded messages, four
+		// distinct senders per channel (both channels reuse u0–u3) and the
+		// two open streams that started ~10 minutes ago.
+		expect(payload.cards.totalMessages).toBe(20);
+		expect(payload.cards.activeChatters).toBe(4);
+		expect(payload.cards.streamHours).toBeGreaterThan(0.3);
+		expect(payload.cards.currentViewers).toBeGreaterThanOrEqual(0);
 		// 2 channels × 5 samples.
 		expect(payload.viewers).toHaveLength(10);
 		// Messages land in distinct minute buckets: 10 per channel.
@@ -209,6 +228,34 @@ describe("statistics page API", () => {
 			`?channels=${channels[0]}&from=${to}&to=${to - minute}`,
 		);
 		expect(bad.status).toBe(400);
+	});
+
+	test("serves the calendar payload for the seeded streams", async () => {
+		const year = new Date().getFullYear();
+		const response = await fetch(
+			`${baseUrl}/api/statistics/calendar?channels=${channels.join(",")}&year=${year}`,
+			{ headers: { cookie } },
+		);
+		expect(response.status).toBe(200);
+		const payload = (await response.json()) as CalendarPayload;
+		expect(payload.year).toBe(year);
+		// The seed opens one still-open stream per channel, started 10 min ago.
+		expect(payload.days.length).toBeGreaterThan(0);
+		for (const day of payload.days) {
+			expect(day.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+			expect(day.hours).toBeGreaterThan(0);
+			expect(day.streams).toBeGreaterThanOrEqual(1);
+		}
+		// Zero-days are omitted and weeks below the threshold are absent.
+		for (const week of payload.weeks)
+			expect(week.daysStreamed).toBeGreaterThanOrEqual(4);
+	});
+
+	test("calendar rejects requests without channels", async () => {
+		const response = await fetch(`${baseUrl}/api/statistics/calendar`, {
+			headers: { cookie },
+		});
+		expect(response.status).toBe(400);
 	});
 
 	test("records survive a server restart", async () => {

@@ -24,10 +24,13 @@ import { logger } from "../../../../shared/logger";
 import { fetchPlatformStats } from "../../../../shared/stats";
 import type { StatsRecorder } from "../../../core/stats/recorder";
 import type {
+	CalendarDay,
+	CalendarWeek,
 	ChatterPoint,
 	MessageRatePoint,
 	SankeyData,
 	StatsRange,
+	StreamSummaryCardValues,
 	StreamSummaryRow,
 	ViewerPoint,
 } from "../../../core/stats/repository";
@@ -41,6 +44,7 @@ export const CHATTER_BUCKET_MS = 60_000;
 
 /** The §5 payload of GET /api/statistics. */
 export interface StatisticsPayload {
+	cards: StreamSummaryCardValues;
 	viewers: ViewerPoint[];
 	chatters: ChatterPoint[];
 	messageRate: MessageRatePoint[];
@@ -48,12 +52,34 @@ export interface StatisticsPayload {
 	sankey: SankeyData;
 }
 
+/** The §6.2 payload of GET /api/statistics/calendar. Days without streams
+ * are omitted; weeks with fewer than 4 streamed days are omitted. */
+export interface CalendarPayload {
+	year: number;
+	days: CalendarDay[];
+	weeks: CalendarWeek[];
+}
+
+const EMPTY_CARDS: StreamSummaryCardValues = {
+	currentViewers: 0,
+	totalMessages: 0,
+	activeChatters: 0,
+	streamHours: 0,
+};
+
 const EMPTY_PAYLOAD: StatisticsPayload = {
+	cards: EMPTY_CARDS,
 	viewers: [],
 	chatters: [],
 	messageRate: [],
 	summary: [],
 	sankey: { nodes: [], links: [] },
+};
+
+const EMPTY_CALENDAR: CalendarPayload = {
+	year: new Date().getFullYear(),
+	days: [],
+	weeks: [],
 };
 
 /** Valid channel spec (any chat platform; only STATS_PLATFORMS poll viewers). */
@@ -145,6 +171,7 @@ export function createStatisticsStore({
 		const repo = recorder?.repository ?? null;
 		if (!repo || !channels.length) return EMPTY_PAYLOAD;
 		return {
+			cards: repo.summaryCards(channels, range),
 			viewers: repo.viewerSeries(channels, range),
 			chatters: repo.activeChatterSeries(channels, range, CHATTER_BUCKET_MS),
 			messageRate: repo.messageRateSeries(
@@ -157,7 +184,35 @@ export function createStatisticsStore({
 		};
 	}
 
-	return { setRecorder, track, tracked: () => [...specs], destroy, payload };
+	/** The §6.2 calendar payload: the whole local calendar year up to now
+	 * (one range spans every day the grid can show). */
+	function calendarPayload(
+		channels: readonly string[],
+		year: number,
+	): CalendarPayload {
+		const repo = recorder?.repository ?? null;
+		if (!repo || !channels.length) return { ...EMPTY_CALENDAR, year };
+		const start = new Date(year, 0, 1);
+		const end = new Date(year + 1, 0, 1);
+		const range: StatsRange = {
+			from: start.getTime(),
+			to: Math.min(end.getTime(), Date.now()),
+		};
+		return {
+			year,
+			days: repo.dailyStreamHours(channels, range),
+			weeks: repo.weekCompletion(channels, range),
+		};
+	}
+
+	return {
+		setRecorder,
+		track,
+		tracked: () => [...specs],
+		destroy,
+		payload,
+		calendarPayload,
+	};
 }
 
 export type StatisticsStore = ReturnType<typeof createStatisticsStore>;

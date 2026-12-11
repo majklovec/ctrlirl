@@ -475,5 +475,14 @@
   "log.setup_provision_skipped_not_root": "Not running as root — the system user, hostname and timezone were not applied to this device",
   "log.setup_provision_user": "System user {{user}} created with passwordless sudo",
   "setup.timezone": "Timezone",
-  "statistics.title": "Statistiken"
+  "statistics.title": "Statistiken",
+  "statistics.cards_viewers": "Current viewers",
+  "statistics.cards_messages": "Messages",
+  "statistics.cards_chatters": "Chatters",
+  "statistics.cards_hours": "Stream hours",
+  "statistics.calendar_title": "Streaming calendar",
+  "statistics.calendar_less_tip": "Less",
+  "statistics.calendar_more_tip": "More",
+  "statistics.calendar_week_done": "Completed week — at least 4 days with an hour of streaming",
+  "statistics.calendar_week_open": "Week in progress"
 }

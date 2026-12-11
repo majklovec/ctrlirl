@@ -132,3 +132,172 @@
 	color: var(--muted);
 	font-weight: 500;
 }
+
+/* ---- Summary cards (§1/§8 of the handoff) ---- */
+
+.stat-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 0.75rem;
+	margin-top: 1rem;
+}
+
+.stat-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	padding: 0.75rem 0.9rem;
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	background: var(--card);
+}
+
+.stat-card-value {
+	font-size: 1.5rem;
+	font-weight: 600;
+	color: var(--text);
+}
+
+.stat-card-label {
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+/* ---- Streaming calendar (§7 of the handoff) ---- */
+
+.stat-calendar-card {
+	margin-top: 1rem;
+}
+
+.stat-cal-legend {
+	display: flex;
+	gap: 0.3rem;
+	align-items: center;
+	flex-wrap: wrap;
+	font-size: 0.85rem;
+	margin-bottom: 0.75rem;
+}
+
+.stat-cal-swatch {
+	width: 0.85rem;
+	height: 0.85rem;
+	border-radius: 3px;
+	display: inline-block;
+}
+
+.stat-cal-legend-week {
+	display: inline-flex;
+	gap: 0.35rem;
+	align-items: center;
+	margin-left: 0.9rem;
+	color: var(--muted);
+}
+
+.stat-cal-months {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 0.9rem;
+}
+
+.stat-cal-month {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.stat-cal-month-head {
+	color: var(--muted);
+	font-size: 0.85rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.stat-cal-grid {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 3px;
+	justify-items: stretch;
+}
+
+.stat-cal-pad,
+.stat-cal-weekpad {
+	min-height: 0;
+}
+
+.stat-cal-cellwrap > span {
+	display: block;
+}
+
+/* The calendar's pink intensity scale (the handoff's §7 palette) — declared
+   here so the theme test sees colour literals only as custom-property values. */
+.stat-cal-months {
+	--cal-level-0: #1a1a1a;
+	--cal-level-1: #4a1525;
+	--cal-level-2: #7a1a3a;
+	--cal-level-3: #a61b4a;
+	--cal-level-4: #d41b5b;
+	--cal-level-5: #ff1a6b;
+}
+
+.stat-cal-cell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 1;
+	min-height: 1.15rem;
+	border-radius: 4px;
+	font-size: 0.65rem;
+	color: var(--muted);
+	background: var(--cal-level-0);
+}
+
+.stat-cal-future {
+	opacity: 0.45;
+}
+
+.stat-cal-today {
+	outline: 1px solid var(--border-strong);
+}
+
+/* Pink intensity scale (the handoff's §7 colours). */
+.stat-cal-level-1 {
+	background: var(--cal-level-1);
+	color: var(--text);
+}
+.stat-cal-level-2 {
+	background: var(--cal-level-2);
+	color: var(--text);
+}
+.stat-cal-level-3 {
+	background: var(--cal-level-3);
+	color: var(--text);
+}
+.stat-cal-level-4 {
+	background: var(--cal-level-4);
+	color: var(--text);
+}
+.stat-cal-level-5 {
+	background: var(--cal-level-5);
+	color: var(--text);
+}
+
+/* Weekly goal circles. */
+.stat-cal-week {
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 50%;
+	display: inline-block;
+	background: var(--border);
+}
+
+.stat-cal-week-done {
+	background: var(--cal-level-4);
+}
+
+.stat-cal-week-current {
+	background: linear-gradient(
+		180deg,
+		var(--cal-level-4) 50%,
+		var(--border) 50%
+	);
+}

@@ -72,12 +72,38 @@ export interface SankeyData {
 	nodes: SankeyNode[];
 	links: SankeyLink[];
 }
+export interface StreamSummaryCardValues {
+	currentViewers: number;
+	totalMessages: number;
+	activeChatters: number;
+	streamHours: number;
+}
+/** One calendar day. `date` is `YYYY-MM-DD` in the server's local time;
+ * days without streams are omitted from the payload. */
+export interface CalendarDay {
+	date: string;
+	/** Total stream hours across the selected channels (2 decimal places). */
+	hours: number;
+	streams: number;
+}
+/** One calendar week (Monday-based). A week counts as completed when the
+ * user streamed at least one hour on 4 or more of its days. */
+export interface CalendarWeek {
+	weekIndex: number;
+	daysStreamed: number;
+}
 
 /** Cap the per-channel user nodes of the Sankey diagram (top users only). */
 export const SANKEY_TOP_USERS = 20;
 
 /** How many days of raw viewer samples are kept (messages are never pruned).*/
 export const VIEWER_SAMPLE_RETENTION_DAYS = 30;
+
+/** One hour, in milliseconds. */
+const HOUR_MS = 3_600_000;
+/** Viewer samples older than this are stale — `currentViewers` ignores a
+ * channel whose newest sample is older (it stopped reporting mid-range). */
+const CURRENT_VIEWER_STALE_MS = 3 * 60_000;
 
 export class StatsRepository {
 	#db: AppDatabase;
@@ -356,6 +382,159 @@ export class StatsRepository {
 			});
 		}
 		return { nodes, links };
+	}
+
+	/** The four headline numbers of the range: latest viewer sample per
+	 * channel, total messages, distinct chatters and total stream hours. */
+	summaryCards(
+		channelIds: readonly string[],
+		range: StatsRange,
+	): StreamSummaryCardValues {
+		if (!channelIds.length)
+			return {
+				currentViewers: 0,
+				totalMessages: 0,
+				activeChatters: 0,
+				streamHours: 0,
+			};
+		// One sample per channel answers "who is on air now" — the newest
+		// sample per channel from a newest-first scan.
+		const viewerRows = this.#db
+			.select({
+				channelId: statsViewerSamples.channelId,
+				count: statsViewerSamples.count,
+			})
+			.from(statsViewerSamples)
+			.where(
+				and(
+					inArray(statsViewerSamples.channelId, [...channelIds]),
+					gte(statsViewerSamples.ts, range.from),
+					lte(statsViewerSamples.ts, range.to),
+					gte(statsViewerSamples.ts, range.to - CURRENT_VIEWER_STALE_MS),
+				),
+			)
+			.orderBy(sql`${statsViewerSamples.ts} DESC`)
+			.all();
+		const seenChannels = new Set<string>();
+		let viewers = 0;
+		for (const row of viewerRows) {
+			if (seenChannels.has(row.channelId)) continue;
+			seenChannels.add(row.channelId);
+			viewers += row.count;
+		}
+		const messageStats = this.#db
+			.select({
+				messages: sql<number>`COUNT(*)`,
+				chatters: sql<number>`COUNT(DISTINCT ${statsMessages.userId})`,
+			})
+			.from(statsMessages)
+			.where(
+				and(
+					inArray(statsMessages.channelId, [...channelIds]),
+					gte(statsMessages.ts, range.from),
+					lte(statsMessages.ts, range.to),
+				),
+			)
+			.get();
+		const streamRows = this.#db
+			.select({
+				startedAt: statsStreams.startedAt,
+				endedAt: statsStreams.endedAt,
+			})
+			.from(statsStreams)
+			.where(
+				and(
+					inArray(statsStreams.channelId, [...channelIds]),
+					lte(statsStreams.startedAt, range.to),
+				),
+			)
+			.all();
+		let streamMs = 0;
+		const now = Date.now();
+		for (const row of streamRows) {
+			const from = Math.max(row.startedAt, range.from);
+			const to = Math.min(row.endedAt ?? now, range.to);
+			if (to > from) streamMs += to - from;
+		}
+		return {
+			currentViewers: viewers,
+			totalMessages: messageStats?.messages ?? 0,
+			activeChatters: messageStats?.chatters ?? 0,
+			streamHours: Math.round((streamMs / HOUR_MS) * 100) / 100,
+		};
+	}
+
+	/** Daily stream durations of the range for the streaming calendar —
+	 * whole stream duration assigned to the `started_at` day (v1 rule; see
+	 * the handoff's known risks), summed across the selected channels.
+	 * Days without streams are omitted. Ongoing streams count until `range.to`. */
+	dailyStreamHours(
+		channelIds: readonly string[],
+		range: StatsRange,
+	): CalendarDay[] {
+		if (!channelIds.length) return [];
+		const now = Date.now();
+		const rows = this.#db.all<{
+			date: string;
+			ms: number;
+			streams: number;
+		}>(sql`
+				SELECT date(started_at / 1000, 'unixepoch', 'localtime') AS date,
+				       SUM(MIN(COALESCE(ended_at, ${now}), ${range.to})
+						   - MAX(started_at, ${range.from})) AS ms,
+				       COUNT(*) AS streams
+				FROM stats_streams
+				WHERE channel_id IN (${sql.join(
+					channelIds.map((id) => sql`${id}`),
+					sql`, `,
+				)})
+				  AND started_at <= ${range.to}
+				  AND ${range.from} < COALESCE(ended_at, ${now})
+				GROUP BY date
+				ORDER BY date
+			`);
+		return rows
+			.filter((row) => row.ms > 0)
+			.map((row) => ({
+				date: row.date,
+				hours: Math.round((row.ms / HOUR_MS) * 100) / 100,
+				streams: row.streams,
+			}));
+	}
+
+	/** Which weeks of the range completed — a week counts when the user
+	 * streamed at least one hour on at least 4 of its days (the calendar's
+	 * bottom circles). Derived from the raw streams in local time; the
+	 * `weekIndex` is the stream-day's Monday, matching `CalendarDay.date`. */
+	weekCompletion(
+		channelIds: readonly string[],
+		range: StatsRange,
+	): CalendarWeek[] {
+		if (!channelIds.length) return [];
+		const rows = this.#db.all<{ monday: number; days: number }>(sql`
+				SELECT monday AS monday, COUNT(*) AS days FROM (
+					SELECT
+						(strftime('%s', date(started_at / 1000, 'unixepoch', 'localtime',
+							'weekday 1', '-7 days')) * 1000) AS monday,
+						date(started_at / 1000, 'unixepoch', 'localtime') AS day
+					FROM stats_streams
+					WHERE channel_id IN (${sql.join(
+						channelIds.map((id) => sql`${id}`),
+						sql`, `,
+					)})
+					  AND started_at <= ${range.to}
+					  AND started_at >= ${range.from}
+					GROUP BY day
+				)
+				GROUP BY monday
+				ORDER BY monday
+			`);
+		return rows
+			.filter((row) => row.days >= 4)
+			.map((row) => ({
+				weekIndex: row.monday,
+				daysStreamed: row.days,
+			}));
 	}
 
 	// ------------------------------------------------------------ helpers

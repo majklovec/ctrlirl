@@ -475,5 +475,14 @@
     "log.setup_provision_skipped_not_root": "Not running as root — the system user, hostname and timezone were not applied to this device",
     "log.setup_provision_user": "System user {{user}} created with passwordless sudo",
     "setup.timezone": "Timezone",
-    "statistics.title": "Statistiky"
+    "statistics.title": "Statistiky",
+    "statistics.cards_viewers": "Současní diváci",
+    "statistics.cards_messages": "Zprávy",
+    "statistics.cards_chatters": "Psavci",
+    "statistics.cards_hours": "Hodiny vysílání",
+    "statistics.calendar_title": "Kdy streamuje",
+    "statistics.calendar_less_tip": "Méně",
+    "statistics.calendar_more_tip": "Více",
+    "statistics.calendar_week_done": "Splněný týden — aspoň 4 dny po hodině vysílání",
+    "statistics.calendar_week_open": "Probíhající týden"
 }

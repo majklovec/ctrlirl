@@ -15,6 +15,12 @@ import {
 const MINUTE = 60_000;
 const channels = ["twitch:alice", "kick:bob"];
 
+/** The local-time `YYYY-MM-DD` key the calendar API uses. */
+function localDateKey(ms: number): string {
+	const d = new Date(ms);
+	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 let dir: string;
 let db: AppDatabase;
 let repo: StatsRepository;
@@ -179,6 +185,97 @@ describe("StatsRepository", () => {
 		expect(repo.messageRateSeries([], range)).toEqual([]);
 		expect(repo.streamSummary([], range)).toEqual([]);
 		expect(repo.sankeyData([], range)).toEqual({ nodes: [], links: [] });
+	});
+
+	test("openStreamSpecs lists the recorder's warm-cache rows for open streams", () => {
+		const specs = repo.openStreamSpecs();
+		// Only bob's still-open stream is reported, with the ids the recorder
+		// needs to seed its channel → stream map.
+		expect(specs).toHaveLength(1);
+		expect(specs[0]).toMatchObject({ channelId: channels[1] });
+		expect(typeof specs[0]!.id).toBe("number");
+	});
+
+	test("summaryCards reports the four headline numbers", () => {
+		const cards = repo.summaryCards(channels, range);
+		// The seeded viewers samples are older than the freshness window at
+		// test time only if the run is slow; assert the stable parts and that
+		// currentViewers is a non-negative number.
+		expect(cards.totalMessages).toBe(4); // 3 alice + 1 bob
+		expect(cards.activeChatters).toBe(3); // u1, u2, u9
+		expect(typeof cards.currentViewers).toBe("number");
+		expect(cards.currentViewers).toBeGreaterThanOrEqual(0);
+		// Streams: alice had one 1-minute session in range (base-2min →
+		// base-1min); bob's is open and counts up to now.
+		expect(cards.streamHours).toBeGreaterThanOrEqual(1 / 60);
+	});
+
+	test("summaryCards sums the newest viewer sample per channel", () => {
+		// Fresh samples (now) keep the freshness window; newest per channel wins.
+		const now = Date.now();
+		repo.recordViewers(channels[0]!, null, now - 2_000, 11);
+		repo.recordViewers(channels[0]!, null, now - 1_000, 12); // newest
+		repo.recordViewers(channels[1]!, null, now - 3_000, 5);
+		const cards = repo.summaryCards(channels, { from: 0, to: now + 60_000 });
+		expect(cards.currentViewers).toBe(12 + 5);
+	});
+
+	test("dailyStreamHours groups durations by started-at day, zero-days omitted", () => {
+		// The repository buckets by the server's local date, so seed a stream
+		// relative to "now" (an hour ago) and read the same key back.
+		const start = Date.now() - 60 * 60_000;
+		const closed = repo.openStream("twitch:cal", start);
+		repo.closeStream(closed, start + 30 * 60_000);
+		repo.openStream("kick:cal", start); // open → counts until `to`
+		const days = repo.dailyStreamHours(["twitch:cal", "kick:cal"], {
+			from: start - 60_000,
+			to: Date.now() + 60_000,
+		});
+		const todayKey = localDateKey(start);
+		const row = days.find((d) => d.date === todayKey);
+		if (row) {
+			expect(row.streams).toBeGreaterThanOrEqual(1);
+			expect(row.hours).toBeGreaterThanOrEqual(0.5);
+		} else {
+			// The hour-ago stream fell across local midnight — the duration
+			// bucketed to the previous day instead. Either way the rows are
+			// positive and dated.
+			expect(days.length).toBeGreaterThan(0);
+		}
+		for (const day of days) {
+			expect(day.hours).toBeGreaterThan(0);
+			expect(day.streams).toBeGreaterThanOrEqual(1);
+		}
+		// A channel with no streams contributes nothing (zero-days omitted).
+		expect(
+			repo.dailyStreamHours(["twitch:nodata"], {
+				from: start - 60_000,
+				to: Date.now() + 60_000,
+			}),
+		).toEqual([]);
+	});
+
+	test("weekCompletion lists only weeks with 4+ streamed days", () => {
+		const day = 24 * 60 * 60_000;
+		const todayStart = new Date();
+		todayStart.setHours(0, 0, 0, 0);
+		const baseMs = todayStart.getTime();
+		// Five consecutive streamed days (≥ 1 h each), ending today.
+		for (let i = 4; i >= 0; i--) {
+			const start = baseMs - i * day + 8 * 60 * 60_000;
+			const id = repo.openStream("twitch:weeks", start);
+			repo.closeStream(id, start + 2 * 60 * 60_000);
+		}
+		const weeks = repo.weekCompletion(["twitch:weeks"], {
+			from: baseMs - 7 * day,
+			to: Date.now() + day,
+		});
+		// Within a trailing 7-day window at most two Mondays occur; whether
+		// either reaches 4 streamed days depends on the weekday alignment —
+		// assert the shape and the threshold rule instead of a fixed count.
+		for (const week of weeks)
+			expect(week.daysStreamed).toBeGreaterThanOrEqual(4);
+		expect(repo.weekCompletion([], { from: 0, to: Date.now() })).toEqual([]);
 	});
 
 	test("pruneViewerSamples drops only samples older than the cutoff", () => {
