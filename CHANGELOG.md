@@ -1,3 +1,16 @@
+# [13.1.0](https://github.com/majklovec/ctrlirl/compare/v13.0.5...v13.1.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* **statistics:** redraw after the async payload arrives ([18e0fa3](https://github.com/majklovec/ctrlirl/commit/18e0fa3910f403d4a8b8fa64eed2022c66168bfc))
+
+
+### Features
+
+* **statistics:** add /statistics page with persistent ingestion ([b31da89](https://github.com/majklovec/ctrlirl/commit/b31da89826c956005dc7a5a543b3e78461e1ffe9))
+* **stats:** add persistent stats schema and repository ([9b56659](https://github.com/majklovec/ctrlirl/commit/9b56659d17d8caba065b68f1296eac43fdcadadd))
+
 ## [13.0.5](https://github.com/majklovec/ctrlirl/compare/v13.0.4...v13.0.5) (2026-12-10)
 
 
