@@ -1,3 +1,10 @@
+# [14.1.0](https://github.com/majklovec/ctrlirl/compare/v14.0.2...v14.1.0) (2026-12-11)
+
+
+### Features
+
+* **dhcp_server:** hide card when slice is off ([e727287](https://github.com/majklovec/ctrlirl/commit/e727287c101c2b32bb4c3c71450c741d768f6b79))
+
 ## [14.0.2](https://github.com/majklovec/ctrlirl/compare/v14.0.1...v14.0.2) (2026-12-11)
 
 
