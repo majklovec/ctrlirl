@@ -58,9 +58,11 @@ function leasesTable(leases: DhcpLease[]): m.Children {
 		<table class="dhcp-table">
 			<thead>
 				<tr>
-					<th>{t("dev.dhcp.ip")}</th>
-					<th>{t("dev.dhcp.mac")}</th>
+					<th>
+						<a href="http://{t('dev.dhcp.ip')}">{t("dev.dhcp.ip")}</a>
+					</th>
 					<th>{t("dev.dhcp.hostname")}</th>
+					<th>{t("dev.dhcp.mac")}</th>
 					<th>{t("dev.dhcp.expires")}</th>
 				</tr>
 			</thead>
@@ -68,8 +70,8 @@ function leasesTable(leases: DhcpLease[]): m.Children {
 				{leases.map((lease, i) => (
 					<tr key={i}>
 						<td>{lease.ip}</td>
-						<td>{lease.mac}</td>
 						<td>{lease.hostname || "—"}</td>
+						<td>{lease.mac}</td>
 						<td>{expiresLabel(lease)}</td>
 					</tr>
 				))}
@@ -87,7 +89,6 @@ function dhcpBody(host: DeviceCard, status: Status | undefined): m.Vnode {
 					<div class="dhcp-head">
 						{dot(data.active, t("dev.dhcp.title"), t("dev.dhcp.title"))}
 						{dot(data.natActive, t("dev.dhcp.nat"), t("dev.dhcp.nat"))}
-						<span class="muted">{` ${data.leaseCount}`}</span>
 					</div>
 					{data.lastError ? (
 						<div class="dhcp-error">⚠ {data.lastError}</div>
