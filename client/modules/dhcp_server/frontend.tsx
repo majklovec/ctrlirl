@@ -114,6 +114,9 @@ const dhcpServerModule: FrontendModule = {
 	title: "DHCP Server",
 	order: 35,
 	log,
+	// Only for boxes that actually run the module — hidden while its slice is
+	// disabled (or the role does not list it, e.g. non-relay devices).
+	available: (status) => status.modules?.dhcp_server?.enabled === true,
 	defaultSize: { w: 4, h: 6 },
 	minSize: { w: 3, h: 4 },
 	component: (_status: Status) => m(dhcpCardComp),
