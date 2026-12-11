@@ -19,7 +19,7 @@ import {
 	Select,
 	TitleWithBack,
 } from "@ui/components/";
-import { t } from "@ui/i18n";
+import { LanguageSelect, t } from "@ui/i18n";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
 import m, { type Vnode } from "mithril";
@@ -38,9 +38,19 @@ import {
 const state = {
 	connected: false,
 	settings: null as Settings | null,
+	/** True while the device UI is password-guarded (the Sign out button shows). */
+	auth: false,
 	message: "",
 	saving: false,
 };
+
+async function signOut(): Promise<void> {
+	try {
+		await fetch("/logout", { method: "POST", cache: "no-store" });
+	} finally {
+		location.replace("/login/");
+	}
+}
 
 /** Editable copy of the settings; the token is write-only (never sent back by the device). */
 const draft = {
@@ -59,6 +69,13 @@ rpc.on("open", () => {
 	state.settings = null;
 	m.redraw();
 	void load();
+	void rpc
+		.call<{ auth?: boolean }>("status")
+		.then((s) => {
+			state.auth = s?.auth === true;
+			m.redraw();
+		})
+		.catch(() => {});
 });
 rpc.on("close", () => {
 	state.connected = false;
@@ -198,6 +215,8 @@ function settingsCard(): Vnode {
 					}
 				/>
 				<Break />
+				<Field label={t("ui.language_label")} control={<LanguageSelect />} />
+				<Break />
 				<Field
 					label={t("set.remote_url")}
 					control={
@@ -228,6 +247,15 @@ function settingsCard(): Vnode {
 			<p class="muted" role="status">
 				{state.message}
 			</p>
+			{state.auth ? (
+				<Actions>
+					<Button
+						label={t("ui.logout")}
+						class="secondary"
+						onclick={() => void signOut()}
+					/>
+				</Actions>
+			) : null}
 		</Card>
 	);
 }

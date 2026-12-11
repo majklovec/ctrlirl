@@ -1,9 +1,8 @@
 /* Device page — a Mithril view over the device store (device/store.ts): header, one card per
  * role-specific function, and the event log. The WebSocket client mutates state and redraws. */
 
-import { Badge, IconLink, Page, TitleWithBack } from "@ui/components/";
+import { IconLink, Page, TitleWithBack } from "@ui/components/";
 import { Icon } from "@ui/components/icons";
-import { RoleTag } from "@ui/components/role_tag";
 import { LogCard } from "@ui/device/log";
 import { act, connectDevice, st } from "@ui/device/store";
 import { t } from "@ui/i18n";
@@ -15,11 +14,21 @@ import m from "mithril";
 // without a device to talk to): open it on the device page.
 connectDevice();
 
-function connBadge(): m.Vnode {
-	if (!st.socketOpen) return <Badge text={t("dev.disconnected")} kind="off" />;
-	if (st.device && !st.device.online)
-		return <Badge text={t("dev.device_offline")} kind="warn" />;
-	return <Badge text={t("dev.connected")} kind="on" />;
+/** The connection status as a title dot: green = connected, amber = the
+ * device is offline on the link, gray = no connection. */
+function connDot(): m.Vnode {
+	let cls = "title-dot";
+	let label = t("dev.disconnected");
+	if (st.socketOpen) {
+		if (st.device && !st.device.online) {
+			cls += " title-dot-warn";
+			label = t("dev.device_offline");
+		} else {
+			cls += " title-dot-on";
+			label = t("dev.connected");
+		}
+	}
+	return <span class={cls} title={label} role="status" aria-label={label} />;
 }
 
 async function setAutostart(enabled: boolean): Promise<void> {
@@ -36,27 +45,9 @@ async function setAutostart(enabled: boolean): Promise<void> {
 	m.redraw();
 }
 
-async function signOut(): Promise<void> {
-	try {
-		await fetch("/logout", { method: "POST", cache: "no-store" });
-	} finally {
-		location.replace("/login/");
-	}
-}
-
 function headerRight(): m.Children[] {
 	const status = st.status;
 	return [
-		status?.auth === true && (
-			<button
-				type="button"
-				class="signout"
-				title={t("ui.logout")}
-				onclick={() => void signOut()}
-			>
-				{t("ui.logout")}
-			</button>
-		),
 		<label class="check" title={t("dev.autostart_title")}>
 			<input
 				type="checkbox"
@@ -68,12 +59,6 @@ function headerRight(): m.Children[] {
 			/>
 			{` ${t("ui.autostart")}`}
 		</label>,
-		status?.role && (
-			<span class="badge">
-				<RoleTag role={status.role} />
-			</span>
-		),
-		connBadge(),
 		<IconLink
 			href="settings/"
 			label={t("set.title")}
@@ -88,14 +73,14 @@ const App: m.Component = {
 		const children = status ? moduleCards(status) : [];
 		return (
 			<Page
-				showLanguage
 				title={
 					<TitleWithBack
 						href={st.device ? "../../" : undefined}
 						backLabel={t("dev.all_devices_title")}
 					>
 						{[
-							`${t("dev.title")} `,
+							connDot(),
+							` ${t("dev.title")} `,
 							st.device && (
 								<span class="muted">{st.device.hostname || st.device.id}</span>
 							),

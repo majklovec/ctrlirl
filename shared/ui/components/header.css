@@ -29,6 +29,23 @@ header > .actions {
     margin-left: auto;
 }
 
+/* Connection status dot in front of the page title (device pages). */
+.title-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+    background: var(--warn);
+    flex-shrink: 0;
+}
+.title-dot-on {
+    background: var(--ok);
+}
+.title-dot-warn {
+    background: var(--warn);
+}
+
 /* Main menu in the server header (device list / dashboards). The nav spans
  * the header so its right group can sit flush against the right edge. */
 .main-nav {

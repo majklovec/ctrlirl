@@ -169,15 +169,14 @@ export function renderModuleCards(): Array<m.Vnode | null> {
 			// must either all have keys or none have keys"). Nesting the status
 			// line inside the fragment keeps the page fragment uniformly keyed.
 			return [
-				m.fragment(
-					{ key: def.id },
-					[
-						def.render(ctx),
-						ctx.message === ""
-							? null
-							: <p class="muted" role="status">{ctx.message}</p>,
-					] as m.ChildArrayOrPrimitive,
-				),
+				m.fragment({ key: def.id }, [
+					def.render(ctx),
+					ctx.message === "" ? null : (
+						<p class="muted" role="status">
+							{ctx.message}
+						</p>
+					),
+				] as m.ChildArrayOrPrimitive),
 			] as unknown as (m.Vnode | null)[];
 		}
 		return [
