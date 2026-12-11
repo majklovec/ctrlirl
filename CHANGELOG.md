@@ -1,3 +1,22 @@
+# [14.0.0](https://github.com/majklovec/ctrlirl/compare/v13.2.0...v14.0.0) (2026-12-11)
+
+
+### Code Refactoring
+
+* **dhcp_server:** simplify network config ([a8cb983](https://github.com/majklovec/ctrlirl/commit/a8cb983564bda6b04217d532033360948e5e5282))
+
+
+### Features
+
+* **dhcp_server:** add DHCP gateway module ([f3eb817](https://github.com/majklovec/ctrlirl/commit/f3eb8174124fcf744faf0ec0616db629fd3d48ed))
+* **modules:** prefill config forms with defaults ([e4150e9](https://github.com/majklovec/ctrlirl/commit/e4150e9f3f7a00e87b73bcca5253980dcd704dbd))
+
+
+### BREAKING CHANGES
+
+* **dhcp_server:** the gateway and netplanFile settings are removed and
+staticAddress is renamed to ipAddress, so stored configs must be migrated.
+
 # [13.2.0](https://github.com/majklovec/ctrlirl/compare/v13.1.0...v13.2.0) (2026-12-11)
 
 
