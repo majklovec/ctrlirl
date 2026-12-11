@@ -238,6 +238,33 @@ jobs:
                       \( -name 'install.sh' -o -name 'uninstall.sh' \) \
                       -exec chmod 0755 {} +
 
+                    # systemd unit: shipped as /lib/systemd/system/ctrlirl.service.
+                    # The postinst below daemon-reloads, enables, and (on upgrade)
+                    # restarts the service so `apt install`/`apt upgrade` leaves the
+                    # device client serving on 0.0.0.0:80 with no manual steps.
+                    #
+                    # Note: the unit body is written with `echo` (not a heredoc)
+                    # because heredoc terminators must sit at column 0, which the
+                    # workflow's `run: |` indentation prevents.
+                    mkdir -p "${root}/lib/systemd/system"
+                    {
+                      echo "[Unit]"
+                      echo "Description=CTRLIRL device client (0.0.0.0:80)"
+                      echo "After=network-online.target"
+                      echo "Wants=network-online.target"
+                      echo ""
+                      echo "[Service]"
+                      echo "Type=simple"
+                      echo "ExecStart=/usr/bin/ctrlirl --host 0.0.0.0 --port 80 --install-deps"
+                      echo "Restart=always"
+                      echo "RestartSec=2"
+                      echo "StandardOutput=journal"
+                      echo "StandardError=journal"
+                      echo ""
+                      echo "[Install]"
+                      echo "WantedBy=multi-user.target"
+                    } > "${root}/lib/systemd/system/ctrlirl.service"
+
                     mkdir -p "${root}/DEBIAN"
                     {
                       echo "Package: ctrlirl"
@@ -250,9 +277,63 @@ jobs:
                       echo "Description: CtrlIRL device client"
                       echo " CtrlIRL streaming device client (role-driven). Bundles"
                       echo " the compiled client binary and the per-module install"
-                      echo " sidecar trees. The payload deploys to /usr/bin/ run"
-                      echo " /usr/bin/ctrlirl --host 0.0.0.0 <role>."
+                      echo " sidecar trees. Installs and (re)starts the ctrlirl"
+                      echo " systemd service, which serves the local web UI on"
+                      echo " 0.0.0.0:80 (/usr/bin/ctrlirl)."
                     } > "${root}/DEBIAN/control"
+
+                    # Maintainer scripts (written with `echo` for the same
+                    # indentation reason as the unit above). preinst flags a
+                    # running service so postinst can restart it onto the new
+                    # binary; postinst daemon-reloads + enables + (re)starts;
+                    # postrm stops the service on remove and always reloads.
+                    {
+                      echo "#!/bin/sh"
+                      echo "set -e"
+                      echo "# Flag a running service before an upgrade so postinst can"
+                      echo "# restart it onto the new binary."
+                      echo 'if [ "$1" = upgrade ] && \'
+                      echo '  command -v systemctl >/dev/null 2>&1 && \'
+                      echo '  systemctl is-active --quiet ctrlirl.service 2>/dev/null; then'
+                      echo "  touch /run/ctrlirl-upgrade.restart"
+                      echo "fi"
+                      echo "exit 0"
+                    } > "${root}/DEBIAN/preinst"
+
+                    {
+                      echo "#!/bin/sh"
+                      echo "set -e"
+                      echo 'case "$1" in'
+                      echo "  configure) ;;"
+                      echo "  abort-upgrade) exit 0 ;;"
+                      echo "  *) exit 0 ;;"
+                      echo "esac"
+                      echo 'if command -v systemctl >/dev/null 2>&1; then'
+                      echo "  systemctl daemon-reload"
+                      echo "  systemctl enable ctrlirl.service"
+                      echo "  if [ -e /run/ctrlirl-upgrade.restart ]; then"
+                      echo "    rm -f /run/ctrlirl-upgrade.restart"
+                      echo "    systemctl restart ctrlirl.service"
+                      echo "  else"
+                      echo "    # Fresh install: enable is boot-only; start it now too."
+                      echo "    systemctl start ctrlirl.service"
+                      echo "  fi"
+                      echo "fi"
+                      echo "exit 0"
+                    } > "${root}/DEBIAN/postinst"
+
+                    {
+                      echo "#!/bin/sh"
+                      echo "set -e"
+                      echo 'command -v systemctl >/dev/null 2>&1 || exit 0'
+                      echo 'if [ "$1" = remove ]; then'
+                      echo "  systemctl disable --now ctrlirl.service 2>/dev/null || true"
+                      echo "fi"
+                      echo "systemctl daemon-reload 2>/dev/null || true"
+                      echo "exit 0"
+                    } > "${root}/DEBIAN/postrm"
+                    chmod 0755 "${root}/DEBIAN/preinst" \
+                      "${root}/DEBIAN/postinst" "${root}/DEBIAN/postrm"
 
                     dpkg-deb --build --root-owner-group "${root}" \
                       "dist/ctrlirl_${DEB_VERSION}_${arch}.deb" >/dev/null

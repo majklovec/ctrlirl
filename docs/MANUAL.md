@@ -173,7 +173,7 @@ CONTROL_SERVER_TOKEN=tok-alice-1 bun client/backend/client.ts --role encoder --r
 
 #### systemd
 
-Run the compiled binaries (`bun run build:client` / `bun run build:server`) as a service. Example device unit (`/etc/systemd/system/ctrlirl.service`):
+Run the compiled binaries (`bun run build:client` / `bun run build:server`) as a service. The `.deb` package already ships a ready-made unit (`/lib/systemd/system/ctrlirl.service`, installed to 0.0.0.0:80 with `--install-deps`) and its maintainer scripts enable + (re)start it on install/upgrade — if you installed the deb, no unit file is needed. For manual deployments, example device unit (`/etc/systemd/system/ctrlirl.service`):
 
 ```ini
 [Unit]

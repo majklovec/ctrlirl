@@ -160,7 +160,7 @@ CONTROL_SERVER_TOKEN=tok-alice-1 bun client/backend/client.ts --role encoder --r
 
 #### systemd
 
-Běhejte zkompilované binárky (`bun run build:client` / `bun run build:server`) jako službu. Příklad unit souboru zařízení (`/etc/systemd/system/ctrlirl.service`):
+Běhejte zkompilované binárky (`bun run build:client` / `bun run build:server`) jako službu. Balíček `.deb` už dodává hotový unit (`/lib/systemd/system/ctrlirl.service`, naslouchá na 0.0.0.0:80 s `--install-deps`) a jeho maintainerské skripty službu při instalaci/upgrade povolí a (re)startují — pokud jste instalovali deb, unit soubor není potřeba. Pro ruční nasazení Příklad unit souboru zařízení (`/etc/systemd/system/ctrlirl.service`):
 
 ```ini
 [Unit]
