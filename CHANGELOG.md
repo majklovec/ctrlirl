@@ -1,3 +1,10 @@
+## [14.0.2](https://github.com/majklovec/ctrlirl/compare/v14.0.1...v14.0.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ctrlink:** heal stale relay tunnel offers without a service restart ([9f31102](https://github.com/majklovec/ctrlirl/commit/9f31102cd82619d6479245862e31e431659253d1))
+
 ## [14.0.1](https://github.com/majklovec/ctrlirl/compare/v14.0.0...v14.0.1) (2026-12-11)
 
 
