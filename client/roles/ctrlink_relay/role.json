@@ -12,6 +12,7 @@
             { "name": "led",           "enabled": "optional-on" },
             { "name": "ssh",           "enabled": "optional-on" },
             { "name": "speedtest",     "enabled": "optional-on" },
+            { "name": "dhcp_server",   "enabled": "optional-on" },
             { "name": "systeminfo",    "enabled": "optional-on" },
             { "name": "software_update", "enabled": "optional-off" },
             { "name": "obs",         "enabled": "optional-off" },

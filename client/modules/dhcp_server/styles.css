@@ -1,0 +1,50 @@
+.dhcp-head {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	margin-bottom: 8px;
+}
+
+.dhcp-dot {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.dhcp-dot::before {
+	content: "";
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--muted);
+	display: inline-block;
+}
+
+.dhcp-dot-on::before {
+	background: var(--ok);
+}
+
+.dhcp-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.dhcp-table th,
+.dhcp-table td {
+	text-align: left;
+	padding: 2px 8px 2px 0;
+	font-size: 0.9em;
+}
+
+.dhcp-table th {
+	font-weight: 600;
+}
+
+.dhcp-empty,
+.dhcp-error {
+	padding: 6px 0;
+}
+
+.dhcp-error {
+	color: var(--bad);
+}

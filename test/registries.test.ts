@@ -36,6 +36,7 @@ const DEVICE_ORDER = [
 	"network",
 	"ctrlink_relay",
 	"ctrlink_streamer",
+	"dhcp_server",
 	"encoder",
 	"obs",
 	"software_update",
@@ -422,6 +423,7 @@ describe("role presets from the registrations", () => {
 		// The relay box runs the network module (iface bonding + detection)
 		// and keeps its modem uplinks dialled.
 		expect(on("ctrlink_relay")).toEqual([
+			"dhcp_server",
 			"led",
 			"modems",
 			"network",
