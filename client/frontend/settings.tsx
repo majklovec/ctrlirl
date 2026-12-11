@@ -24,9 +24,15 @@ import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
 import m, { type Vnode } from "mithril";
 import type { ModulesView, Settings } from "../../shared/contracts/wire";
+import type { LogEntry, LogEvent } from "../../shared/log_messages";
 import { errorMessage } from "../../shared/util";
 import { DEFAULT_COLOR } from "../../shared/validate";
-import { bindPanel, loadPanel, modulePanelCard } from "./module_panel";
+import {
+	bindPanel,
+	loadPanel,
+	modulePanelCard,
+	setPanelLock,
+} from "./module_panel";
 import {
 	bind,
 	refreshDevice,
@@ -42,7 +48,31 @@ const state = {
 	auth: false,
 	message: "",
 	saving: false,
+	/** A role-change install is running: `at` timestamps the log collection
+	 *  (the section "Install" entries from this moment on) and `log` holds
+	 *  the streamed lines shown under the device card. */
+	install: null as { at: number; log: LogEntry[] } | null,
 };
+
+let installTimer: ReturnType<typeof setInterval> | undefined;
+
+/** Track a role-change install: lock the modules panel, collect its log and
+ *  tick the overlay timer once a second. */
+function startInstallWatch(): void {
+	state.install = { at: Date.now(), log: [] };
+	setPanelLock(state.install.at);
+	if (installTimer === undefined) installTimer = setInterval(m.redraw, 1000);
+	m.redraw();
+}
+
+function stopInstallWatch(): void {
+	if (installTimer !== undefined) {
+		clearInterval(installTimer);
+		installTimer = undefined;
+	}
+	state.install = null;
+	setPanelLock(false);
+}
 
 async function signOut(): Promise<void> {
 	try {
@@ -80,6 +110,22 @@ rpc.on("open", () => {
 rpc.on("close", () => {
 	state.connected = false;
 	m.redraw();
+});
+// The role install streams its progress as `log` events (section "Install");
+// collect them from the moment the role-change save started so the device
+// card can show the install log and the modules panel's timer stays honest.
+rpc.on("log", (data?: unknown) => {
+	const install = state.install;
+	if (install === null) return;
+	let changed = false;
+	for (const entry of (data as LogEvent | undefined)?.entries ?? []) {
+		if (entry.section !== "Install" || entry.at < install.at) continue;
+		const at = install.log.findIndex((e) => e.id === entry.id);
+		if (at === -1) install.log.push(entry);
+		else install.log[at] = entry;
+		changed = true;
+	}
+	if (changed) m.redraw();
 });
 // Live status pushes (ssh start/stop/password, srtla control, …) refresh the
 // module cards so their state (e.g. the ssh `active` flag and password) never
@@ -143,29 +189,37 @@ async function save(): Promise<void> {
 	const { remoteToken, ...rest } = draft;
 	// A role change also uninstalls / installs the host rules on the device
 	// (can take minutes) — wait as long as the setup wizard's install step.
-	const result = await run(() =>
-		rpc.call<{ settings: Settings }>(
-			"settings.update",
-			{
-				...rest,
-				...(remoteToken ? { remoteToken } : {}),
-			},
-			30 * 60 * 1000,
-		),
-	);
-	if (!result) {
+	// While it runs: show the install log, lock and blur the modules panel.
+	const roleChanged =
+		state.settings !== null && draft.role !== state.settings.role;
+	if (roleChanged) startInstallWatch();
+	try {
+		const result = await run(() =>
+			rpc.call<{ settings: Settings }>(
+				"settings.update",
+				{
+					...rest,
+					...(remoteToken ? { remoteToken } : {}),
+				},
+				30 * 60 * 1000,
+			),
+		);
+		if (result) {
+			state.saving = false;
+			draft.remoteToken = "";
+			state.message = roleChanged
+				? `${t("set.saved")} ${t("set.restart_required")}`
+				: t("set.saved");
+			// Parameters may have changed on the device side; drop the socket so
+			// the reconnect re-fetches fresh settings (hostname, role, color, …).
+			rpc.reconnect();
+		}
+	} finally {
 		state.saving = false;
-		return;
+		stopInstallWatch();
+		// Fresh module rows (the new role's / toggles) under the live view.
+		void loadPanel();
 	}
-	state.saving = false;
-	draft.remoteToken = "";
-	const roleChanged = result.settings.role !== state.settings?.role;
-	state.message = roleChanged
-		? `${t("set.saved")} ${t("set.restart_required")}`
-		: t("set.saved");
-	// Parameters may have changed on the device side; drop the socket so the
-	// reconnect re-fetches fresh settings (hostname, role, color, …).
-	rpc.reconnect();
 }
 
 function settingsCard(): Vnode {
@@ -247,6 +301,23 @@ function settingsCard(): Vnode {
 			<p class="muted" role="status">
 				{state.message}
 			</p>
+			{/* Role-change install progress (the modules panel is blurred and
+			 * locked under its timer overlay while this runs). */}
+			{state.install === null ? null : (
+				<div class="install-log">
+					<span class="install-log-title">{t("setup.install_log")}</span>
+					<code class="install-log-entries">
+						{state.install.log.length
+							? state.install.log.map((entry) => (
+									<li key={entry.id} class={`install-log-${entry.level}`}>
+										{entry.message}
+										{(entry.count ?? 1) > 1 ? ` ×${entry.count}` : null}
+									</li>
+								))
+							: t("setup.install_wait")}
+					</code>
+				</div>
+			)}
 			{state.auth ? (
 				<Actions>
 					<Button

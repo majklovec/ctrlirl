@@ -33,7 +33,16 @@ const panelState = {
 	draft: {} as Record<string, unknown>,
 	message: "",
 	saving: false,
+	/** When set, the panel is locked (a device-wide install is running): the
+	 *  list is blurred under a timer overlay and toggles / Edit are disabled. */
+	locked: false,
+	busySince: 0,
 };
+
+function relock(): void {
+	panelState.locked = false;
+	m.redraw();
+}
 
 /** Renders a module's Edit-dialog extras (injected by the settings page). */
 type EditPanelRenderer = (
@@ -47,6 +56,37 @@ export function bindPanel(rpc: RpcClient, renderer?: EditPanelRenderer): void {
 	if (renderer) editPanel = renderer;
 }
 
+/**
+ * Lock the panel while the device applies its install (a role change): the
+ * list is blurred under a timer overlay and the enable toggles / Edit buttons
+ * are disabled. Pass `null` to release.
+ */
+export function setPanelLock(locked: number | boolean | null): void {
+	panelState.locked = locked !== null;
+	panelState.busySince =
+		typeof locked === "number" ? locked : locked === null ? 0 : Date.now();
+	m.redraw();
+}
+
+/** `mm:ss` elapsed since `since` (the overlay's running timer). */
+function elapsed(since: number): string {
+	const total = Math.max(0, Math.floor((Date.now() - since) / 1000));
+	const mm = String(Math.floor(total / 60)).padStart(2, "0");
+	const ss = String(total % 60).padStart(2, "0");
+	return `${mm}:${ss}`;
+}
+
+/** The busy overlay: spinner, elapsed timer and the apply hint. */
+function BusyOverlay(): m.Vnode {
+	return (
+		<div class="mp-busy-overlay" role="status">
+			<span class="mp-spinner" aria-hidden="true" />
+			<span class="mp-timer">{elapsed(panelState.busySince)}</span>
+			<span class="muted">{t("setup.install_wait")}</span>
+		</div>
+	);
+}
+
 /** Fetch `modules.info` (role rows + fields + dependency preflight). */
 async function loadPanel(): Promise<void> {
 	const rpc = panelState.rpc;
@@ -55,6 +95,7 @@ async function loadPanel(): Promise<void> {
 		const res = await rpc.call<{ modules: ModuleInfoView[] }>("modules.info");
 		panelState.infos = res.modules ?? [];
 		panelState.loaded = true;
+		if (panelState.locked) relock();
 	} catch {
 		// The panel degrades to "not loaded"; the device card's retry covers the link flap.
 	} finally {
@@ -170,6 +211,7 @@ export const schemaFor = (info: ModuleInfoView): FormSchema => ({
 });
 
 function openEdit(info: ModuleInfoView): void {
+	if (panelState.locked) return;
 	ensureModalRoot();
 	const draft: Record<string, unknown> = {};
 	for (const f of info.fields) {
@@ -230,7 +272,7 @@ async function saveEdit(): Promise<void> {
 
 async function toggle(info: ModuleInfoView): Promise<void> {
 	const rpc = panelState.rpc;
-	if (rpc === undefined) return;
+	if (rpc === undefined || panelState.locked) return;
 	try {
 		// Toggling also installs / uninstalls the module's host rules on the
 		// device (can take minutes) — wait as long as the setup wizard.
@@ -253,7 +295,7 @@ function row(info: ModuleInfoView): m.Vnode {
 				<input
 					type="checkbox"
 					checked={info.enabled}
-					disabled={panelState.saving || info.required}
+					disabled={panelState.saving || panelState.locked || info.required}
 					title={depsTitle(info)}
 					onchange={() => void toggle(info)}
 				/>
@@ -271,6 +313,7 @@ function row(info: ModuleInfoView): m.Vnode {
 				<Button
 					class="mp-edit"
 					label={t("set.mod_edit")}
+					disabled={panelState.locked}
 					onclick={() => openEdit(info)}
 				/>
 			) : (
@@ -289,13 +332,18 @@ export function modulePanelCard(): m.Vnode {
 			{infos.length === 0 ? (
 				<p class="muted">{t("set.mod_none")}</p>
 			) : (
-				<div class="mp-table">
-					{infos.map(row)}
-					{panelState.message !== "" && editing === null ? (
-						<p class="muted mp-message" role="status">
-							{panelState.message}
-						</p>
-					) : null}
+				<div class="mp-wrap">
+					{/* While the device applies an install the list is blurred and
+					 * pointer-inert under the timer overlay — see setPanelLock. */}
+					<div class={panelState.locked ? "mp-table mp-locked" : "mp-table"}>
+						{infos.map(row)}
+						{panelState.message !== "" && editing === null ? (
+							<p class="muted mp-message" role="status">
+								{panelState.message}
+							</p>
+						) : null}
+					</div>
+					{panelState.locked ? <BusyOverlay /> : null}
 				</div>
 			)}
 		</Card>
