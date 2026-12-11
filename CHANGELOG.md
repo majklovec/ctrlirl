@@ -1,3 +1,10 @@
+# [14.2.0](https://github.com/majklovec/ctrlirl/compare/v14.1.0...v14.2.0) (2026-12-11)
+
+
+### Features
+
+* **settings:** lock modules panel during install ([dba473e](https://github.com/majklovec/ctrlirl/commit/dba473ec23e14db17ac1bfd3f0fb2b11b69c2340))
+
 # [14.1.0](https://github.com/majklovec/ctrlirl/compare/v14.0.2...v14.1.0) (2026-12-11)
 
 
