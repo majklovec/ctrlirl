@@ -11,7 +11,7 @@ export interface DhcpServerConfig {
 	/** LAN interface name (e.g. "eth1", "br0"). */
 	interface: string;
 	/** Static IPv4 address assigned to the LAN interface via netplan. */
-	staticAddress: string;
+	ipAddress: string;
 	/** Network prefix length (e.g. 24). */
 	prefixLength: number;
 	/** First DHCP-assignable IPv4 address (inclusive). */
@@ -20,14 +20,10 @@ export interface DhcpServerConfig {
 	rangeEnd: string;
 	/** Lease duration string accepted by dnsmasq (e.g. "12h", "7d"). */
 	leaseTime: string;
-	/** Optional explicit gateway pushed to clients; empty = dnsmasq uses the interface IP. */
-	gateway?: string;
 	/** Optional DNS server(s) pushed to clients (comma-separated); empty = none. */
 	dns?: string;
 	/** Optional domain pushed to clients. */
 	domain?: string;
-	/** Netplan file name written under /etc/netplan (default "90-ctrlirl-dhcp.yaml"). */
-	netplanFile?: string;
 	/** WAN interface for masquerade; empty = NAT disabled. */
 	wanInterface?: string;
 	/** Explicit NAT toggle; default true. NAT is on only when wanInterface is non-empty. */

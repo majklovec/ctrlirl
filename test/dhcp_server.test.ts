@@ -10,15 +10,13 @@ import type { DhcpServerConfig } from "../client/modules/dhcp_server/types";
 const cfg = (): DhcpServerConfig => ({
 	enabled: true,
 	interface: "br0",
-	staticAddress: "192.168.10.1",
+	ipAddress: "192.168.10.1",
 	prefixLength: 24,
 	rangeStart: "192.168.10.100",
 	rangeEnd: "192.168.10.200",
 	leaseTime: "12h",
-	gateway: "",
 	dns: "",
 	domain: "",
-	netplanFile: "90-ctrlirl-dhcp.yaml",
 	wanInterface: "eth0",
 	enableNat: true,
 });
@@ -29,15 +27,16 @@ describe("dhcp_server renderers", () => {
 		expect(out).toContain("port=0");
 		expect(out).toContain("bind-dynamic");
 		expect(out).toContain("dhcp-range=192.168.10.100,192.168.10.200,12h");
+		// The gateway pushed to clients is the static address (the LAN IP).
+		expect(out).toContain("dhcp-option=3,192.168.10.1");
 		expect(out).not.toContain("dhcp-option=6,");
 	});
 
-	test("netplan carries the static address, routes and nameservers", () => {
-		const c = { ...cfg(), gateway: "192.168.10.254", dns: "1.1.1.1, 8.8.8.8" };
-		const out = renderNetplan(c);
+	test("netplan carries the static address and nameservers", () => {
+		const out = renderNetplan({ ...cfg(), dns: "1.1.1.1, 8.8.8.8" });
 		expect(out).toContain("renderer: NetworkManager");
 		expect(out).toContain("- 192.168.10.1/24");
-		expect(out).toContain("via: 192.168.10.254");
+		expect(out).not.toContain("routes:");
 		expect(out).toContain("- 1.1.1.1");
 		expect(out).toContain("- 8.8.8.8");
 	});
@@ -93,7 +92,7 @@ describe("dhcp_server registration", () => {
 		expect(dhcp.events).toContain("dhcp.status");
 		// Prefilled from the ctrlink_relay install layout.
 		expect(dhcp.configDefaults?.interface).toBe("eth1");
-		expect(dhcp.configDefaults?.staticAddress).toBe("192.168.10.1");
+		expect(dhcp.configDefaults?.ipAddress).toBe("192.168.10.1");
 		expect(dhcp.configDefaults?.rangeStart).toBe("192.168.10.100");
 		expect(dhcp.configDefaults?.rangeEnd).toBe("192.168.10.199");
 		expect(dhcp.configDefaults?.leaseTime).toBe("12h");
@@ -101,24 +100,22 @@ describe("dhcp_server registration", () => {
 		const names = (dhcp.configFields ?? []).map((f) => f.name);
 		for (const key of [
 			"interface",
-			"staticAddress",
+			"ipAddress",
 			"prefixLength",
 			"rangeStart",
 			"rangeEnd",
 			"leaseTime",
-			"gateway",
 			"dns",
 			"domain",
-			"netplanFile",
 			"wanInterface",
 			"enableNat",
 		])
 			expect(names).toContain(key);
-		// Every field the operator sees starts at its default (gateway/domain
-		// stay blank on purpose — the interface IP / no domain).
+		// Every field the operator sees starts at its default (domain stays
+		// blank on purpose — no domain).
 		const defaults = dhcp.configDefaults as Record<string, unknown> | undefined;
 		for (const f of dhcp.configFields ?? []) {
-			if (f.name === "gateway" || f.name === "domain") continue;
+			if (f.name === "domain") continue;
 			expect(f.defaultValue, f.name).toBe(
 				defaults?.[f.name] as string | number | boolean | undefined,
 			);

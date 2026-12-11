@@ -34,7 +34,8 @@ const NFT_UNIT_PATH = "/etc/systemd/system/ctrlirl-nftables.service";
 const NFT_TABLE = "ctrlirl_nat";
 
 const SYSCTL_PATH = "/etc/sysctl.d/90-ctrlirl-dhcp.conf";
-const NETPLAN_DIR = "/etc/netplan";
+// The 90- prefix keeps it ahead of 50-cloud-init.yaml in netplan's merge order.
+const NETPLAN_PATH = "/etc/netplan/90-ctrlirl-dhcp.yaml";
 
 /** How often the live status frame (`dhcp.status`) is pushed (ms). */
 const STATUS_INTERVAL_MS = 5_000;
@@ -70,14 +71,16 @@ export function renderConfig(cfg: DhcpServerConfig): string {
 		`dhcp-range=${cfg.rangeStart},${cfg.rangeEnd},${cfg.leaseTime}`,
 		`dhcp-leasefile=${LEASE_FILE}`,
 	];
-	if (cfg.gateway) lines.push(`dhcp-option=3,${cfg.gateway}`);
+	// The gateway pushed to clients is the static address (the LAN interface
+	// owns it — like the ctrlink_relay install's router option).
+	lines.push(`dhcp-option=3,${cfg.ipAddress}`);
 	if (cfg.dns) lines.push(`dhcp-option=6,${cfg.dns}`);
 	if (cfg.domain) lines.push(`domain=${cfg.domain}`);
 	return `${lines.join("\n")}\n`;
 }
 
 export function renderNetplan(cfg: DhcpServerConfig): string {
-	const cidr = `${cfg.staticAddress}/${cfg.prefixLength}`;
+	const cidr = `${cfg.ipAddress}/${cfg.prefixLength}`;
 	const lines = [
 		"network:",
 		"  version: 2",
@@ -91,11 +94,6 @@ export function renderNetplan(cfg: DhcpServerConfig): string {
 		"      addresses:",
 		`        - ${cidr}`,
 	];
-	if (cfg.gateway) {
-		lines.push("      routes:");
-		lines.push("        - to: default");
-		lines.push(`          via: ${cfg.gateway}`);
-	}
 	if (cfg.dns) {
 		lines.push("      nameservers:");
 		lines.push("        addresses:");
@@ -145,9 +143,6 @@ function validateConfig(cfg: DhcpServerConfig): void {
 			`dhcp_server: wanInterface must differ from interface (${lan})`,
 		);
 }
-
-const netplanPath = (cfg: DhcpServerConfig): string =>
-	`${NETPLAN_DIR}/${cfg.netplanFile || "90-ctrlirl-dhcp.yaml"}`;
 
 /** Write the dnsmasq config through a --test validation first (never take a
  * running instance down with a broken config). renderConfig runs twice on
@@ -202,10 +197,10 @@ WantedBy=multi-user.target
  * (NM applies addresses asynchronously — wait for the static IP, same as the
  * ctrlink_relay install). The file is 0600 like netplan expects. */
 async function applyNetplan(cfg: DhcpServerConfig): Promise<void> {
-	await core.writeFileAtomic(netplanPath(cfg), renderNetplan(cfg), 0o600);
+	await core.writeFileAtomic(NETPLAN_PATH, renderNetplan(cfg), 0o600);
 	await core.run("netplan", ["generate"]);
 	await core.run("netplan", ["apply"]);
-	await waitForAddress(cfg.staticAddress);
+	await waitForAddress(cfg.ipAddress);
 }
 
 /** Block until the interface carries the address (or give up after 30 s). */
@@ -222,13 +217,11 @@ async function waitForAddress(address: string): Promise<void> {
 	);
 }
 
-async function removeNetplan(cfg: DhcpServerConfig): Promise<void> {
-	const path = netplanPath(cfg);
-	if (existsSync(path)) {
-		await core.run("rm", ["-f", path]);
-		await core.run("netplan", ["generate"]);
-		await core.run("netplan", ["apply"]);
-	}
+async function removeNetplan(): Promise<void> {
+	if (!existsSync(NETPLAN_PATH)) return;
+	await core.run("rm", ["-f", NETPLAN_PATH]);
+	await core.run("netplan", ["generate"]);
+	await core.run("netplan", ["apply"]);
 }
 
 /** The rendered file starts with `delete table`, which fails when the table
@@ -336,12 +329,12 @@ async function apply(cfg: DhcpServerConfig): Promise<void> {
 }
 
 /** Full teardown: both units off, table gone, our sysctl file and netplan file removed. */
-async function teardown(cfg: DhcpServerConfig | undefined): Promise<void> {
+async function teardown(): Promise<void> {
 	await core.run("systemctl", ["disable", "--now", UNIT_NAME], true);
 	await core.run("systemctl", ["disable", "--now", NFT_UNIT_NAME], true);
 	await removeNftables();
 	await disableForwarding();
-	if (cfg) await removeNetplan(cfg);
+	await removeNetplan();
 }
 
 // ---------------------------------------------------------------------------
@@ -383,15 +376,13 @@ const registration: BackendModule<ModuleCore> = {
 	// pool .100–.199, 12h leases, 1.1.1.1 + 8.8.8.8 pushed to clients.
 	configDefaults: {
 		interface: "eth1",
-		staticAddress: "192.168.10.1",
+		ipAddress: "192.168.10.1",
 		prefixLength: 24,
 		rangeStart: "192.168.10.100",
 		rangeEnd: "192.168.10.199",
 		leaseTime: "12h",
-		gateway: "",
 		dns: "1.1.1.1, 8.8.8.8",
 		domain: "",
-		netplanFile: "90-ctrlirl-dhcp.yaml",
 		wanInterface: "eth0",
 		enableNat: true,
 	},
@@ -404,8 +395,8 @@ const registration: BackendModule<ModuleCore> = {
 			helpKey: "dev.dhcp.interface_help",
 		},
 		{
-			name: "staticAddress",
-			labelKey: "dev.dhcp.static_address",
+			name: "ipAddress",
+			labelKey: "dev.dhcp.ip_address",
 			type: "text",
 			defaultValue: "192.168.10.1",
 		},
@@ -443,25 +434,12 @@ const registration: BackendModule<ModuleCore> = {
 			],
 		},
 		{
-			name: "gateway",
-			labelKey: "dev.dhcp.gateway",
-			type: "text",
-			helpKey: "dev.dhcp.gateway_help",
-		},
-		{
 			name: "dns",
 			labelKey: "dev.dhcp.dns_servers",
 			type: "text",
 			defaultValue: "1.1.1.1, 8.8.8.8",
 		},
 		{ name: "domain", labelKey: "dev.dhcp.domain", type: "text" },
-		{
-			name: "netplanFile",
-			labelKey: "dev.dhcp.netplan_file",
-			type: "text",
-			defaultValue: "90-ctrlirl-dhcp.yaml",
-			helpKey: "dev.dhcp.netplan_file_help",
-		},
 		{
 			name: "wanInterface",
 			labelKey: "dev.dhcp.wan_interface",
@@ -502,7 +480,7 @@ const registration: BackendModule<ModuleCore> = {
 	async stop() {
 		stopPush();
 		try {
-			await teardown(slice());
+			await teardown();
 		} catch {
 			// Best-effort teardown — a stopped module must not throw.
 		}
@@ -527,7 +505,7 @@ const registration: BackendModule<ModuleCore> = {
 				return { ok: true };
 			}
 			case "dhcp.stop": {
-				await teardown(slice());
+				await teardown();
 				return { ok: true };
 			}
 			case "dhcp.status": {

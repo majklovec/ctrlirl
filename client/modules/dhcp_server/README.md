@@ -48,4 +48,4 @@ toggleable in the Modules panel.
 | `/etc/systemd/system/ctrlirl-nftables.service` | restores the NAT table at boot (written only if absent)   |
 | `/etc/ctrlirl/nftables.nft`                    | the `ctrlirl_nat` ruleset                                 |
 | `/etc/sysctl.d/90-ctrlirl-dhcp.conf`           | enables IPv4 forwarding                                   |
-| `/etc/netplan/90-ctrlirl-dhcp.yaml`            | static LAN address (name configurable)                    |
+| `/etc/netplan/90-ctrlirl-dhcp.yaml`            | static LAN address (fixed name, ahead of 50-cloud-init)   |
