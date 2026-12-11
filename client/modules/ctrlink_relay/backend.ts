@@ -512,9 +512,13 @@ function productionRunner(): CommandRunner {
 }
 
 /** Guard so the tunnel module is wired exactly once (module start). */
-let tunnelConfigured = false;
 /**
- * Wire the plain-UDP↔TUN transport (module start, once). The relay's outer
+ * Wire the plain-UDP↔TUN transport (module start, and on every tunnel/`tunnel`
+ * config change). Idempotent — it only rebinds module state, so it MUST run
+ * on every call: a "configure once" latch froze the bind (e.g. a disabled
+ * module start's `enabled:false`) permanently, after which `hello`/announce
+ * stopped carrying tunnel offers until a process restart — while the legs
+ * kept running and the status still showed them up. The relay's outer
  * endpoint on the dedicated link is the advertised (`announceHost`) IP — the
  * encoder dials `<this>:<per-uplink port>` per tunnel (the outer UDP always
  * leaves over the dedicated relay↔encoder link).
@@ -542,8 +546,6 @@ function tunnelTransportOuterIp(): string {
 }
 
 function configureRelayTunnelsNow(): void {
-	if (tunnelConfigured) return;
-	tunnelConfigured = true;
 	const cfg = config();
 	configureRelayTunnels({
 		enabled: (cfg.tunnel ?? true) && cfg.enabled,
@@ -1250,20 +1252,22 @@ function announcedSig(ifaces: CtrlinkRelayIface[]): string {
  * would leave the encoder with no tunnel. Idempotent + cheap: a full resend
  * only when the signature moved.
  */
-function resnapshotStaleChannels(): void {
+function resnapshotStaleChannels(force = false): void {
 	if (encoderChannels.size === 0) return;
 	const ifaces = relayIfaceList();
 	const liveSig = announcedSig(ifaces);
 	let frame: string | undefined;
 	for (const [encoderId, st] of encoderChannels) {
 		if (st.ws.readyState !== WebSocket.OPEN) continue;
-		if (st.announcedSig === liveSig) continue;
+		if (!force && st.announcedSig === liveSig) continue;
 		frame ??= helloFrame(ifaces);
 		st.announcedSig = liveSig;
 		try {
 			st.ws.send(frame);
 			log.info(
-				`ctrlink_relayre-sent full snapshot to encoder ${encoderId} (${ifaces.length} iface(s)) — startup snapshot was stale`,
+				`ctrlink_relayre-sent full snapshot to encoder ${encoderId} (${ifaces.length} iface(s)) — ${
+					force ? "periodic refresh" : "startup snapshot was stale"
+				}`,
 			);
 		} catch (e) {
 			log.warn(
@@ -1587,7 +1591,17 @@ function onMdnsEncoder(f: MdnsFound): void {
 	onEncoderAnnounced(enc);
 }
 
-async function runEncoderSweep(): Promise<void> {
+/** Periodic forced `hello` refresh cadence: re-send the full snapshot to
+ * every live channel regardless of the signature, so an encoder whose state
+ * diverged from ours for ANY reason (a hello missed mid-transition, an
+ * encoder-side module restart with no reconnect yet) converges within one
+ * interval — the encoder's `setTunnelOffers` is idempotent for an unchanged
+ * set, so a repeated identical hello causes zero churn. */
+const HELLO_FORCE_RESYNC_MS = 60_000;
+let lastForcedHelloAt = 0;
+
+/** Exported for tests (drives a sweep pass on demand, like the 5s timer). */
+export async function runEncoderSweep(): Promise<void> {
 	if (encoderSweepBusy) return;
 	encoderSweepBusy = true;
 	try {
@@ -1599,8 +1613,15 @@ async function runEncoderSweep(): Promise<void> {
 		reconcileEncoderChannels();
 		reconcileTunnelsNow();
 		// A channel opened before the network list was populated can have a
-		// bare hello. Resend once the uplink set is known.
-		resnapshotStaleChannels();
+		// bare hello. Resend once the uplink set is known — and every
+		// `HELLO_FORCE_RESYNC_MS` unconditionally, as the divergence backstop.
+		const now = Date.now();
+		if (now - lastForcedHelloAt >= HELLO_FORCE_RESYNC_MS) {
+			lastForcedHelloAt = now;
+			resnapshotStaleChannels(true);
+		} else {
+			resnapshotStaleChannels();
+		}
 		void ensureControlServerEncoders();
 	} finally {
 		encoderSweepBusy = false;
@@ -1786,6 +1807,7 @@ const registration: BackendModule<ModuleCore> = {
 		// goes out in the WS snapshot (protocol.md §4).
 		reseedSeen();
 		runtimeSync = false; // the snapshot sync below is silent for first-seen ifaces
+		lastForcedHelloAt = 0; // first forced refresh HELLO_FORCE_RESYNC_MS after start
 		// Learn encoders (protocol.md §2): UDP announces on the discovery
 		// port + a throttled control-server lookup. The listener callback
 		// dials each new encoder's WebSocket; the sweep drops encoders that
@@ -1954,9 +1976,16 @@ const registration: BackendModule<ModuleCore> = {
 						if (res.started.length > 0) startAdvertiseAll();
 					} else await stopAll();
 				}
-				// A tunnel/wireGuard toggle (re)loads the tunnel transport:
-				// re-bind the enabled state + reconcile the netdev set now.
-				if (patch.tunnel !== undefined || patch.wireGuard !== undefined) {
+				// A tunnel/wireGuard (or enabled) toggle (re)loads the tunnel
+				// transport: re-bind the enabled state + reconcile the netdev
+				// set now. The bind is a pure rebind (idempotent), so an
+				// `enabled: false` → `true` round-trip never leaves the
+				// transport pinned to the old flag.
+				if (
+					patch.tunnel !== undefined ||
+					patch.wireGuard !== undefined ||
+					patch.enabled !== undefined
+				) {
 					configureRelayTunnelsNow();
 					reconcileTunnelsNow();
 				}

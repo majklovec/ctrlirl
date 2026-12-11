@@ -809,6 +809,99 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 		await cfg.stop?.();
 	});
 
+	test("tunnel offers survive a disabled-then-enabled restart (no configure latch)", async () => {
+		// Regression: `configureRelayTunnelsNow` once latched on its first
+		// call. A module that bound while disabled pinned the tunnel transport
+		// to `enabled: false` for the whole process lifetime — every later
+		// `hello`/`interface_added` silently stopped carrying tunnel offers
+		// (the legs still ran and the card still showed them "up"), leaving
+		// encoders with no vifs until a manual service restart. The bind is
+		// idempotent, so a disabled start must not poison a later enabled one.
+		const live: Iface[] = [{ name: "eth0", addresses: ["127.0.0.1"] }];
+		await startModule(live, { enabled: false, listenPortBase: 45950 });
+		await cfg.stop?.();
+		await startModule(live, { enabled: true, listenPortBase: 45950 });
+		await until(
+			() =>
+				mod
+					.relayIfaceList()
+					.some((i) => i.iface_name === "eth0" && i.tunnel !== undefined),
+		);
+		const iface = mod.relayIfaceList().find((i) => i.iface_name === "eth0");
+		expect(iface?.tunnel).toBeDefined();
+		expect(iface?.tunnel?.virtualInterface).toBe("rtltun-eth0");
+		await cfg.stop?.();
+	});
+
+	test("a periodic forced sweep re-sends the hello even when nothing changed", async () => {
+		// The divergence backstop: the relay re-sends the full snapshot
+		// periodically regardless of the interface signature, so an encoder
+		// whose tunnel state drifted for ANY reason converges without a
+		// restart. The re-send must be idempotent for the encoder side —
+		// an unchanged set produces the SAME frame content.
+		const frames: string[] = [];
+		globalThis.WebSocket = class RecordingWs {
+			static readonly CONNECTING = 0;
+			static readonly OPEN = 1;
+			static readonly CLOSING = 2;
+			static readonly CLOSED = 3;
+			readyState = RecordingWs.OPEN;
+			onopen?: () => void;
+			onmessage?: (ev: unknown) => void;
+			onerror?: () => void;
+			onclose?: (ev: { reason: string }) => void;
+			constructor(_url: string) {
+				// Open AFTER construction: the backend attaches `onopen`
+				// synchronously post-constructor, so a constructor-fired
+				// `onopen` would land on the empty hook and the hello would
+				// never be sent.
+				queueMicrotask(() => this.onopen?.());
+			}
+			send(data: unknown) {
+				frames.push(String(data));
+			}
+			close() {
+				this.readyState = RecordingWs.CLOSED;
+			}
+		} as unknown as typeof WebSocket;
+		try {
+			await startModule(
+				[{ name: "eth0", addresses: ["127.0.0.1"] }],
+				{ enabled: true, listenPortBase: 45955 },
+			);
+			const enc = {
+				encoderId: "enc-force",
+				ip: "127.0.0.1",
+				wsPort: 8123,
+				proto: 1,
+				discoveredAt: { udp: Date.now() },
+				lastSeen: Date.now(),
+			};
+			noteEncoder(enc);
+			mod.onEncoderAnnounced(enc);
+			await until(() =>
+				frames.some((f) => (JSON.parse(f) as { type: string }).type === "hello"),
+			);
+			const hellos = () =>
+				frames
+					.map((f) => JSON.parse(f) as { type: string })
+					.filter((m) => m.type === "hello").length;
+			// The connect hello is the only frame so far; nothing about the
+			// interface set has changed…
+			expect(hellos()).toBe(1);
+			// …yet the first sweep pass (its forced refresh window is open
+			// since start) must re-send the identical snapshot.
+			await mod.runEncoderSweep();
+			expect(hellos()).toBe(2);
+			// A second, non-forced sweep (window still closed) is a no-op.
+			await mod.runEncoderSweep();
+			expect(hellos()).toBe(2);
+			await cfg.stop?.();
+		} finally {
+			globalThis.WebSocket = RealWebSocket;
+		}
+	});
+
 	test("a carrier drop (IP kept) is pushed as interface_down, its return as interface_up", async () => {
 		// Fixture sysfs: the "eth1" carrier can be flipped without touching
 		// the machine, exactly like a pulled cable (the address lingers).
