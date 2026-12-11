@@ -1,3 +1,10 @@
+# [14.3.0](https://github.com/majklovec/ctrlirl/compare/v14.2.0...v14.3.0) (2026-12-11)
+
+
+### Features
+
+* **deb:** add systemd unit and maintainer scripts ([8211b4b](https://github.com/majklovec/ctrlirl/commit/8211b4b26e902da6c855781bb05405f65bbf0d1c))
+
 # [14.2.0](https://github.com/majklovec/ctrlirl/compare/v14.1.0...v14.2.0) (2026-12-11)
 
 
