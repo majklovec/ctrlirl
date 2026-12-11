@@ -1,3 +1,10 @@
+# [13.2.0](https://github.com/majklovec/ctrlirl/compare/v13.1.0...v13.2.0) (2026-12-11)
+
+
+### Features
+
+* **statistics:** add summary cards and calendar ([641c338](https://github.com/majklovec/ctrlirl/commit/641c338426bf5d59ea51e08b93e5b67b905acc79))
+
 # [13.1.0](https://github.com/majklovec/ctrlirl/compare/v13.0.5...v13.1.0) (2026-12-11)
 
 
