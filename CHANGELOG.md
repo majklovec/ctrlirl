@@ -1,3 +1,10 @@
+# [14.4.0](https://github.com/majklovec/ctrlirl/compare/v14.3.0...v14.4.0) (2026-12-12)
+
+
+### Features
+
+* **network:** add per-interface throughput view ([f4aa6da](https://github.com/majklovec/ctrlirl/commit/f4aa6daab5b5cb80be980dee3c122331ced721d4))
+
 # [14.3.0](https://github.com/majklovec/ctrlirl/compare/v14.2.0...v14.3.0) (2026-12-11)
 
 
