@@ -5,21 +5,21 @@
  * the encoder; the link columns sit muted until/unless stats arrive).
  */
 import "./styles.css";
-import { Badge, Card, Sparkline, type Child } from "@ui/components/";
+import { Badge, Card, type Child, Sparkline } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import { formatBitrate, formatSpeed, since } from "@ui/util";
-import m from "mithril";
+import type m from "mithril";
+import type {
+	CtrlinkStreamerRuntimeStatus,
+	CtrlinkStreamerTunnelStatus,
+} from "../../../shared/contracts/ctrlink_streamer";
 import type {
 	DeviceDashboardWidget,
 	FrontendModule,
 } from "../../../shared/contracts/frontend_module";
-import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
-import type {
-	CtrlinkStreamerTunnelStatus,
-	CtrlinkStreamerRuntimeStatus,
-} from "../../../shared/contracts/ctrlink_streamer";
+import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
 import log from "./log";
 import { defaultRouteRowIndex } from "./route_view";
 import type { Iface, NetworkStatus, SrtlaLinkStats } from "./types";
@@ -69,11 +69,19 @@ const seriesHistory = new WeakMap<
 >();
 
 /** The recorded trend for one (series, interface) on one connection. */
-const seriesOf = (host: DeviceCard, key: SeriesKey, ip: string): SeriesSample[] =>
-	seriesHistory.get(host)?.get(key)?.get(ip) ?? [];
+const seriesOf = (
+	host: DeviceCard,
+	key: SeriesKey,
+	ip: string,
+): SeriesSample[] => seriesHistory.get(host)?.get(key)?.get(ip) ?? [];
 
 /** Append one sample, trimming each series to the sparkline window. */
-function pushSample(host: DeviceCard, key: SeriesKey, ip: string, v: number): void {
+function pushSample(
+	host: DeviceCard,
+	key: SeriesKey,
+	ip: string,
+	v: number,
+): void {
 	let bySeries = seriesHistory.get(host);
 	if (!bySeries) {
 		bySeries = new Map();
@@ -421,16 +429,16 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 	);
 	// The encoder's own self-announce freshness (how recently it told the
 	// relays it's here) — encoder role only; mirrors the relay card.
-	const selfAnnounceRow = streamer?.runtime ? (
-		groupHeader(
-			"grp:self",
-			<>
-				<span class="muted">{t("dev.net_self_announce")}</span>{" "}
-				mDNS {since(streamer.runtime.lastMdnsAnnounceAt)} · UDP{" "}
-				{since(streamer.runtime.lastUdpAnnounceAt)}
-			</>,
-		)
-	) : null;
+	const selfAnnounceRow = streamer?.runtime
+		? groupHeader(
+				"grp:self",
+				<>
+					<span class="muted">{t("dev.net_self_announce")}</span> mDNS{" "}
+					{since(streamer.runtime.lastMdnsAnnounceAt)} · UDP{" "}
+					{since(streamer.runtime.lastUdpAnnounceAt)}
+				</>,
+			)
+		: null;
 	const tbodyRows: m.Vnode[] = [
 		...(selfAnnounceRow ? [selfAnnounceRow] : []),
 		groupHeader("grp:own", t("dev.own_interfaces")),
@@ -461,7 +469,8 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 						{r.hostname ? <small class="muted"> · {r.host}</small> : null}
 						{r.lastSeen ? (
 							<small class="muted" title={t("dev.net_last_seen")}>
-								{" "}· {since(r.lastSeen)}
+								{" "}
+								· {since(r.lastSeen)}
 							</small>
 						) : null}
 					</>,
@@ -472,10 +481,7 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 						)
 					: [
 							<tr key={`grpnone:${r.host}`}>
-								<td
-									colspan={3 + BOND_COLUMNS + LINK_COLUMNS}
-									class="muted"
-								>
+								<td colspan={3 + BOND_COLUMNS + LINK_COLUMNS} class="muted">
 									{t("dev.mstun_none")}
 								</td>
 							</tr>,

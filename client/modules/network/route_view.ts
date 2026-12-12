@@ -8,6 +8,7 @@ export function defaultRouteRowIndex(
     if (!routeInterface) return -1;
     return interfaces.findIndex(
         ({ iface, ip }) =>
-            iface === routeInterface && (!routeSourceIp || ip === routeSourceIp),
+            iface === routeInterface &&
+            (!routeSourceIp || ip === routeSourceIp),
     );
 }
