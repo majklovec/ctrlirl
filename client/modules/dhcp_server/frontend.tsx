@@ -58,9 +58,7 @@ function leasesTable(leases: DhcpLease[]): m.Children {
 		<table class="dhcp-table">
 			<thead>
 				<tr>
-					<th>
-						<a href="http://{t('dev.dhcp.ip')}">{t("dev.dhcp.ip")}</a>
-					</th>
+					<th>{t("dev.dhcp.ip")}</th>
 					<th>{t("dev.dhcp.hostname")}</th>
 					<th>{t("dev.dhcp.mac")}</th>
 					<th>{t("dev.dhcp.expires")}</th>
@@ -69,7 +67,9 @@ function leasesTable(leases: DhcpLease[]): m.Children {
 			<tbody>
 				{leases.map((lease, i) => (
 					<tr key={i}>
-						<td>{lease.ip}</td>
+						<td>
+							<a href={`http://${lease.ip}`}>{lease.ip}</a>
+						</td>
 						<td>{lease.hostname || "—"}</td>
 						<td>{lease.mac}</td>
 						<td>{expiresLabel(lease)}</td>
