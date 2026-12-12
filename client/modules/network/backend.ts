@@ -25,6 +25,8 @@ import {
     requireString,
 } from "../../../shared/params";
 import type { ModuleCore } from "../../backend/module_core";
+import { ROLES } from "../../../shared/registry";
+import { roleServesModule } from "../../../shared/roles";
 import log from "./log";
 import {
     bindRouting,
@@ -43,11 +45,28 @@ import {
     startInterfaceMonitor,
     stopInterfaceMonitor,
 } from "./routing";
+import {
+    createTrafficSampler,
+    machineInterfaces,
+} from "./traffic";
 import type { Iface, Modem, ModemConfig, ModemSource } from "./types";
 
 /** Core bag, bound at discovery and re-filled at start (a module never imports the core). */
 let core: ModuleCore;
 let modemSource: ModemSource;
+
+/** The `network.traffic` event: per-interface transfer rates, sampled at
+ * 1 Hz on the roles that display live throughput (the relay — its
+ * interfaces carry the encoder stream), pushed to the network card. */
+const TRAFFIC_EVENT = "network.traffic";
+let trafficSampler: ReturnType<typeof createTrafficSampler> | undefined;
+let trafficUnsub: (() => void) | undefined;
+
+/** Serve the transfer-rate view? The ctrlink_relay module is the relay
+ * role's signature module — the role's own module list answers, the module
+ * never names a role (same rule the frontend card gates on). */
+const servesTraffic = (): boolean =>
+    roleServesModule(ROLES, core.role(), "ctrlink_relay");
 
 /**
  * The Ctrlink relays this device (encoder) has learned about, keyed by host.
@@ -146,7 +165,7 @@ const registration: BackendModule<ModuleCore> = {
     title: "Network",
     dependencies: ["modems"],
     methods: ["interfaces.list", "modems.select", "modems.toggle"],
-    events: [],
+    events: [TRAFFIC_EVENT],
     log,
     bind(c) {
         core = c;
@@ -160,8 +179,26 @@ const registration: BackendModule<ModuleCore> = {
         // comes up while it runs (boot: DHCP, modems dialing) would otherwise
         // be missed and the bond's consumers would stay stale.
         startInterfaceMonitor();
+        // The relay's transfer-rate view (network card's Rx/Tx columns): a
+        // 1 Hz sample of the interfaces' byte counters, re-targeted whenever
+        // the interface set changes, pushed as `network.traffic`.
+        if (servesTraffic()) {
+            const emit = ctx.emit;
+            trafficSampler = createTrafficSampler((rates) =>
+                emit(TRAFFIC_EVENT, { rates, at: Date.now() }),
+            );
+            trafficSampler.setInterfaces(machineInterfaces());
+            trafficSampler.start();
+            trafficUnsub = onInterfaceChange(() =>
+                trafficSampler?.setInterfaces(machineInterfaces()),
+            );
+        }
     },
     async stop() {
+        trafficUnsub?.();
+        trafficUnsub = undefined;
+        trafficSampler?.stop();
+        trafficSampler = undefined;
         await stopInterfaceMonitor();
     },
     async dispatch(method, p) {

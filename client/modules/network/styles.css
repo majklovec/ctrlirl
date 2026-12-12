@@ -28,7 +28,9 @@
 }
 @container dash-widget (max-width: 486px) {
     th.is-signal,
-    td.is-signal {
+    td.is-signal,
+    th.traffic-col,
+    td.traffic-col {
         display: none;
     }
     /* Compact: small padding/font and a wrapping interface name keep the

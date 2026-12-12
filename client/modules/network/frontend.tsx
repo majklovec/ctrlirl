@@ -9,7 +9,9 @@ import { Badge, Card, type Child, Sparkline } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import { formatBitrate, formatSpeed, since } from "@ui/util";
-import type m from "mithril";
+
+// biome-ignore lint/style/useImportType: <explanation>
+import m from "mithril";
 import type {
 	CtrlinkStreamerRuntimeStatus,
 	CtrlinkStreamerTunnelStatus,
@@ -52,6 +54,21 @@ function statsFrame(
 	return frame;
 }
 
+/** The newest `network.traffic` push: the relay-role backend's 1 Hz
+ * per-interface transfer-rate samples. */
+interface TrafficFrame {
+	at: number;
+	rates: { iface: string; rxBytesPerSec: number; txBytesPerSec: number }[];
+}
+
+function trafficFrame(host: DeviceCard): TrafficFrame | undefined {
+	const entry = host.st.events.get("network.traffic");
+	if (!entry) return undefined;
+	const data = entry.data as TrafficFrame | undefined;
+	if (!data || !Array.isArray(data.rates)) return undefined;
+	return data;
+}
+
 const SERIES_WINDOW = 60;
 /** One sparkline sample: ms timestamp + the measured value. */
 interface SeriesSample {
@@ -59,9 +76,11 @@ interface SeriesSample {
 	v: number;
 }
 /** The sparkline fields tracked per interface: the live SRTLA link metrics
- * (keyed by the link source IP) plus the interface signal quality (keyed by
- * interface name, as it comes from the OS status, not the SRTLA push). */
-type SeriesKey = "bitrate" | "rtt" | "inflight" | "signal";
+ * (keyed by the link source IP), the interface signal quality (keyed by
+ * interface name, as it comes from the OS status, not the SRTLA push) and —
+ * on the relay role — the interface's transfer rates (the `network.traffic`
+ * push, also keyed by interface name). */
+type SeriesKey = "bitrate" | "rtt" | "inflight" | "signal" | "rx" | "tx";
 /** Per-connection trend history: series key → interface key → samples. */
 const seriesHistory = new WeakMap<
 	DeviceCard,
@@ -212,7 +231,32 @@ function linkCells(
 	];
 }
 
-function linkHeader(showBond: boolean): m.Vnode {
+/** One direction's transfer-rate cell: a sparkline of the recent 1 Hz
+ * samples plus the current rate — the interface's live throughput (relay
+ * role, from the `network.traffic` push), same design as the ctrlink relay
+ * card's Speed column. `undefined` until the first sample arrives. */
+function trafficCell(
+	host: DeviceCard,
+	key: "rx" | "tx",
+	iface: string,
+	v: number | undefined,
+): m.Vnode {
+	const dirTitle = t(key === "rx" ? "dev.th.rx_title" : "dev.th.tx_title");
+	return (
+		<td class="traffic-col num" title={dirTitle}>
+			{v !== undefined ? (
+				<span class="spark-cell">
+					<Sparkline points={seriesOf(host, key, iface)} title={dirTitle} />
+					{formatBitrate(v)}
+				</span>
+			) : (
+				<span class="muted">—</span>
+			)}
+		</td>
+	);
+}
+
+function linkHeader(showBond: boolean, showTraffic: boolean): m.Vnode {
 	const th = (text: string, title?: string, cls?: string) => (
 		<th class={`link-col ${cls ?? ""}`.trim()} title={title}>
 			{text}
@@ -225,6 +269,16 @@ function linkHeader(showBond: boolean): m.Vnode {
 				<th class="is-iface">{t("dev.th.interface")}</th>
 				<th class="is-signal">{t("dev.signal")}</th>
 				<th class="is-network">{t("dev.th.network")}</th>
+				{showTraffic ? (
+					<th class="traffic-col num is-rx" title={t("dev.th.rx_title")}>
+						{t("dev.th.rx")}
+					</th>
+				) : null}
+				{showTraffic ? (
+					<th class="traffic-col num is-tx" title={t("dev.th.tx_title")}>
+						{t("dev.th.tx")}
+					</th>
+				) : null}
 				{th(t("dev.th.link"))}
 				{th(t("mgmt.th_bitrate"))}
 				{th("RTT", undefined, "is-rtt")}
@@ -249,8 +303,10 @@ function tunnelRow(
 	host: DeviceCard,
 	selected: Set<string>,
 	showBond: boolean,
+	showTraffic: boolean,
 	tun: CtrlinkStreamerTunnelStatus,
 	links: Map<string, SrtlaLinkStats>,
+	traffic: Map<string, { rxBytesPerSec: number; txBytesPerSec: number }>,
 	total: number,
 ): m.Vnode {
 	const busyKey = `iface:${tun.interfaceName}`;
@@ -281,6 +337,22 @@ function tunnelRow(
 			</td>
 			<td class="is-signal">—</td>
 			<td class="is-network">—</td>
+			{showTraffic
+				? trafficCell(
+						host,
+						"rx",
+						tun.interfaceName,
+						traffic.get(tun.interfaceName)?.rxBytesPerSec,
+					)
+				: null}
+			{showTraffic
+				? trafficCell(
+						host,
+						"tx",
+						tun.interfaceName,
+						traffic.get(tun.interfaceName)?.txBytesPerSec,
+					)
+				: null}
 			{linkCells(host, links.get(tun.interfaceAddress), total)}
 		</tr>
 	);
@@ -297,7 +369,17 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 	const selected = new Set(
 		showBond ? (status.selected ?? []).map((i: Iface) => i.iface) : [],
 	);
+	// The transfer-rate columns: the relay's own uplink throughput — the same
+	// live-traffic view the ctrlink relay card shows, on every interface.
+	const showTraffic = roleServes(host.st.status?.role, "ctrlink_relay");
+	const traffic = new Map(
+		(trafficFrame(host)?.rates ?? []).map((r) => [
+			r.iface,
+			{ rxBytesPerSec: r.rxBytesPerSec, txBytesPerSec: r.txBytesPerSec },
+		]),
+	);
 	const BOND_COLUMNS = showBond ? 1 : 0;
+	const TRAFFIC_COLUMNS = showTraffic ? 2 : 0;
 	const frame = statsFrame(host);
 	const live = frame?.data.stats ?? null;
 	const stale = !!live && frame?.at && Date.now() - frame.at > STATS_STALE_MS;
@@ -381,6 +463,22 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 				</td>
 				<td class="is-signal">{signal(host, i.iface, i.signalQuality)}</td>
 				<td class="is-network">{network || "—"}</td>
+				{showTraffic
+					? trafficCell(
+							host,
+							"rx",
+							i.iface,
+							traffic.get(i.iface)?.rxBytesPerSec,
+						)
+					: null}
+				{showTraffic
+					? trafficCell(
+							host,
+							"tx",
+							i.iface,
+							traffic.get(i.iface)?.txBytesPerSec,
+						)
+					: null}
 				{linkCells(host, links.get(i.ip), total)}
 			</tr>
 		);
@@ -424,7 +522,9 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 	// Mithril's fragment rule happy (one keyed-fragment child).
 	const groupHeader = (key: string, label: m.Children): m.Vnode => (
 		<tr class="iface-group-header" key={key}>
-			<th colspan={3 + BOND_COLUMNS + LINK_COLUMNS}>{label}</th>
+			<th colspan={3 + BOND_COLUMNS + TRAFFIC_COLUMNS + LINK_COLUMNS}>
+				{label}
+			</th>
 		</tr>
 	);
 	// The encoder's own self-announce freshness (how recently it told the
@@ -446,7 +546,10 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 			? rows
 			: [
 					<tr key="own:empty">
-						<td colspan={3 + BOND_COLUMNS + LINK_COLUMNS} class="muted">
+						<td
+							colspan={3 + BOND_COLUMNS + TRAFFIC_COLUMNS + LINK_COLUMNS}
+							class="muted"
+						>
 							{t("dev.no_interfaces")}
 						</td>
 					</tr>,
@@ -477,11 +580,23 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 				),
 				...(relTuns.length
 					? relTuns.map((tun) =>
-							tunnelRow(host, selected, showBond, tun, links, total),
+							tunnelRow(
+								host,
+								selected,
+								showBond,
+								showTraffic,
+								tun,
+								links,
+								traffic,
+								total,
+							),
 						)
 					: [
 							<tr key={`grpnone:${r.host}`}>
-								<td colspan={3 + BOND_COLUMNS + LINK_COLUMNS} class="muted">
+								<td
+									colspan={3 + BOND_COLUMNS + TRAFFIC_COLUMNS + LINK_COLUMNS}
+									class="muted"
+								>
 									{t("dev.mstun_none")}
 								</td>
 							</tr>,
@@ -505,7 +620,7 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 			}
 		>
 			<table class={live ? "" : "no-stats"}>
-				{linkHeader(showBond)}
+				{linkHeader(showBond, showTraffic)}
 				<tbody>{tbodyRows}</tbody>
 			</table>
 		</Card>
@@ -542,6 +657,16 @@ const networkModule: FrontendModule = {
 				pushSample(host, "bitrate", l.ip, l.bitrate_bytes_per_sec || 0);
 				pushSample(host, "rtt", l.ip, l.rtt_ms || 0);
 				pushSample(host, "inflight", l.ip, l.in_flight || 0);
+			}
+			return;
+		}
+		// Relay-role transfer rates → per-interface (by name) sparklines.
+		if (event === "network.traffic") {
+			const frame = data as TrafficFrame | undefined;
+			if (!frame || !Array.isArray(frame.rates)) return;
+			for (const r of frame.rates) {
+				pushSample(host, "rx", r.iface, r.rxBytesPerSec);
+				pushSample(host, "tx", r.iface, r.txBytesPerSec);
 			}
 			return;
 		}
