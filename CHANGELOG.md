@@ -1,3 +1,10 @@
+## [14.4.1](https://github.com/majklovec/ctrlirl/compare/v14.4.0...v14.4.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **dhcp_server:** link lease IPs in the table rows ([1c66540](https://github.com/majklovec/ctrlirl/commit/1c66540d1df93122ed8bccbc551e2c3413db20d8))
+
 # [14.4.0](https://github.com/majklovec/ctrlirl/compare/v14.3.0...v14.4.0) (2026-12-12)
 
 
