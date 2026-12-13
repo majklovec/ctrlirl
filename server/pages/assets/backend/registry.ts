@@ -22,6 +22,15 @@ export const ROOT_NAME = "Root";
 const MAX_NAME_LENGTH = 200;
 const MAX_FOLDER_DEPTH = 16;
 export const MAX_FILE_SIZE = 200 * 1024 * 1024;
+/** Ids per `IN (…)` list: well under SQLite's bound-parameter limit. */
+const IN_LIST_MAX = 500;
+
+function chunks<T>(items: readonly T[], size = IN_LIST_MAX): T[][] {
+	const out: T[][] = [];
+	for (let i = 0; i < items.length; i += size)
+		out.push(items.slice(i, i + size));
+	return out;
+}
 
 export interface AssetFolder {
 	id: string;
@@ -240,48 +249,79 @@ export function createAssets({
 			and(filesIn(project, folderId), eq(assetFiles.name, name)),
 		) > 0;
 
-	const toFolder = (project: string, row: FolderRow): AssetFolder => ({
-		id: row.id,
-		parentId: row.parentId,
-		name: row.name,
-		createdAt: row.createdAt,
-		hasChildren: count(assetFolders, childrenOf(project, row.id)) > 0,
-		fileCount: count(assetFiles, filesIn(project, row.id)),
-	});
+	/**
+	 * The project's rows of `table` counted per `owner` column value: one
+	 * grouped statement. `ids` narrows it to those owners; without it the
+	 * whole project is counted.
+	 */
+	function countsBy(
+		table: typeof assetFolders | typeof assetFiles,
+		owner: typeof assetFolders.parentId | typeof assetFiles.folderId,
+		project: string,
+		ids?: string[],
+	): Map<string | null, number> {
+		const inProject = eq(table.projectId, project);
+		const rows = database
+			.select({ owner, n: sql<number>`count(*)` })
+			.from(table)
+			.where(ids ? and(inProject, inArray(owner, ids)) : inProject)
+			.groupBy(owner)
+			.all();
+		return new Map(rows.map((row) => [row.owner, row.n]));
+	}
 
-	function rootFolder(project: string): AssetFolder {
+	/** The API shape of folder rows: each gains its subfolder and file counts. */
+	function toFolders(project: string, rows: FolderRow[]): AssetFolder[] {
+		if (rows.length === 0) return [];
+		const ids =
+			rows.length <= IN_LIST_MAX ? rows.map((row) => row.id) : undefined;
+		const subfolders = countsBy(
+			assetFolders,
+			assetFolders.parentId,
+			project,
+			ids,
+		);
+		const files = countsBy(assetFiles, assetFiles.folderId, project, ids);
+		return rows.map((row) => ({
+			id: row.id,
+			parentId: row.parentId,
+			name: row.name,
+			createdAt: row.createdAt,
+			hasChildren: (subfolders.get(row.id) ?? 0) > 0,
+			fileCount: files.get(row.id) ?? 0,
+		}));
+	}
+
+	const toFolder = (project: string, row: FolderRow): AssetFolder =>
+		toFolders(project, [row])[0];
+
+	/** The project's root folder row, created on first access. */
+	function ensureRoot(project: string): FolderRow {
 		const existing = database
 			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
 			.where(rootOf(project))
 			.get();
-		if (existing) return toFolder(project, existing);
-		const id = randomUUID();
-		const ts = now();
-		database
-			.insert(assetFolders)
-			.values({
-				id,
-				projectId: project,
-				parentId: null,
-				name: ROOT_NAME,
-				createdAt: ts,
-			})
-			.run();
-		return toFolder(project, {
-			id,
+		if (existing) return existing;
+		const root: FolderRow = {
+			id: randomUUID(),
 			projectId: project,
 			parentId: null,
 			name: ROOT_NAME,
-			createdAt: ts,
-		});
+			createdAt: now(),
+		};
+		database.insert(assetFolders).values(root).run();
+		return root;
 	}
+
+	const rootFolder = (project: string): AssetFolder =>
+		toFolder(project, ensureRoot(project));
 
 	function listFolders(
 		project: string,
 		parentId: string | null,
 	): AssetFolder[] {
-		if (parentId === null) rootFolder(project);
+		if (parentId === null) ensureRoot(project);
 		const rows = database
 			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
@@ -290,7 +330,7 @@ export function createAssets({
 			)
 			.orderBy(byName(assetFolders.name))
 			.all();
-		return rows.map((row) => toFolder(project, row));
+		return toFolders(project, rows);
 	}
 
 	function allFolders(project: string): AssetFolder[] {
@@ -299,7 +339,7 @@ export function createAssets({
 			.from(assetFolders)
 			.where(eq(assetFolders.projectId, project))
 			.all();
-		return rows.map((row) => toFolder(project, row));
+		return toFolders(project, rows);
 	}
 
 	function createFolder(
@@ -377,46 +417,63 @@ export function createAssets({
 		return toFolder(project, getFolder(project, folderId));
 	}
 
+	/** `folderId` and every folder below it, in one recursive statement. */
+	function subtreeIds(project: string, folderId: string): string[] {
+		// UNION (not UNION ALL) drops repeats, so a corrupt parent loop ends.
+		// CROSS JOIN pins the join order: each found folder looks its children
+		// up in the (project, parent) index. Left to the planner, every step
+		// scans all of the project's folders.
+		const rows = database.all<{ id: string }>(sql`
+			WITH RECURSIVE subtree(id) AS (
+				SELECT ${folderId}
+				UNION
+				SELECT ${assetFolders.id} FROM subtree CROSS JOIN ${assetFolders}
+				WHERE ${assetFolders.projectId} = ${project}
+					AND ${assetFolders.parentId} = subtree.id
+			)
+			SELECT id FROM subtree
+		`);
+		return rows.map((row) => row.id);
+	}
+
 	function deleteFolder(project: string, folderId: string): void {
 		const folder = getFolder(project, folderId);
 		if (folder.parentId === null)
 			throw new ApiError("The root folder cannot be deleted");
-		// Walk the subtree breadth-first: the folder plus all descendants.
-		const doomed = new Set<string>([folderId]);
-		const queue = [folderId];
-		while (queue.length) {
-			const id = queue.shift();
-			if (id === undefined) break;
-			const children = database
-				.select({ id: assetFolders.id })
-				.from(assetFolders)
-				.where(childrenOf(project, id))
-				.all();
-			for (const child of children) {
-				if (!doomed.has(child.id)) {
-					doomed.add(child.id);
-					queue.push(child.id);
-				}
-			}
-		}
+		const doomed = subtreeIds(project, folderId);
 		// The disk file names are the file ids — collect them while the rows
 		// still exist.
-		const doomedIds = [...doomed];
-		const doomedFileIds = database
-			.select({ id: assetFiles.id })
-			.from(assetFiles)
-			.where(
-				and(
-					eq(assetFiles.projectId, project),
-					inArray(assetFiles.folderId, doomedIds),
-				),
-			)
-			.all()
-			.map((r) => r.id);
+		const doomedFileIds = chunks(doomed).flatMap((ids) =>
+			database
+				.select({ id: assetFiles.id })
+				.from(assetFiles)
+				.where(
+					and(
+						eq(assetFiles.projectId, project),
+						inArray(assetFiles.folderId, ids),
+					),
+				)
+				.all()
+				.map((file) => file.id),
+		);
 		database.transaction((t) => {
-			for (const id of doomed) {
-				t.delete(assetFiles).where(filesIn(project, id)).run();
-				t.delete(assetFolders).where(folderIs(project, id)).run();
+			for (const ids of chunks(doomed)) {
+				t.delete(assetFiles)
+					.where(
+						and(
+							eq(assetFiles.projectId, project),
+							inArray(assetFiles.folderId, ids),
+						),
+					)
+					.run();
+				t.delete(assetFolders)
+					.where(
+						and(
+							eq(assetFolders.projectId, project),
+							inArray(assetFolders.id, ids),
+						),
+					)
+					.run();
 			}
 		});
 		for (const id of doomedFileIds) removeDiskFile(id);
@@ -543,39 +600,38 @@ export function createAssets({
 		project: string,
 		kind: "image" | "video" | "audio",
 	): (AssetFile & { path: string })[] {
-		rootFolder(project);
+		ensureRoot(project);
 		const folders = database
 			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
 			.where(eq(assetFolders.projectId, project))
 			.all();
-		const byId = new Map(folders.map((f) => [f.id, f]));
-		const prefix = `${kind}/`;
+		const files = database
+			.select(FILE_COLUMNS)
+			.from(assetFiles)
+			.where(
+				and(
+					eq(assetFiles.projectId, project),
+					like(assetFiles.mimeType, `${kind}/%`),
+				),
+			)
+			.orderBy(byName(assetFiles.name))
+			.all();
+		// Both grouped in query order, so each folder's files stay sorted.
+		const subfoldersOf = Map.groupBy(folders, (folder) => folder.parentId);
+		const filesOf = Map.groupBy(files, (file) => file.folderId);
 		const out: (AssetFile & { path: string })[] = [];
 		// Walk the tree depth-first; `path` is the folder chain without the
 		// root folder itself (its name is constant).
 		const walk = (folderId: string, trail: string[]): void => {
-			const folder = byId.get(folderId);
-			if (!folder) return;
-			const files = database
-				.select(FILE_COLUMNS)
-				.from(assetFiles)
-				.where(
-					and(
-						filesIn(project, folderId),
-						like(assetFiles.mimeType, `${prefix}%`),
-					),
-				)
-				.orderBy(byName(assetFiles.name))
-				.all();
-			for (const file of files) out.push({ ...file, path: trail.join("/") });
-			const children = folders
-				.filter((f) => f.parentId === folderId)
-				.sort((a, b) => a.name.localeCompare(b.name));
+			for (const file of filesOf.get(folderId) ?? [])
+				out.push({ ...file, path: trail.join("/") });
+			const children = (subfoldersOf.get(folderId) ?? []).sort((a, b) =>
+				a.name.localeCompare(b.name),
+			);
 			for (const child of children) walk(child.id, [...trail, child.name]);
 		};
-		for (const root of folders.filter((f) => f.parentId === null))
-			walk(root.id, []);
+		for (const root of subfoldersOf.get(null) ?? []) walk(root.id, []);
 		out.sort((a, b) => (a.path + a.name).localeCompare(b.path + b.name));
 		return out;
 	}
