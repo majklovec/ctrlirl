@@ -22,6 +22,7 @@ import {
 	useToast,
 } from "@ui/components/";
 import { ServerNav } from "../../../shell/nav";
+import { onProjectChanged } from "../../../shell/project_select";
 import { confirmDialog } from "@ui/components/confirm";
 import { Icon } from "@ui/components/icons";
 import { RenameInput } from "@ui/components/rename_input";
@@ -778,7 +779,7 @@ const assetsPage: m.Component = {
 };
 
 // Rescope to the newly selected project when the shell selector changes it.
-window.addEventListener("project-changed", () => {
+onProjectChanged(() => {
 	void init();
 });
 

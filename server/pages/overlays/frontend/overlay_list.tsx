@@ -19,6 +19,7 @@ import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
 import { ServerNav } from "../../../shell/nav";
+import { onProjectChanged } from "../../../shell/project_select";
 import {
 	copyOverlayUrl,
 	createOverlay,
@@ -224,7 +225,7 @@ const overlayListPage: m.Component = {
 };
 
 // Rescope to the newly selected project when the shell selector changes it.
-window.addEventListener("project-changed", () => {
+onProjectChanged(() => {
 	void load();
 });
 

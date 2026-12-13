@@ -33,13 +33,11 @@ interface ErrorBody {
 	code?: number;
 }
 
-/**
- * The localStorage key the shell's project selector persists the active
- * project id under (see `server/shell/project_select.tsx`, which owns the UI).
- * Duplicated here rather than imported: `shared/ui` must not reach into page
- * code, and the selector is the single writer of this key.
- */
-const ACTIVE_PROJECT_KEY = "activeProjectId";
+/** The localStorage key the active project id is persisted under. Defined
+ * here so both the API client's reader and the shell's selector
+ * (`server/shell/project_select.tsx`, the single writer) share one; the
+ * dependency runs page → shared, never the other way. */
+export const ACTIVE_PROJECT_KEY = "activeProjectId";
 /** The management APIs that are project-scoped and accept `?project=`. */
 const PROJECT_SCOPED_ROUTES = [
 	"/api/dashboards",

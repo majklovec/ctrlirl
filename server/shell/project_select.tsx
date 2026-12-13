@@ -12,15 +12,13 @@
  * Shell-owned: it talks to the API over HTTP only (the shell never imports
  * page code — the projects page just consumes the same storage key).
  */
-import { apiTry } from "@ui/api_client";
+import { ACTIVE_PROJECT_KEY, apiTry } from "@ui/api_client";
 import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 import m from "mithril";
 import "./project_select.css";
 
-/** The localStorage key of the active project id. */
-export const ACTIVE_PROJECT_KEY = "activeProjectId";
 /** The global event an active-project change is broadcast as. */
 export const PROJECT_CHANGED_EVENT = "project-changed";
 
@@ -60,6 +58,23 @@ export function setActiveProjectId(id: string | null): void {
 		new CustomEvent(PROJECT_CHANGED_EVENT, { detail: { projectId: id } }),
 	);
 	m.redraw();
+}
+
+/** The detail an active-project change is broadcast with. */
+export interface ProjectChange {
+	/** The newly active project id, `null` when the selection was cleared. */
+	projectId: string | null;
+}
+
+/** Subscribe to active-project changes (the selector's rescope signal); the
+ * returned function detaches the listener. */
+export function onProjectChanged(
+	listener: (change: ProjectChange) => void,
+): () => void {
+	const wrapped = (event: Event): void =>
+		listener((event as CustomEvent<ProjectChange>).detail);
+	window.addEventListener(PROJECT_CHANGED_EVENT, wrapped);
+	return () => window.removeEventListener(PROJECT_CHANGED_EVENT, wrapped);
 }
 
 function select(id: string): void {

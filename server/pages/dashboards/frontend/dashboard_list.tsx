@@ -25,6 +25,7 @@ import { mountPage } from "@ui/util";
 import m from "mithril";
 import type { ServerDashboard } from "../../../../shared/contracts/wire";
 import { serverLive } from "../../../shell/live";
+import { onProjectChanged } from "../../../shell/project_select";
 import { dashboardViewUrl } from "./dashboard_urls";
 
 const state = {
@@ -45,7 +46,7 @@ serverLive.on({
 });
 
 // Rescope to the newly selected project when the shell's selector changes it.
-window.addEventListener("project-changed", () => {
+onProjectChanged(() => {
 	void refresh();
 });
 

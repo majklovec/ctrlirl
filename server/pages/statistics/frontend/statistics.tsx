@@ -25,7 +25,10 @@ import m from "mithril";
 import { mergeChartSeries } from "../../../../shared/chart_series";
 import { serverLive } from "../../../shell/live";
 import { ServerNav } from "../../../shell/nav";
-import { getActiveProjectId } from "../../../shell/project_select";
+import {
+	getActiveProjectId,
+	onProjectChanged,
+} from "../../../shell/project_select";
 import { StreamingCalendar } from "./streaming_calendar";
 import "./statistics.css";
 
@@ -280,11 +283,8 @@ function summaryTable(): m.Children {
 	);
 }
 
-/** The project selector's switch handler, kept so `onremove` can detach it. */
-const onProjectChanged = (): void => {
-	void refresh();
-};
 let offFeed: (() => void) | null = null;
+let offProjectChanged: (() => void) | null = null;
 
 const statisticsPage: m.Component = {
 	oncreate() {
@@ -294,13 +294,16 @@ const statisticsPage: m.Component = {
 		offFeed = serverLive.on({ channels: () => void refresh() });
 		// The project selector switched project: rescope the records (the
 		// calendar refetches itself via its changed specs attr).
-		window.addEventListener("project-changed", onProjectChanged);
+		offProjectChanged = onProjectChanged(() => {
+			void refresh();
+		});
 		void refresh();
 	},
 	onremove() {
 		offFeed?.();
 		offFeed = null;
-		window.removeEventListener("project-changed", onProjectChanged);
+		offProjectChanged?.();
+		offProjectChanged = null;
 	},
 	view: () => (
 		<Page nav={<ServerNav active="statistics" />} title={t("statistics.title")}>

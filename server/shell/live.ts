@@ -6,7 +6,7 @@
  * Handlers are plain subscribers — callers redraw themselves. */
 
 import { RpcClient, socketUrl } from "@ui/services/rpc";
-import { getActiveProjectId } from "./project_select";
+import { getActiveProjectId, onProjectChanged } from "./project_select";
 import type {
 	DeviceSummary,
 	ServerDashboard,
@@ -103,7 +103,7 @@ rpc.on("close", () => {
 // Rescope the shared feed to the newly selected project: drop the socket so
 // the auto-reconnect opens against `/dashboards/ws?project=<new>`, and the
 // fresh snapshot replaces the maintained device/dashboard lists.
-window.addEventListener("project-changed", () => {
+onProjectChanged(() => {
 	rpc.reconnect();
 });
 
