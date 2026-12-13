@@ -196,10 +196,14 @@ export interface LedControl {
  *
  * `add`/`remove`/`list` expose programmatic uplinks: an entry is merged into
  * the uplinks file alongside the detected bond IPs (deduplicated, extras
- * last) and `onChanged` handlers fire when the file changes. The bond
- * selection wins: an entry whose `source` sits on an interface excluded from
- * the bond stays out of the file. `source` must be a valid IPv4 literal —
- * `add` rejects anything else. */
+ * last) and `onChanged` handlers fire when the file changes. Two gates keep
+ * an entry from stalling the consumer (its SRTLA sender binds every source
+ * IP *locally*): the bond selection wins (an entry whose `source` sits on
+ * an interface excluded from the bond stays out of the file), and so does
+ * liveness — an entry whose `source` sits on no interface at all (an
+ * interface that has vanished, e.g. an unplugged modem's TUN) is withheld
+ * until the address appears again, no re-registration needed. `source` must
+ * be a valid IPv4 literal — `add` rejects anything else. */
 export interface Uplinks {
 	/** The uplinks file path the consumers bond their SRTLA sender over. */
 	file(): string;

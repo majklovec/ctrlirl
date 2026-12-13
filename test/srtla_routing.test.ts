@@ -126,19 +126,46 @@ describe("uplinks file follows the bond selection", () => {
 
 	test("a programmatic uplink is merged into the live selection, not the file's old lines", async () => {
 		// A previous run's bond IP, a stale uplink id and an excluded
-		// interface's IP: none of them may be carried forward.
+		// interface's IP: none of them may be carried forward. The extra's
+		// source must sit on a live interface (the liveness gate) — here it
+		// also happens to be a bonded one, deduped to a single line.
 		writeFileSync(file, "192.168.9.9\nctrlink:tun:rltun0_eno2\n10.0.0.5\n");
+		liveFixture.push(["rltun0_eno2", "10.90.0.1"]);
 		bind(["usb0"]);
 		await addProgrammaticUplink("extra", "10.90.0.1");
 		expect(onDisk()).toBe("192.168.1.10\n10.90.0.1\n");
 		expect(handlerRuns).toBe(1);
 	});
 
-	test("removing a programmatic uplink drops its IP from the file", async () => {
+	test("an uplink whose interface vanished leaves the file, and returns with it", async () => {
+		liveFixture.push(["rltun0_eno2", "10.90.0.1"]);
 		bind();
 		await addProgrammaticUplink("extra", "10.90.0.1");
 		expect(onDisk()).toBe("192.168.1.10\n10.0.0.5\n10.90.0.1\n");
+
+		// The interface holding the source address disappears (an unplugged
+		// dongle, a torn-down TUN): the SRTLA sender could never bind that
+		// source, so the line must stop being written — a stale IP failed
+		// the bind at every stream start and stalled the whole data path.
+		liveFixture.pop();
+		await ensureUplinksFile();
+		expect(onDisk()).toBe("192.168.1.10\n10.0.0.5\n");
+
+		// The interface returns: the registration is kept and the line is
+		// re-derived within one sync — no second `add` needed.
+		liveFixture.push(["rltun0_eno2", "10.90.0.1"]);
+		await ensureUplinksFile();
+		expect(onDisk()).toBe("192.168.1.10\n10.0.0.5\n10.90.0.1\n");
+
+		// `remove` drops the registration itself: with the interface bonded
+		// out of the selection, nothing re-adds the line when it returns.
+		liveFixture.pop();
+		await ensureUplinksFile();
+		expect(onDisk()).toBe("192.168.1.10\n10.0.0.5\n");
 		await removeProgrammaticUplink("extra");
+		liveFixture.push(["rltun0_eno2", "10.90.0.1"]);
+		bind(["rltun0_eno2"]); // excluded: only a registration could write it
+		await ensureUplinksFile();
 		expect(onDisk()).toBe("192.168.1.10\n10.0.0.5\n");
 	});
 

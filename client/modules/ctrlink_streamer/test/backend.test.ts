@@ -659,6 +659,44 @@ describe("ctrlink_streamer", () => {
 		expect(encoderTunnelStateForTest().vifs).toHaveLength(0);
 	});
 
+	test("a vif whose TUN netdev vanished is torn down and rebuilt", async () => {
+		const { uplinks } = await setup();
+		const built: string[] = [];
+		setVifFactory((opts) => {
+			built.push(opts.name);
+			return Promise.resolve(fakeVif(opts));
+		});
+		// The kernel TUN netdev can disappear (an external `ip link del`, a
+		// modem-driven reset) while the userspace transport still reports
+		// running. The reconcile must notice the dead netdev, tear the vif
+		// down and rebuild it — its uplink registration points the SRTLA
+		// sender at an address it can never bind otherwise.
+		let netdevGone = false;
+		setVifCommandRunner(async (cmd, ...args) => {
+			if ([cmd, ...args].join(" ") === "ip link show dev rltun0_eth0")
+				return { stdout: "", exitCode: netdevGone ? 1 : 0 };
+			return { stdout: "", exitCode: 0 };
+		});
+		mod.onRelayWsMessage("relay-1", {
+			type: "hello",
+			relay_id: "relay-1",
+			proto: 1,
+			interfaces: [iface("eth0", "198.51.100.9", 4000, "up", 0)],
+		});
+		await awaitVifs(1);
+		expect(built).toEqual(["rltun0_eth0"]);
+
+		netdevGone = true;
+		await mod.syncEncoderTunnels();
+		await Bun.sleep(20);
+		expect(built).toEqual(["rltun0_eth0", "rltun0_eth0"]);
+		expect(encoderTunnelStateForTest().vifs).toHaveLength(1);
+		// The rebuild kept the same vif IP, so the registration is intact.
+		expect(uplinks.added).toHaveLength(1);
+		expect(uplinks.removed).toEqual([]);
+		await up().stop();
+	});
+
 	test("teardown stops the vifs and unregisters their uplinks", async () => {
 		const { uplinks } = await setup();
 		mod.onRelayWsMessage("relay-1", {

@@ -199,7 +199,20 @@ export async function reconcileEncoderTunnels(
 		// notices `isRunning() === false`, so a silently-dead path recovers
 		// on the pass that first observes it.
 		for (const [uplink, d] of desired) {
-			const existing = vifs.get(uplink);
+			let existing = vifs.get(uplink);
+			// The userspace transport can stay "running" while the kernel TUN
+			// netdev is gone (an external `ip link del`, a modem-driven reset,
+			// a network-manager teardown). Such a vif is bookkeeping fiction:
+			// its uplink registration points the SRTLA sender at an address it
+			// can never bind. Force a teardown so the rebuild below (and the
+			// registration cleanup in `syncVifUplinks`) converge on reality.
+			if (existing && !(await netdevExists(existing.name))) {
+				log.warn(
+					`${existing.name}'s TUN netdev is gone — tearing the vif down to rebuild it`,
+				);
+				await teardownVif(uplink);
+				existing = undefined;
+			}
 			// A vif whose dial endpoint, port and vif IP are unchanged and
 			// whose transport is alive is kept. The only field that may drift
 			// WITHOUT a rebuild is `relayId` — the relay identity the network
@@ -250,6 +263,19 @@ async function transportSourceIp(
 		return routeSrc(stdout);
 	} catch {
 		return undefined;
+	}
+}
+
+/** Whether the kernel still has the vif's TUN netdev. Best-effort: a runner
+ * that fails or cannot answer is treated as "exists" — a false negative here
+ * would tear down a healthy vif, which is worse than missing a dead one
+ * (the srtla module's liveness withholding covers the residue). */
+async function netdevExists(name: string): Promise<boolean> {
+	try {
+		const { exitCode } = await commandRunner("ip", "link", "show", "dev", name);
+		return exitCode === 0;
+	} catch {
+		return true;
 	}
 }
 

@@ -556,11 +556,13 @@ async function syncUplinksFile(known?: {
 	return withUplinksLock(async () => {
 		// The IP list needs no modem details: skip the ModemManager lookups.
 		const all = known?.all ?? (await netIfaces.detect([]));
+		const live = new Set(all.map((i) => i.ip));
 		const selected = known?.selected ?? netIfaces.selected(all);
 		const ips = selected.map((i) => i.ip);
 		const lines = uplinksLines(
 			ips,
 			all.filter((i) => !selected.includes(i)).map((i) => i.ip),
+			live,
 		);
 		const content = lines.map((line) => `${line}\n`).join("");
 		const onDisk = await Bun.file(uplinksFilePath)
@@ -568,6 +570,7 @@ async function syncUplinksFile(known?: {
 			.catch(() => null);
 		const previous = core.config.DRY_RUN ? (dryRunUplinks ?? onDisk) : onDisk;
 		const changed = previous !== content;
+		logStaleExtras(all);
 		if (!changed) return { ips, lines, changed };
 		if (core.config.DRY_RUN) {
 			dryRunUplinks = content;
@@ -736,22 +739,57 @@ type UplinkExtra = { source: string; label?: string };
 /** Programmatic uplinks keyed by stable id (e.g. `ctrlink:tun:rltun0_eth0`). */
 const extraUplinks = new Map<string, UplinkExtra>();
 
+/** Ids of extras currently withheld for a dead source (log dedup: one
+ * warning per registration until the source goes live again). */
+const staleWarned = new Set<string>();
+
+/** Warn once per registration whose source no live interface holds. A
+ * stale extra is *withheld from the file* (see `uplinksLines`), never
+ * fatal; when the interface returns with the same address the next
+ * resync writes it back automatically — no re-registration needed. */
+function logStaleExtras(all: Iface[]): void {
+	const live = new Set(all.map((i) => i.ip));
+	for (const [id, extra] of extraUplinks) {
+		if (live.has(extra.source)) {
+			staleWarned.delete(id);
+			continue;
+		}
+		if (staleWarned.has(id)) continue;
+		staleWarned.add(id);
+		log.warn(
+			`Uplink ${id} (${extra.source}) is stale — no interface holds the address; withheld from the uplinks file until it returns`,
+		);
+	}
+}
+
 /** The uplinks file line set = selected bond IPs + programmatic extras.
- * The file carries the extras' *source* IPs (the SRTLA sender dials them), never
- * their ids; a source that is also a bonded IP is written once. An extra
- * whose source sits on an interface the user took out of the bond
- * (`unselectedIps`) is left out: the selection wins over a registration
- * (e.g. an excluded CtrLink TUN the streamer re-registers on every start).
+ * The file carries the extras' *source* IPs (the SRTLA sender binds them
+ * locally and dials), never their ids; a source that is also a bonded IP
+ * is written once. Two gates keep a registration from stalling the
+ * consumer's data path:
+ *  - **liveness** (`liveIps`): an extra whose source sits on no interface
+ *    is withheld — the sender could never bind it (the incident this
+ *    guards against: an LTE dongle unplugged, its `rltun0_*` TUN gone, the
+ *    stale TUN IP failing `bind: cannot assign requested address` on every
+ *    stream start). The registration itself is kept, so the address is
+ *    written again within one resync interval after the interface returns
+ *    with it. The set is optional: the pure derivation without a liveness
+ *    view (unit tests) trusts the registrations as before.
+ *  - **selection** (`unselectedIps`): the bond selection wins over a
+ *    registration (an excluded CtrLink TUN the streamer re-registers on
+ *    every start).
  * Exported as a test seam. */
 export function uplinksLines(
 	ips: string[],
 	unselectedIps: string[] = [],
+	liveIps?: ReadonlySet<string>,
 ): string[] {
 	const merged = [
 		...ips,
 		...[...extraUplinks.values()]
 			.map((e) => e.source)
-			.filter((source) => !unselectedIps.includes(source)),
+			.filter((source) => !unselectedIps.includes(source))
+			.filter((source) => liveIps === undefined || liveIps.has(source)),
 	];
 	return merged.filter((ip, i, all) => all.indexOf(ip) === i);
 }
@@ -765,6 +803,13 @@ export async function addProgrammaticUplink(
 	if (!id) throw new Error("uplink id is required");
 	if (!/^\d+\.\d+\.\d+\.\d+$/.test(source))
 		throw new Error(`uplink source ${JSON.stringify(source)} is not IPv4`);
+	// No liveness gate here on purpose: the registration is remembered and
+	// `syncUplinksAndNotify` below derives the file — which withholds a
+	// source no interface holds until it appears (see `uplinksLines` +
+	// `logStaleExtras`). Adding before the TUN's address is visible in a
+	// detection pass therefore lands correctly within one resync interval,
+	// and a source that goes away stops being written without dropping the
+	// registration the owner still holds.
 	extraUplinks.set(id, { source, label });
 	await syncUplinksAndNotify();
 }
