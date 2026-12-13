@@ -54,7 +54,7 @@ import { isPlainObject } from "../../../../shared/util";
 import { apiGuard, notFound } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
-import { scopedProject } from "../../../core/project_scope";
+import { rolesForMethod, scopedProject } from "../../../core/project_scope";
 import { event } from "../../../core/runtime";
 import type { Assets } from "../../assets/backend/registry";
 import { ApiError, type Overlays, overlayRuntimeTopic } from "./registry";
@@ -126,9 +126,6 @@ export function mountOverlayRoutes(
 	const { auth, capabilities, frontend } = s;
 	const access = capabilities.require<ProjectAccess>("projectAccess");
 
-	/** Any member may read a project's overlays; editing needs editor+. */
-	const READ_ROLES = ["viewer", "editor", "owner"] as const;
-	const EDIT_ROLES = ["editor", "owner"] as const;
 	const overlayApi = authenticatedHandler(auth, (request, user) =>
 		apiGuard(() => {
 			const url = new URL(request.url);
@@ -136,7 +133,7 @@ export function mountOverlayRoutes(
 				access,
 				url,
 				user,
-				request.method === "GET" ? READ_ROLES : EDIT_ROLES,
+				rolesForMethod(request.method),
 			);
 			return overlays.api(request, url, projectId);
 		}),

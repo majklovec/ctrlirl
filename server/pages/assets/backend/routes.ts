@@ -29,7 +29,11 @@ import type {
 	ProjectAccess,
 	ProjectRole,
 } from "../../../core/contracts";
-import { scopedProject } from "../../../core/project_scope";
+import {
+	EDIT_ROLES,
+	READ_ROLES,
+	scopedProject,
+} from "../../../core/project_scope";
 import type { AssetFile, AssetFolder, Assets } from "./registry";
 
 const FOLDER_ID_RE = /^\/api\/assets\/folders\/([\w-]{1,64})$/;
@@ -40,10 +44,6 @@ const notFound = (): Response =>
 	Response.json({ ok: false, error: "Not found", code: 404 });
 
 const fileOut = (f: AssetFile): Record<string, unknown> => ({ ...f });
-
-/** Read assets of any project the request's user can see; edits need editor+. */
-const READ_ROLES = ["viewer", "editor", "owner"] as const;
-const EDIT_ROLES = ["editor", "owner"] as const;
 
 export function mountAssetRoutes(
 	routes: Elysia,

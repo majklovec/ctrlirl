@@ -15,11 +15,8 @@ import type {
 	ProjectAccess,
 	ProjectChannels,
 } from "../../../core/contracts";
-import { scopedProject } from "../../../core/project_scope";
+import { READ_ROLES, scopedProject } from "../../../core/project_scope";
 import type { StatisticsStore } from "./store";
-
-/** Statistics is read-only; any project role may view it. */
-const READ_ROLES = ["viewer", "editor", "owner"] as const;
 
 function parseTime(value: string | null): number | null {
 	if (value === null || value.trim() === "") return null;

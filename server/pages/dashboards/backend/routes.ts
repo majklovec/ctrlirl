@@ -8,14 +8,10 @@ import { Elysia } from "elysia";
 import { apiGuard } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
-import { scopedProject } from "../../../core/project_scope";
+import { rolesForMethod, scopedProject } from "../../../core/project_scope";
 import type { createDashboards } from "./registry";
 
 type Dashboards = ReturnType<typeof createDashboards>;
-
-/** View any dashboard the request's project can read; edit needs editor+. */
-const READ_ROLES = ["viewer", "editor", "owner"] as const;
-const EDIT_ROLES = ["editor", "owner"] as const;
 
 export function mountDashboardRoutes(
 	routes: Elysia,
@@ -52,7 +48,7 @@ export function mountDashboardRoutes(
 						access,
 						url,
 						user,
-						request.method === "GET" ? READ_ROLES : EDIT_ROLES,
+						rolesForMethod(request.method),
 					);
 					return dashboards.dashApi(request, url, projectId);
 				}),
@@ -67,7 +63,7 @@ export function mountDashboardRoutes(
 						access,
 						url,
 						user,
-						request.method === "GET" ? READ_ROLES : EDIT_ROLES,
+						rolesForMethod(request.method),
 					);
 					return dashboards.dashApi(request, url, projectId);
 				}),

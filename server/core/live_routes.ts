@@ -7,7 +7,6 @@
 import { Elysia } from "elysia";
 import { originAllowed, text, upgradeRequired } from "../../shared/http";
 import { widgetHubSnapshot } from "../../shared/registry";
-import { projectParam } from "../../shared/project_param";
 import type { PageServices, ProjectAccess, ProjectChannels } from "./contracts";
 import {
 	channelsTopic,
@@ -16,13 +15,11 @@ import {
 	event,
 	WIDGET_HUB_TOPIC,
 } from "./runtime";
+import { READ_ROLES, requestedProject } from "./project_scope";
 import {
 	authenticatedHandler,
 	unauthenticatedResponse,
 } from "./auth/authenticated";
-
-/** Any member of the project may subscribe to its live feed. */
-const READ_ROLES = ["viewer", "editor", "owner"] as const;
 
 interface DashboardsFeed {
 	dashboardsFor(project: string): unknown;
@@ -52,8 +49,7 @@ export function liveFeedRoutes(s: PageServices) {
 				// The feed is per-project: `?project=` (the shell's active
 				// project) else the user's Personal project.
 				const access = capabilities.require<ProjectAccess>("projectAccess");
-				const projectId =
-					projectParam(new URL(request.url)) ?? access.personalProjectId(user);
+				const projectId = requestedProject(access, new URL(request.url), user);
 				try {
 					access.requireRole(user, projectId, READ_ROLES);
 				} catch {

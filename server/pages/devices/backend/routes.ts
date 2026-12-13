@@ -16,7 +16,6 @@ import {
 	text,
 	upgradeRequired,
 } from "../../../../shared/http";
-import { projectParam } from "../../../../shared/project_param";
 import { modulePage } from "../../../../shared/registry";
 import { socketMessage } from "../../../../shared/socket_message";
 import { apiErrorResponse, apiGuard } from "../../../core/api";
@@ -26,16 +25,17 @@ import {
 } from "../../../core/auth/authenticated";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
 import { renderServerMetrics } from "../../../core/metrics";
-import { scopedProject } from "../../../core/project_scope";
+import {
+	READ_ROLES,
+	requestedProject,
+	scopedProject,
+} from "../../../core/project_scope";
 import { ID_RE, LOCAL_PROJECT_ID, type WsData } from "../../../core/runtime";
 import { socketAdapter } from "../../../core/socket";
 import type { DeviceMetricsStore } from "./metrics_store";
 import type { createDevices } from "./registry";
 
 type Devices = ReturnType<typeof createDevices>;
-
-/** Any member of the project may view its devices. */
-const ALL_ROLES = ["viewer", "editor", "owner"] as const;
 
 /**
  * `GET /metrics` — the Prometheus scrape endpoint. Auth is the project's
@@ -95,7 +95,7 @@ function deviceListRoutes(s: PageServices, devices: Devices) {
 						access,
 						new URL(request.url),
 						user,
-						ALL_ROLES,
+						READ_ROLES,
 					);
 					return Response.json(devices.summaries(projectId));
 				}),
@@ -161,7 +161,7 @@ function devicePageRoutes(s: PageServices, devices: Devices) {
 		authenticatedHandler(auth, (request, user) =>
 			apiGuard(() => {
 				const url = new URL(request.url);
-				const projectId = scopedProject(access, url, user, ALL_ROLES);
+				const projectId = scopedProject(access, url, user, READ_ROLES);
 				const path = url.pathname;
 				const sub = path.match(DEVICE_SUBPATH_RE);
 				const modulePageName = sub ? modulePage(sub[2]) : undefined;
@@ -223,9 +223,9 @@ function deviceViewerRoutes(s: PageServices, devices: Devices) {
 		user: string,
 	): ViewerData | Response {
 		const url = new URL(request.url);
-		const projectId = projectParam(url) ?? access.personalProjectId(user);
+		const projectId = requestedProject(access, url, user);
 		try {
-			access.requireRole(user, projectId, ALL_ROLES);
+			access.requireRole(user, projectId, READ_ROLES);
 		} catch (err: unknown) {
 			return apiErrorResponse(err);
 		}
