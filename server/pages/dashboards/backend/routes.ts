@@ -6,7 +6,10 @@
  */
 import { Elysia } from "elysia";
 import { apiGuard } from "../../../core/api";
-import { authenticatedHandler } from "../../../core/auth/authenticated";
+import {
+	authenticatedHandler,
+	authenticatedPage,
+} from "../../../core/auth/authenticated";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
 import { rolesForMethod, scopedProject } from "../../../core/project_scope";
 import type { createDashboards } from "./registry";
@@ -21,23 +24,18 @@ export function mountDashboardRoutes(
 	const { auth, capabilities, frontend } = s;
 	const access = capabilities.require<ProjectAccess>("projectAccess");
 	routes
-		.get(
-			"/dashboards/",
-			authenticatedHandler(auth, () => frontend.htmlResponse("dashboard_list")),
-		)
+		.get("/dashboards/", authenticatedPage(auth, frontend, "dashboard_list"))
 		.get(
 			"/dashboards/view/*",
-			authenticatedHandler(auth, () => frontend.htmlResponse("dashboard_view")),
+			authenticatedPage(auth, frontend, "dashboard_view"),
 		)
 		.get(
 			"/dashboards/edit/*",
-			authenticatedHandler(auth, () =>
-				frontend.htmlResponse("dashboard_update"),
-			),
+			authenticatedPage(auth, frontend, "dashboard_update"),
 		)
 		.get(
 			"/dashboards/add/*",
-			authenticatedHandler(auth, () => frontend.htmlResponse("dashboard_add")),
+			authenticatedPage(auth, frontend, "dashboard_add"),
 		)
 		.all(
 			"/api/dashboards",

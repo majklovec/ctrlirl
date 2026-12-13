@@ -6,6 +6,8 @@ export function accountRoutes(auth: Auth, frontend: Frontend) {
 	return new Elysia({ name: "control-account" })
 		.get(
 			"/profile",
+			// Spelled out: test/pages.test.ts finds the shell pages by scanning
+			// core for htmlResponse("<page>").
 			authenticatedHandler(auth, () => frontend.htmlResponse("profile")),
 		)
 		.get(

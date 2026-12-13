@@ -21,6 +21,7 @@ import { socketMessage } from "../../../../shared/socket_message";
 import { apiErrorResponse, apiGuard } from "../../../core/api";
 import {
 	authenticatedHandler,
+	authenticatedPage,
 	unauthenticatedResponse,
 } from "../../../core/auth/authenticated";
 import type { PageServices, ProjectAccess } from "../../../core/contracts";
@@ -81,9 +82,7 @@ function metricsRoutes(s: PageServices, store: DeviceMetricsStore) {
 function deviceListRoutes(s: PageServices, devices: Devices) {
 	const { auth, capabilities, frontend } = s;
 	const access = capabilities.require<ProjectAccess>("projectAccess");
-	const page = authenticatedHandler(auth, () =>
-		frontend.htmlResponse("device_list"),
-	);
+	const page = authenticatedPage(auth, frontend, "device_list");
 	return new Elysia({ name: "control-device-list" })
 		.get("/", page)
 		.get("/devices/", page)

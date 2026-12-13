@@ -1,4 +1,4 @@
-import type { Auth } from "../contracts";
+import type { Auth, Frontend } from "../contracts";
 
 export function unauthenticatedResponse(
 	auth: Auth,
@@ -23,4 +23,13 @@ export function authenticatedHandler<T>(
 		if (!user) return unauthenticatedResponse(auth, request);
 		return handler(request, user);
 	};
+}
+
+/** The handler of a route that serves one bundled HTML page to a signed-in user. */
+export function authenticatedPage(
+	auth: Auth,
+	frontend: Frontend,
+	page: string,
+) {
+	return authenticatedHandler(auth, () => frontend.htmlResponse(page));
 }

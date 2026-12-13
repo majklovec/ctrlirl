@@ -29,7 +29,10 @@
 import { Elysia } from "elysia";
 import { ApiError } from "../../../../shared/params";
 import { jsonRoute as run, notFound, readJsonObject } from "../../../core/api";
-import { authenticatedHandler } from "../../../core/auth/authenticated";
+import {
+	authenticatedHandler,
+	authenticatedPage,
+} from "../../../core/auth/authenticated";
 import type { PageServices } from "../../../core/contracts";
 import type { InviteRole, Projects } from "./registry";
 
@@ -49,18 +52,9 @@ export function mountProjectRoutes(
 	};
 
 	routes
-		.get(
-			"/projects/",
-			authenticatedHandler(auth, () => frontend.htmlResponse("projects_list")),
-		)
-		.get(
-			"/projects/join/*",
-			authenticatedHandler(auth, () => frontend.htmlResponse("projects_list")),
-		)
-		.get(
-			"/projects/:id/",
-			authenticatedHandler(auth, () => frontend.htmlResponse("projects_view")),
-		)
+		.get("/projects/", authenticatedPage(auth, frontend, "projects_list"))
+		.get("/projects/join/*", authenticatedPage(auth, frontend, "projects_list"))
+		.get("/projects/:id/", authenticatedPage(auth, frontend, "projects_view"))
 		.get(
 			"/api/projects",
 			authenticatedHandler(auth, (_request, user) =>

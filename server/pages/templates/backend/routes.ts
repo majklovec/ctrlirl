@@ -14,7 +14,10 @@
 import { Elysia } from "elysia";
 import { ApiError } from "../../../../shared/params";
 import { jsonRoute as run, notFound, readJsonObject } from "../../../core/api";
-import { authenticatedHandler } from "../../../core/auth/authenticated";
+import {
+	authenticatedHandler,
+	authenticatedPage,
+} from "../../../core/auth/authenticated";
 import type { PageServices } from "../../../core/contracts";
 import type {
 	TemplateDetail,
@@ -36,10 +39,7 @@ export function mountTemplateRoutes(
 	});
 
 	routes
-		.get(
-			"/templates/",
-			authenticatedHandler(auth, () => frontend.htmlResponse("template_list")),
-		)
+		.get("/templates/", authenticatedPage(auth, frontend, "template_list"))
 		.get(
 			"/api/templates",
 			authenticatedHandler(auth, () =>

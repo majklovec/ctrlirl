@@ -51,7 +51,10 @@ import { upgradeRequired } from "../../../../shared/http";
 import { socketMessage } from "../../../../shared/socket_message";
 import { isPlainObject } from "../../../../shared/util";
 import { apiGuard, notFound } from "../../../core/api";
-import { authenticatedHandler } from "../../../core/auth/authenticated";
+import {
+	authenticatedHandler,
+	authenticatedPage,
+} from "../../../core/auth/authenticated";
 import type {
 	Frontend,
 	PageServices,
@@ -148,13 +151,10 @@ export function mountOverlayRoutes(
 		auth.projectForToken(runtimeToken(request));
 
 	routes
-		.get(
-			"/overlays/",
-			authenticatedHandler(auth, () => frontend.htmlResponse("overlay_list")),
-		)
+		.get("/overlays/", authenticatedPage(auth, frontend, "overlay_list"))
 		.get(
 			"/overlays/edit/*",
-			authenticatedHandler(auth, () => frontend.htmlResponse("overlay_update")),
+			authenticatedPage(auth, frontend, "overlay_update"),
 		)
 		// before /overlay/:id — the static paths must win over the scene id
 		.get("/overlay/:id/variables", ({ request, params }) =>

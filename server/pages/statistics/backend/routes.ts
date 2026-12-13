@@ -9,7 +9,10 @@
  */
 import { Elysia } from "elysia";
 import { apiGuard } from "../../../core/api";
-import { authenticatedHandler } from "../../../core/auth/authenticated";
+import {
+	authenticatedHandler,
+	authenticatedPage,
+} from "../../../core/auth/authenticated";
 import type {
 	PageServices,
 	ProjectAccess,
@@ -46,10 +49,7 @@ export function mountStatisticsRoutes(
 		return specs;
 	};
 
-	routes.get(
-		"/statistics/",
-		authenticatedHandler(auth, () => frontend.htmlResponse("statistics")),
-	);
+	routes.get("/statistics/", authenticatedPage(auth, frontend, "statistics"));
 
 	routes.get(
 		"/api/statistics",

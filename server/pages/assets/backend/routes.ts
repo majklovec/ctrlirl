@@ -23,7 +23,10 @@
 import { Elysia } from "elysia";
 import { ApiError } from "../../../../shared/params";
 import { apiGuard, jsonRoute as run, readJsonObject } from "../../../core/api";
-import { authenticatedHandler } from "../../../core/auth/authenticated";
+import {
+	authenticatedHandler,
+	authenticatedPage,
+} from "../../../core/auth/authenticated";
 import type {
 	PageServices,
 	ProjectAccess,
@@ -59,10 +62,7 @@ export function mountAssetRoutes(
 		roles: readonly ProjectRole[],
 	): string => scopedProject(access, new URL(request.url), user, roles);
 	routes
-		.get(
-			"/assets/",
-			authenticatedHandler(auth, () => frontend.htmlResponse("assets_list")),
-		)
+		.get("/assets/", authenticatedPage(auth, frontend, "assets_list"))
 		.get(
 			"/api/assets/folders",
 			authenticatedHandler(auth, (request, user) => {
