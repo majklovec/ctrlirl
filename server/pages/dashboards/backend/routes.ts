@@ -23,6 +23,19 @@ export function mountDashboardRoutes(
 ): void {
 	const { auth, capabilities, frontend } = s;
 	const access = capabilities.require<ProjectAccess>("projectAccess");
+	/** The editor API: a GET needs a member, anything else an editor. */
+	const dashboardApi = authenticatedHandler(auth, (request, user) =>
+		apiGuard(() => {
+			const url = new URL(request.url);
+			const projectId = scopedProject(
+				access,
+				url,
+				user,
+				rolesForMethod(request.method),
+			);
+			return dashboards.dashApi(request, url, projectId);
+		}),
+	);
 	routes
 		.get("/dashboards/", authenticatedPage(auth, frontend, "dashboard_list"))
 		.get(
@@ -37,34 +50,6 @@ export function mountDashboardRoutes(
 			"/dashboards/add/*",
 			authenticatedPage(auth, frontend, "dashboard_add"),
 		)
-		.all(
-			"/api/dashboards",
-			authenticatedHandler(auth, (request, user) =>
-				apiGuard(() => {
-					const url = new URL(request.url);
-					const projectId = scopedProject(
-						access,
-						url,
-						user,
-						rolesForMethod(request.method),
-					);
-					return dashboards.dashApi(request, url, projectId);
-				}),
-			),
-		)
-		.all(
-			"/api/dashboards/*",
-			authenticatedHandler(auth, (request, user) =>
-				apiGuard(() => {
-					const url = new URL(request.url);
-					const projectId = scopedProject(
-						access,
-						url,
-						user,
-						rolesForMethod(request.method),
-					);
-					return dashboards.dashApi(request, url, projectId);
-				}),
-			),
-		);
+		.all("/api/dashboards", dashboardApi)
+		.all("/api/dashboards/*", dashboardApi);
 }
