@@ -21,30 +21,30 @@ export const CHAT_TTS_RATE_OPTIONS = ["0.75", "0.85", "0.95", "1.0"] as const;
  * validation and the frontend editor): one channel per platform, then the
  * shared feed options, then the Czech TTS options. */
 export const CHAT_CONFIG_FIELDS = [
-    // Legacy per-platform channel entries: the widget's channels come from
-    // the project's global channel definitions now; kept as hidden fields so
-    // stored configs round-trip through validation unchanged.
-    { name: "youtube", type: "hidden" },
-    { name: "twitch", type: "hidden" },
-    { name: "tiktok", type: "hidden" },
-    { name: "kick", type: "hidden" },
-    "history",
-    { name: "order", type: "select", options: ["top", "bottom"] },
-    { name: "bannedMessages", type: "select", options: ["strike", "hide"] },
-    { name: "timestamps", type: "select", options: ["off", "on"] },
-    { name: "badges", type: "select", options: ["off", "on"] },
-    { name: "platformIcons", type: "select", options: ["auto", "on", "off"] },
-    {
-        name: "ttsEnabled",
-        type: "select",
-        options: ["off", "on"],
-    },
-    // Empty static options: the voice list is browser-discovered at runtime
-    // (the module's `configSelectOptions` fills it in, UI language first).
-    { name: "ttsVoice", type: "select", options: [] },
-    { name: "ttsRate", type: "select", options: CHAT_TTS_RATE_OPTIONS },
-    "ignoredWords",
-    "ignoredUsernames",
+	// Legacy per-platform channel entries: the widget's channels come from
+	// the project's global channel definitions now; kept as hidden fields so
+	// stored configs round-trip through validation unchanged.
+	{ name: "youtube", type: "hidden" },
+	{ name: "twitch", type: "hidden" },
+	{ name: "tiktok", type: "hidden" },
+	{ name: "kick", type: "hidden" },
+	"history",
+	{ name: "order", type: "select", options: ["top", "bottom"] },
+	{ name: "bannedMessages", type: "select", options: ["strike", "hide"] },
+	{ name: "timestamps", type: "select", options: ["off", "on"] },
+	{ name: "badges", type: "select", options: ["off", "on"] },
+	{ name: "platformIcons", type: "select", options: ["auto", "on", "off"] },
+	{
+		name: "ttsEnabled",
+		type: "select",
+		options: ["off", "on"],
+	},
+	// Empty static options: the voice list is browser-discovered at runtime
+	// (the module's `configSelectOptions` fills it in, UI language first).
+	{ name: "ttsVoice", type: "select", options: [] },
+	{ name: "ttsRate", type: "select", options: CHAT_TTS_RATE_OPTIONS },
+	"ignoredWords",
+	"ignoredUsernames",
 ] as const;
 
 /** Default visible history size — matches the backend rolling-history cap. */
@@ -59,14 +59,13 @@ export type ChatOrder = "top" | "bottom";
  * the frontend (the value renders as-is there).
  */
 export function historyLengthFromConfig(
-    config: Record<string, string> | undefined,
+	config: Record<string, string> | undefined,
 ): number {
-    const value = (config?.history ?? "").trim().replace(/^\D+|\s+$/g, "");
-    if (!value) return DEFAULT_HISTORY_LINES;
-    const n = parseInt(value, 10);
-    if (!Number.isFinite(n) || n < 1 || n > 10_000)
-        return DEFAULT_HISTORY_LINES;
-    return n;
+	const value = (config?.history ?? "").trim().replace(/^\D+|\s+$/g, "");
+	if (!value) return DEFAULT_HISTORY_LINES;
+	const n = parseInt(value, 10);
+	if (!Number.isFinite(n) || n < 1 || n > 10_000) return DEFAULT_HISTORY_LINES;
+	return n;
 }
 
 /**
@@ -74,10 +73,10 @@ export function historyLengthFromConfig(
  * is not "bottom" falls back to "top" (the historic default, newest first).
  */
 export function chatOrderFromConfig(
-    config: Record<string, string> | undefined,
+	config: Record<string, string> | undefined,
 ): ChatOrder {
-    const value = (config?.order ?? "").trim().toLowerCase();
-    return value === "bottom" ? "bottom" : "top";
+	const value = (config?.order ?? "").trim().toLowerCase();
+	return value === "bottom" ? "bottom" : "top";
 }
 
 /** How banned (moderated) messages present in the feed. */
@@ -89,10 +88,10 @@ export type ChatBannedMode = "strike" | "hide";
  * place but crossed out, so the removal is visible).
  */
 export function bannedMessagesFromConfig(
-    config: Record<string, string> | undefined,
+	config: Record<string, string> | undefined,
 ): ChatBannedMode {
-    const value = (config?.bannedMessages ?? "").trim().toLowerCase();
-    return value === "hide" ? "hide" : "strike";
+	const value = (config?.bannedMessages ?? "").trim().toLowerCase();
+	return value === "hide" ? "hide" : "strike";
 }
 
 /**
@@ -100,9 +99,9 @@ export function bannedMessagesFromConfig(
  * Anything that is not "on" falls back to "off" (the default: no timestamps).
  */
 export function chatTimestampsFromConfig(
-    config: Record<string, string> | undefined,
+	config: Record<string, string> | undefined,
 ): boolean {
-    return (config?.timestamps ?? "").trim().toLowerCase() === "on";
+	return (config?.timestamps ?? "").trim().toLowerCase() === "on";
 }
 
 /**
@@ -111,46 +110,46 @@ export function chatTimestampsFromConfig(
  * badges are shown).
  */
 export function chatBadgesFromConfig(
-    config: Record<string, string> | undefined,
+	config: Record<string, string> | undefined,
 ): boolean {
-    return (config?.badges ?? "").trim().toLowerCase() !== "off";
+	return (config?.badges ?? "").trim().toLowerCase() !== "off";
 }
 
 export function chatPlatformIconsFromConfig(
-    config: Record<string, string> | undefined,
-    platformCount: number,
+	config: Record<string, string> | undefined,
+	platformCount: number,
 ): boolean {
-    const value = (config?.platformIcons ?? "").trim().toLowerCase();
-    if (value === "on") return true;
-    if (value === "off") return false;
-    return platformCount > 1;
+	const value = (config?.platformIcons ?? "").trim().toLowerCase();
+	if (value === "on") return true;
+	if (value === "off") return false;
+	return platformCount > 1;
 }
 
 /** Normalize one platform channel value (lowercased, trimmed; "" when empty
  * or not a string — the channel list is parsed from stored JSON, so guard
  * against non-string values). */
 const channelPart = (value: string | undefined): string =>
-    (typeof value === "string" ? value : "").trim().toLowerCase();
+	(typeof value === "string" ? value : "").trim().toLowerCase();
 
 /** The channel for one platform from a widget's config ("" when the platform
  * channel is not filled). */
 export function platformChannel(
-    platform: (typeof CHAT_PLATFORMS)[number],
-    config: Record<string, string> | undefined,
+	platform: (typeof CHAT_PLATFORMS)[number],
+	config: Record<string, string> | undefined,
 ): string {
-    return channelPart(config?.[platform]);
+	return channelPart(config?.[platform]);
 }
 
 /** The hub specs from one widget's config: one `<platform>:<channel>` per
  * filled platform channel (empty platforms produce no spec, so the widget can
  * merge with other widgets that fill the same channel). */
 export function chatSpecsFromConfig(
-    config: Record<string, string> | undefined,
+	config: Record<string, string> | undefined,
 ): (string | null)[] {
-    return CHAT_PLATFORMS.map((platform) => {
-        const name = platformChannel(platform, config);
-        return name ? `${platform}:${name}` : null;
-    });
+	return CHAT_PLATFORMS.map((platform) => {
+		const name = platformChannel(platform, config);
+		return name ? `${platform}:${name}` : null;
+	});
 }
 
 // ── Czech TTS (text-to-speech) config parsing and filtering ─────────────────
@@ -159,45 +158,48 @@ export function chatSpecsFromConfig(
 
 /** One parsed TTS setting set, ready for the filter and the speech queue. */
 export interface ChatTtsConfig {
-    /** Whether TTS is on at all (`ttsEnabled` select; off = never speak). */
-    enabled: boolean;
-    /** A `voice.name` substring ("" = the module's preferred default voice). */
-    voice: string;
-    /** Speech rate (0.5–1.5); `1` when the config value is unusable. */
-    rate: number;
-    /** Lowercased comma-separated words — a message containing one is muted. */
-    words: string[];
-    /** Lowercased comma-separated usernames — their messages are muted. */
-    usernames: string[];
+	/** Whether TTS is on at all (`ttsEnabled` select; off = never speak). */
+	enabled: boolean;
+	/** A `voice.name` substring ("" = the module's preferred default voice). */
+	voice: string;
+	/** Speech rate (0.5–1.5); `1` when the config value is unusable. */
+	rate: number;
+	/** Lowercased comma-separated words — a message containing one is muted. */
+	words: string[];
+	/** Lowercased comma-separated usernames — their messages are muted. */
+	usernames: string[];
 }
 
 /** Split a comma-separated config value into trimmed, lowercased parts. */
 const csv = (value: string | undefined): string[] =>
-    (value ?? "")
-        .split(",")
-        .map((part) => part.trim().toLowerCase())
-        .filter((part) => part !== "");
+	(value ?? "")
+		.split(",")
+		.map((part) => part.trim().toLowerCase())
+		.filter((part) => part !== "");
 
 /**
  * A widget's TTS settings, validated from its config. Non-numeric rates fall
  * back to `1`; empty fields produce empty lists (nothing ignored).
  */
 export function chatTtsConfig(
-    config: Record<string, string> | undefined,
+	config: Record<string, string> | undefined,
 ): ChatTtsConfig {
-    const rawRate = parseFloat((config?.ttsRate ?? "").trim());
-    return {
-        enabled: (config?.ttsEnabled ?? "off").trim() === "on",
-        voice: (config?.ttsVoice ?? "").trim(),
-        rate: Number.isFinite(rawRate) && rawRate >= 0.5 && rawRate <= 1.5 ? rawRate : 1,
-        words: csv(config?.ignoredWords),
-        usernames: csv(config?.ignoredUsernames),
-    };
+	const rawRate = parseFloat((config?.ttsRate ?? "").trim());
+	return {
+		enabled: (config?.ttsEnabled ?? "off").trim() === "on",
+		voice: (config?.ttsVoice ?? "").trim(),
+		rate:
+			Number.isFinite(rawRate) && rawRate >= 0.5 && rawRate <= 1.5
+				? rawRate
+				: 1,
+		words: csv(config?.ignoredWords),
+		usernames: csv(config?.ignoredUsernames),
+	};
 }
 
 /** A platform message's text, trimmed ("" when absent). */
 const messageText = (message: { text?: string }): string =>
-    (message?.text ?? "").trim();
+	(message?.text ?? "").trim();
 
 /**
  * Decide whether a chat message should be read out loud. The checks run in a
@@ -211,19 +213,19 @@ const messageText = (message: { text?: string }): string =>
  *   6. the text contains a `words` entry (substring, case-insensitive)
  */
 export function chatTtsShouldSpeak(
-    message: { username?: string; text?: string },
-    config: ChatTtsConfig,
+	message: { username?: string; text?: string },
+	config: ChatTtsConfig,
 ): boolean {
-    if (!config.enabled) return false;
-    const text = messageText(message);
-    if (!text) return false;
-    if (text.startsWith("!")) return false;
-    if (/^(https?:\/\/|www\.)/i.test(text)) return false;
-    if (text.length > 200) return false;
+	if (!config.enabled) return false;
+	const text = messageText(message);
+	if (!text) return false;
+	if (text.startsWith("!")) return false;
+	if (/^(https?:\/\/|www\.)/i.test(text)) return false;
+	if (text.length > 200) return false;
 
-    const username = (message.username ?? "").trim().toLowerCase();
-    if (username && config.usernames.includes(username)) return false;
+	const username = (message.username ?? "").trim().toLowerCase();
+	if (username && config.usernames.includes(username)) return false;
 
-    const lower = text.toLowerCase();
-    return !config.words.some((word) => lower.includes(word));
+	const lower = text.toLowerCase();
+	return !config.words.some((word) => lower.includes(word));
 }

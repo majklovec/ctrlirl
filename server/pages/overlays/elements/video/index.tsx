@@ -170,13 +170,10 @@ export const videoElement: OverlayElementDef & OverlayElementSchema = {
 			// `read.bool` can't express a default of `true` (a missing key
 			// reads as `false`), so these flags keep their default unless the
 			// stored value is a real boolean.
-			muted:
-				typeof props.muted === "boolean" ? props.muted : d.muted,
+			muted: typeof props.muted === "boolean" ? props.muted : d.muted,
 			loop: typeof props.loop === "boolean" ? props.loop : d.loop,
 			autoplay:
-				typeof props.autoplay === "boolean"
-					? props.autoplay
-					: d.autoplay,
+				typeof props.autoplay === "boolean" ? props.autoplay : d.autoplay,
 		};
 	},
 };

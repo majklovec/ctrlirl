@@ -177,7 +177,12 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode<any, any> {
 	return m(LowerThirdBox, { props: element.props });
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
+function editForm({
+	element: e,
+	mutate,
+	variables,
+	variableUrl,
+}: ElementProps): Vnode {
 	const p = e.props;
 	// `interval` is only meaningful while rotating, so it is a conditional
 	// row — present in `rows` only when `rotate` is on (mirrors the original

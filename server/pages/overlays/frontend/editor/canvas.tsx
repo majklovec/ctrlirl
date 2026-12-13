@@ -1,10 +1,6 @@
 import { elementDef } from "../registry";
 import m from "mithril";
-import type {
-	Overlay,
-	OverlayElement,
-	Transform,
-} from "../../overlay";
+import type { Overlay, OverlayElement, Transform } from "../../overlay";
 import {
 	elementStyle,
 	resolveElement,

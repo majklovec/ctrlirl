@@ -47,9 +47,7 @@ function isConnected(pc: RTCPeerConnection): boolean {
 /** True only on a hard failure (not the transient `disconnected`). Same
  * `connectionState`-absent fallback as `isConnected`. */
 function isFailed(pc: RTCPeerConnection): boolean {
-	return (
-		pc.connectionState === "failed" || pc.iceConnectionState === "failed"
-	);
+	return pc.connectionState === "failed" || pc.iceConnectionState === "failed";
 }
 
 /**

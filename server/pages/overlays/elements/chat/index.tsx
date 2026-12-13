@@ -29,19 +29,9 @@ import { bindableForm } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
-import {
-	type ChatLine,
-	LiveChatFeed,
-} from "../../lib/live_chat_feed";
-import {
-	type ChannelRow,
-	normalizeChannelRows,
-} from "../../lib/schema_utils";
-import {
-	CHAT_BANNED_TYPE,
-	ChatFeedView,
-	type FeedLine,
-} from "./chat_render";
+import { type ChatLine, LiveChatFeed } from "../../lib/live_chat_feed";
+import { type ChannelRow, normalizeChannelRows } from "../../lib/schema_utils";
+import { CHAT_BANNED_TYPE, ChatFeedView, type FeedLine } from "./chat_render";
 
 /* ── chat (full live feed) ────────────────────────────────────────────── */
 export interface ChatProps {

@@ -81,7 +81,12 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	);
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
+function editForm({
+	element: e,
+	mutate,
+	variables,
+	variableUrl,
+}: ElementProps): Vnode {
 	const p = e.props;
 	const sp = { mutate, variables, variableUrl };
 	// The text content widget is `inlineEdit`, not a field, so the form only
@@ -149,8 +154,7 @@ function editForm({ element: e, mutate, variables, variableUrl }: ElementProps):
 						value={String(p.textAlign ?? "left")}
 						onchange={(ev: Event) =>
 							mutate((el) => {
-								el.props.textAlign = (ev.target as HTMLSelectElement)
-									.value;
+								el.props.textAlign = (ev.target as HTMLSelectElement).value;
 							})
 						}
 					>

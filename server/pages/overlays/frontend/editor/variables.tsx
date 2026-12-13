@@ -106,7 +106,8 @@ export function variablesDialog(): m.Vnode {
 		<Modal
 			title={t("overlay.variables")}
 			class="ov-vars-modal"
-			onClose={() => (state.variablesDialogOpen = false)}>
+			onClose={() => (state.variablesDialogOpen = false)}
+		>
 			<span class="ov-newvar">
 				<input
 					type="text"

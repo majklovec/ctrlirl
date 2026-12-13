@@ -157,8 +157,7 @@ export const rootFolder = (): FolderNode | null => {
 /** A folder loaded into the tree cache, if any. */
 const findLoadedFolder = (id: string): FolderNode | null => {
 	for (const c of state.children.values())
-		if (Array.isArray(c))
-			for (const f of c) if (f.id === id) return f;
+		if (Array.isArray(c)) for (const f of c) if (f.id === id) return f;
 	return null;
 };
 
@@ -322,10 +321,9 @@ export async function createFolder(
 	name: string,
 ): Promise<boolean> {
 	try {
-		const body = await apiJson<{ folder: FolderNode }>(
-			"/api/assets/folders",
-			{ body: { parentId, name } },
-		);
+		const body = await apiJson<{ folder: FolderNode }>("/api/assets/folders", {
+			body: { parentId, name },
+		});
 		invalidateChildren(parentId);
 		// The created folder lands in the selected folder's file view only
 		// as a tree entry — make sure it is visible.
@@ -364,8 +362,7 @@ export async function moveFolder(
 			method: "PATCH",
 			body: { parentId },
 		});
-		if (folder.parentId !== parentId)
-			invalidateChildren(folder.parentId);
+		if (folder.parentId !== parentId) invalidateChildren(folder.parentId);
 		invalidateChildren(parentId);
 		return true;
 	} catch (err) {
@@ -386,9 +383,7 @@ export async function deleteFolder(folder: FolderNode): Promise<boolean> {
 		if (state.selectedId === folder.id) {
 			// Re-select the parent; deleting a top-level folder returns the
 			// view to the (implicit) root.
-			const parent = folder.parentId
-				? findLoadedFolder(folder.parentId)
-				: null;
+			const parent = folder.parentId ? findLoadedFolder(folder.parentId) : null;
 			if (parent) selectFolder(parent);
 			else state.selectedId = null;
 		}
@@ -470,8 +465,7 @@ export async function moveFile(
 		});
 		// The old folder's list (if it is the selected one) and the new one
 		// both need fresh data.
-		if (state.selectedId === file.folderId)
-			refreshFiles(file.folderId);
+		if (state.selectedId === file.folderId) refreshFiles(file.folderId);
 		if (state.selectedId === folderId) refreshFiles(folderId);
 		state.fileCache.delete(folderId);
 		state.fileCache.delete(file.folderId);
@@ -507,9 +501,7 @@ export async function loadMoveTargets(
 	m.redraw();
 	let body: { folders: FolderNode[] } | null = null;
 	try {
-		body = await apiJson<{ folders: FolderNode[] }>(
-			"/api/assets/folders/all",
-		);
+		body = await apiJson<{ folders: FolderNode[] }>("/api/assets/folders/all");
 	} catch (err) {
 		if (handleAuth(err)) return [];
 		console.error("GET /api/assets/folders/all:", err);
@@ -525,11 +517,7 @@ export async function loadMoveTargets(
 	while (grew) {
 		grew = false;
 		for (const f of all)
-			if (
-				f.parentId &&
-				blocked.has(f.parentId) &&
-				!blocked.has(f.id)
-			) {
+			if (f.parentId && blocked.has(f.parentId) && !blocked.has(f.id)) {
 				blocked.add(f.id);
 				grew = true;
 			}

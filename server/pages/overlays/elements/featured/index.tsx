@@ -19,10 +19,7 @@ import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
-import {
-	ChatLine,
-	LiveChatFeed,
-} from "../../lib/live_chat_feed";
+import { ChatLine, LiveChatFeed } from "../../lib/live_chat_feed";
 import type { ChannelRow } from "../../lib/schema_utils";
 import { normalizeChannelRows } from "../../lib/schema_utils";
 
@@ -162,7 +159,12 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode<any, any> {
 	});
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
+function editForm({
+	element: e,
+	mutate,
+	variables,
+	variableUrl,
+}: ElementProps): Vnode {
 	const p = e.props;
 	return bindableForm({
 		element: e,

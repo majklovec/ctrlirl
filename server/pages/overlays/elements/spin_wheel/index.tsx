@@ -503,7 +503,8 @@ function onTrigger(
 	// stud and the wheel looks organic (not always dead-centre): a random point
 	// in the middle band of the segment (15%..85% of the way across it).
 	const margin = seg * 0.15;
-	const pointInSegment = winner * seg + margin + Math.random() * (seg - 2 * margin);
+	const pointInSegment =
+		winner * seg + margin + Math.random() * (seg - 2 * margin);
 	// Resting rotation that puts that point under the TOP pointer
 	// (12 o'clock = 0deg in the clockwise-from-top geometry, same as the
 	// conic-gradient / spokes / labels): the disc's point at

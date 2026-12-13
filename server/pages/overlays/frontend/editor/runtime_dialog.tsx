@@ -2,11 +2,7 @@ import { IconButton, Modal } from "@ui/components/";
 import { Icon } from "@ui/components/icons";
 import { t } from "@ui/i18n";
 import m from "mithril";
-import {
-	copyRuntimeUrl,
-	runtimeUrl,
-	state,
-} from "../overlay_store";
+import { copyRuntimeUrl, runtimeUrl, state } from "../overlay_store";
 
 /** Focus the copy button once the modal is in the DOM. `oncreate` on the
  * IconButton delivers the button element itself as `dom`. */

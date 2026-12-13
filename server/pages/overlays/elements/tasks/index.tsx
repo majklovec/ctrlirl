@@ -53,16 +53,18 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const fontSize = numProp(p, "fontSize", 22);
 	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
 	const rawEntries = Array.isArray(p.entries) ? p.entries : [];
-	const entries = rawEntries.map((item) => {
-		const rec =
-			typeof item === "object" && item !== null
-				? (item as Record<string, unknown>)
-				: {};
-		return {
-			label: typeof rec.label === "string" ? rec.label : "",
-			done: rec.done === true,
-		};
-	}).filter((e) => e.label);
+	const entries = rawEntries
+		.map((item) => {
+			const rec =
+				typeof item === "object" && item !== null
+					? (item as Record<string, unknown>)
+					: {};
+			return {
+				label: typeof rec.label === "string" ? rec.label : "",
+				done: rec.done === true,
+			};
+		})
+		.filter((e) => e.label);
 
 	const pad = Math.round(fontSize * 0.15);
 	return (
@@ -84,7 +86,11 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 		>
 			{title ? (
 				<div
-					style={{ fontSize: `${Math.round(fontSize * 0.85)}px`, fontWeight: "700", color: accent }}
+					style={{
+						fontSize: `${Math.round(fontSize * 0.85)}px`,
+						fontWeight: "700",
+						color: accent,
+					}}
 				>
 					{title}
 				</div>
@@ -116,7 +122,12 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 					>
 						{e.done ? "✓" : ""}
 					</span>
-					<span style={{ textDecoration: e.done ? "line-through" : "none", minWidth: 0 }}>
+					<span
+						style={{
+							textDecoration: e.done ? "line-through" : "none",
+							minWidth: 0,
+						}}
+					>
 						{e.label}
 					</span>
 				</div>
@@ -125,7 +136,12 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	);
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
+function editForm({
+	element: e,
+	mutate,
+	variables,
+	variableUrl,
+}: ElementProps): Vnode {
 	const p = e.props;
 	return bindableForm({
 		element: e,

@@ -12,7 +12,7 @@ import * as schema from "./schema";
  * express).
  */
 export type AppDatabase = BunSQLiteDatabase<typeof schema> & {
-    $client: Database;
+	$client: Database;
 };
 
 /**
@@ -38,48 +38,42 @@ const MIGRATIONS_DIR = appPath("server/core/migrations");
  * Bun's virtual /$bunfs mount).
  */
 async function pendingMigrations(
-    applied: Set<string>,
+	applied: Set<string>,
 ): Promise<[string, string][]> {
-    const all: [string, string][] = isCompiledBinary()
-        ? Object.entries(
-              (await import("../../generated/migrations")).default,
-          )
-        : readdirSync(MIGRATIONS_DIR)
-              .filter((f) => f.endsWith(".sql"))
-              .sort()
-              .map(
-                  (file): [string, string] => [
-                      file,
-                      readFileSync(join(MIGRATIONS_DIR, file), "utf8"),
-                  ],
-              );
-    return all.filter(([file]) => !applied.has(file));
+	const all: [string, string][] = isCompiledBinary()
+		? Object.entries((await import("../../generated/migrations")).default)
+		: readdirSync(MIGRATIONS_DIR)
+				.filter((f) => f.endsWith(".sql"))
+				.sort()
+				.map((file): [string, string] => [
+					file,
+					readFileSync(join(MIGRATIONS_DIR, file), "utf8"),
+				]);
+	return all.filter(([file]) => !applied.has(file));
 }
 
 /** Apply every unapplied migration, in file-name order, each in its own transaction. */
 async function migrate(db: Database): Promise<void> {
-    db.run(`
+	db.run(`
 CREATE TABLE IF NOT EXISTS schema_migrations (
     name TEXT PRIMARY KEY,
     applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 `);
 
-    const applied = new Set(
-        (
-            db.prepare("SELECT name FROM schema_migrations").all() as {
-                name: string;
-            }[]
-        ).map((row) => row.name),
-    );
+	const applied = new Set(
+		(
+			db.prepare("SELECT name FROM schema_migrations").all() as {
+				name: string;
+			}[]
+		).map((row) => row.name),
+	);
 
-    for (const [file, sql] of await pendingMigrations(applied))
-        db.transaction(() => {
-            db.run(sql);
-            db.prepare("INSERT INTO schema_migrations (name) VALUES (?)").run(
-                file,
-            );
-        })();
+	for (const [file, sql] of await pendingMigrations(applied))
+		db.transaction(() => {
+			db.run(sql);
+			db.prepare("INSERT INTO schema_migrations (name) VALUES (?)").run(file);
+		})();
 }
 
 /**
@@ -87,10 +81,8 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
  * it in Drizzle (the raw driver stays reachable via `db.$client` for the
  * few statements the query builder cannot express).
  */
-export async function openDatabase(
-    databaseFile: string,
-): Promise<AppDatabase> {
-    const raw = new Database(databaseFile);
-    await migrate(raw);
-    return drizzle(raw, { schema }) as AppDatabase;
+export async function openDatabase(databaseFile: string): Promise<AppDatabase> {
+	const raw = new Database(databaseFile);
+	await migrate(raw);
+	return drizzle(raw, { schema }) as AppDatabase;
 }

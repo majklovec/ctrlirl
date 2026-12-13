@@ -18,25 +18,25 @@ import menu from "./frontend/menu";
 const routes = new Elysia({ name: "page-overlays" });
 
 export default {
-    id: "overlays",
-    dependencies: ["assets", "projects"],
-    menu,
-    backend: {
-        routes,
-        init: async (s: PageServices) => {
-            const assets = s.capabilities.require<Assets>("assets");
-            const overlays = createOverlays({
-                db: s.db,
-                databaseFile: s.config.databaseFile,
-                publish: s.publish,
-                projectChannels:
-                    s.capabilities.require<ProjectChannels>("projectChannels"),
-            });
-            s.capabilities.provide("overlays", overlays);
-            mountOverlayRoutes(routes, s, overlays, assets);
-        },
-    },
-    frontend: {
-        pages: ["overlay_list", "overlay_update", "overlay_view"],
-    },
+	id: "overlays",
+	dependencies: ["assets", "projects"],
+	menu,
+	backend: {
+		routes,
+		init: async (s: PageServices) => {
+			const assets = s.capabilities.require<Assets>("assets");
+			const overlays = createOverlays({
+				db: s.db,
+				databaseFile: s.config.databaseFile,
+				publish: s.publish,
+				projectChannels:
+					s.capabilities.require<ProjectChannels>("projectChannels"),
+			});
+			s.capabilities.provide("overlays", overlays);
+			mountOverlayRoutes(routes, s, overlays, assets);
+		},
+	},
+	frontend: {
+		pages: ["overlay_list", "overlay_update", "overlay_view"],
+	},
 } satisfies PageModule;

@@ -6,361 +6,356 @@
 html,
 body,
 #app {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    overflow: hidden;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	overflow: hidden;
 }
 
 body {
-    /* the runtime page is theme-less: white text over a transparent body */
-    --text: #fff;
-    color: var(--text);
-    font-family:
-        "Inter",
-        system-ui,
-        -apple-system,
-        "Segoe UI",
-        Roboto,
-        sans-serif;
+	/* the runtime page is theme-less: white text over a transparent body */
+	--text: #fff;
+	color: var(--text);
+	font-family:
+		"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 .overlay-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform-origin: 0 0;
-    overflow: visible;
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
+	overflow: visible;
 }
 
 .overlay-element {
-    position: absolute;
-    transform-origin: 50% 50%;
-    box-sizing: border-box;
-    white-space: pre;
+	position: absolute;
+	transform-origin: 50% 50%;
+	box-sizing: border-box;
+	white-space: pre;
 }
 
 .overlay-text {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    /* text is cropped to the element box, matching the editor's inline-edit
+	width: 100%;
+	height: 100%;
+	display: flex;
+	/* text is cropped to the element box, matching the editor's inline-edit
     viewport (the editor mirrors this rule in style.css) */
-    overflow: hidden;
-    line-height: 1.2;
+	overflow: hidden;
+	line-height: 1.2;
 }
 
 .overlay-image {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: fill;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: fill;
 }
 
 .overlay-video {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: fill;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: fill;
 }
 
 .overlay-shape {
-    width: 100%;
-    height: 100%;
+	width: 100%;
+	height: 100%;
 }
 
 /* Alert element (trigger-driven); tokens are module-local by design. */
 .overlay-alert {
-    --overlay-alert-bg: rgba(16, 18, 24, 0.92);
-    --overlay-alert-scrim: rgba(0, 0, 0, 0.55);
-    width: 100%;
-    height: 100%;
-    display: flex;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--overlay-alert-bg);
+	--overlay-alert-bg: rgba(16, 18, 24, 0.92);
+	--overlay-alert-scrim: rgba(0, 0, 0, 0.55);
+	width: 100%;
+	height: 100%;
+	display: flex;
+	overflow: hidden;
+	border-radius: 8px;
+	background: var(--overlay-alert-bg);
 }
 
 .overlay-alert-stack {
-    flex-direction: column;
+	flex-direction: column;
 }
 
 .overlay-alert-row {
-    flex-direction: row;
+	flex-direction: row;
 }
 
 .overlay-alert-row .overlay-alert-media {
-    flex: 0 0 45%;
-    width: 45%;
+	flex: 0 0 45%;
+	width: 45%;
 }
 
 .overlay-alert-overlay {
-    flex-direction: column;
-    justify-content: center;
-    position: relative;
+	flex-direction: column;
+	justify-content: center;
+	position: relative;
 }
 
 .overlay-alert-overlay .overlay-alert-media {
-    position: absolute;
-    inset: 0;
+	position: absolute;
+	inset: 0;
 }
 
 .overlay-alert-media {
-    display: block;
-    object-fit: cover;
-    width: 100%;
+	display: block;
+	object-fit: cover;
+	width: 100%;
 }
 
 .overlay-alert-stack .overlay-alert-media {
-    flex: 0 0 60%;
-    height: 60%;
+	flex: 0 0 60%;
+	height: 60%;
 }
 
 .overlay-alert-text {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    padding: 12px;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	padding: 12px;
 }
 
 .overlay-alert-overlay .overlay-alert-text {
-    position: relative;
-    background: var(--overlay-alert-scrim);
+	position: relative;
+	background: var(--overlay-alert-scrim);
 }
 
 .overlay-alert-title {
-    font-weight: 700;
-    line-height: 1.2;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+	font-weight: 700;
+	line-height: 1.2;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
 }
 
 .overlay-alert-message {
-    line-height: 1.3;
-    opacity: 0.9;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
+	line-height: 1.3;
+	opacity: 0.9;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
 }
 
 /* Alert animation classes (intro/outro/text) */
 @keyframes ovAlertFadeIn {
-    from {
-        opacity: 0;
-    }
+	from {
+		opacity: 0;
+	}
 
-    to {
-        opacity: 1;
-    }
+	to {
+		opacity: 1;
+	}
 }
 
 @keyframes ovAlertFadeOut {
-    from {
-        opacity: 1;
-    }
+	from {
+		opacity: 1;
+	}
 
-    to {
-        opacity: 0;
-    }
+	to {
+		opacity: 0;
+	}
 }
 
 @keyframes ovAlertSlideDown {
-    from {
-        transform: translateY(-100%);
-    }
+	from {
+		transform: translateY(-100%);
+	}
 
-    to {
-        transform: translateY(0);
-    }
+	to {
+		transform: translateY(0);
+	}
 }
 
 @keyframes ovAlertSlideUp {
-    from {
-        transform: translateY(100%);
-    }
+	from {
+		transform: translateY(100%);
+	}
 
-    to {
-        transform: translateY(0);
-    }
+	to {
+		transform: translateY(0);
+	}
 }
 
 @keyframes ovAlertSlideLeft {
-    from {
-        transform: translateX(100%);
-    }
+	from {
+		transform: translateX(100%);
+	}
 
-    to {
-        transform: translateX(0);
-    }
+	to {
+		transform: translateX(0);
+	}
 }
 
 @keyframes ovAlertSlideRight {
-    from {
-        transform: translateX(-100%);
-    }
+	from {
+		transform: translateX(-100%);
+	}
 
-    to {
-        transform: translateX(0);
-    }
+	to {
+		transform: translateX(0);
+	}
 }
 
 @keyframes ovAlertZoomIn {
-    from {
-        transform: scale(0.5);
-        opacity: 0;
-    }
+	from {
+		transform: scale(0.5);
+		opacity: 0;
+	}
 
-    to {
-        transform: scale(1);
-        opacity: 1;
-    }
+	to {
+		transform: scale(1);
+		opacity: 1;
+	}
 }
 
 @keyframes ovAlertZoomOut {
-    from {
-        transform: scale(1);
-        opacity: 1;
-    }
+	from {
+		transform: scale(1);
+		opacity: 1;
+	}
 
-    to {
-        transform: scale(1.15);
-        opacity: 0;
-    }
+	to {
+		transform: scale(1.15);
+		opacity: 0;
+	}
 }
 
 @keyframes ovAlertExitDown {
-    from {
-        transform: translateY(0);
-        opacity: 1;
-    }
+	from {
+		transform: translateY(0);
+		opacity: 1;
+	}
 
-    to {
-        transform: translateY(100%);
-        opacity: 0;
-    }
+	to {
+		transform: translateY(100%);
+		opacity: 0;
+	}
 }
 
 @keyframes ovAlertExitUp {
-    from {
-        transform: translateY(0);
-        opacity: 1;
-    }
+	from {
+		transform: translateY(0);
+		opacity: 1;
+	}
 
-    to {
-        transform: translateY(-100%);
-        opacity: 0;
-    }
+	to {
+		transform: translateY(-100%);
+		opacity: 0;
+	}
 }
 
 @keyframes ovAlertBounceIn {
-    0% {
-        transform: scale(0.3);
-        opacity: 0;
-    }
+	0% {
+		transform: scale(0.3);
+		opacity: 0;
+	}
 
-    50% {
-        transform: scale(1.08);
-    }
+	50% {
+		transform: scale(1.08);
+	}
 
-    70% {
-        transform: scale(0.96);
-    }
+	70% {
+		transform: scale(0.96);
+	}
 
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
 }
 
 @keyframes ovAlertTypewriter {
-    from {
-        clip-path: inset(0 100% 0 0);
-    }
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
 
-    to {
-        clip-path: inset(0 0 0 0);
-    }
+	to {
+		clip-path: inset(0 0 0 0);
+	}
 }
 
 @keyframes ovAlertPop {
-    0% {
-        transform: scale(0);
-        opacity: 0;
-    }
+	0% {
+		transform: scale(0);
+		opacity: 0;
+	}
 
-    80% {
-        transform: scale(1.06);
-    }
+	80% {
+		transform: scale(1.06);
+	}
 
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
 }
 
 .alert-intro-fadeIn {
-    animation: ovAlertFadeIn 0.4s ease-out both;
+	animation: ovAlertFadeIn 0.4s ease-out both;
 }
 
 .alert-intro-slideDown {
-    animation: ovAlertSlideDown 0.4s ease-out both;
+	animation: ovAlertSlideDown 0.4s ease-out both;
 }
 
 .alert-intro-slideUp {
-    animation: ovAlertSlideUp 0.4s ease-out both;
+	animation: ovAlertSlideUp 0.4s ease-out both;
 }
 
 .alert-intro-slideLeft {
-    animation: ovAlertSlideLeft 0.4s ease-out both;
+	animation: ovAlertSlideLeft 0.4s ease-out both;
 }
 
 .alert-intro-slideRight {
-    animation: ovAlertSlideRight 0.4s ease-out both;
+	animation: ovAlertSlideRight 0.4s ease-out both;
 }
 
 .alert-intro-zoomIn {
-    animation: ovAlertZoomIn 0.4s ease-out both;
+	animation: ovAlertZoomIn 0.4s ease-out both;
 }
 
 .alert-intro-bounceIn {
-    animation: ovAlertBounceIn 0.55s ease-out both;
+	animation: ovAlertBounceIn 0.55s ease-out both;
 }
 
 .alert-outro-fadeOut {
-    animation: ovAlertFadeOut 0.4s ease-in both;
+	animation: ovAlertFadeOut 0.4s ease-in both;
 }
 
 .alert-outro-zoomOut {
-    animation: ovAlertZoomOut 0.4s ease-in both;
+	animation: ovAlertZoomOut 0.4s ease-in both;
 }
 
 .alert-outro-slideDown {
-    animation: ovAlertExitDown 0.4s ease-in both;
+	animation: ovAlertExitDown 0.4s ease-in both;
 }
 
 .alert-outro-slideUp {
-    animation: ovAlertExitUp 0.4s ease-in both;
+	animation: ovAlertExitUp 0.4s ease-in both;
 }
 
 .alert-text-fadeIn {
-    animation: ovAlertFadeIn 0.8s ease-out both;
+	animation: ovAlertFadeIn 0.8s ease-out both;
 }
 
 .alert-text-typewriter {
-    animation: ovAlertTypewriter 1.2s steps(24, end) both;
+	animation: ovAlertTypewriter 1.2s steps(24, end) both;
 }
 
 .alert-text-pop {
-    animation: ovAlertPop 0.5s ease-out both;
+	animation: ovAlertPop 0.5s ease-out both;
 }
 
 /* ── widget keyframes (runtime only; the editor renders design states) ─── */
@@ -368,12 +363,12 @@ body {
 /* credits: the track scrolls up by its own height (animation duration is
  * set inline from the element's speed prop) */
 @keyframes ovCreditsScroll {
-    from {
-        transform: translateY(0);
-    }
-    to {
-        transform: translateY(-100%);
-    }
+	from {
+		transform: translateY(0);
+	}
+	to {
+		transform: translateY(-100%);
+	}
 }
 
 /* ticker: the track lays the item sequence out twice (elements/ticker.tsx);
@@ -383,62 +378,62 @@ body {
  * animation DURATION is written to the DOM node from the measured content
  * width / row count (px/s `speed` prop) and is not part of the keyframe. */
 @keyframes ovTickerScrollLeft {
-    from {
-        transform: translate3d(0, -50%, 0);
-    }
-    to {
-        transform: translate3d(-50%, -50%, 0);
-    }
+	from {
+		transform: translate3d(0, -50%, 0);
+	}
+	to {
+		transform: translate3d(-50%, -50%, 0);
+	}
 }
 
 @keyframes ovTickerScrollUp {
-    from {
-        transform: translate3d(0, 0, 0);
-    }
-    to {
-        transform: translate3d(0, -50%, 0);
-    }
+	from {
+		transform: translate3d(0, 0, 0);
+	}
+	to {
+		transform: translate3d(0, -50%, 0);
+	}
 }
 
 @keyframes ovTickerScrollDown {
-    from {
-        transform: translate3d(0, -50%, 0);
-    }
-    to {
-        transform: translate3d(0, 0, 0);
-    }
+	from {
+		transform: translate3d(0, -50%, 0);
+	}
+	to {
+		transform: translate3d(0, 0, 0);
+	}
 }
 
 /* emote wall: a chip drifts up the board and fades out; `--ew-drift`
  * (set inline per chip) adds a little sideways wander */
 @keyframes ovEmoteFloat {
-    0% {
-        bottom: -15%;
-        opacity: 0;
-        transform: translateX(0);
-    }
-    10% {
-        opacity: 1;
-    }
-    85% {
-        opacity: 1;
-    }
-    100% {
-        bottom: 112%;
-        opacity: 0;
-        transform: translateX(var(--ew-drift, 0));
-    }
+	0% {
+		bottom: -15%;
+		opacity: 0;
+		transform: translateX(0);
+	}
+	10% {
+		opacity: 1;
+	}
+	85% {
+		opacity: 1;
+	}
+	100% {
+		bottom: 112%;
+		opacity: 0;
+		transform: translateX(var(--ew-drift, 0));
+	}
 }
 
 .ov-emote-chip {
-    /* a chip's own colour is set inline; the shadow is not a theme colour */
-    --ov-emote-shadow: rgba(0, 0, 0, 0.8);
-    position: absolute;
-    white-space: nowrap;
-    text-shadow: 0 1px 3px var(--ov-emote-shadow);
-    pointer-events: none;
-    will-change: bottom, opacity, transform;
-    animation: ovEmoteFloat linear both;
+	/* a chip's own colour is set inline; the shadow is not a theme colour */
+	--ov-emote-shadow: rgba(0, 0, 0, 0.8);
+	position: absolute;
+	white-space: nowrap;
+	text-shadow: 0 1px 3px var(--ov-emote-shadow);
+	pointer-events: none;
+	will-change: bottom, opacity, transform;
+	animation: ovEmoteFloat linear both;
 }
 
 /* ── chat element (the full live feed) ─────────────────────────────────── */
@@ -447,15 +442,15 @@ body {
    inline-colour usernames fade along with the text (a text-clip gradient
    cannot). The dashboard chat widget styles its own feed (module-scoped). */
 .chat-element {
-    /* Fill the element box so the feed's `height: 100%` resolves to the box
+	/* Fill the element box so the feed's `height: 100%` resolves to the box
      * height (`.overlay-element` carries the explicit width/height); clip so
      * the feed never draws past the box edges. */
-    height: 100%;
-    overflow: hidden;
-    /* Fade-mask colour stops (a mask only sees alpha, so a white gradient
+	height: 100%;
+	overflow: hidden;
+	/* Fade-mask colour stops (a mask only sees alpha, so a white gradient
      * works for any per-line colour). */
-    --ov-chat-fade-opaque: #fff;
-    --ov-chat-fade-clear: #fff0;
+	--ov-chat-fade-opaque: #fff;
+	--ov-chat-fade-clear: #fff0;
 }
 
 /* No scrollbar — the feed is clipped to the element box and long lines wrap
@@ -468,160 +463,160 @@ body {
    short of the box when it has few messages, and pinning is what keeps the
    newest line on the entry edge. */
 .chat-element .chat-feed {
-    height: 100%;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    white-space: normal;
-    font-size: var(--ov-chat-font-size, 24px);
-    font-family: var(--ov-chat-font-family, inherit);
-    color: var(--ov-chat-color, inherit);
-    font-weight: var(--ov-chat-font-weight, inherit);
-    line-height: var(--ov-chat-line-height, inherit);
+	height: 100%;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	white-space: normal;
+	font-size: var(--ov-chat-font-size, 24px);
+	font-family: var(--ov-chat-font-family, inherit);
+	color: var(--ov-chat-color, inherit);
+	font-weight: var(--ov-chat-font-weight, inherit);
+	line-height: var(--ov-chat-line-height, inherit);
 }
 
 .chat-element .chat-feed.chat-feed-bottom {
-    justify-content: flex-end;
+	justify-content: flex-end;
 }
 
 /* `text-align` rides on the full-width lines (not the feed container, which
  * would centre the shrink-to-fit line boxes like chat bubbles). */
 .chat-element .chat-feed .chat-line {
-    margin-bottom: var(--ov-chat-message-gap, 0);
-    text-align: var(--ov-chat-text-align, left);
-    min-width: 0;
+	margin-bottom: var(--ov-chat-message-gap, 0);
+	text-align: var(--ov-chat-text-align, left);
+	min-width: 0;
 }
 
 .chat-element .chat-feed .chat-line img,
 .chat-element .chat-feed .chat-line svg {
-    height: 1em;
+	height: 1em;
 }
 
 .chat-element .chat-feed .chat-line a {
-    color: var(--ov-chat-link-color, inherit);
-    text-decoration: none;
+	color: var(--ov-chat-link-color, inherit);
+	text-decoration: none;
 }
 
 .chat-element .chat-feed .chat-line .chat-icon {
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    margin-right: 5px;
-    vertical-align: -0.15em;
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	margin-right: 5px;
+	vertical-align: -0.15em;
 }
 
 .chat-element .chat-feed .chat-line .chat-icon svg {
-    display: block;
-    width: 100%;
-    height: 100%;
+	display: block;
+	width: 100%;
+	height: 100%;
 }
 
 .chat-element .chat-feed .chat-line .chat-user {
-    font-weight: 600;
+	font-weight: 600;
 }
 
 .chat-element .chat-feed .chat-line .chat-separator {
-    margin-right: 4px;
+	margin-right: 4px;
 }
 
 /* A line's arrival time (`timestamps: on`); dimmed so it recedes next to
  * the username. */
 .chat-element .chat-feed .chat-line .chat-time {
-    opacity: 0.55;
-    margin-right: 6px;
-    font-variant-numeric: tabular-nums;
+	opacity: 0.55;
+	margin-right: 6px;
+	font-variant-numeric: tabular-nums;
 }
 
 .chat-element .chat-feed .chat-line .chat-emote {
-    height: 1em;
-    width: auto;
-    vertical-align: -0.15em;
-    margin: 0 1px;
+	height: 1em;
+	width: auto;
+	vertical-align: -0.15em;
+	margin: 0 1px;
 }
 
 /* Emote image 404'd: show the name inline so the line still reads. */
 .chat-element .chat-feed .chat-line .chat-emote-name {
-    font-style: italic;
-    opacity: 0.7;
-    margin: 0 1px;
+	font-style: italic;
+	opacity: 0.7;
+	margin: 0 1px;
 }
 
 /* Unbroken strings (URLs, long handles) wrap too. */
 .chat-element .chat-feed .chat-line .chat-text {
-    word-break: break-word;
+	word-break: break-word;
 }
 
 /* A line starting with @username is a DM, wrapped in `.dm` by the element's
  * text decoration — dimmed so it recedes in the feed. */
 .chat-element .chat-feed .chat-line .dm {
-    opacity: 0.55;
+	opacity: 0.55;
 }
 
 /* Sender badges (subscriber/moderator, …) in front of the username. Sized
  * `em`-relative so they track the feed font. */
 .chat-element .chat-feed .chat-badges {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    margin-right: 4px;
-    vertical-align: -0.15em;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-right: 4px;
+	vertical-align: -0.15em;
 }
 
 .chat-element .chat-feed .chat-badge {
-    display: inline-block;
-    height: 1em;
-    width: auto;
-    vertical-align: middle;
+	display: inline-block;
+	height: 1em;
+	width: auto;
+	vertical-align: middle;
 }
 
 /* A line removed by moderation (`bannedMessages: strike`): kept in place but
  * crossed out and dimmed so the removal stays visible in the feed. */
 .chat-element .chat-feed .chat-line-banned > * {
-    opacity: 0.5;
+	opacity: 0.5;
 }
 
 .chat-element .chat-feed .chat-line-banned .chat-user,
 .chat-element .chat-feed .chat-line-banned .chat-text,
 .chat-element .chat-feed .chat-line-banned .chat-text * {
-    text-decoration: line-through;
+	text-decoration: line-through;
 }
 
 .chat-element.chat-element-fade-bottom .chat-feed {
-    -webkit-mask-image: linear-gradient(
-        180deg,
-        var(--ov-chat-fade-opaque) 0,
-        var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
-        var(--ov-chat-fade-clear) 100%
-    );
-    mask-image: linear-gradient(
-        180deg,
-        var(--ov-chat-fade-opaque) 0,
-        var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
-        var(--ov-chat-fade-clear) 100%
-    );
+	-webkit-mask-image: linear-gradient(
+		180deg,
+		var(--ov-chat-fade-opaque) 0,
+		var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
+		var(--ov-chat-fade-clear) 100%
+	);
+	mask-image: linear-gradient(
+		180deg,
+		var(--ov-chat-fade-opaque) 0,
+		var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
+		var(--ov-chat-fade-clear) 100%
+	);
 }
 
 /* The top fade only makes sense once the feed is full enough to overflow
    upward — mask only when there are at least 3 messages (a 3rd `.chat-line`
    child, the feed's only child type), so a fresh/short feed stays crisp. */
 .chat-element.chat-element-fade-top .chat-feed:has(.chat-line:nth-child(3)) {
-    -webkit-mask-image: linear-gradient(
-        0deg,
-        var(--ov-chat-fade-opaque) 0,
-        var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
-        var(--ov-chat-fade-clear) 100%
-    );
-    mask-image: linear-gradient(
-        0deg,
-        var(--ov-chat-fade-opaque) 0,
-        var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
-        var(--ov-chat-fade-clear) 100%
-    );
+	-webkit-mask-image: linear-gradient(
+		0deg,
+		var(--ov-chat-fade-opaque) 0,
+		var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
+		var(--ov-chat-fade-clear) 100%
+	);
+	mask-image: linear-gradient(
+		0deg,
+		var(--ov-chat-fade-opaque) 0,
+		var(--ov-chat-fade-opaque) calc(100% - var(--ov-chat-fade, 96px)),
+		var(--ov-chat-fade-clear) 100%
+	);
 }
 
 /* The chat element's connecting state (rendered inside the `.chat-element`
  * wrapper while its token-scoped stream is open). */
 .chat-overlay-error {
-    font: 16px sans-serif;
-    text-shadow: 0 1px 3px var(--scrim);
+	font: 16px sans-serif;
+	text-shadow: 0 1px 3px var(--scrim);
 }

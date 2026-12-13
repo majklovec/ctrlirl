@@ -75,7 +75,12 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	});
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
+function editForm({
+	element: e,
+	mutate,
+	variables,
+	variableUrl,
+}: ElementProps): Vnode {
 	// A line is edited as two endpoints (see `handles`), so this form exposes
 	// ONLY line properties — never the rectangle/ellipse fill+radius editing.
 	return bindableForm({

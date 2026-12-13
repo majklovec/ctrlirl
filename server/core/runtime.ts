@@ -11,22 +11,22 @@ export const LOCAL_PROJECT_ID = "personal-local";
 export const ID_RE = /^[\w.-]{1,64}$/;
 
 export type WsData =
-    | {
-          kind: "device";
-          id: string;
-          address: string;
-          project: string;
-          role?: Role;
-      }
-    | { kind: "viewer"; id: string; user: string }
-    | { kind: "dashboards"; user: string };
+	| {
+			kind: "device";
+			id: string;
+			address: string;
+			project: string;
+			role?: Role;
+	  }
+	| { kind: "viewer"; id: string; user: string }
+	| { kind: "dashboards"; user: string };
 
 export interface Socket {
-    data: WsData;
-    readonly readyState: number;
-    send(message: string): number;
-    close(code?: number, reason?: string): void;
-    subscribe(topic: string): void;
+	data: WsData;
+	readonly readyState: number;
+	send(message: string): number;
+	close(code?: number, reason?: string): void;
+	subscribe(topic: string): void;
 }
 export type Publish = (topic: string, message: string) => void;
 
@@ -39,7 +39,7 @@ export const channelsTopic = (project: string) => `channels:${project}`;
 // keyed per overlay id (not per user) so one owner's overlays can't feed
 // each other's OBS runtime pages
 export const overlayRuntimeTopic = (overlayId: string) =>
-    `overlay-runtime:${overlayId}`;
+	`overlay-runtime:${overlayId}`;
 export const WIDGET_HUB_TOPIC = "widgets:hub";
 
 export const event = serializeEventFrame;

@@ -20,19 +20,19 @@ export type StatsSample = ChartSample;
 
 /** Latest stats sample for one platform channel. */
 export interface StatsLive {
-    platform: StatsPlatform;
-    channel: string;
-    viewers: number;
-    isLive: boolean;
-    title?: string;
-    category?: string;
-    followers?: number;
-    startTime?: number;
-    at: number;
-    series: StatsSample[];
+	platform: StatsPlatform;
+	channel: string;
+	viewers: number;
+	isLive: boolean;
+	title?: string;
+	category?: string;
+	followers?: number;
+	startTime?: number;
+	at: number;
+	series: StatsSample[];
 }
 
 /** One channel's live state fragment on the wire. */
 export interface ChannelLive {
-    stats?: StatsLive | null;
+	stats?: StatsLive | null;
 }

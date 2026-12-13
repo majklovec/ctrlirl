@@ -146,10 +146,7 @@ export async function mintTurnCredential(
 	secret: string,
 	ttlSeconds = 7200,
 ): Promise<RTCIceServer> {
-	const expiry = Math.max(
-		1,
-		Math.floor(Date.now() / 1000) + ttlSeconds,
-	);
+	const expiry = Math.max(1, Math.floor(Date.now() / 1000) + ttlSeconds);
 	const username = String(expiry);
 	const credential = await hmacSha1Base64(secret, username);
 	return { urls: [`turn:${host}:3478?transport=udp`], username, credential };

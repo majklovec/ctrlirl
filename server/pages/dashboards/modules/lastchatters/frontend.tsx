@@ -119,8 +119,7 @@ function formatAgo(ts: number): string {
 	const seconds = Math.max(0, Math.floor((Date.now() - ts) / 1000));
 	if (seconds < 60) return t("lastchatters.time.just_now");
 	const minutes = Math.floor(seconds / 60);
-	if (minutes < 60)
-		return t("lastchatters.time.minutes", { count: minutes });
+	if (minutes < 60) return t("lastchatters.time.minutes", { count: minutes });
 	const hours = Math.floor(minutes / 60);
 	if (hours < 24) return t("lastchatters.time.hours", { count: hours });
 	return t("lastchatters.time.days", { count: Math.floor(hours / 24) });
@@ -178,9 +177,7 @@ function body(w: ServerDashboardWidget, ctx: WidgetContext): m.Children {
 							{list.map((chatter) => (
 								<li key={chatter.name.toLowerCase()}>
 									<span class="lastchatters-name">{chatter.name}</span>
-									<span class="lastchatters-time">
-										{formatAgo(chatter.ts)}
-									</span>
+									<span class="lastchatters-time">{formatAgo(chatter.ts)}</span>
 								</li>
 							))}
 						</ul>

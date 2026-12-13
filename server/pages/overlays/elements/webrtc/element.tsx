@@ -170,14 +170,13 @@ function attachReceiver(
 		pc.onicecandidate = (e) => {
 			// Only the primary's candidates reach the sender (server relay).
 			if (e.candidate && ws && ws.readyState === WebSocket.OPEN) {
-				ws.send(JSON.stringify({ type: "ice", candidate: e.candidate.toJSON() }));
+				ws.send(
+					JSON.stringify({ type: "ice", candidate: e.candidate.toJSON() }),
+				);
 			}
 		};
 		pc.onconnectionstatechange = () => {
-			if (
-				pc.connectionState === "failed" ||
-				pc.connectionState === "closed"
-			) {
+			if (pc.connectionState === "failed" || pc.connectionState === "closed") {
 				if (!state.shadow) {
 					// Active peer dropped; the sender re-offers on room-state.
 					video.srcObject = null;
@@ -257,10 +256,7 @@ function attachReceiver(
 				// negotiating with forces a fresh peer — the sender re-offers
 				// once this receiver drops and re-arms.
 				const servers = msg.state?.iceServers;
-				if (
-					servers &&
-					JSON.stringify(servers) !== JSON.stringify(iceServers)
-				) {
+				if (servers && JSON.stringify(servers) !== JSON.stringify(iceServers)) {
 					iceServers = servers;
 					if (state.pc) dropPeer();
 				}
@@ -436,7 +432,12 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	);
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
+function editForm({
+	element: e,
+	mutate,
+	variables,
+	variableUrl,
+}: ElementProps): Vnode {
 	const streamId = typeof e.props.streamId === "string" ? e.props.streamId : "";
 	const senderUrl = `${location.origin}/webrtc/send?streamId=${encodeURIComponent(streamId)}`;
 	// The sender URL + QR are fixed per instance (the stream id is generated on

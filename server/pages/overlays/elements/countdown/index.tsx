@@ -294,9 +294,7 @@ function editForm({
 							value={strProp(p, "clockTarget", "20:00")}
 							oninput={(ev: Event) =>
 								mutate((el) => {
-									el.props.clockTarget = (
-										ev.target as HTMLInputElement
-									).value;
+									el.props.clockTarget = (ev.target as HTMLInputElement).value;
 								})
 							}
 						/>,

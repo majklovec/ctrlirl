@@ -645,8 +645,7 @@ const MapContainer: m.Component<MapContainerAttrs> = {
 						);
 						// The info box, if rendered, may already be in the DOM
 						// — pick it up so the first tick paints it.
-						const infoEl =
-							container.nextElementSibling as HTMLElement | null;
+						const infoEl = container.nextElementSibling as HTMLElement | null;
 						if (infoEl?.classList.contains(INFO_CLASS)) {
 							state.info = infoEl;
 							refreshInfo(state);

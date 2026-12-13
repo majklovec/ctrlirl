@@ -13,44 +13,42 @@ import type { AppDatabase } from "./db";
 import { createAuth } from "./auth/auth";
 import { createFrontend } from "../../shared/frontend";
 import type {
-    Auth,
-    CapabilityRegistry,
-    Frontend,
-    Publish,
-    ServerConfig,
+	Auth,
+	CapabilityRegistry,
+	Frontend,
+	Publish,
+	ServerConfig,
 } from "./contracts";
 import { createCapabilities } from "./registry";
 
 export interface Services {
-    db: AppDatabase | null;
-    auth: Auth;
-    publish: Publish;
-    config: ServerConfig;
-    frontend: Frontend;
-    capabilities: CapabilityRegistry;
-    /** Bind the publish handle to a live Elysia app (core/app.ts does this). */
-    bindPublish(target: { publish(topic: string, message: string): void }): void;
+	db: AppDatabase | null;
+	auth: Auth;
+	publish: Publish;
+	config: ServerConfig;
+	frontend: Frontend;
+	capabilities: CapabilityRegistry;
+	/** Bind the publish handle to a live Elysia app (core/app.ts does this). */
+	bindPublish(target: { publish(topic: string, message: string): void }): void;
 }
 
-export async function createServices(
-    config: ServerConfig,
-): Promise<Services> {
-    const auth = await createAuth({
-        noAuth: config.noAuth,
-        databaseFile: config.databaseFile,
-    });
-    const frontend = await createFrontend();
-    let bound: { publish(topic: string, message: string): void } | null = null;
+export async function createServices(config: ServerConfig): Promise<Services> {
+	const auth = await createAuth({
+		noAuth: config.noAuth,
+		databaseFile: config.databaseFile,
+	});
+	const frontend = await createFrontend();
+	let bound: { publish(topic: string, message: string): void } | null = null;
 
-    return {
-        db: auth.db,
-        auth,
-        publish: (topic, message) => bound?.publish(topic, message),
-        config,
-        frontend,
-        capabilities: createCapabilities(),
-        bindPublish(target) {
-            bound = target;
-        },
-    };
+	return {
+		db: auth.db,
+		auth,
+		publish: (topic, message) => bound?.publish(topic, message),
+		config,
+		frontend,
+		capabilities: createCapabilities(),
+		bindPublish(target) {
+			bound = target;
+		},
+	};
 }

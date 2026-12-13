@@ -2,10 +2,10 @@
  * the layout editor behind the pencil icon. Scoped under .deck-*. */
 
 .deck-widget {
-    position: relative;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+	position: relative;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
 }
 
 /* The layout is an internal GridStack grid (12 cells wide). GridStack owns
@@ -13,273 +13,273 @@
  * dashboard grid, .grid-stack-item-content is absolutely inset by the margin
  * (so it is never given height:100%) and .deck-cell fills it. */
 .deck-grid-stack {
-    --deck-row-h: 56px;
+	--deck-row-h: 56px;
 }
 /* Editor only: hold the grid one row taller than its content so a key can be
  * dragged into the empty bottom row. `--edit-min-rows` is set by grids.tsx;
  * GridStack keeps the container at least this min-height (it reads stylesheet
  * min-height, unlike the inline values it wipes on re-layout). */
 .deck-grid-stack.deck-grid-edit {
-    min-height: calc(var(--edit-min-rows, 2) * var(--deck-row-h));
+	min-height: calc(var(--edit-min-rows, 2) * var(--deck-row-h));
 }
 /* .deck-cell fills the (absolute) item-content and hosts the click. */
 .deck-grid-stack .deck-cell {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    cursor: pointer;
+	position: absolute;
+	inset: 0;
+	display: flex;
+	cursor: pointer;
 }
 .deck-grid-stack.grid-stack-resizable .deck-cell {
-    cursor: grab;
+	cursor: grab;
 }
 .deck-grid-stack .deck-cell .deck-key {
-    flex: 1;
+	flex: 1;
 }
 /* Resize handle, reskinned; only shown on the interactive (editor) grid. */
 .deck-grid-stack .grid-stack-item .grid-stack-resize-handle {
-    border-color: var(--muted);
+	border-color: var(--muted);
 }
 .deck-grid-stack:not(.grid-stack-resizable) .grid-stack-resize-handle {
-    display: none;
+	display: none;
 }
 /* The selected key (editor) is outlined above the grid chrome. */
 .deck-grid-stack .deck-cell.is-selected {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-    border-radius: var(--radius-xs);
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+	border-radius: var(--radius-xs);
 }
 
 .deck-key {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.4rem 0.4rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-    line-height: 1.15;
-    text-align: center;
-    background: color-mix(in srgb, var(--accent) 22%, var(--card-solid));
-    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
-    border-radius: var(--radius-xs);
-    box-shadow: none;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.25rem;
+	padding: 0.4rem 0.4rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+	line-height: 1.15;
+	text-align: center;
+	background: color-mix(in srgb, var(--accent) 22%, var(--card-solid));
+	border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+	border-radius: var(--radius-xs);
+	box-shadow: none;
 }
 .deck-cell:hover .deck-key:not(.is-orphan):not(.is-inert) {
-    background: color-mix(in srgb, var(--accent) 38%, var(--card-solid));
-    border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 38%, var(--card-solid));
+	border-color: var(--accent);
 }
 .deck-key.is-confirm {
-    background: color-mix(in srgb, var(--bad) 18%, var(--card-solid));
-    border-color: color-mix(in srgb, var(--bad) 45%, var(--border));
+	background: color-mix(in srgb, var(--bad) 18%, var(--card-solid));
+	border-color: color-mix(in srgb, var(--bad) 45%, var(--border));
 }
 .deck-cell:hover .deck-key.is-confirm:not(.is-inert) {
-    background: color-mix(in srgb, var(--bad) 32%, var(--card-solid));
-    border-color: var(--bad);
+	background: color-mix(in srgb, var(--bad) 32%, var(--card-solid));
+	border-color: var(--bad);
 }
 /* Non-pressable keys (waiting / offline) on the live grid. */
 .deck-key.is-inert {
-    cursor: default;
-    opacity: 0.55;
+	cursor: default;
+	opacity: 0.55;
 }
 .deck-key.is-orphan {
-    background: transparent;
-    border-style: dashed;
-    color: var(--muted);
-    text-decoration: line-through;
+	background: transparent;
+	border-style: dashed;
+	color: var(--muted);
+	text-decoration: line-through;
 }
 .deck-key.is-busy {
-    opacity: 0.85;
+	opacity: 0.85;
 }
 
 .deck-icon {
-    font-size: 1.25rem;
-    line-height: 1;
+	font-size: 1.25rem;
+	line-height: 1;
 }
 .deck-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
 }
 
 .deck-spinner {
-    width: 1.1rem;
-    height: 1.1rem;
-    border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
-    border-top-color: currentColor;
-    border-radius: 50%;
-    animation: deck-spin 0.8s linear infinite;
+	width: 1.1rem;
+	height: 1.1rem;
+	border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+	border-top-color: currentColor;
+	border-radius: 50%;
+	animation: deck-spin 0.8s linear infinite;
 }
 @keyframes deck-spin {
-    to {
-        transform: rotate(360deg);
-    }
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 /* Failure toast: bottom of the card, auto-hides. */
 .deck-toast {
-    position: sticky;
-    bottom: 0;
-    margin-top: auto;
-    padding: 0.4rem 0.6rem;
-    font-size: 0.8rem;
-    color: var(--text);
-    background: color-mix(in srgb, var(--bad) 30%, var(--card-solid));
-    border: 1px solid color-mix(in srgb, var(--bad) 60%, var(--border));
-    border-radius: var(--radius-xs);
+	position: sticky;
+	bottom: 0;
+	margin-top: auto;
+	padding: 0.4rem 0.6rem;
+	font-size: 0.8rem;
+	color: var(--text);
+	background: color-mix(in srgb, var(--bad) 30%, var(--card-solid));
+	border: 1px solid color-mix(in srgb, var(--bad) 60%, var(--border));
+	border-radius: var(--radius-xs);
 }
 
 .deck-empty {
-    font-size: 0.85rem;
+	font-size: 0.85rem;
 }
 
 /* ---------------------------------------------------------------- editor */
 
 .deck-editor {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
 }
 .deck-editor-section h4 {
-    margin: 0 0 0.35rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
+	margin: 0 0 0.35rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--muted);
 }
 .deck-layout-hint {
-    margin: 0 0 0.4rem;
-    font-size: 0.75rem;
+	margin: 0 0 0.4rem;
+	font-size: 0.75rem;
 }
 
 .deck-catalogue-group {
-    margin-bottom: 0.4rem;
+	margin-bottom: 0.4rem;
 }
 .deck-catalogue-module {
-    display: block;
-    margin-bottom: 0.25rem;
-    font-size: 0.8rem;
-    color: var(--muted);
+	display: block;
+	margin-bottom: 0.25rem;
+	font-size: 0.8rem;
+	color: var(--muted);
 }
 .deck-catalogue-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
 }
 .deck-catalogue-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.3rem 0.6rem;
-    font-size: 0.8rem;
-    font-weight: 500;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.3rem 0.6rem;
+	font-size: 0.8rem;
+	font-weight: 500;
 }
 .deck-catalogue-action .deck-icon {
-    font-size: 1rem;
+	font-size: 1rem;
 }
 .deck-add {
-    color: var(--accent);
-    font-weight: 700;
+	color: var(--accent);
+	font-weight: 700;
 }
 
 /* The override form for the one selected key (below the canvas). */
 .deck-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    margin-top: 0.4rem;
-    padding: 0.5rem 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--card-subtle);
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin-top: 0.4rem;
+	padding: 0.5rem 0.6rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--card-subtle);
 }
 .deck-form.is-orphan {
-    border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+	border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
 }
 .deck-form-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    font-size: 0.85rem;
-    font-weight: 600;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+	font-size: 0.85rem;
+	font-weight: 600;
 }
 .deck-form-fields {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 4.5rem;
-    gap: 0.4rem 0.5rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 4.5rem;
+	gap: 0.4rem 0.5rem;
 }
 .deck-form-fields label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    font-size: 0.75rem;
-    color: var(--muted);
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	font-size: 0.75rem;
+	color: var(--muted);
 }
 .deck-form-fields textarea {
-    font-family: var(--font-mono, monospace);
-    font-size: 0.75rem;
-    resize: vertical;
+	font-family: var(--font-mono, monospace);
+	font-size: 0.75rem;
+	resize: vertical;
 }
 .deck-form-fields .is-invalid {
-    border-color: var(--bad);
+	border-color: var(--bad);
 }
 .deck-field-params {
-    grid-column: 1 / -1;
+	grid-column: 1 / -1;
 }
 .deck-form-actions {
-    display: inline-flex;
-    gap: 0.15rem;
-    align-self: flex-end;
+	display: inline-flex;
+	gap: 0.15rem;
+	align-self: flex-end;
 }
 .deck-form-actions .icon-btn {
-    font-size: 0.85rem;
-    line-height: 1;
-    padding: 0.15rem 0.4rem;
-    background: transparent;
-    border: none;
-    color: var(--muted);
-    box-shadow: none;
+	font-size: 0.85rem;
+	line-height: 1;
+	padding: 0.15rem 0.4rem;
+	background: transparent;
+	border: none;
+	color: var(--muted);
+	box-shadow: none;
 }
 .deck-form-actions .icon-btn:hover {
-    background: var(--border);
-    color: var(--danger);
+	background: var(--border);
+	color: var(--danger);
 }
 .deck-orphan-tag {
-    font-size: 0.75rem;
-    color: var(--warn);
+	font-size: 0.75rem;
+	color: var(--warn);
 }
 
 /* Which device a key fires on (one widget drives several). */
 .deck-device {
-    font-size: 0.65rem;
-    font-weight: 500;
-    color: color-mix(in srgb, currentColor 70%, transparent);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 100%;
+	font-size: 0.65rem;
+	font-weight: 500;
+	color: color-mix(in srgb, currentColor 70%, transparent);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 100%;
 }
 
 /* Editor: the catalogue is grouped per device, then per module. */
 .deck-catalogue-device {
-    margin-bottom: 0.6rem;
-    padding-left: 0.5rem;
-    border-left: 2px solid var(--border);
+	margin-bottom: 0.6rem;
+	padding-left: 0.5rem;
+	border-left: 2px solid var(--border);
 }
 .deck-catalogue-device-name {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.3rem;
-    font-size: 0.85rem;
-    font-weight: 600;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.3rem;
+	font-size: 0.85rem;
+	font-weight: 600;
 }
 .deck-catalogue-note {
-    margin: 0 0 0.3rem;
-    font-size: 0.8rem;
+	margin: 0 0 0.3rem;
+	font-size: 0.8rem;
 }

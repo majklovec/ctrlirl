@@ -10,14 +10,14 @@ import type { OverlayElementDef } from "@ui/overlay/element";
 
 const byType = new Map<string, OverlayElementDef>();
 for (const contribution of MANIFEST as unknown[]) {
-    const list = Array.isArray(contribution) ? contribution : [contribution];
-    for (const def of list as OverlayElementDef[]) {
-        if (typeof def?.type !== "string" || typeof def.draw !== "function")
-            throw new Error("overlay element: not a valid registration");
-        if (byType.has(def.type))
-            throw new Error(`overlay element: duplicate type ${def.type}`);
-        byType.set(def.type, def);
-    }
+	const list = Array.isArray(contribution) ? contribution : [contribution];
+	for (const def of list as OverlayElementDef[]) {
+		if (typeof def?.type !== "string" || typeof def.draw !== "function")
+			throw new Error("overlay element: not a valid registration");
+		if (byType.has(def.type))
+			throw new Error(`overlay element: duplicate type ${def.type}`);
+		byType.set(def.type, def);
+	}
 }
 
 export const elementRegistry: ReadonlyMap<string, OverlayElementDef> = byType;
@@ -26,12 +26,12 @@ export const elementRegistry: ReadonlyMap<string, OverlayElementDef> = byType;
  * resolve to undefined — the renderer skips them, the inspector shows the
  * common fields only. */
 export function elementDef(type: string): OverlayElementDef | undefined {
-    return byType.get(type);
+	return byType.get(type);
 }
 
 /** The elements offered by the editor's "add" toolbar, in display order. */
 export function addableElements(): OverlayElementDef[] {
-    return [...byType.values()]
-        .filter((def) => def.labelKey)
-        .sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+	return [...byType.values()]
+		.filter((def) => def.labelKey)
+		.sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }

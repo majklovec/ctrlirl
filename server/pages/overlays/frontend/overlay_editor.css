@@ -2,213 +2,213 @@
 
 /* ── OBS overlay editor (/overlays/) ─────────────────────────────────── */
 .ov-layout {
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    grid-template-rows: 1fr;
-    gap: 12px;
-    /* 192px = header + the icon toolbar strip + main paddings + version
+	display: grid;
+	grid-template-columns: 1fr 380px;
+	grid-template-rows: 1fr;
+	gap: 12px;
+	/* 192px = header + the icon toolbar strip + main paddings + version
        footer — the single row stretches to fill it, so the canvas takes
        the maximum available height */
-    height: calc(100vh - 192px);
-    min-height: 480px;
+	height: calc(100vh - 192px);
+	min-height: 480px;
 }
 .ov-right {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-height: 0;
 }
 .ov-center {
-    min-height: 0;
-    min-width: 0;
-    display: flex;
+	min-height: 0;
+	min-width: 0;
+	display: flex;
 }
 .ov-rail,
 .ov-rail .card {
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
 }
 
 /* inline scene-name rename input (overlay list) */
 .ov-rename {
-    width: 100%;
-    min-width: 0;
+	width: 100%;
+	min-width: 0;
 }
 
 /* canvas */
 .ov-canvas-wrap {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    border: 1px solid var(--border);
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--border);
 
-    overflow: hidden;
+	overflow: hidden;
 }
 .ov-canvas-scroll {
-    flex: 1;
-    overflow: auto;
+	flex: 1;
+	overflow: auto;
 }
 .overlay-canvas-scaled {
-    position: relative;
-    box-shadow:
-        0 0 0 1px var(--border-strong),
-        var(--shadow-lg);
-    background:
-        linear-gradient(45deg, var(--canvas-check) 25%, transparent 25%) 0 0 /
-            24px 24px,
-        linear-gradient(-45deg, var(--canvas-check) 25%, transparent 25%) 0 12px /
-            24px 24px,
-        linear-gradient(45deg, transparent 75%, var(--canvas-check) 75%) 12px -12px /
-            24px 24px,
-        linear-gradient(-45deg, transparent 75%, var(--canvas-check) 75%) 12px 0 /
-            24px 24px var(--canvas-bg);
+	position: relative;
+	box-shadow:
+		0 0 0 1px var(--border-strong),
+		var(--shadow-lg);
+	background:
+		linear-gradient(45deg, var(--canvas-check) 25%, transparent 25%) 0 0 / 24px
+		24px,
+		linear-gradient(-45deg, var(--canvas-check) 25%, transparent 25%) 0 12px /
+		24px 24px,
+		linear-gradient(45deg, transparent 75%, var(--canvas-check) 75%) 12px -12px
+		/ 24px 24px,
+		linear-gradient(-45deg, transparent 75%, var(--canvas-check) 75%) 12px 0 /
+		24px 24px var(--canvas-bg);
 }
 .ov-selection {
-    position: absolute;
-    outline: 1.5px solid var(--accent);
-    outline-offset: 0;
-    cursor: move;
-    pointer-events: auto;
-    transform-origin: center center;
+	position: absolute;
+	outline: 1.5px solid var(--accent);
+	outline-offset: 0;
+	cursor: move;
+	pointer-events: auto;
+	transform-origin: center center;
 }
 .ov-selection:hover {
-    outline-color: var(--accent-hover);
+	outline-color: var(--accent-hover);
 }
 .ov-handle {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: var(--base);
-    border: 1px solid var(--accent);
-    border-radius: 3px;
-    z-index: 2;
-    /* counter-scale against the canvas `zoom` so the handle keeps a constant
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	background: var(--base);
+	border: 1px solid var(--accent);
+	border-radius: 3px;
+	z-index: 2;
+	/* counter-scale against the canvas `zoom` so the handle keeps a constant
        on-screen size (--ov-zoom is set on .overlay-canvas-scaled); scaling
        about the handle's own center keeps it anchored to the selection
        corner / edge mid-point */
-    transform: scale(calc(1 / max(var(--ov-zoom, 1), 0.01)));
+	transform: scale(calc(1 / max(var(--ov-zoom, 1), 0.01)));
 }
 .ov-handle.ov-nw {
-    top: -6px;
-    left: -6px;
-    cursor: nwse-resize;
+	top: -6px;
+	left: -6px;
+	cursor: nwse-resize;
 }
 .ov-handle.ov-n {
-    top: -6px;
-    left: calc(50% - 5px);
-    cursor: ns-resize;
+	top: -6px;
+	left: calc(50% - 5px);
+	cursor: ns-resize;
 }
 .ov-handle.ov-ne {
-    top: -6px;
-    right: -6px;
-    cursor: nesw-resize;
+	top: -6px;
+	right: -6px;
+	cursor: nesw-resize;
 }
 .ov-handle.ov-e {
-    top: calc(50% - 5px);
-    right: -6px;
-    cursor: ew-resize;
+	top: calc(50% - 5px);
+	right: -6px;
+	cursor: ew-resize;
 }
 .ov-handle.ov-se {
-    bottom: -6px;
-    right: -6px;
-    cursor: nwse-resize;
+	bottom: -6px;
+	right: -6px;
+	cursor: nwse-resize;
 }
 .ov-handle.ov-s {
-    bottom: -6px;
-    left: calc(50% - 5px);
-    cursor: ns-resize;
+	bottom: -6px;
+	left: calc(50% - 5px);
+	cursor: ns-resize;
 }
 .ov-handle.ov-sw {
-    bottom: -6px;
-    left: -6px;
-    cursor: nesw-resize;
+	bottom: -6px;
+	left: -6px;
+	cursor: nesw-resize;
 }
 .ov-handle.ov-w {
-    top: calc(50% - 5px);
-    left: -6px;
-    cursor: ew-resize;
+	top: calc(50% - 5px);
+	left: -6px;
+	cursor: ew-resize;
 }
 /* line endpoint handles: A = top-left corner, B = bottom-right corner —
    the two ends of the line; drag moves just that endpoint */
 .ov-line-end {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background: var(--base);
-    border: 1.5px solid var(--accent);
-    border-radius: 50%;
-    z-index: 2;
-    cursor: crosshair;
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	background: var(--base);
+	border: 1.5px solid var(--accent);
+	border-radius: 50%;
+	z-index: 2;
+	cursor: crosshair;
 }
 .ov-line-end.ov-line-a {
-    top: -5px;
-    left: -5px;
+	top: -5px;
+	left: -5px;
 }
 .ov-line-end.ov-line-b {
-    bottom: -5px;
-    right: -5px;
+	bottom: -5px;
+	right: -5px;
 }
 .ov-snap-line {
-    position: absolute;
-    background: var(--warn);
-    z-index: 3;
-    pointer-events: none;
+	position: absolute;
+	background: var(--warn);
+	z-index: 3;
+	pointer-events: none;
 }
 .ov-snap-line.ov-snap-v {
-    width: 1px;
-    top: 0;
-    bottom: 0;
+	width: 1px;
+	top: 0;
+	bottom: 0;
 }
 .ov-snap-line.ov-snap-h {
-    height: 1px;
-    left: 0;
-    right: 0;
+	height: 1px;
+	left: 0;
+	right: 0;
 }
 
 /* editor-only hover affordance (scoped so it never reaches the OBS runtime) */
 .ov-canvas-wrap .overlay-element {
-    cursor: move;
-    /* keep drag/resize from starting a text selection on the element content */
-    user-select: none;
-    /* make each element its own stacking context. Without this, Leaflet's
+	cursor: move;
+	/* keep drag/resize from starting a text selection on the element content */
+	user-select: none;
+	/* make each element its own stacking context. Without this, Leaflet's
        internal panes (z-index 200-700) and iframes escape to the page-level
        context and paint ABOVE the toolbar's floating panels (the element
        catalog, z-index 100). `isolation` keeps sibling paint order (DOM
        order) intact, so back-to-front layering is unchanged. */
-    isolation: isolate;
+	isolation: isolate;
 }
 /* element content sizing: the runtime page gets these from overlay.css, which
 the editor page must NOT load (it carries document-level transparent/full-screen
 rules). Mirrored here, scoped, so the canvas preview matches the OBS runtime
 1:1 — without them images render at natural size and overflow their box. */
 .ov-canvas-wrap .overlay-text {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    /* cropped to the box (mirrors overlay.css) so the finished element looks
+	width: 100%;
+	height: 100%;
+	display: flex;
+	/* cropped to the box (mirrors overlay.css) so the finished element looks
     the same as it did in the inline-edit textarea */
-    overflow: hidden;
-    line-height: 1.2;
+	overflow: hidden;
+	line-height: 1.2;
 }
 .ov-canvas-wrap .overlay-image {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: fill;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: fill;
 }
 
 .ov-canvas-wrap .overlay-video {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: fill;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: fill;
 }
 .ov-canvas-wrap .overlay-shape {
-    width: 100%;
-    height: 100%;
+	width: 100%;
+	height: 100%;
 }
 /* alert content: the runtime page gets these from overlay.css, which the editor
 page must NOT load; mirrored here, scoped, so a trigger-driven alert previews on
@@ -217,813 +217,813 @@ Keep in sync with the .overlay-alert* rules in overlay.css. The editor always
 renders the design phase (no live trigger), so the intro/outro animation rules
 stay runtime-only. */
 .ov-canvas-wrap .overlay-alert {
-    --overlay-alert-bg: rgba(16, 18, 24, 0.92);
-    --overlay-alert-scrim: rgba(0, 0, 0, 0.55);
-    width: 100%;
-    height: 100%;
-    display: flex;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--overlay-alert-bg);
+	--overlay-alert-bg: rgba(16, 18, 24, 0.92);
+	--overlay-alert-scrim: rgba(0, 0, 0, 0.55);
+	width: 100%;
+	height: 100%;
+	display: flex;
+	overflow: hidden;
+	border-radius: 8px;
+	background: var(--overlay-alert-bg);
 }
 
 .ov-canvas-wrap .overlay-alert-stack {
-    flex-direction: column;
+	flex-direction: column;
 }
 
 .ov-canvas-wrap .overlay-alert-row {
-    flex-direction: row;
+	flex-direction: row;
 }
 
 .ov-canvas-wrap .overlay-alert-row .overlay-alert-media {
-    flex: 0 0 45%;
-    width: 45%;
+	flex: 0 0 45%;
+	width: 45%;
 }
 
 .ov-canvas-wrap .overlay-alert-overlay {
-    flex-direction: column;
-    justify-content: center;
-    position: relative;
+	flex-direction: column;
+	justify-content: center;
+	position: relative;
 }
 
 .ov-canvas-wrap .overlay-alert-overlay .overlay-alert-media {
-    position: absolute;
-    inset: 0;
+	position: absolute;
+	inset: 0;
 }
 
 .ov-canvas-wrap .overlay-alert-media {
-    display: block;
-    object-fit: cover;
-    width: 100%;
+	display: block;
+	object-fit: cover;
+	width: 100%;
 }
 
 .ov-canvas-wrap .overlay-alert-stack .overlay-alert-media {
-    flex: 0 0 60%;
-    height: 60%;
+	flex: 0 0 60%;
+	height: 60%;
 }
 
 .ov-canvas-wrap .overlay-alert-text {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    padding: 12px;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	padding: 12px;
 }
 
 .ov-canvas-wrap .overlay-alert-overlay .overlay-alert-text {
-    position: relative;
-    background: var(--overlay-alert-scrim);
+	position: relative;
+	background: var(--overlay-alert-scrim);
 }
 
 .ov-canvas-wrap .overlay-alert-title {
-    font-weight: 700;
-    line-height: 1.2;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+	font-weight: 700;
+	line-height: 1.2;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
 }
 
 .ov-canvas-wrap .overlay-alert-message {
-    line-height: 1.3;
-    opacity: 0.9;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
+	line-height: 1.3;
+	opacity: 0.9;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
 }
 
 /* text animations do apply in the editor's design state (phase-independent,
 not gated on a live trigger), so the ones a design-state alert can show render
 identically here and on the runtime page */
 .ov-canvas-wrap .alert-text-fadeIn {
-    animation: ovAlertFadeIn 0.8s ease-out both;
+	animation: ovAlertFadeIn 0.8s ease-out both;
 }
 
 .ov-canvas-wrap .alert-text-typewriter {
-    animation: ovAlertTypewriter 1.2s steps(24, end) both;
+	animation: ovAlertTypewriter 1.2s steps(24, end) both;
 }
 
 .ov-canvas-wrap .alert-text-pop {
-    animation: ovAlertPop 0.5s ease-out both;
+	animation: ovAlertPop 0.5s ease-out both;
 }
 
 @keyframes ovAlertFadeIn {
-    from {
-        opacity: 0;
-    }
+	from {
+		opacity: 0;
+	}
 
-    to {
-        opacity: 1;
-    }
+	to {
+		opacity: 1;
+	}
 }
 
 @keyframes ovAlertTypewriter {
-    from {
-        clip-path: inset(0 100% 0 0);
-    }
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
 
-    to {
-        clip-path: inset(0 0 0 0);
-    }
+	to {
+		clip-path: inset(0 0 0 0);
+	}
 }
 
 @keyframes ovAlertPop {
-    0% {
-        transform: scale(0);
-        opacity: 0;
-    }
+	0% {
+		transform: scale(0);
+		opacity: 0;
+	}
 
-    80% {
-        transform: scale(1.06);
-    }
+	80% {
+		transform: scale(1.06);
+	}
 
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
 }
 
 .ov-canvas-wrap .overlay-element:hover {
-    outline: 1px dashed var(--accent);
-    outline-offset: 1px;
+	outline: 1px dashed var(--accent);
+	outline-offset: 1px;
 }
 
 /* inline text editing (double-click a text element) */
 .ov-inline-edit {
-    z-index: 5;
-    cursor: text;
-    /* opaque wrapper + textarea fully hide the text element underneath,
+	z-index: 5;
+	cursor: text;
+	/* opaque wrapper + textarea fully hide the text element underneath,
     so the glyphs never double up while editing */
-    background: var(--canvas-bg);
+	background: var(--canvas-bg);
 }
 .ov-inline-edit-input::selection {
-    background: color-mix(in srgb, var(--accent) 40%, transparent);
+	background: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 /* inspector */
 .ov-inspect {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    background-color: var(--card);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	background-color: var(--card);
 }
 /* row-header controls: visibility/lock toggles + z-order arrows */
 .ov-zhead {
-    display: inline-flex;
-    gap: 3px;
-    flex: none;
-    margin-left: auto;
+	display: inline-flex;
+	gap: 3px;
+	flex: none;
+	margin-left: auto;
 }
 .ov-zhead .ov-zbtn {
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: transparent;
-    box-shadow: none;
-    color: var(--text);
-    cursor: pointer;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 12px;
+	border: 1px solid var(--border);
+	border-radius: 5px;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text);
+	cursor: pointer;
 }
 .ov-zhead .ov-zbtn:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent);
 }
 /* state colours: locked → light red, hidden → gray (override hover) */
 .ov-zhead .ov-zbtn-locked {
-    color: color-mix(in srgb, var(--bad) 70%, white);
+	color: color-mix(in srgb, var(--bad) 70%, white);
 }
 .ov-zhead .ov-zbtn-hidden {
-    color: var(--muted);
+	color: var(--muted);
 }
 .ov-zhead .ov-zbtn:disabled {
-    opacity: 0.35;
-    cursor: default;
+	opacity: 0.35;
+	cursor: default;
 }
 
 /* layers panel (per-element collapsible list at the top of the inspector) */
 .ov-layers {
-    display: flex;
-    flex-direction: column;
-    font-size: 13px;
+	display: flex;
+	flex-direction: column;
+	font-size: 13px;
 }
 .ov-layers-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    padding: 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	padding: 0;
 }
 .ov-layers-title {
-    flex: 1;
-    min-width: 0;
-    font-weight: 600;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text);
+	flex: 1;
+	min-width: 0;
+	font-weight: 600;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--text);
 }
 .ov-layers-count {
-    padding: 0 7px;
-    min-width: 18px;
-    text-align: center;
-    font-size: 11px;
-    border-radius: 9px;
-    background: var(--card-subtle);
-    color: var(--muted);
+	padding: 0 7px;
+	min-width: 18px;
+	text-align: center;
+	font-size: 11px;
+	border-radius: 9px;
+	background: var(--card-subtle);
+	color: var(--muted);
 }
 .ov-layers-list {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 4px 0 0;
-    padding: 0;
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 4px 0 0;
+	padding: 0;
 }
 .ov-layers-list li {
-    border-bottom: 1px solid var(--border);
+	border-bottom: 1px solid var(--border);
 }
 .ov-layers-list li:last-child {
-    border-bottom: none;
+	border-bottom: none;
 }
 .ov-layer {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 5px 8px;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    color: var(--text);
-    font-size: 13px;
-    cursor: pointer;
-    text-align: left;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 5px 8px;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	color: var(--text);
+	font-size: 13px;
+	cursor: pointer;
+	text-align: left;
 }
 .ov-layer:hover {
-    background: var(--card-subtle);
+	background: var(--card-subtle);
 }
 .ov-layer-sel {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .ov-layer-sel:hover {
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
+	background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .ov-layer-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 /* per-element expand chevron (left of the element name) */
 .ov-el-chevbtn {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--text);
-    cursor: pointer;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: var(--text);
+	cursor: pointer;
 }
 .ov-el .ov-chev {
-    flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 0.15s ease;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	transition: transform 0.15s ease;
 }
 .ov-el .ov-chev-open {
-    transform: rotate(90deg);
+	transform: rotate(90deg);
 }
 /* expanded property body for one element */
 .ov-el-body {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 6px 6px 8px 20px;
-    border-left: 2px solid var(--border);
-    margin: 2px 0 4px 15px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 6px 6px 8px 20px;
+	border-left: 2px solid var(--border);
+	margin: 2px 0 4px 15px;
 }
 .ov-field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
-    color: var(--muted);
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 13px;
+	color: var(--muted);
 }
 .ov-field input:not([type="checkbox"]),
 .ov-field select {
-    width: 100%;
+	width: 100%;
 }
 /* compact controls in the inspector */
 .ov-inspect input,
 .ov-inspect select {
-    padding: 0.1rem 0.4rem;
+	padding: 0.1rem 0.4rem;
 }
 .ov-inspect select {
-    width: 100% !important;
+	width: 100% !important;
 }
 .ov-field input[type="color"] {
-    padding: 2px;
-    height: 28px;
+	padding: 2px;
+	height: 28px;
 }
 .ov-field input[type="range"] {
-    accent-color: var(--accent);
-    padding: 0.15rem 0;
+	accent-color: var(--accent);
+	padding: 0.15rem 0;
 }
 /* colour + alpha slider share one row (the picker has no alpha channel) */
 .ov-colora {
-    display: flex;
-    align-items: center;
-    flex-direction: column;
-    gap: 6px;
+	display: flex;
+	align-items: center;
+	flex-direction: column;
+	gap: 6px;
 }
 .ov-colora .ov-colora-c {
-    flex: 0 0 auto;
-    width: 40px;
+	flex: 0 0 auto;
+	width: 40px;
 }
 .ov-colora .ov-colora-a {
-    flex: 1 1 auto;
+	flex: 1 1 auto;
 }
 /* number input + its unit share one row (the input is width:100% by default,
    so without this the unit text wraps to the next line) */
 .ov-num {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+	display: flex;
+	align-items: center;
+	gap: 4px;
 }
 .ov-num input {
-    flex: 1 1 auto;
-    min-width: 0;
+	flex: 1 1 auto;
+	min-width: 0;
 }
 .ov-num .ov-num-unit {
-    flex: 0 0 auto;
+	flex: 0 0 auto;
 }
 .ov-grid2,
 .ov-grid3,
 .ov-grid4 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
 }
 .ov-grid3 {
-    grid-template-columns: 1fr 1fr 1fr;
+	grid-template-columns: 1fr 1fr 1fr;
 }
 .ov-grid4 {
-    grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(4, 1fr);
 }
 /* a cell spanning the first N columns of a grid row (e.g. asset select +
    inline upload button, volume in the last column) */
 .ov-span2 {
-    grid-column: span 2;
+	grid-column: span 2;
 }
 .ov-span3 {
-    grid-column: span 3;
+	grid-column: span 3;
 }
 .ov-gridcell {
-    min-width: 0;
+	min-width: 0;
 }
 .ov-lbl {
-    font-size: 12px;
+	font-size: 12px;
 }
 /* one field's control + its inline binding toggle, side by side */
 .ov-field-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }
 .ov-field-ctl {
-    flex: 1;
-    min-width: 0;
+	flex: 1;
+	min-width: 0;
 }
 /* per-marker icon select, inline in a marker row (position input, select
    and remove button share the row) — fixed, compact, glyph-centered */
 .ov-marker-icon {
-    flex: 0 0 auto;
-    width: 42px;
-    text-align: center;
-    text-align-last: center;
+	flex: 0 0 auto;
+	width: 42px;
+	text-align: center;
+	text-align-last: center;
 }
 /* compact per-marker colour swatch, next to the per-row icon select */
 .ov-marker-color {
-    flex: 0 0 auto;
-    width: 34px;
-    height: 30px;
-    padding: 2px;
-    cursor: pointer;
+	flex: 0 0 auto;
+	width: 34px;
+	height: 30px;
+	padding: 2px;
+	cursor: pointer;
 }
 /* the chain-icon binding toggle, in place of the old checkbox. Muted when
    unbound; yellow (`.on`) while the picker is open or the field is bound,
    so bound fields are recognizable at a glance */
 .ov-bind-chk {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin: 0;
-    padding: 2px;
-    background: none;
-    border: none;
-    color: var(--muted);
-    cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	margin: 0;
+	padding: 2px;
+	background: none;
+	border: none;
+	color: var(--muted);
+	cursor: pointer;
 }
 .ov-bind-chk:hover {
-    color: var(--text);
+	color: var(--text);
 }
 .ov-bind-chk.on {
-    color: var(--warn);
+	color: var(--warn);
 }
 .ov-bind-chk.on:hover {
-    color: color-mix(in srgb, var(--warn) 70%, var(--text));
+	color: color-mix(in srgb, var(--warn) 70%, var(--text));
 }
 /* the copy-icon button a bound field shows next to the chain: copies the
    owner-token URL revaluing the bound variable; flashes green (`.ov-copied`)
    right after a successful copy */
 .ov-bind-copy {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin: 0;
-    padding: 2px;
-    background: none;
-    border: none;
-    color: var(--muted);
-    cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	margin: 0;
+	padding: 2px;
+	background: none;
+	border: none;
+	color: var(--muted);
+	cursor: pointer;
 }
 .ov-bind-copy:hover {
-    color: var(--accent);
+	color: var(--accent);
 }
 .ov-bind-copy.ov-copied {
-    color: var(--ok);
+	color: var(--ok);
 }
 /* variable picker shown in place of a field's control while bound (or
    while the picker is open) */
 .ov-var-sel {
-    width: 100%;
+	width: 100%;
 }
 /* the live-map "Add marker" button under the marker-position list: a
    compact, left-aligned icon+text affordance matching the muted field style */
 .ov-add-marker {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 4px 0 0;
-    padding: 4px 8px;
-    background: none;
-    border: 1px solid
-        var(--border, color-mix(in srgb, var(--muted) 40%, transparent));
-    border-radius: 6px;
-    color: var(--muted);
-    font-size: 12px;
-    cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 4px 0 0;
+	padding: 4px 8px;
+	background: none;
+	border: 1px solid
+		var(--border, color-mix(in srgb, var(--muted) 40%, transparent));
+	border-radius: 6px;
+	color: var(--muted);
+	font-size: 12px;
+	cursor: pointer;
 }
 .ov-add-marker:hover {
-    color: var(--text);
-    border-color: var(--accent);
+	color: var(--text);
+	border-color: var(--accent);
 }
 .ov-check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
 }
 /* stacked CSS filters: a row per filter (type select + value + remove) above
    an "add" control, sharing the compact inspector look */
 .ov-filters {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 }
 .ov-filters-empty {
-    font-size: 12px;
-    font-style: italic;
-    opacity: 0.7;
+	font-size: 12px;
+	font-style: italic;
+	opacity: 0.7;
 }
 .ov-filter-row {
-    display: grid;
-    grid-template-columns: 1fr 64px auto;
-    gap: 4px;
-    align-items: center;
+	display: grid;
+	grid-template-columns: 1fr 64px auto;
+	gap: 4px;
+	align-items: center;
 }
 .ov-filter-row input[type="number"] {
-    width: 100%;
+	width: 100%;
 }
 .ov-filter-remove {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2px;
-    background: none;
-    border: none;
-    color: var(--muted);
-    cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2px;
+	background: none;
+	border: none;
+	color: var(--muted);
+	cursor: pointer;
 }
 .ov-filter-remove:hover {
-    color: var(--bad);
+	color: var(--bad);
 }
 .ov-filter-add {
-    align-self: flex-start;
-    padding: 2px 8px;
-    font-size: 12px;
-    background: none;
-    border: 1px dashed var(--border);
-    color: var(--muted);
-    cursor: pointer;
+	align-self: flex-start;
+	padding: 2px 8px;
+	font-size: 12px;
+	background: none;
+	border: 1px dashed var(--border);
+	color: var(--muted);
+	cursor: pointer;
 }
 .ov-filter-add:hover {
-    color: var(--text);
-    border-color: var(--text);
+	color: var(--text);
+	border-color: var(--text);
 }
 /* chat channel list: a row per channel (platform select + handle + remove)
    above an "add" control, sharing the compact inspector look */
 .ov-channels {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 }
 .ov-channels-empty {
-    font-size: 12px;
-    font-style: italic;
-    opacity: 0.7;
+	font-size: 12px;
+	font-style: italic;
+	opacity: 0.7;
 }
 .ov-channel-row {
-    display: grid;
-    grid-template-columns: 0.9fr 1.4fr auto;
-    gap: 4px;
-    align-items: center;
+	display: grid;
+	grid-template-columns: 0.9fr 1.4fr auto;
+	gap: 4px;
+	align-items: center;
 }
 .ov-channel-remove {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2px;
-    background: none;
-    border: none;
-    color: var(--bad);
-    cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2px;
+	background: none;
+	border: none;
+	color: var(--bad);
+	cursor: pointer;
 }
 .ov-channel-remove:hover {
-    color: var(--on-accent);
-    background: var(--bad);
+	color: var(--on-accent);
+	background: var(--bad);
 }
 .ov-channel-add {
-    align-self: flex-start;
-    padding: 2px 8px;
-    font-size: 12px;
-    background: none;
-    border: 1px dashed var(--border);
-    color: var(--muted);
-    cursor: pointer;
+	align-self: flex-start;
+	padding: 2px 8px;
+	font-size: 12px;
+	background: none;
+	border: 1px dashed var(--border);
+	color: var(--muted);
+	cursor: pointer;
 }
 .ov-channel-add:hover {
-    color: var(--text);
-    border-color: var(--text);
+	color: var(--text);
+	border-color: var(--text);
 }
 /* Weather form: "use my location" fill button below the lat/lon pair. */
 .ov-geofill {
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-    padding: 2px 8px;
-    font-size: 12px;
-    background: none;
-    border: 1px dashed var(--border);
-    color: var(--muted);
-    cursor: pointer;
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+	padding: 2px 8px;
+	font-size: 12px;
+	background: none;
+	border: 1px dashed var(--border);
+	color: var(--muted);
+	cursor: pointer;
 }
 .ov-geofill:hover:not(:disabled) {
-    color: var(--text);
-    border-color: var(--text);
+	color: var(--text);
+	border-color: var(--text);
 }
 .ov-geofill:disabled {
-    opacity: 0.6;
-    cursor: wait;
+	opacity: 0.6;
+	cursor: wait;
 }
 .ov-geofill-err {
-    font-size: 11px;
-    color: var(--bad);
+	font-size: 11px;
+	color: var(--bad);
 }
 .ov-danger {
-    margin-top: 6px;
+	margin-top: 6px;
 }
 .ov-danger-btn {
-    border-color: var(--bad) !important;
-    color: var(--bad) !important;
-    background: none !important;
-    box-shadow: none !important;
+	border-color: var(--bad) !important;
+	color: var(--bad) !important;
+	background: none !important;
+	box-shadow: none !important;
 }
 .ov-danger-btn:hover {
-    background: color-mix(in srgb, var(--bad) 14%, transparent) !important;
+	background: color-mix(in srgb, var(--bad) 14%, transparent) !important;
 }
 
 /* variables modal: opened from the toolbar icon — wide enough for
    name + type chip + value + usage + actions, height-capped and
    scrollable so big projects don't push it off-screen */
 .ov-vars-modal {
-    width: min(46rem, 100%) !important;
-    max-height: min(80vh, 600px);
-    overflow-y: auto;
+	width: min(46rem, 100%) !important;
+	max-height: min(80vh, 600px);
+	overflow-y: auto;
 }
 .ov-newvar {
-    display: flex;
-    gap: 6px;
-    width: 100%;
+	display: flex;
+	gap: 6px;
+	width: 100%;
 }
 .ov-newvar input {
-    flex: 1;
-    min-width: 0;
+	flex: 1;
+	min-width: 0;
 }
 
 .ov-var-list {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    margin-top: 10px;
-    max-height: min(55vh, 420px);
-    overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 10px;
+	max-height: min(55vh, 420px);
+	overflow-y: auto;
 }
 .ov-var {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }
 .ov-var-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 /* type chip: a small tinted pill naming the variable's type */
 .ov-var-type {
-    flex-shrink: 0;
-    font-size: 10px;
-    line-height: 1.5;
-    padding: 0 6px;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+	flex-shrink: 0;
+	font-size: 10px;
+	line-height: 1.5;
+	padding: 0 6px;
+	border-radius: 4px;
+	border: 1px solid var(--border);
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
 }
 .ov-var-type-string {
-    color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
+	color: var(--accent);
+	border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+	background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .ov-var-type-number {
-    color: var(--ok);
-    border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
-    background: color-mix(in srgb, var(--ok) 8%, transparent);
+	color: var(--ok);
+	border-color: color-mix(in srgb, var(--ok) 40%, var(--border));
+	background: color-mix(in srgb, var(--ok) 8%, transparent);
 }
 .ov-var-type-boolean {
-    color: var(--warn);
-    border-color: color-mix(in srgb, var(--warn) 40%, var(--border));
-    background: color-mix(in srgb, var(--warn) 8%, transparent);
+	color: var(--warn);
+	border-color: color-mix(in srgb, var(--warn) 40%, var(--border));
+	background: color-mix(in srgb, var(--warn) 8%, transparent);
 }
 .ov-var-type-color {
-    color: var(--muted);
+	color: var(--muted);
 }
 /* in-row value editor */
 .ov-var-val {
-    display: inline-flex;
-    align-items: center;
+	display: inline-flex;
+	align-items: center;
 }
 .ov-var-val input:not([type="checkbox"]) {
-    width: 340px;
+	width: 340px;
 }
 .ov-var-val input[type="color"] {
-    width: 36px;
-    height: 24px;
-    padding: 2px;
+	width: 36px;
+	height: 24px;
+	padding: 2px;
 }
 /* "used by N fields" badge; .ov-unused marks variables no field references */
 .ov-var-usage {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    font-size: 11px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--muted) 12%, transparent);
-    color: var(--muted);
-    max-width: 150px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	font-size: 11px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--muted) 12%, transparent);
+	color: var(--muted);
+	max-width: 150px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .ov-var-usage.ov-unused {
-    background: color-mix(in srgb, var(--bad) 10%, transparent);
-    color: var(--bad);
+	background: color-mix(in srgb, var(--bad) 10%, transparent);
+	color: var(--bad);
 }
 /* copy / delete, revealed on hover */
 .ov-var-actions {
-    display: inline-flex;
-    gap: 2px;
-    flex-shrink: 0;
-    opacity: 0;
-    transition: opacity 0.1s;
+	display: inline-flex;
+	gap: 2px;
+	flex-shrink: 0;
+	opacity: 0;
+	transition: opacity 0.1s;
 }
 .ov-var:hover .ov-var-actions {
-    opacity: 1;
+	opacity: 1;
 }
 .ov-var-copy,
 .ov-var-del {
-    display: inline-flex;
-    align-items: center;
-    background: none;
-    border: none;
-    padding: 2px;
-    color: var(--muted);
-    cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	background: none;
+	border: none;
+	padding: 2px;
+	color: var(--muted);
+	cursor: pointer;
 }
 .ov-var-copy:hover {
-    color: var(--accent);
+	color: var(--accent);
 }
 .ov-var-copy.ov-copied {
-    color: var(--ok);
+	color: var(--ok);
 }
 .ov-var-del:hover {
-    color: var(--bad);
+	color: var(--bad);
 }
 .ov-hint {
-    margin: 8px 0 0;
-    font-size: 12px;
+	margin: 8px 0 0;
+	font-size: 12px;
 }
 .ov-runtime {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
 }
 .ov-url {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    padding: 4px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font-size: 12px;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding: 4px 8px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	font-size: 12px;
 }
 /* in the runtime URL dialog the URL must be fully readable — let it wrap
 instead of truncating */
 .modal .ov-runtime .ov-url {
-    white-space: normal;
-    word-break: break-all;
-    line-height: 1.4;
+	white-space: normal;
+	word-break: break-all;
+	line-height: 1.4;
 }
 .ov-upload {
-    display: inline-block;
-    position: relative;
-    overflow: hidden;
-    cursor: pointer;
+	display: inline-block;
+	position: relative;
+	overflow: hidden;
+	cursor: pointer;
 }
 .ov-upload input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
 }
 .ov-upload-btn {
-    display: inline-block;
-    padding: 4px 10px;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    color: var(--accent);
-    font-size: 12px;
-    text-align: center;
+	display: inline-block;
+	padding: 4px 10px;
+	border: 1px solid var(--accent);
+	border-radius: 6px;
+	color: var(--accent);
+	font-size: 12px;
+	text-align: center;
 }
 .ov-upload-btn:hover {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 /* compact variant: sits inline right next to a select in a field row */
 .ov-upload-btn-sm {
-    padding: 1px 8px;
-    font-size: 11px;
-    white-space: nowrap;
-    flex-shrink: 0;
+	padding: 1px 8px;
+	font-size: 11px;
+	white-space: nowrap;
+	flex-shrink: 0;
 }
 .ov-copied {
-    color: var(--ok);
+	color: var(--ok);
 }
 
 /* List rows: the scene's full runtime URL (link) with an inline copy icon;
@@ -1031,402 +1031,402 @@ instead of truncating */
 .ov-row-url {
 }
 .ov-row-url-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--accent);
-    text-decoration: none;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--accent);
+	text-decoration: none;
 }
 .ov-row-url-text:hover {
-    text-decoration: underline;
+	text-decoration: underline;
 }
 .ov-row-url .icon-link {
-    flex: none;
-    width: auto;
-    height: auto;
-    border: none;
-    padding: 2px;
+	flex: none;
+	width: auto;
+	height: auto;
+	border: none;
+	padding: 2px;
 }
 
 /* Second strip flush under the main header (the overlay editor's icon
    toolbar): a flat, opaque bar with borderless, shadowless icon buttons —
    hover shows a subtle highlight, like a graphics editor's menu bar. */
 .page-subbar {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0.45rem 2.25rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--header-bg);
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0.45rem 2.25rem;
+	border-bottom: 1px solid var(--border);
+	background: var(--header-bg);
 }
 /* The editor's icon strip is a `Toolbar` inside the subbar: tight, no
    margins. It stretches to the full subbar width so the trailing zoom +
    utility groups can be pushed to the right edge via the toolbar spacer. */
 .page-subbar .dash-toolbar {
-    flex: 1;
-    gap: 4px;
-    margin: 0;
+	flex: 1;
+	gap: 4px;
+	margin: 0;
 }
 .page-subbar .icon-link {
-    width: 2.25rem;
-    height: 2.25rem;
-    border: none;
-    background: transparent;
-    box-shadow: none;
+	width: 2.25rem;
+	height: 2.25rem;
+	border: none;
+	background: transparent;
+	box-shadow: none;
 }
 .page-subbar .icon-link:hover {
-    border: none;
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+	border: none;
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .page-subbar .icon-link:active {
-    transform: none;
+	transform: none;
 }
 .page-subbar .icon-link .role-icon {
-    height: 1.15em;
+	height: 1.15em;
 }
 /* Toolbar grouping: visual clusters separated by dividers (history, core
    editing, widgets … spacer … zoom, utilities). */
 .ov-tb-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
 }
 .ov-button-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
 }
 .ov-tb-divider {
-    width: 1px;
-    height: 1.6rem;
-    margin: 0 6px;
-    flex-shrink: 0;
-    background: var(--border);
+	width: 1px;
+	height: 1.6rem;
+	margin: 0 6px;
+	flex-shrink: 0;
+	background: var(--border);
 }
 /* Pushes the trailing zoom + utility groups to the right edge; the toolbar
    keeps a single horizontal row on desktop. */
 .ov-tb-spacer {
-    flex: 1 0 auto;
+	flex: 1 0 auto;
 }
 /* Dropdown inside the toolbar: the trigger sits in the row, the menu floats
    below it; a fixed full-viewport scrim behind the open menu closes it on
    any outside click. */
 .ov-dd {
-    position: relative;
-    display: inline-flex;
+	position: relative;
+	display: inline-flex;
 }
 /* The "add element" trigger: an accent-filled button whose label is
    visible (icon + text), not just a tooltip. */
 .ov-dd-trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 2.25rem;
-    padding: 0 14px;
-    border-radius: var(--radius-xs);
-    white-space: nowrap;
-    cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 2.25rem;
+	padding: 0 14px;
+	border-radius: var(--radius-xs);
+	white-space: nowrap;
+	cursor: pointer;
 }
 .ov-dd-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
+	position: fixed;
+	inset: 0;
+	z-index: 90;
 }
 /* ── Element catalog (the toolbar's "+" panel) ──────────────────────── */
 /* The floating panel under the "+" trigger: tabs + search on top, the
    scrollable section list below. */
 .ov-cat {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    width: min(700px, calc(100vw - 32px));
-    max-height: min(560px, calc(100vh - 150px));
-    background: var(--card-solid);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-lg);
-    overflow: hidden;
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	z-index: 100;
+	display: flex;
+	flex-direction: column;
+	width: min(700px, calc(100vw - 32px));
+	max-height: min(560px, calc(100vh - 150px));
+	background: var(--card-solid);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+	box-shadow: var(--shadow-lg);
+	overflow: hidden;
 }
 /* Header row: the category tabs left, the search field at the right edge. */
 .ov-cat-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px 0;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px 0;
 }
 .ov-cat-tabs {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    gap: 2px;
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	gap: 2px;
 }
 /* OBS-style tab: only the active one is underlined. */
 .ov-cat-tab {
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--muted);
-    cursor: pointer;
-    font: inherit;
-    font-size: 12.5px;
-    padding: 6px 8px 8px;
-    white-space: nowrap;
-    transition: color var(--t);
+	background: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	color: var(--muted);
+	cursor: pointer;
+	font: inherit;
+	font-size: 12.5px;
+	padding: 6px 8px 8px;
+	white-space: nowrap;
+	transition: color var(--t);
 }
 .ov-cat-tab:hover {
-    color: var(--text);
+	color: var(--text);
 }
 .ov-cat-tab.is-active {
-    color: var(--text);
-    border-bottom-color: var(--accent);
-    font-weight: 600;
+	color: var(--text);
+	border-bottom-color: var(--accent);
+	font-weight: 600;
 }
 .ov-cat-search {
-    width: 168px;
-    flex-shrink: 0;
-    margin-bottom: 6px;
-    padding: 5px 10px;
-    font: inherit;
-    font-size: 12.5px;
-    color: var(--text);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
+	width: 168px;
+	flex-shrink: 0;
+	margin-bottom: 6px;
+	padding: 5px 10px;
+	font: inherit;
+	font-size: 12.5px;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-pill);
 }
 .ov-cat-search:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--ring);
+	outline: none;
+	border-color: var(--accent);
+	box-shadow: 0 0 0 2px var(--ring);
 }
 /* The scrollable body with the collapsible sections. */
 .ov-cat-body {
-    overflow-y: auto;
-    padding: 4px 12px 12px;
+	overflow-y: auto;
+	padding: 4px 12px 12px;
 }
 .ov-cat-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    background: none;
-    border: none;
-    color: var(--text);
-    cursor: pointer;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    padding: 10px 2px 6px;
-    text-align: left;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	background: none;
+	border: none;
+	color: var(--text);
+	cursor: pointer;
+	font: inherit;
+	font-size: 13.5px;
+	font-weight: 600;
+	padding: 10px 2px 6px;
+	text-align: left;
 }
 
 .ov-cat-chev {
-    width: 14px;
-    height: 14px;
-    color: var(--muted);
-    transform: rotate(90deg);
-    transition: transform var(--t);
+	width: 14px;
+	height: 14px;
+	color: var(--muted);
+	transform: rotate(90deg);
+	transition: transform var(--t);
 }
 .ov-cat-chev.is-closed {
-    transform: rotate(0deg);
+	transform: rotate(0deg);
 }
 /* The card grid: 3 fixed equal columns on the full panel width. Each card
    is exactly 1/3 of the grid width; `minmax(0, 1fr)` keeps a column from
    growing past its third when a description is long. */
 .ov-cat-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* Sit above every other element; `position: relative` is required for
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	/* Sit above every other element; `position: relative` is required for
        the z-index to take effect. */
-    position: relative;
-    z-index: 9999;
-    /* Every card fills its cell to the row's tallest height, so cards in a
+	position: relative;
+	z-index: 9999;
+	/* Every card fills its cell to the row's tallest height, so cards in a
        row are always the same height. */
-    align-items: stretch;
-    gap: 6px;
-    padding-bottom: 6px;
+	align-items: stretch;
+	gap: 6px;
+	padding-bottom: 6px;
 }
 /* One element card: icon in its own column, title + one-line description
    in the rest of the row. */
 .ov-cat-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 8px 10px;
-    /* Uniform height: rows stretch to their tallest card and every card
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 8px 10px;
+	/* Uniform height: rows stretch to their tallest card and every card
        grows to at least this, so all cards read the same size. */
-    min-height: 60px;
-    text-align: left;
-    color: var(--text);
-    background: var(--card-subtle);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-    transition:
-        border-color var(--t),
-        background-color var(--t);
+	min-height: 60px;
+	text-align: left;
+	color: var(--text);
+	background: var(--card-subtle);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-xs);
+	cursor: pointer;
+	transition:
+		border-color var(--t),
+		background-color var(--t);
 }
 .ov-cat-card:hover {
-    color: var(--text-strong);
-    background: var(--card);
-    border-color: var(--border-strong);
+	color: var(--text-strong);
+	background: var(--card);
+	border-color: var(--border-strong);
 }
 
 .ov-cat-card:hover span {
-    color: var(--text-strong);
+	color: var(--text-strong);
 }
 
 .ov-cat-card-ic {
-    display: inline-flex;
-    flex: none;
-    color: var(--muted);
+	display: inline-flex;
+	flex: none;
+	color: var(--muted);
 }
 .ov-cat-card-ic svg {
-    width: 24px;
-    height: 24px;
+	width: 24px;
+	height: 24px;
 }
 /* Second column: title stacked over the description, filling the remaining
    width of the card. */
 .ov-cat-card-bd {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1 1 auto;
-    min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1 1 auto;
+	min-width: 0;
 }
 .ov-cat-card-t {
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.25;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.25;
 }
 .ov-cat-card-d {
-    font-size: 12.5px;
-    color: var(--muted);
-    line-height: 1.3;
+	font-size: 12.5px;
+	color: var(--muted);
+	line-height: 1.3;
 }
 .ov-cat-empty {
-    padding: 18px 4px;
-    color: var(--muted);
-    font-size: 12.5px;
-    text-align: center;
+	padding: 18px 4px;
+	color: var(--muted);
+	font-size: 12.5px;
+	text-align: center;
 }
 /* Zoom cluster: zoom out, fit, zoom in. */
 .ov-zoom {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 }
 /* ── asset library picker (image/video elements reuse server assets) ── */
 .ov-lib-field {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
 }
 .ov-lib-pick {
-    flex: 1;
-    min-width: 0;
-    padding: 0.1rem 0.4rem;
-    text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 12px;
-    color: var(--accent);
-    background: none;
-    border: 1px dashed var(--border);
-    border-radius: 6px;
-    cursor: pointer;
+	flex: 1;
+	min-width: 0;
+	padding: 0.1rem 0.4rem;
+	text-align: left;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 12px;
+	color: var(--accent);
+	background: none;
+	border: 1px dashed var(--border);
+	border-radius: 6px;
+	cursor: pointer;
 }
 .ov-lib-pick:hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .ov-lib-clear {
-    flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    line-height: 20px;
-    font-size: 13px;
-    color: var(--muted);
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    cursor: pointer;
+	flex-shrink: 0;
+	width: 22px;
+	height: 22px;
+	line-height: 20px;
+	font-size: 13px;
+	color: var(--muted);
+	background: none;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	cursor: pointer;
 }
 .ov-lib-clear:hover {
-    color: var(--text);
-    border-color: var(--text);
+	color: var(--text);
+	border-color: var(--text);
 }
 .ov-lib-hint {
-    margin: 0 0 6px;
-    font-size: 12px;
+	margin: 0 0 6px;
+	font-size: 12px;
 }
 .ov-lib-list {
-    max-height: 50vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+	max-height: 50vh;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
 }
 .ov-lib-row {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-    padding: 6px 8px;
-    text-align: left;
-    font-size: 13px;
-    color: var(--text);
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1px;
+	padding: 6px 8px;
+	text-align: left;
+	font-size: 13px;
+	color: var(--text);
+	background: none;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	cursor: pointer;
 }
 .ov-lib-row:hover {
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-    border-color: var(--border);
+	background: color-mix(in srgb, var(--accent) 8%, transparent);
+	border-color: var(--border);
 }
 .ov-lib-row-sel {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .ov-lib-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 100%;
 }
 .ov-lib-path {
-    font-size: 11px;
-    color: var(--muted);
+	font-size: 11px;
+	color: var(--muted);
 }
 
 /* widget list-editor rows (socials/credits/tasks/counters tables): a flex
  * row of inputs + a remove button, the `.ov-channel-row` grid is reserved
  * for the platform+handle channel rows */
 .ov-list-row {
-    display: flex;
-    gap: 4px;
-    align-items: center;
+	display: flex;
+	gap: 4px;
+	align-items: center;
 }
 .ov-list-cell {
-    flex: 1;
-    min-width: 0;
-    display: flex;
+	flex: 1;
+	min-width: 0;
+	display: flex;
 }
 .ov-list-cell input {
-    width: 100%;
-    min-width: 0;
+	width: 100%;
+	min-width: 0;
 }
 .ov-list-num {
-    flex: 0 0 4.5rem;
-    width: 100%;
-    box-sizing: border-box;
+	flex: 0 0 4.5rem;
+	width: 100%;
+	box-sizing: border-box;
 }
 .ov-list-bool {
-    flex: 0 0 auto;
-    margin: 0;
+	flex: 0 0 auto;
+	margin: 0;
 }

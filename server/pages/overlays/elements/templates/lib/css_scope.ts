@@ -91,20 +91,18 @@ function scopeStatement(
 	}
 
 	// ordinary rule: scope every selector in the comma list
-	const parts = head
-		.split(",")
-		.map((sel) => {
-			const s = sel.trim();
-			if (s === "") throw new Error(`css_scope: empty selector in "${head}"`);
-			if (ROOT_SELECTORS.has(s)) return wrapper;
-			if (s === "*" || s.startsWith("*::") || s.startsWith("*:"))
-				return `${wrapper} ${s}`;
-			if (/:root\b/.test(s) || /\b(html|body)\b/.test(s))
-				throw new Error(
-					`css_scope: html/body/:root only as standalone selectors ("${s}")`,
-				);
+	const parts = head.split(",").map((sel) => {
+		const s = sel.trim();
+		if (s === "") throw new Error(`css_scope: empty selector in "${head}"`);
+		if (ROOT_SELECTORS.has(s)) return wrapper;
+		if (s === "*" || s.startsWith("*::") || s.startsWith("*:"))
 			return `${wrapper} ${s}`;
-		});
+		if (/:root\b/.test(s) || /\b(html|body)\b/.test(s))
+			throw new Error(
+				`css_scope: html/body/:root only as standalone selectors ("${s}")`,
+			);
+		return `${wrapper} ${s}`;
+	});
 	// `:root, html, body` all collapse to the wrapper — de-duplicate.
 	return [...new Set(parts)].join(", ") + ` {${body}}`;
 }

@@ -25,10 +25,7 @@
  * by overlay_schema.ts); this file is what only the browser may import.
  */
 
-import {
-	type ParsedTemplateDoc,
-	parseTemplateDoc,
-} from "./lib/template_doc";
+import { type ParsedTemplateDoc, parseTemplateDoc } from "./lib/template_doc";
 import type { TemplateMeta } from "./lib/template_meta";
 
 type FetchText = (url: string) => Promise<string>;

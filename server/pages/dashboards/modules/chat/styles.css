@@ -1,95 +1,95 @@
 /* Chat feed — the merged multi-platform feed (all platforms share the
  * design; module-scoped classes). */
 .dash-widget-body .chat-feed {
-    height: 100%;
-    overflow-y: auto;
+	height: 100%;
+	overflow-y: auto;
 
-    font-family: ui-monospace, "SF Mono", monospace;
-    font-size: 0.7rem;
-    line-height: 1.5;
+	font-family: ui-monospace, "SF Mono", monospace;
+	font-size: 0.7rem;
+	line-height: 1.5;
 }
 
 /* Card-head status: one platform icon per channel, green when online, red
    while disconnected. */
 .dash-widget-badge .chat-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
 }
 
 .chat-status-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .chat-status-icon svg {
-    width: 1em;
-    height: 1em;
+	width: 1em;
+	height: 1em;
 }
 
 .chat-status-icon.on {
-    color: var(--ok);
+	color: var(--ok);
 }
 
 .chat-status-icon.off {
-    color: var(--bad);
+	color: var(--bad);
 }
 
 /* TTS status (🔊 on / 🔇 off in the card head); dimmed while TTS is off or
    the Czech voice is still loading. */
 .chat-status-icon.chat-tts {
-    opacity: 0.4;
+	opacity: 0.4;
 }
 
 .chat-status-icon.chat-tts.on {
-    opacity: 1;
+	opacity: 1;
 }
 
 /* Per-line platform icon (visibility follows the widget configuration). */
 .dash-widget-body .chat-line .chat-icon {
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    margin-right: 6px;
-    vertical-align: -0.15em;
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	margin-right: 6px;
+	vertical-align: -0.15em;
 }
 
 .dash-widget-body .chat-line .chat-icon svg,
 .dash-widget-body .chat-line .chat-icon img {
-    display: block;
-    width: 100%;
-    height: 100%;
+	display: block;
+	width: 100%;
+	height: 100%;
 }
 
 .dash-widget-body .chat-line .chat-user {
-    font-weight: 600;
+	font-weight: 600;
 }
 
 .dash-widget-body .chat-line .chat-separator {
-    margin-right: 4px;
+	margin-right: 4px;
 }
 
 /* A line's arrival time (config `timestamps: on`); dimmed so it recedes
    next to the username. */
 .dash-widget-body .chat-line .chat-time {
-    opacity: 0.55;
-    margin-right: 6px;
-    font-variant-numeric: tabular-nums;
+	opacity: 0.55;
+	margin-right: 6px;
+	font-variant-numeric: tabular-nums;
 }
 
 .dash-widget-body .chat-line .chat-emote {
-    height: 1em;
-    width: auto;
-    vertical-align: -0.15em;
-    margin: 0 1px;
+	height: 1em;
+	width: auto;
+	vertical-align: -0.15em;
+	margin: 0 1px;
 }
 
 /* Emote image 404'd: show the name inline so the line still reads. */
 .dash-widget-body .chat-line .chat-emote-name {
-    font-style: italic;
-    opacity: 0.7;
-    margin: 0 1px;
+	font-style: italic;
+	opacity: 0.7;
+	margin: 0 1px;
 }
 
 /* Sender badges (e.g. Kick subscriber / moderator) rendered before the
@@ -98,47 +98,45 @@
    standalone overlay page. Sizes are `em`-relative so they track the feed
    font in both the 0.7rem widget and the larger overlay element. */
 .chat-feed .chat-badges {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    margin-right: 4px;
-    vertical-align: -0.15em;
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-right: 4px;
+	vertical-align: -0.15em;
 }
 
 /* Image badge — strictly 1em tall so it matches the line height of the feed
    font in both the 0.7rem widget and the larger overlay element. */
 .chat-feed .chat-badge {
-    display: inline-block;
-    height: 1em;
-    width: auto;
-    vertical-align: middle;
+	display: inline-block;
+	height: 1em;
+	width: auto;
+	vertical-align: middle;
 }
 
 .dash-widget-body .chat-line .chat-text {
-    word-break: break-word;
+	word-break: break-word;
 }
 
 .dash-widget-body .chat-line .chat-text a {
-    color: var(--accent);
-    text-decoration: none;
+	color: var(--accent);
+	text-decoration: none;
 }
 
 /* A line starting with @username is a DM — decorateText wraps it in .dm,
    dimmed so it recedes in the feed. */
 .dash-widget-body .chat-line .dm {
-    opacity: 0.55;
+	opacity: 0.55;
 }
 
 /* A line removed by moderation (config `bannedMessages: strike`): kept in
    place but crossed out and dimmed so the removal stays visible in the feed. */
 .dash-widget-body .chat-line-banned > * {
-    opacity: 0.5;
+	opacity: 0.5;
 }
 
 .dash-widget-body .chat-line-banned .chat-user,
 .dash-widget-body .chat-line-banned .chat-text,
 .dash-widget-body .chat-line-banned .chat-text * {
-    text-decoration: line-through;
+	text-decoration: line-through;
 }
-
-

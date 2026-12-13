@@ -110,9 +110,7 @@ const ProjectSelectComponent: m.Component = {
 				class="project-select"
 				aria-label={t("projects.select.label")}
 				value={state.active ?? ""}
-				onchange={(e: Event) =>
-					select((e.target as HTMLSelectElement).value)
-				}
+				onchange={(e: Event) => select((e.target as HTMLSelectElement).value)}
 			>
 				{state.projects!.map((p) => (
 					<option key={p.id} value={p.id}>

@@ -318,9 +318,10 @@ export function createDashboards({
 	initWidgetHub((msg) => publish(WIDGET_HUB_TOPIC, msg));
 
 	/** A project's channel definitions as hub specs (`<platform>:<channel>`). */
-	const specChannelsOf = (
-		project: string,
-	): readonly string[] => (projectChannels?.list(project) ?? []).map((c) => `${c.platform}:${c.channel}`);
+	const specChannelsOf = (project: string): readonly string[] =>
+		(projectChannels?.list(project) ?? []).map(
+			(c) => `${c.platform}:${c.channel}`,
+		);
 
 	/** Re-sync the channel hubs with the persisted dashboards (their channels
 	 * come from the projects' global channel definitions) and push the fresh
@@ -329,10 +330,7 @@ export function createDashboards({
 	 * the next page load. */
 	const syncHub = (): void => {
 		syncWidgetHub(dashboards, specChannelsOf);
-		publish(
-			WIDGET_HUB_TOPIC,
-			event("widget.snapshot", widgetHubSnapshot()),
-		);
+		publish(WIDGET_HUB_TOPIC, event("widget.snapshot", widgetHubSnapshot()));
 	};
 	syncHub();
 	/** A project's global channel definitions changed: re-sync the hubs and

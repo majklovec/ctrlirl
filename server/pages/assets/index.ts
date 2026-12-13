@@ -13,21 +13,21 @@ import menu from "./frontend/menu";
 const routes = new Elysia({ name: "page-assets" });
 
 export default {
-    id: "assets",
-    dependencies: ["projects"],
-    menu,
-    backend: {
-        routes,
-        init: async (s: PageServices) => {
-            const assets = createAssets({
-                db: s.db,
-                storageDir: s.config.storageDir,
-            });
-            s.capabilities.provide("assets", assets);
-            mountAssetRoutes(routes, s, assets);
-        },
-    },
-    frontend: {
-        pages: ["assets_list"],
-    },
+	id: "assets",
+	dependencies: ["projects"],
+	menu,
+	backend: {
+		routes,
+		init: async (s: PageServices) => {
+			const assets = createAssets({
+				db: s.db,
+				storageDir: s.config.storageDir,
+			});
+			s.capabilities.provide("assets", assets);
+			mountAssetRoutes(routes, s, assets);
+		},
+	},
+	frontend: {
+		pages: ["assets_list"],
+	},
 } satisfies PageModule;

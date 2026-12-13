@@ -17,10 +17,7 @@ import {
 } from "@ui/overlay/element";
 import type { Vnode } from "mithril";
 import m from "mithril";
-import {
-	cssFilterString,
-	type OverlayElement,
-} from "../overlay";
+import { cssFilterString, type OverlayElement } from "../overlay";
 import { overlayElementSchema } from "../overlay_elements";
 
 export type {

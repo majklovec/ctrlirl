@@ -26,26 +26,20 @@ export const Interval: m.Component<IntervalAttrs, IntervalState> = {
 	oncreate(vnode) {
 		vnode.state.now = Date.now();
 		vnode.state.every = vnode.attrs.every;
-		vnode.state.timer = setInterval(
-			() => {
-				vnode.state.now = Date.now();
-				m.redraw();
-			},
-			vnode.attrs.every,
-		);
+		vnode.state.timer = setInterval(() => {
+			vnode.state.now = Date.now();
+			m.redraw();
+		}, vnode.attrs.every);
 	},
 	onupdate(vnode) {
 		// Period changed — restart the interval at the new rate.
 		if (vnode.attrs.every !== vnode.state.every) {
 			clearInterval(vnode.state.timer);
 			vnode.state.every = vnode.attrs.every;
-			vnode.state.timer = setInterval(
-				() => {
-					vnode.state.now = Date.now();
-					m.redraw();
-				},
-				vnode.attrs.every,
-			);
+			vnode.state.timer = setInterval(() => {
+				vnode.state.now = Date.now();
+				m.redraw();
+			}, vnode.attrs.every);
 		}
 	},
 	onremove(vnode) {

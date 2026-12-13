@@ -48,15 +48,8 @@ import { loadTemplateCatalog, loadTemplateDoc } from "./catalog";
 import { buildTemplateConfig } from "./doc";
 import { readColorAlpha, writeColorAlpha } from "./lib/color_value";
 import { scopeTemplateCss } from "./lib/css_scope";
-import {
-	renderTemplateDoc,
-	templateWrapperClass,
-} from "./lib/render_doc";
-import {
-	parseRootVars,
-	type RootVar,
-	rootVarLabel,
-} from "./lib/root_vars";
+import { renderTemplateDoc, templateWrapperClass } from "./lib/render_doc";
+import { parseRootVars, type RootVar, rootVarLabel } from "./lib/root_vars";
 import type { ParsedTemplateDoc } from "./lib/template_doc";
 import { isTextSlot, type TemplateMeta } from "./lib/template_meta";
 import type { HtmlTemplateProps } from "./overlay_schema";

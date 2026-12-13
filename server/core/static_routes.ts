@@ -57,7 +57,9 @@ export async function staticRoutes(templatesDir: string) {
 	if (isCompiledBinary()) return app;
 	// Registered before the static plugin so it wins over any file at the
 	// same path; no static file is kept for it.
-	app.get("/overlay_templates/_catalog.json", () => templateCatalog(templatesDir));
+	app.get("/overlay_templates/_catalog.json", () =>
+		templateCatalog(templatesDir),
+	);
 	// The templates live in the storage dir (user-editable by the templates
 	// page); a fresh deployment has no directory yet — create it eagerly.
 	mkdirSync(templatesDir, { recursive: true });

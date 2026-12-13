@@ -230,8 +230,7 @@ function treeNode(folder: FolderNode, index: FolderTreeIndex): m.Vnode {
 				if (draggedFolder) {
 					const dNode = findFolder(draggedFolder);
 					if (dNode) await moveFolder(dNode, folder.id);
-				}
-				else if (draggedFile) await moveFileToFolder(draggedFile, folder.id);
+				} else if (draggedFile) await moveFileToFolder(draggedFile, folder.id);
 				else if (dt?.files.length)
 					await uploadFiles(folder.id, Array.from(dt.files));
 			}}
@@ -295,8 +294,7 @@ function treeNode(folder: FolderNode, index: FolderTreeIndex): m.Vnode {
 
 function treeNodes(folder: FolderNode, index: FolderTreeIndex): m.Vnode[] {
 	const out: m.Vnode[] = [treeNode(folder, index)];
-	if (state.expanded.has(folder.id))
-		out.push(...treeChildren(folder, index));
+	if (state.expanded.has(folder.id)) out.push(...treeChildren(folder, index));
 	return out;
 }
 
@@ -503,19 +501,19 @@ function filesPanel(): m.Vnode {
 								}}
 							>
 								<td class="dash-name">
-									{state.renamingFileId === file.id
-										? renameFileInput(file)
-										: (
-												<span class="asset-file-name">
-													<span class="asset-file-icon">
-														<Icon
-															name={fileIcon(file.mimeType, file.name)}
-															class="role-icon"
-														/>
-													</span>
-													{file.name}
-												</span>
-											)}
+									{state.renamingFileId === file.id ? (
+										renameFileInput(file)
+									) : (
+										<span class="asset-file-name">
+											<span class="asset-file-icon">
+												<Icon
+													name={fileIcon(file.mimeType, file.name)}
+													class="role-icon"
+												/>
+											</span>
+											{file.name}
+										</span>
+									)}
 								</td>
 								<td class="muted">{formatBytes(file.size)}</td>
 								<td class="muted">{formatDateTime(file.updatedAt)}</td>
@@ -605,12 +603,10 @@ async function trashDrop(ev: DragEvent): Promise<void> {
 		const folder = findFolder(folderId);
 		if (
 			folder &&
-			(
-				await confirmDialog(
-					t("assets.confirm_delete_folder", { name: folder.name }),
-					{ danger: true },
-				)
-			)
+			(await confirmDialog(
+				t("assets.confirm_delete_folder", { name: folder.name }),
+				{ danger: true },
+			))
 		)
 			await deleteFolder(folder);
 	} else if (fileId) {
@@ -621,11 +617,12 @@ async function trashDrop(ev: DragEvent): Promise<void> {
 		}
 		if (
 			file &&
-			(
-				await confirmDialog(t("assets.confirm_delete_file", { name: file.name }), {
+			(await confirmDialog(
+				t("assets.confirm_delete_file", { name: file.name }),
+				{
 					danger: true,
-				})
-			)
+				},
+			))
 		)
 			await deleteFile(file);
 	}

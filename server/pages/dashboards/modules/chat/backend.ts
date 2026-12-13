@@ -53,7 +53,8 @@ export class ChatChannelManager {
 	#reconcile(): void {
 		const needed = this.#needed();
 		for (const spec of needed)
-			if (!this.#held.has(spec)) channelProviders.acquire([spec], this.#publish);
+			if (!this.#held.has(spec))
+				channelProviders.acquire([spec], this.#publish);
 		for (const spec of this.#held)
 			if (!needed.has(spec)) channelProviders.release([spec]);
 		this.#held = new Set(needed);

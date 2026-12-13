@@ -8,11 +8,9 @@ export function currentViewerTotal(
 	stats: readonly (StatsLive | null | undefined)[],
 ): number | null {
 	const available = stats.filter(
-		(sample): sample is StatsLive =>
-			sample !== null && sample !== undefined,
+		(sample): sample is StatsLive => sample !== null && sample !== undefined,
 	);
-	if (available.length === 0 || available.length !== stats.length)
-		return null;
+	if (available.length === 0 || available.length !== stats.length) return null;
 	return available.reduce(
 		(sum, sample) => sum + (sample.isLive ? sample.viewers : 0),
 		0,

@@ -260,8 +260,7 @@ export class WebrtcRoomManager {
 			if (room.sender === sock) room.sender = undefined;
 			if (room.sender) return; // a (re)connected sender is present
 			for (const s of room.receivers)
-				if (s.readyState === OPEN)
-					sendJson(s, { type: "peer-left" });
+				if (s.readyState === OPEN) sendJson(s, { type: "peer-left" });
 		} else {
 			const i = room.receivers.indexOf(sock);
 			if (i >= 0) {
@@ -320,12 +319,7 @@ export function webrtcSignalingRoutes(manager: WebrtcRoomManager): AnyElysia {
 				// A runtime (OBS) overlay page passes `priority=1` so it wins
 				// the live-media receiver slot and any concurrent editor preview
 				// degrades to a shadow. The editor omits it.
-				manager.join(
-					id,
-					role,
-					sock,
-					url.searchParams.get("priority") === "1",
-				);
+				manager.join(id, role, sock, url.searchParams.get("priority") === "1");
 			},
 			message(ws, message) {
 				const data = ws.data as WebrtcWsData;

@@ -89,8 +89,7 @@ export function normalizeChannels(raw: unknown): ChatChannel[] {
 		if (typeof item !== "object" || item === null) continue;
 		const platform = (item as { platform?: unknown }).platform;
 		if (typeof platform !== "string") continue;
-		if (!(CHAT_PLATFORMS as readonly string[]).includes(platform))
-			continue;
+		if (!(CHAT_PLATFORMS as readonly string[]).includes(platform)) continue;
 		const channel = channelPart(
 			(item as { channel?: unknown }).channel as string | undefined,
 		);
@@ -154,10 +153,7 @@ interface LiveChatFeedState {
  * specs. On close, 1008 is fatal (token gone); anything else retries with
  * exponential backoff.
  */
-export const LiveChatFeed: m.Component<
-	LiveChatFeedAttrs,
-	LiveChatFeedState
-> = {
+export const LiveChatFeed: m.Component<LiveChatFeedAttrs, LiveChatFeedState> = {
 	oninit(vnode) {
 		// `state` is pre-initialized by mithril; mutate it, never reassign.
 		vnode.state.stopped = false;
@@ -242,8 +238,7 @@ function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 			// When no explicit channel list is configured, adopt whatever specs
 			// the server snapshot contains (project-global channels).
 			if (s.specs.size === 0) {
-				for (const spec of Object.keys(snap.chat ?? {}))
-					s.specs.add(spec);
+				for (const spec of Object.keys(snap.chat ?? {})) s.specs.add(spec);
 			}
 			// Seed the buffer with the rolling history for our channels. The
 			// server sends each channel's history NEWEST first; the widgets
@@ -278,19 +273,15 @@ function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 		}
 		// The hub stream carries every channel — keep only this element's.
 		if (!frame.event.endsWith(".chat")) return;
-		const data = frame.data as
-			| {
-					channel?: unknown;
-					message?: ChatMessage;
-					reconnect?: boolean;
-					messages?: ChatMessage[];
-			  }
-			| null;
+		const data = frame.data as {
+			channel?: unknown;
+			message?: ChatMessage;
+			reconnect?: boolean;
+			messages?: ChatMessage[];
+		} | null;
 		if (!data) return;
 		const channel =
-			typeof data.channel === "string"
-				? data.channel.toLowerCase()
-				: "";
+			typeof data.channel === "string" ? data.channel.toLowerCase() : "";
 		if (!channel) return;
 		const dot = frame.event.indexOf(".");
 		const platform = frame.event.slice(0, dot).toLowerCase() as ChatPlatform;
@@ -299,13 +290,12 @@ function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 		// `reconnect` re-sends rolling history (newest first); a plain frame
 		// carries one new `message`.
 		const batch: ChatMessage[] = data.reconnect
-			? data.messages ?? []
+			? (data.messages ?? [])
 			: data.message
 				? [data.message]
 				: [];
 		if (!batch.length) return;
-		if (batch.length > 1)
-			batch.sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
+		if (batch.length > 1) batch.sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
 		let added = 0;
 		for (const msg of batch) {
 			const dedupeKey = lineKey(spec, msg);
@@ -333,8 +323,7 @@ function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 			if (stale == undefined) break;
 			s.seen.delete(stale);
 		}
-		for (const line of s.lines.slice(-added))
-			vnode.attrs.onMessage?.(line);
+		for (const line of s.lines.slice(-added)) vnode.attrs.onMessage?.(line);
 		m.redraw();
 	};
 

@@ -139,7 +139,8 @@ export function highlightHtml(src: string): string {
 	// The trailing `|<|>` catches a lone angle bracket that forms no token
 	// (e.g. stray `<` in text) so it is escaped + preserved, never dropped —
 	// dropping a char would desync the highlight from the textarea.
-	const TOKEN = /(<!--[\s\S]*?-->)|(<![^>]*>)|(<\/?[a-zA-Z][^<>]*>)|([^<>]+|<|>)/g;
+	const TOKEN =
+		/(<!--[\s\S]*?-->)|(<![^>]*>)|(<\/?[a-zA-Z][^<>]*>)|([^<>]+|<|>)/g;
 	for (;;) {
 		const m = TOKEN.exec(src);
 		if (!m) break;

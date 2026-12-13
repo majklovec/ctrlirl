@@ -67,7 +67,10 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 				border: `${borderWidth}px ${borderStyle} ${border}`,
 				borderRadius: `${cornerRadius}px`,
 				background: background || "transparent",
-				padding: Math.max(0, Math.round(Math.min(borderWidth * 2.5, 40)) - borderWidth),
+				padding: Math.max(
+					0,
+					Math.round(Math.min(borderWidth * 2.5, 40)) - borderWidth,
+				),
 			}}
 		>
 			{label ? (
@@ -93,7 +96,12 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	);
 }
 
-function editForm({ element: e, mutate, variables, variableUrl }: ElementProps): Vnode {
+function editForm({
+	element: e,
+	mutate,
+	variables,
+	variableUrl,
+}: ElementProps): Vnode {
 	return bindableForm({
 		element: e,
 		mutate,

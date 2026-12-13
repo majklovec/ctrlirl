@@ -14,10 +14,7 @@
  */
 
 import { escapeHtml } from "../../../../shared/util";
-import {
-	parseBinds,
-	parseRootVars,
-} from "@ui/overlay/template_vars";
+import { parseBinds, parseRootVars } from "@ui/overlay/template_vars";
 
 export { escapeHtml, parseBinds };
 

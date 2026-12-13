@@ -17,10 +17,7 @@
  * server-side (render_doc.ts). Pure — no DOM, no Bun, testable anywhere.
  */
 
-import {
-	parseBinds,
-	parseRootVars,
-} from "@ui/overlay/template_vars";
+import { parseBinds, parseRootVars } from "@ui/overlay/template_vars";
 import type { TemplateMeta } from "./template_meta";
 
 /** A parsed template document. */
@@ -34,20 +31,14 @@ export interface ParsedTemplateDoc {
 }
 
 function readMetaTag(rawHtml: string, name: string, id: string): string {
-	const re = new RegExp(
-		`<meta\\s+name="${name}"\\s+content="([^"]*)"\\s*/?>`,
-	);
+	const re = new RegExp(`<meta\\s+name="${name}"\\s+content="([^"]*)"\\s*/?>`);
 	const found = re.exec(rawHtml);
 	if (!found) {
-		throw new Error(
-			`template ${id} document missing <meta name="${name}">`,
-		);
+		throw new Error(`template ${id} document missing <meta name="${name}">`);
 	}
 	const value = found[1].trim();
 	if (!value) {
-		throw new Error(
-			`template ${id} document has an empty ${name} meta`,
-		);
+		throw new Error(`template ${id} document has an empty ${name} meta`);
 	}
 	return value;
 }

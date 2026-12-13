@@ -189,11 +189,7 @@ export function mountProjectRoutes(
 				if (sub === "channels") {
 					const body = await readJsonObject(request);
 					return run(() => {
-						const channels = projects.setChannels(
-							user,
-							id,
-							body?.channels,
-						);
+						const channels = projects.setChannels(user, id, body?.channels);
 						return { body: { channels } };
 					});
 				}

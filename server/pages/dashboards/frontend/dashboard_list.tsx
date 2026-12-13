@@ -215,9 +215,7 @@ function list(): m.Vnode {
 								<span
 									class="dash-dot"
 									style={
-										d.color
-											? `background:${d.color};color:${d.color}`
-											: ""
+										d.color ? `background:${d.color};color:${d.color}` : ""
 									}
 								/>
 								{d.name}
@@ -271,11 +269,7 @@ function createToolbar(): m.Vnode {
 				label={t("tpl.create")}
 				onclick={createDashboard}
 				disabled={state.saving || !state.newName.trim()}
-				title={
-					state.newName.trim()
-						? undefined
-						: t("ui.enter_name_to_create")
-				}
+				title={state.newName.trim() ? undefined : t("ui.enter_name_to_create")}
 			/>
 		</Toolbar>
 	);
