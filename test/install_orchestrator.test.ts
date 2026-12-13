@@ -8,12 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RoleDefinition } from "../shared/contracts/roles";
 import type { ModuleInstallSpec } from "../shared/install/types";
-import {
-	install,
-	InstallError,
-	uninstall,
-	installPlan,
-} from "../client/install/installer";
+import { install, InstallError, uninstall } from "../client/install/installer";
 import { buildPlan } from "../client/install/plan";
 import { fakeProviderBundle, freshLog } from "../client/install/providers/fake";
 import type { InstallProvider } from "../client/install/provider";

@@ -5,16 +5,11 @@ import type { ModuleCore } from "../client/backend/module_core";
 import {
 	defaultModules,
 	ensureModuleSlices,
-	moduleStarted,
 	safeModules,
 	startModules,
 } from "../client/backend/modules";
 import { state } from "../client/backend/state";
-import type {
-	BackendModule,
-	Emit,
-	Params,
-} from "../shared/contracts/backend_module";
+import type { BackendModule, Emit } from "../shared/contracts/backend_module";
 import { MODULE_ROOTS } from "../shared/paths";
 import {
 	ALL_MODULES,

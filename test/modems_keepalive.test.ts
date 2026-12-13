@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createSocket } from "node:dgram";
 import type { ModuleCore } from "../client/backend/module_core";
 import {
