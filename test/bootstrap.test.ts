@@ -5,7 +5,14 @@
  * assets against copies of the tree whose generated/ directory is absent.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import {
+	cpSync,
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -92,7 +99,10 @@ describe("source runs without generated/", () => {
 				join(assetTree, "generated", "frontend-assets.ts"),
 				"utf8",
 			);
-			expect(source.includes('"dashboard_list":'), "embedded dashboard page").toBe(true);
+			expect(
+				source.includes('"dashboard_list":'),
+				"embedded dashboard page",
+			).toBe(true);
 		} finally {
 			rmSync(assetTree, { recursive: true, force: true });
 		}

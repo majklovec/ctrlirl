@@ -217,8 +217,11 @@ describe("ambient backgrounds (headless run)", () => {
 		const random = spyOn(Math, "random").mockReturnValue(0.5);
 		try {
 			const distance = (speed: number): number => {
-				const arcs = runFrames(shift, { circle_count: 1, base_speed: 2 }, speed)
-					.calls.filter((call) => call.name === "arc");
+				const arcs = runFrames(
+					shift,
+					{ circle_count: 1, base_speed: 2 },
+					speed,
+				).calls.filter((call) => call.name === "arc");
 				return Math.hypot(
 					Number(arcs[1].args[0]) - Number(arcs[0].args[0]),
 					Number(arcs[1].args[1]) - Number(arcs[0].args[1]),
@@ -329,7 +332,9 @@ describe("ambient element contract", () => {
 		});
 		expect(clamp({ kind: "pipeline" }).trail_faster).toBe(3);
 		expect(clamp({ kind: "pipeline" }).head_brightness).toBe(1);
-		expect(clamp({ kind: "pipeline", head_brightness: 99 }).head_brightness).toBe(4);
+		expect(
+			clamp({ kind: "pipeline", head_brightness: 99 }).head_brightness,
+		).toBe(4);
 		const shift = AMBIENT_VARIANTS.find((v) => v.id === "shift");
 		if (!shift) throw new Error("variant missing: shift");
 		expect(clamp({ kind: "shift" })).toEqual({
@@ -345,7 +350,9 @@ describe("ambient element contract", () => {
 			expect(clamp({ kind: "shift", [key]: -100 })[key]).toBe(row.min);
 			expect(clamp({ kind: "shift", [key]: 10000 })[key]).toBe(row.max);
 			for (const value of [NaN, Infinity, "invalid"])
-				expect(clamp({ kind: "shift", [key]: value })[key]).toBe(shift.customDefaults[key]);
+				expect(clamp({ kind: "shift", [key]: value })[key]).toBe(
+					shift.customDefaults[key],
+				);
 		}
 		expect(clamp({ kind: "shift", circle_count: 3.7 }).circle_count).toBe(4);
 		// Backgrounds without custom props normalize to just the shared trio.

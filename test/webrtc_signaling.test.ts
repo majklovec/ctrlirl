@@ -72,7 +72,10 @@ describe("webrtc protocol parser", () => {
 			.update("The quick brown fox jumps over the lazy dog")
 			.digest("base64");
 		expect(
-			await hmacSha1Base64("key", "The quick brown fox jumps over the lazy dog"),
+			await hmacSha1Base64(
+				"key",
+				"The quick brown fox jumps over the lazy dog",
+			),
 		).toBe(expected);
 	});
 
@@ -329,9 +332,9 @@ describe("webrtc room manager", () => {
 			type: "offer",
 			sdp: { type: "offer", sdp: "obs" },
 		});
-		expect(editor.matches({ type: "offer", sdp: { type: "offer", sdp: "obs" } })).toBe(
-			false,
-		);
+		expect(
+			editor.matches({ type: "offer", sdp: { type: "offer", sdp: "obs" } }),
+		).toBe(false);
 	});
 
 	test("when the primary leaves, the newest remaining receiver is promoted", () => {

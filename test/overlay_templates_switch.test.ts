@@ -25,7 +25,13 @@ type ElementDef = {
 			id: string;
 			name: string;
 			type: string;
-			transform: { x: number; y: number; width: number; height: number; rotation: number };
+			transform: {
+				x: number;
+				y: number;
+				width: number;
+				height: number;
+				rotation: number;
+			};
 			visible: boolean;
 			locked: boolean;
 			parentId: string | null;
@@ -48,22 +54,22 @@ let restoreDom: (() => void) | undefined;
 const publicTemplatesDir = appPath("assets/overlay_templates");
 const servedTemplateFiles: Record<string, string> = {};
 for (const id of ["lower_third_bar", "starting_soon", "brb"]) {
-  servedTemplateFiles[id] = readFileSync(
-    `${publicTemplatesDir}/${id}.html`,
-    "utf-8",
-  );
+	servedTemplateFiles[id] = readFileSync(
+		`${publicTemplatesDir}/${id}.html`,
+		"utf-8",
+	);
 }
 const originalFetch = globalThis.fetch;
 globalThis.fetch = ((input: RequestInfo | URL) => {
-  const url = typeof input === "string" ? input : input.toString();
-  const m = /overlay_templates\/([a-z0-9_]+)\.html/.exec(url);
-  const body = m ? servedTemplateFiles[m[1]] : null;
-  return Promise.resolve(
-    new Response(body, {
-      status: body == null ? 404 : 200,
-      headers: { "content-type": "text/plain" },
-    }),
-  );
+	const url = typeof input === "string" ? input : input.toString();
+	const m = /overlay_templates\/([a-z0-9_]+)\.html/.exec(url);
+	const body = m ? servedTemplateFiles[m[1]] : null;
+	return Promise.resolve(
+		new Response(body, {
+			status: body == null ? 404 : 200,
+			headers: { "content-type": "text/plain" },
+		}),
+	);
 }) as typeof fetch;
 
 beforeAll(async () => {
@@ -74,8 +80,7 @@ beforeAll(async () => {
 		"export const currentLanguage = () => 'en'; export const t = (k) => k; export const i18nReady = Promise.resolve();";
 	// `asset_picker` pulls `Modal` from the components barrel; nothing in the
 	// `draw` path renders it, so a stub component is enough to load the module.
-	const compStub =
-		"export const Modal = (p) => (p && p.body) || null;";
+	const compStub = "export const Modal = (p) => (p && p.body) || null;";
 
 	const result = await Bun.build({
 		entrypoints: [
@@ -91,7 +96,10 @@ beforeAll(async () => {
 		plugins: [overlayUiStubs(i18nStub, compStub)],
 	});
 	if (!result.success)
-		throw new AggregateError(result.logs, "html_template switch test bundle failed");
+		throw new AggregateError(
+			result.logs,
+			"html_template switch test bundle failed",
+		);
 
 	const require = createRequire(import.meta.url);
 	const mod = { exports: {} };
@@ -103,7 +111,8 @@ beforeAll(async () => {
 		"document",
 		await result.outputs[0].text(),
 	)(mod, mod.exports, require, win, win.document);
-	draw = (mod.exports as { htmlTemplateElement: ElementDef }).htmlTemplateElement.draw;
+	draw = (mod.exports as { htmlTemplateElement: ElementDef })
+		.htmlTemplateElement.draw;
 	mithril = require("mithril") as typeof mithril;
 	getHead = () => win.document.head;
 	getRoot = () => {

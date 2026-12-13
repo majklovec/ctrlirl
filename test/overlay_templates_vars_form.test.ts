@@ -76,12 +76,15 @@ beforeAll(async () => {
 	// real-server tests run concurrently against this shared global)
 	const realFetch = globalThis.fetch;
 	previousFetch = realFetch;
-	globalThis.fetch = Object.assign((url: RequestInfo | URL, init?: RequestInit) => {
-		const path =
-			typeof url === "string" ? url : url instanceof URL ? url.pathname : "";
-		if (!path.startsWith("/overlay_templates/")) return realFetch(url, init);
-		return Promise.resolve(new Response(fetchBytes(path)));
-	}, { preconnect: realFetch.preconnect });
+	globalThis.fetch = Object.assign(
+		(url: RequestInfo | URL, init?: RequestInit) => {
+			const path =
+				typeof url === "string" ? url : url instanceof URL ? url.pathname : "";
+			if (!path.startsWith("/overlay_templates/")) return realFetch(url, init);
+			return Promise.resolve(new Response(fetchBytes(path)));
+		},
+		{ preconnect: realFetch.preconnect },
+	);
 
 	const { default: elements } = await import(
 		"../server/pages/overlays/elements/templates/overlay_elements"
@@ -237,5 +240,4 @@ describe("overlay_templates: the :root-driven inspector", () => {
 		expect(el.props.vars).not.toHaveProperty("--corner-glow");
 		expect(el.props.vars).toEqual({ "--padding": "40px" });
 	});
-
 });

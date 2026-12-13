@@ -106,9 +106,15 @@ describe("overlay schema", () => {
 		const raw = validV1Overlay();
 		raw.elements.push(
 			{
-				id: "vc-1", name: "chat", type: "viewer_chat",
+				id: "vc-1",
+				name: "chat",
+				type: "viewer_chat",
 				transform: { x: 10, y: 10, w: 400, h: 300 },
-				visible: true, locked: false, parentId: null, bindings: {}, props: {},
+				visible: true,
+				locked: false,
+				parentId: null,
+				bindings: {},
+				props: {},
 			},
 			{
 				...textElement(),

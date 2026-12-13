@@ -221,10 +221,7 @@ ${body}
 
 	test("a missing name meta is a breach", () => {
 		expect(() =>
-			parseTemplateDoc(
-				"t",
-				doc().replace(/<meta name="name"[^>]*\/>\n/, ""),
-			),
+			parseTemplateDoc("t", doc().replace(/<meta name="name"[^>]*\/>\n/, "")),
 		).toThrow("name");
 	});
 

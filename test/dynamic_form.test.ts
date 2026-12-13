@@ -47,8 +47,7 @@ const cfg: DynamicFormAttrs = {
 	onChange: undefined,
 	onSubmit: undefined,
 	disabled: undefined,
-	t: (k: string, p?: Record<string, unknown>) =>
-		p ? k : k, // identity by default
+	t: (k: string, p?: Record<string, unknown>) => (p ? k : k), // identity by default
 };
 
 let root: HTMLElement | undefined;
@@ -72,17 +71,14 @@ function mount(): HTMLElement {
 	win.document.body.appendChild(el);
 	mithril.mount(el, {
 		view: () =>
-			mithril(
-				DynamicForm,
-				{
-					schema: cfg.schema,
-					value: cfg.value,
-					onChange: cfg.onChange,
-					onSubmit: cfg.onSubmit,
-					disabled: cfg.disabled,
-					t: cfg.t,
-				},
-			),
+			mithril(DynamicForm, {
+				schema: cfg.schema,
+				value: cfg.value,
+				onChange: cfg.onChange,
+				onSubmit: cfg.onSubmit,
+				disabled: cfg.disabled,
+				t: cfg.t,
+			}),
 	});
 	root = el;
 	mithril.redraw();
@@ -111,9 +107,7 @@ async function until(fn: () => boolean, ms = 3000): Promise<void> {
 
 /** Default `t` that turns `k` into a recognizable label. */
 const labelT: Translate = (k, p) =>
-	typeof p === "object" && p !== null
-		? `${k}:${JSON.stringify(p)}`
-		: k;
+	typeof p === "object" && p !== null ? `${k}:${JSON.stringify(p)}` : k;
 
 /** Set the value of the first matching input and dispatch its event. */
 async function setControlValue(selector: string, value: string): Promise<void> {
@@ -136,35 +130,32 @@ describe("DynamicForm field types", () => {
 		["iso-datetime", 'input[type="datetime-local"]'],
 	];
 
-	test.each(cases)(
-		"%s renders the %s control",
-		(type, selector) => {
-			const schema: FormSchema =
-				type === "select" || type === "asset"
-					? {
-							fields: [
-								{
-									type: type as "select",
-									name: "f",
-									labelKey: "lbl",
-									options: [
-										{ value: "a", labelKey: "opt.a" },
-										{ value: "b", labelKey: "opt.b" },
-									],
-								},
-							],
-						}
-					: { fields: [{ type: type as "text", name: "f", labelKey: "lbl" }] };
-			cfg.schema = schema;
-			cfg.value = {};
-			cfg.t = labelT;
-			mount();
-			expect(
-				(root as HTMLElement).querySelector(selector),
-				`expected ${selector} for ${type}`,
-			).not.toBeNull();
-		},
-	);
+	test.each(cases)("%s renders the %s control", (type, selector) => {
+		const schema: FormSchema =
+			type === "select" || type === "asset"
+				? {
+						fields: [
+							{
+								type: type as "select",
+								name: "f",
+								labelKey: "lbl",
+								options: [
+									{ value: "a", labelKey: "opt.a" },
+									{ value: "b", labelKey: "opt.b" },
+								],
+							},
+						],
+					}
+				: { fields: [{ type: type as "text", name: "f", labelKey: "lbl" }] };
+		cfg.schema = schema;
+		cfg.value = {};
+		cfg.t = labelT;
+		mount();
+		expect(
+			(root as HTMLElement).querySelector(selector),
+			`expected ${selector} for ${type}`,
+		).not.toBeNull();
+	});
 });
 
 describe("DynamicForm control flow", () => {
@@ -198,9 +189,7 @@ describe("DynamicForm control flow", () => {
 	test("editing does not mutate the passed value object", async () => {
 		const initial = { vars: { accent: "old" } };
 		cfg.schema = {
-			fields: [
-				{ type: "text", name: "vars.accent", labelKey: "lbl.vars" },
-			],
+			fields: [{ type: "text", name: "vars.accent", labelKey: "lbl.vars" }],
 		};
 		cfg.value = initial;
 		cfg.t = labelT;
@@ -232,16 +221,14 @@ describe("DynamicForm control flow", () => {
 
 	test("checkbox toggles a boolean", async () => {
 		cfg.schema = {
-			fields: [
-				{ type: "checkbox", name: "on", labelKey: "lbl.on" },
-			],
+			fields: [{ type: "checkbox", name: "on", labelKey: "lbl.on" }],
 		};
 		cfg.value = { on: false };
 		cfg.t = labelT;
 		mount();
-		await until(() =>
-			(root as HTMLElement).querySelector('input[type="checkbox"]') !==
-			null,
+		await until(
+			() =>
+				(root as HTMLElement).querySelector('input[type="checkbox"]') !== null,
 		);
 		const cb = (root as HTMLElement).querySelector(
 			'input[type="checkbox"]',
@@ -256,27 +243,19 @@ describe("DynamicForm control flow", () => {
 describe("DynamicForm label resolution through t", () => {
 	test("changing t re-renders the label without rebuilding the schema", async () => {
 		const schema: FormSchema = {
-			fields: [
-				{ type: "text", name: "title", labelKey: "df.title" },
-			],
+			fields: [{ type: "text", name: "title", labelKey: "df.title" }],
 		};
 		cfg.schema = schema;
 		cfg.value = { title: "x" };
 		cfg.t = (k: string) => (k === "df.title" ? "TITLE_EN" : k);
 		mount();
-		await until(() =>
-			(root as HTMLElement).innerHTML.includes("TITLE_EN"),
-		);
+		await until(() => (root as HTMLElement).innerHTML.includes("TITLE_EN"));
 
 		// New schema-free translation — the same mounted schema re-renders.
 		cfg.t = (k: string) => (k === "df.title" ? "TITLE_CS" : k);
 		redraw();
-		await until(() =>
-			(root as HTMLElement).innerHTML.includes("TITLE_CS"),
-		);
-		expect(
-			(root as HTMLElement).innerHTML.includes("TITLE_EN"),
-		).toBe(false);
+		await until(() => (root as HTMLElement).innerHTML.includes("TITLE_CS"));
+		expect((root as HTMLElement).innerHTML.includes("TITLE_EN")).toBe(false);
 	});
 
 	test("labelParams interpolate and help/placeholder resolve", async () => {
@@ -324,11 +303,15 @@ describe("DynamicForm label resolution through t", () => {
 		};
 		cfg.value = { mode: "static" };
 		cfg.t = (k: string) =>
-			({ "opt.static": "Static", "opt.countdown": "Countdown", "lbl.mode": "Mode" }[
-				k
-			] ?? k);
+			({
+				"opt.static": "Static",
+				"opt.countdown": "Countdown",
+				"lbl.mode": "Mode",
+			})[k] ?? k;
 		mount();
-		await until(() => (root as HTMLElement).querySelectorAll("option").length === 2);
+		await until(
+			() => (root as HTMLElement).querySelectorAll("option").length === 2,
+		);
 		const opts = Array.from(
 			(root as HTMLElement).querySelectorAll("option"),
 		).map((o) => o.textContent);
@@ -336,12 +319,13 @@ describe("DynamicForm label resolution through t", () => {
 
 		// Switch language live: options re-resolve, schema unchanged.
 		cfg.t = (k: string) =>
-			({ "opt.static": "Statický", "opt.countdown": "Odpočet" }[k] ?? k);
+			({ "opt.static": "Statický", "opt.countdown": "Odpočet" })[k] ?? k;
 		redraw();
-		await until(() =>
-			Array.from((root as HTMLElement).querySelectorAll("option")).map(
-				(o) => o.textContent,
-			).join("|") === "Statický|Odpočet",
+		await until(
+			() =>
+				Array.from((root as HTMLElement).querySelectorAll("option"))
+					.map((o) => o.textContent)
+					.join("|") === "Statický|Odpočet",
 		);
 	});
 });
@@ -355,9 +339,7 @@ describe("DynamicForm missing-key fallback", () => {
 		};
 		try {
 			cfg.schema = {
-				fields: [
-					{ type: "text", name: "f", labelKey: "does.not.exist" },
-				],
+				fields: [{ type: "text", name: "f", labelKey: "does.not.exist" }],
 			};
 			cfg.value = {};
 			cfg.t = (k: string) => k; // identity ⇒ i18next "missing"
@@ -365,9 +347,9 @@ describe("DynamicForm missing-key fallback", () => {
 			await until(() =>
 				(root as HTMLElement).innerHTML.includes("does.not.exist"),
 			);
-			expect(
-				(root as HTMLElement).innerHTML.includes("does.not.exist"),
-			).toBe(true);
+			expect((root as HTMLElement).innerHTML.includes("does.not.exist")).toBe(
+				true,
+			);
 			expect(warned).toBeGreaterThanOrEqual(1);
 		} finally {
 			console.warn = originalWarn;
@@ -392,16 +374,14 @@ describe("DynamicForm visibleWhen", () => {
 		mount();
 		await until(
 			() =>
-				(root as HTMLElement).querySelector('input[name="targetIso"]') ===
-				null,
+				(root as HTMLElement).querySelector('input[name="targetIso"]') === null,
 		);
 
 		cfg.value = { mode: "countdown" };
 		redraw();
 		await until(
 			() =>
-				(root as HTMLElement).querySelector('input[name="targetIso"]') !==
-				null,
+				(root as HTMLElement).querySelector('input[name="targetIso"]') !== null,
 		);
 	});
 });
@@ -421,18 +401,13 @@ describe("DynamicForm groups and validation", () => {
 			],
 		};
 		cfg.value = {};
-		cfg.t = (k: string) =>
-			({ "grp.style": "Style Group" }[k] ?? k);
+		cfg.t = (k: string) => ({ "grp.style": "Style Group" })[k] ?? k;
 		mount();
-		await until(() =>
-			(root as HTMLElement).querySelector("legend") !== null,
-		);
+		await until(() => (root as HTMLElement).querySelector("legend") !== null);
 		expect(
 			(root as HTMLElement).querySelector("legend")?.textContent,
 		).toContain("Style Group");
-		expect(
-			(root as HTMLElement).querySelectorAll("input"),
-		).toHaveLength(2);
+		expect((root as HTMLElement).querySelectorAll("input")).toHaveLength(2);
 	});
 
 	test("validate surfaces an error and clears when valid", async () => {
@@ -449,33 +424,33 @@ describe("DynamicForm groups and validation", () => {
 		};
 		cfg.value = { f: "bad" };
 		cfg.t = (k: string) =>
-			({ "err.bad": "Invalid value", "err.empty": "Empty" }[k] ?? k);
+			({ "err.bad": "Invalid value", "err.empty": "Empty" })[k] ?? k;
 		mount();
-		await until(() =>
-			(root as HTMLElement).querySelector(".df-error")?.textContent ===
-			"Invalid value",
+		await until(
+			() =>
+				(root as HTMLElement).querySelector(".df-error")?.textContent ===
+				"Invalid value",
 		);
 
 		cfg.value = { f: "good" };
 		redraw();
-		await until(() =>
-			(root as HTMLElement).querySelector(".df-error") === null,
+		await until(
+			() => (root as HTMLElement).querySelector(".df-error") === null,
 		);
 	});
 
 	test("required marks an empty field with the required message", async () => {
 		cfg.schema = {
-			fields: [
-				{ type: "text", name: "f", labelKey: "lbl.f", required: true },
-			],
+			fields: [{ type: "text", name: "f", labelKey: "lbl.f", required: true }],
 		};
 		cfg.value = {};
 		cfg.t = (k: string) =>
-			({ "dynamic_form.required": "Required field" }[k] ?? k);
+			({ "dynamic_form.required": "Required field" })[k] ?? k;
 		mount();
-		await until(() =>
-			(root as HTMLElement).querySelector(".df-error")?.textContent ===
-			"Required field",
+		await until(
+			() =>
+				(root as HTMLElement).querySelector(".df-error")?.textContent ===
+				"Required field",
 		);
 	});
 });
@@ -514,8 +489,8 @@ describe("makeControl: grouped select options render as optgroup", () => {
 
 		const groups = Array.from(el.querySelectorAll("optgroup")).map((g) => ({
 			label: g.getAttribute("label"),
-			options: Array.from(g.querySelectorAll("option")).map(
-				(o) => o.getAttribute("value"),
+			options: Array.from(g.querySelectorAll("option")).map((o) =>
+				o.getAttribute("value"),
 			),
 		}));
 		expect(groups).toEqual([

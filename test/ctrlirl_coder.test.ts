@@ -41,18 +41,18 @@ setInterval(() => {}, 1000);
 `;
 
 test("stream.start selects ctrlirl-coder's native sinks and reloads their settings", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ctrlirl-encoder-test-"));
-    const binary = join(dir, "test-encoder");
-    const uplinks = join(dir, "uplinks.txt");
-    const apiPort = 20000 + Math.floor(Math.random() * 20000);
-    try {
-        await writeFile(
-            join(dir, "audio_only"),
-            "audiotestsrc ! appsink name=appsink",
-        );
-        await writeFile(uplinks, "10.0.0.2\n10.0.0.3\n");
-        await writeFile(binary, FAKE_CODER, { mode: 0o755 });
-        const driver = `
+	const dir = await mkdtemp(join(tmpdir(), "ctrlirl-encoder-test-"));
+	const binary = join(dir, "test-encoder");
+	const uplinks = join(dir, "uplinks.txt");
+	const apiPort = 20000 + Math.floor(Math.random() * 20000);
+	try {
+		await writeFile(
+			join(dir, "audio_only"),
+			"audiotestsrc ! appsink name=appsink",
+		);
+		await writeFile(uplinks, "10.0.0.2\n10.0.0.3\n");
+		await writeFile(binary, FAKE_CODER, { mode: 0o755 });
+		const driver = `
             import { writeFileAtomic } from "./client/backend/files";
             import { Supervisor } from "./client/backend/supervisor";
             import { data } from "./client/modules/encoder/core";
@@ -238,40 +238,43 @@ test("stream.start selects ctrlirl-coder's native sinks and reloads their settin
                 await encoderModule.stop();
             }
         `;
-        const proc = Bun.spawn([process.execPath, "-e", driver], {
-            env: {
-                ...process.env,
-                TMPDIR: dir,
-                PIPELINES_DIR: dir,
-                ENCODER_BIN: binary,
-                ENCODER_CONF: join(dir, "encoder.toml"),
-                CTRLIRL_CODER_API: `127.0.0.1:${apiPort}`,
-                SRTLA_SEND_BIN: join(dir, "missing-srtla-send"),
-                TEST_ENCODER_EVENTS: join(dir, "encoder.log"),
-                TEST_UPLINKS: uplinks,
-            },
-            stdout: "pipe",
-            stderr: "pipe",
-        });
-        const [code, stdout, stderr] = await Promise.all([
-            proc.exited,
-            new Response(proc.stdout).text(),
-            new Response(proc.stderr).text(),
-        ]);
-        if (code !== 0) throw new Error(stdout + stderr);
-    } finally {
-        await rm(dir, { recursive: true, force: true });
-    }
+		const proc = Bun.spawn([process.execPath, "-e", driver], {
+			env: {
+				...process.env,
+				TMPDIR: dir,
+				PIPELINES_DIR: dir,
+				ENCODER_BIN: binary,
+				ENCODER_CONF: join(dir, "encoder.toml"),
+				CTRLIRL_CODER_API: `127.0.0.1:${apiPort}`,
+				SRTLA_SEND_BIN: join(dir, "missing-srtla-send"),
+				TEST_ENCODER_EVENTS: join(dir, "encoder.log"),
+				TEST_UPLINKS: uplinks,
+			},
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [code, stdout, stderr] = await Promise.all([
+			proc.exited,
+			new Response(proc.stdout).text(),
+			new Response(proc.stderr).text(),
+		]);
+		if (code !== 0) throw new Error(stdout + stderr);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
 }, 20_000);
 
 test("encoder stderr is mirrored with readable messages at the original severity", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "ctrlirl-encoder-test-"));
-    const binary = join(dir, "test-encoder");
-    try {
-        await writeFile(join(dir, "audio_only"), "audiotestsrc ! appsink name=appsink");
-        await writeFile(
-            binary,
-            `#!${process.execPath}
+	const dir = await mkdtemp(join(tmpdir(), "ctrlirl-encoder-test-"));
+	const binary = join(dir, "test-encoder");
+	try {
+		await writeFile(
+			join(dir, "audio_only"),
+			"audiotestsrc ! appsink name=appsink",
+		);
+		await writeFile(
+			binary,
+			`#!${process.execPath}
 import { writeFileSync } from "node:fs";
 const out = (line) => writeFileSync(2, line + "\\n");
 setTimeout(() => {
@@ -282,9 +285,9 @@ setTimeout(() => {
 }, 50);
 setInterval(() => {}, 1000);
 `,
-            { mode: 0o755 },
-        );
-        const driver = `
+			{ mode: 0o755 },
+		);
+		const driver = `
             import { flushLog, logEntries, logEvent } from "./client/backend/eventlog";
             import { writeFileAtomic } from "./client/backend/files";
             import { Supervisor } from "./client/backend/supervisor";
@@ -332,38 +335,38 @@ setInterval(() => {}, 1000);
                 await flushLog();
             }
         `;
-        const proc = Bun.spawn([process.execPath, "-e", driver], {
-            env: {
-                ...process.env,
-                TMPDIR: dir,
-                PIPELINES_DIR: dir,
-                ENCODER_BIN: binary,
-                ENCODER_CONF: join(dir, "encoder.toml"),
-                CTRLIRL_CODER_API: "",
-                CONFIG_FILE: join(dir, "config.json"),
-                STATE_FILE: join(dir, "state.json"),
-                LOG_FILE: join(dir, "log.json"),
-                LOG_LEVEL: "info",
-            },
-            stdout: "pipe",
-            stderr: "pipe",
-        });
-        const [code, stdout, stderr] = await Promise.all([
-            proc.exited,
-            new Response(proc.stdout).text(),
-            new Response(proc.stderr).text(),
-        ]);
-        if (code !== 0) throw new Error(stdout + stderr);
-        const warning = "sink stats: read failed srt: not connected";
-        const warnings = stdout
-            .split("\n")
-            .filter((line) => line.includes(warning))
-            .map((line) => {
-                const { level, section, msg } = JSON.parse(line);
-                return { level, section, msg };
-            });
-        expect(warnings).toEqual([{ level: 40, section: "Encoder", msg: warning }]);
-    } finally {
-        await rm(dir, { recursive: true, force: true });
-    }
+		const proc = Bun.spawn([process.execPath, "-e", driver], {
+			env: {
+				...process.env,
+				TMPDIR: dir,
+				PIPELINES_DIR: dir,
+				ENCODER_BIN: binary,
+				ENCODER_CONF: join(dir, "encoder.toml"),
+				CTRLIRL_CODER_API: "",
+				CONFIG_FILE: join(dir, "config.json"),
+				STATE_FILE: join(dir, "state.json"),
+				LOG_FILE: join(dir, "log.json"),
+				LOG_LEVEL: "info",
+			},
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [code, stdout, stderr] = await Promise.all([
+			proc.exited,
+			new Response(proc.stdout).text(),
+			new Response(proc.stderr).text(),
+		]);
+		if (code !== 0) throw new Error(stdout + stderr);
+		const warning = "sink stats: read failed srt: not connected";
+		const warnings = stdout
+			.split("\n")
+			.filter((line) => line.includes(warning))
+			.map((line) => {
+				const { level, section, msg } = JSON.parse(line);
+				return { level, section, msg };
+			});
+		expect(warnings).toEqual([{ level: 40, section: "Encoder", msg: warning }]);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
 }, 20_000);

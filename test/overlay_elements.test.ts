@@ -182,17 +182,14 @@ describe("element registry contract", () => {
 
 	test("shared widget style fields preserve order, defaults, and bounds", () => {
 		expect(
-			colorFields(
-				{ color: "#123456" },
-				[
-					{ key: "color", labelKey: "overlay.color", fallback: "#ffffff" },
-					{
-						key: "background",
-						labelKey: "overlay.cd_background",
-						fallback: "#111827",
-					},
-				],
-			),
+			colorFields({ color: "#123456" }, [
+				{ key: "color", labelKey: "overlay.color", fallback: "#ffffff" },
+				{
+					key: "background",
+					labelKey: "overlay.cd_background",
+					fallback: "#111827",
+				},
+			]),
 		).toEqual([
 			{
 				path: "props.color",
@@ -431,16 +428,10 @@ describe("live_map per-marker icons and colors", () => {
 				return Math.min(max, Math.max(min, v));
 			return fb;
 		},
-		oneOf: <T extends string>(
-			k: string,
-			allowed: readonly T[],
-			fb: T,
-		): T =>
+		oneOf: <T extends string>(k: string, allowed: readonly T[], fb: T): T =>
 			allowed.includes(props[k] as T) ? (props[k] as T) : fb,
 		hex: (k: string, fb: string) =>
-			typeof props[k] === "string"
-				? (props[k] as string)
-				: fb,
+			typeof props[k] === "string" ? (props[k] as string) : fb,
 		bool: (k: string) => props[k] === true,
 	});
 

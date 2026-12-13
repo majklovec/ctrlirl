@@ -37,13 +37,14 @@ describe("parseUpgradePackageCount", () => {
 	});
 
 	test("multiple packages on separate lines", () => {
-		const out =
-			"The following packages will be upgraded:\n  a\n  b\n  c\n\n";
+		const out = "The following packages will be upgraded:\n  a\n  b\n  c\n\n";
 		expect(parseUpgradePackageCount(out)).toBe(3);
 	});
 
 	test("no count → undefined", () => {
-		expect(parseUpgradePackageCount("Reading package lists...")).toBeUndefined();
+		expect(
+			parseUpgradePackageCount("Reading package lists..."),
+		).toBeUndefined();
 	});
 
 	test("empty string → undefined", () => {
@@ -88,26 +89,24 @@ interface Spy {
 }
 
 /** Build a manager with fakes; `overrides` patches the delegates/options. */
-function makeManager(
-	overrides?: {
-		auto?: boolean;
-		streaming?: boolean;
-		rebootPackageList?: string[];
-		aptHeldBackPackages?: string | string[];
-		spawnChunks?: string[];
-		spawnStderr?: string[];
-		upgradeExit?: number;
-		aptUpdateOk?: boolean;
-		spawnVerb?: { seen: string[] };
-	},
-) {
+function makeManager(overrides?: {
+	auto?: boolean;
+	streaming?: boolean;
+	rebootPackageList?: string[];
+	aptHeldBackPackages?: string | string[];
+	spawnChunks?: string[];
+	spawnStderr?: string[];
+	upgradeExit?: number;
+	aptUpdateOk?: boolean;
+	spawnVerb?: { seen: string[] };
+}) {
 	const spy: Spy = { reboots: 0, exits: [], progress: [], count: 7 };
 	const spawnVerb = overrides?.spawnVerb;
 	const delegates: SoftwareUpdateDelegates = {
 		runAptUpdate: async () => ({
 			ok: overrides?.aptUpdateOk ?? true,
-			code: overrides?.aptUpdateOk ?? true ? 0 : 1,
-			stderr: overrides?.aptUpdateOk ?? true ? "" : "boom",
+			code: (overrides?.aptUpdateOk ?? true) ? 0 : 1,
+			stderr: (overrides?.aptUpdateOk ?? true) ? "" : "boom",
 		}),
 		spawnUpgrade: async (verb) => {
 			spawnVerb?.seen.push(...verb);
@@ -132,7 +131,7 @@ function makeManager(
 		rebootPackageList: overrides?.rebootPackageList ?? [],
 		aptHeldBackPackages: overrides?.aptHeldBackPackages,
 		delegates,
-		isStreaming: () => (overrides?.streaming ?? false),
+		isStreaming: () => overrides?.streaming ?? false,
 		onProgress: (p) => spy.progress.push(p),
 	});
 	return {
@@ -221,7 +220,9 @@ describe("streaming dist-upgrade", () => {
 	});
 
 	test("does not reboot for unrelated packages", async () => {
-		const { manager, spy } = makeManager({ rebootPackageList: ["kernel-image"] });
+		const { manager, spy } = makeManager({
+			rebootPackageList: ["kernel-image"],
+		});
 		await manager.startSoftwareUpdate();
 		expect(spy.reboots).toBe(0);
 		expect(spy.exits).toEqual([0]);

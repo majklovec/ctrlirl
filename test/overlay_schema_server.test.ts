@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 describe("overlay schemas in a server process", () => {
-    test("load and normalize without browser globals", () => {
-        const result = Bun.spawnSync({
-            cmd: [
-                process.execPath,
-                "-e",
-                `
+	test("load and normalize without browser globals", () => {
+		const result = Bun.spawnSync({
+			cmd: [
+				process.execPath,
+				"-e",
+				`
                     if (typeof document !== "undefined" || typeof window !== "undefined")
                         throw new Error("unexpected browser globals");
                     const { setLogTranslator, logTranslate } = await import("./shared/log_messages");
@@ -23,23 +23,23 @@ describe("overlay schemas in a server process", () => {
                     if (element.props.title !== "Test" || element.props.fontSize !== 26)
                         throw new Error("counter normalization failed");
                 `,
-            ],
-            cwd: import.meta.dir + "/..",
-            stdout: "pipe",
-            stderr: "pipe",
-        });
-        expect(result.stderr.toString()).toBe("");
-        expect(result.exitCode).toBe(0);
-    });
+			],
+			cwd: import.meta.dir + "/..",
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		expect(result.stderr.toString()).toBe("");
+		expect(result.exitCode).toBe(0);
+	});
 });
 
 describe("browser translation initialization", () => {
-    test("loads translations and installs the browser log translator", () => {
-        const result = Bun.spawnSync({
-            cmd: [
-                process.execPath,
-                "-e",
-                `
+	test("loads translations and installs the browser log translator", () => {
+		const result = Bun.spawnSync({
+			cmd: [
+				process.execPath,
+				"-e",
+				`
                     globalThis.document = { documentElement: {} };
                     globalThis.window = { location: { origin: "http://localhost" } };
                     globalThis.fetch = async () => new Response(
@@ -54,12 +54,12 @@ describe("browser translation initialization", () => {
                         logTranslate("greeting") !== "Hello")
                         throw new Error("browser translations did not initialize");
                 `,
-            ],
-            cwd: import.meta.dir + "/..",
-            stdout: "pipe",
-            stderr: "pipe",
-        });
-        expect(result.stderr.toString()).toBe("");
-        expect(result.exitCode).toBe(0);
-    });
+			],
+			cwd: import.meta.dir + "/..",
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		expect(result.stderr.toString()).toBe("");
+		expect(result.exitCode).toBe(0);
+	});
 });

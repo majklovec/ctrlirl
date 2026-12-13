@@ -61,9 +61,7 @@ beforeAll(async () => {
 	({ window: win, restore: restoreDom } = installDom());
 	const fields = await import("../shared/ui/overlay/fields");
 	bindableForm = fields.bindableForm as unknown as typeof bindableForm;
-	({ eventLinkRows } = await import(
-		"../server/pages/overlays/lib/event_link"
-	));
+	({ eventLinkRows } = await import("../server/pages/overlays/lib/event_link"));
 	mithril = (await import("mithril")).default;
 	getRoot = () => {
 		const el = win.document.createElement("div");
@@ -132,8 +130,7 @@ function mount(
 		void mithril.redraw();
 	};
 	mithril.mount(root, {
-		view: () =>
-			bindableForm({ element: el, mutate, variables, rows }) as Vnode,
+		view: () => bindableForm({ element: el, mutate, variables, rows }) as Vnode,
 	});
 	return { root, mutate };
 }
@@ -167,8 +164,18 @@ describe("bindableForm: control rendering", () => {
 	test("text / color / number / select / checkbox render the right control", () => {
 		const rows: Row[] = [
 			[
-				{ path: "props.title", labelKey: "k.title", type: "text", value: "hello" },
-				{ path: "props.color", labelKey: "k.color", type: "color", value: "#12ab34" },
+				{
+					path: "props.title",
+					labelKey: "k.title",
+					type: "text",
+					value: "hello",
+				},
+				{
+					path: "props.color",
+					labelKey: "k.color",
+					type: "color",
+					value: "#12ab34",
+				},
 			],
 			[
 				{
@@ -195,10 +202,14 @@ describe("bindableForm: control rendering", () => {
 		];
 		const { root } = mount(fresh(), rows);
 
-		const text = root.querySelector('input[type="text"]') as HTMLInputElement | null;
+		const text = root.querySelector(
+			'input[type="text"]',
+		) as HTMLInputElement | null;
 		expect(text?.value).toBe("hello");
 
-		const color = root.querySelector('input[type="color"]') as HTMLInputElement | null;
+		const color = root.querySelector(
+			'input[type="color"]',
+		) as HTMLInputElement | null;
 		expect(color?.value).toBe("#12ab34");
 
 		const num = root.querySelector('input[type="number"]') as HTMLInputElement;
@@ -213,15 +224,26 @@ describe("bindableForm: control rendering", () => {
 			[...sel.options].map((o) => [o.value, o.textContent]).flat(),
 		).toEqual(["a", "A", "b", "B"]);
 
-		const chk = root.querySelector('input[type="checkbox"]') as HTMLInputElement;
+		const chk = root.querySelector(
+			'input[type="checkbox"]',
+		) as HTMLInputElement;
 		expect(chk.checked).toBe(true);
 	});
 
 	test("labels resolve through t (key verbatim without a catalog)", () => {
 		const { root } = mount(fresh(), [
-			[{ path: "props.a", labelKey: "overlay.some_label", type: "text", value: "" }],
+			[
+				{
+					path: "props.a",
+					labelKey: "overlay.some_label",
+					type: "text",
+					value: "",
+				},
+			],
 		]);
-		expect(root.querySelector(".ov-lbl")?.textContent).toBe("overlay.some_label");
+		expect(root.querySelector(".ov-lbl")?.textContent).toBe(
+			"overlay.some_label",
+		);
 	});
 });
 
@@ -247,15 +269,15 @@ describe("bindableForm: isBindable gating", () => {
 		const { root } = mount(fresh(), rows);
 		const fields = [...root.querySelectorAll(".ov-field")];
 		expect(fields.length).toBe(5);
-		const toggles = fields.map((f) => f.querySelectorAll(".ov-bind-chk").length);
+		const toggles = fields.map(
+			(f) => f.querySelectorAll(".ov-bind-chk").length,
+		);
 		expect(toggles).toEqual([1, 1, 1, 0, 0]);
 	});
 
 	test("a raw Vnode row renders verbatim and gains no toggle", () => {
 		const rows: Row[] = [
-			[
-				{ path: "props.t", labelKey: "k.t", type: "text", value: "" },
-			],
+			[{ path: "props.t", labelKey: "k.t", type: "text", value: "" }],
 			mithril("div", { class: "custom-widget" }, "hello-widget"),
 		];
 		const { root } = mount(fresh(), rows);
@@ -293,9 +315,20 @@ describe("bindableForm: layout", () => {
 describe("bindableForm: binding affordance", () => {
 	test("chain click opens the picker; choosing a variable writes the binding", async () => {
 		const el = fresh();
-		const { root } = mount(el, [
-			[{ path: "props.title", labelKey: "k.title", type: "text", value: "x" }],
-		], [VAR]);
+		const { root } = mount(
+			el,
+			[
+				[
+					{
+						path: "props.title",
+						labelKey: "k.title",
+						type: "text",
+						value: "x",
+					},
+				],
+			],
+			[VAR],
+		);
 
 		const toggle = root.querySelector(".ov-bind-chk") as HTMLButtonElement;
 		expect(root.querySelector(".ov-var-sel")).toBeNull();
@@ -316,16 +349,29 @@ describe("bindableForm: binding affordance", () => {
 
 		// the bound field keeps the picker open and the chain lit
 		await until(() =>
-			(root.querySelector(".ov-bind-chk") as HTMLButtonElement).classList.contains("on"),
+			(
+				root.querySelector(".ov-bind-chk") as HTMLButtonElement
+			).classList.contains("on"),
 		);
 	});
 
 	test("a bound chain unbinds on click", async () => {
 		const el = fresh();
 		el.bindings["props.title"] = { kind: "variable", variableId: VAR.id };
-		const { root } = mount(el, [
-			[{ path: "props.title", labelKey: "k.title", type: "text", value: "x" }],
-		], [VAR]);
+		const { root } = mount(
+			el,
+			[
+				[
+					{
+						path: "props.title",
+						labelKey: "k.title",
+						type: "text",
+						value: "x",
+					},
+				],
+			],
+			[VAR],
+		);
 
 		const toggle = root.querySelector(".ov-bind-chk") as HTMLButtonElement;
 		expect(toggle.classList.contains("on")).toBe(true);
@@ -336,18 +382,22 @@ describe("bindableForm: binding affordance", () => {
 
 	test("select/checkbox rows expose no picker, so nothing to bind", () => {
 		const el = fresh();
-		const { root } = mount(el, [
+		const { root } = mount(
+			el,
 			[
-				{
-					path: "props.s",
-					labelKey: "k.s",
-					type: "select",
-					value: "a",
-					options: [{ value: "a", label: "A" }],
-				},
-				{ path: "props.b", labelKey: "k.b", type: "checkbox", value: false },
+				[
+					{
+						path: "props.s",
+						labelKey: "k.s",
+						type: "select",
+						value: "a",
+						options: [{ value: "a", label: "A" }],
+					},
+					{ path: "props.b", labelKey: "k.b", type: "checkbox", value: false },
+				],
 			],
-		], [VAR]);
+			[VAR],
+		);
 		expect(root.querySelectorAll(".ov-bind-chk").length).toBe(0);
 		expect(root.querySelectorAll(".ov-var-sel").length).toBe(0);
 	});
@@ -366,7 +416,16 @@ describe("bindableForm: binding affordance", () => {
 					mutate,
 					variables: [VAR],
 					variableUrl: () => "https://x/?token=1&title=",
-					rows: [[{ path: "props.title", labelKey: "k.title", type: "text", value: "x" }]],
+					rows: [
+						[
+							{
+								path: "props.title",
+								labelKey: "k.title",
+								type: "text",
+								value: "x",
+							},
+						],
+					],
 				}) as Vnode,
 		});
 
@@ -386,7 +445,16 @@ describe("bindableForm: value round-trips", () => {
 				{ path: "props.b", labelKey: "k.b", type: "checkbox", value: false },
 			],
 			[
-				{ path: "props.s", labelKey: "k.s", type: "select", value: "a", options: [{ value: "a", label: "A" }, { value: "c", label: "C" }] },
+				{
+					path: "props.s",
+					labelKey: "k.s",
+					type: "select",
+					value: "a",
+					options: [
+						{ value: "a", label: "A" },
+						{ value: "c", label: "C" },
+					],
+				},
 				{ path: "props.t", labelKey: "k.t", type: "text", value: "" },
 			],
 		];
@@ -397,7 +465,9 @@ describe("bindableForm: value round-trips", () => {
 		expect(el.props.n).toBe(3.14);
 		expect(typeof el.props.n).toBe("number");
 
-		const chk = root.querySelector('input[type="checkbox"]') as HTMLInputElement;
+		const chk = root.querySelector(
+			'input[type="checkbox"]',
+		) as HTMLInputElement;
 		chk.checked = true;
 		chk.dispatchEvent(new win.Event("change", { bubbles: true }));
 		expect(el.props.b).toBe(true);
@@ -430,7 +500,14 @@ describe("bindableForm: value round-trips", () => {
 					mutate,
 					variables: [],
 					rows: [
-						[{ path: "props.n", labelKey: "k.n", type: "number", value: el.props.n as number }],
+						[
+							{
+								path: "props.n",
+								labelKey: "k.n",
+								type: "number",
+								value: el.props.n as number,
+							},
+						],
 					],
 				}) as Vnode,
 		});

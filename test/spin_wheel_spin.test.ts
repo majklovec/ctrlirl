@@ -7,7 +7,10 @@ import {
 	test,
 } from "bun:test";
 import { installDom, type TestWindow } from "./fixtures/dom";
-import type { ElementContext, OverlayElement } from "../shared/ui/overlay/element";
+import type {
+	ElementContext,
+	OverlayElement,
+} from "../shared/ui/overlay/element";
 
 /*
  * DOM-level test that the spin wheel ALWAYS spins for the configured
@@ -27,9 +30,8 @@ import type { ElementContext, OverlayElement } from "../shared/ui/overlay/elemen
  * overlay_templates_vars_form.test.ts).
  */
 
-type Def = typeof import(
-	"../server/pages/overlays/elements/spin_wheel"
-)["spinWheelElement"];
+type Def =
+	typeof import("../server/pages/overlays/elements/spin_wheel")["spinWheelElement"];
 
 interface RecordedSpin {
 	keyframes: Keyframe[];
@@ -62,11 +64,8 @@ afterAll(() => {
 beforeAll(async () => {
 	({ window: win, restore: restoreDom } = installDom());
 	mithril = (await import("mithril")).default;
-	def = (
-		await import(
-			"../server/pages/overlays/elements/spin_wheel"
-		)
-	).spinWheelElement;
+	def = (await import("../server/pages/overlays/elements/spin_wheel"))
+		.spinWheelElement;
 }, 15000);
 
 const el = (id: string, over: Record<string, unknown> = {}): OverlayElement =>
@@ -123,7 +122,9 @@ function mountAndStub(id: string) {
 	const element = el(id);
 	const root = win.document.createElement("div");
 	win.document.body.appendChild(root);
-	mithril.mount(root, { view: () => def.draw(element, runtimeCtx(id)) } as never);
+	mithril.mount(root, {
+		view: () => def.draw(element, runtimeCtx(id)),
+	} as never);
 	mounted.push(root);
 
 	const disc = root.querySelector<HTMLElement>("[data-disc]");
@@ -154,12 +155,17 @@ function mountAndStub(id: string) {
 
 	const highlight = root.querySelector<HTMLElement>("[data-highlight]");
 	if (!highlight)
-		throw new Error("winning-segment highlight node not found in the mounted box");
+		throw new Error(
+			"winning-segment highlight node not found in the mounted box",
+		);
 	// Stub the highlight's `animate` too: `showHighlight` (driven by the spin's
 	// `onfinish`) starts a looping opacity pulse on it. Recording these calls
 	// is the test-side signal that the winner was revealed.
 	const pulses: KeyframeAnimationOptions[] = [];
-	(highlight as { animate: unknown }).animate = (_f: Keyframe[], o: KeyframeAnimationOptions) => {
+	(highlight as { animate: unknown }).animate = (
+		_f: Keyframe[],
+		o: KeyframeAnimationOptions,
+	) => {
 		pulses.push(o);
 		return { cancel: () => {} };
 	};
@@ -198,7 +204,9 @@ describe("spin_wheel spin (WAAPI)", () => {
 		expect(recordings[0].cancelled).toBe(true);
 		expect(recordings[1].options.duration).toBe(4000);
 		const from = degOf(recordings[1].keyframes[0]);
-		const to = degOf(recordings[1].keyframes[recordings[1].keyframes.length - 1]);
+		const to = degOf(
+			recordings[1].keyframes[recordings[1].keyframes.length - 1],
+		);
 		expect(to - from).toBeGreaterThanOrEqual(1440);
 	});
 
