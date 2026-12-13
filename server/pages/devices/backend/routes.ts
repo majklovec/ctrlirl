@@ -16,11 +16,10 @@ import {
 	text,
 	upgradeRequired,
 } from "../../../../shared/http";
-import { ApiError } from "../../../../shared/params";
 import { projectParam } from "../../../../shared/project_param";
 import { modulePage } from "../../../../shared/registry";
 import { socketMessage } from "../../../../shared/socket_message";
-import { apiGuard } from "../../../core/api";
+import { apiErrorResponse, apiGuard } from "../../../core/api";
 import {
 	authenticatedHandler,
 	unauthenticatedResponse,
@@ -228,15 +227,7 @@ function deviceViewerRoutes(s: PageServices, devices: Devices) {
 		try {
 			access.requireRole(user, projectId, ALL_ROLES);
 		} catch (err: unknown) {
-			const status = err instanceof ApiError ? err.code : 500;
-			return Response.json(
-				{
-					ok: false,
-					error: err instanceof Error ? err.message : "Internal error",
-					code: status,
-				},
-				{ status },
-			);
+			return apiErrorResponse(err);
 		}
 		const match = url.pathname.match(VIEWER_PATH_RE);
 		if (!match) return notFound();

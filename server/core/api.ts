@@ -1,10 +1,21 @@
 import { ApiError } from "../../shared/params";
 import { isPlainObject } from "../../shared/util";
 
+/** The shared JSON error body, with the HTTP status mirroring its `code`. */
+export function jsonError(error: string, code: number): Response {
+	return Response.json({ ok: false, error, code }, { status: code });
+}
+
+/** The JSON 404 of the API routes (pages use the plain-text one in shared/http). */
 export function notFound(): Response {
-	return Response.json(
-		{ ok: false, error: "Not found", code: 404 },
-		{ status: 404 },
+	return jsonError("Not found", 404);
+}
+
+/** A thrown error as the shared JSON shape: an `ApiError` keeps its code, anything else is a 500. */
+export function apiErrorResponse(err: unknown): Response {
+	return jsonError(
+		err instanceof Error ? err.message : "Internal error",
+		err instanceof ApiError ? err.code : 500,
 	);
 }
 
@@ -20,19 +31,7 @@ export async function readJsonObject(
 export function apiGuard(
 	fn: () => Response | Promise<Response>,
 ): Promise<Response> {
-	return Promise.resolve()
-		.then(fn)
-		.catch((err: unknown): Response => {
-			const status = err instanceof ApiError ? err.code : 500;
-			return Response.json(
-				{
-					ok: false,
-					error: err instanceof Error ? err.message : "Internal error",
-					code: status,
-				},
-				{ status },
-			);
-		});
+	return Promise.resolve().then(fn).catch(apiErrorResponse);
 }
 
 type JsonResult = { status?: number; body: Record<string, unknown> };
