@@ -3,7 +3,7 @@ import type {
 	DeviceSummary,
 	Status,
 } from "../../../../shared/contracts/wire";
-import { text } from "../../../../shared/http";
+import { bearerToken, text } from "../../../../shared/http";
 import { isLanguage, type Language, translate } from "../../../../shared/i18n";
 import {
 	LOG_MAX,
@@ -584,8 +584,7 @@ export function createDevices({
 	): WsData | Response {
 		const id =
 			req.headers.get("x-device-id") ?? url.searchParams.get("id") ?? "";
-		const token =
-			req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
+		const token = bearerToken(req) ?? "";
 		if (!ID_RE.test(id)) return text("Missing or invalid x-device-id", 400);
 		// The connect token assigns the device to the presenting project
 		const project = projectForToken(token);

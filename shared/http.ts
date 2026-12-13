@@ -14,6 +14,10 @@ export const notFound = (): Response => text("Not found", 404);
 export const upgradeRequired = (): Response =>
 	text("Expected a WebSocket upgrade", 426, { upgrade: "websocket" });
 
+/** The token of an `Authorization: Bearer <token>` header, `null` without one. */
+export const bearerToken = (req: Request): string | null =>
+	req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? null;
+
 /**
  * Browsers always send `Origin`; reject cross-site pages so a random website cannot
  * drive the WebSocket API. Non-browser clients (no Origin) are allowed.

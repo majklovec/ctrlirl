@@ -10,6 +10,7 @@
  */
 import { Elysia } from "elysia";
 import {
+	bearerToken,
 	notFound,
 	originAllowed,
 	text,
@@ -101,9 +102,8 @@ function metricsRoutes(s: PageServices, store: DeviceMetricsStore) {
 	return new Elysia({ name: "control-device-metrics" }).get(
 		"/metrics",
 		({ request, query }) => {
-			const header = request.headers.get("authorization") ?? "";
 			const token =
-				header.match(/^Bearer\s+(.+)$/i)?.[1] ??
+				bearerToken(request) ??
 				(typeof query.token === "string" ? query.token : null);
 			const project = token
 				? auth.projectForToken(token)
