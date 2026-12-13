@@ -98,15 +98,21 @@ export async function startControlServer(
 export function api(
 	baseUrl: string,
 	path: string,
-	options: { method?: string; body?: unknown; cookie?: string } = {},
+	options: {
+		method?: string;
+		body?: unknown;
+		cookie?: string;
+		headers?: Record<string, string>;
+	} = {},
 ): Promise<Response> {
-	const { method, body, cookie } = options;
+	const { method, body, cookie, headers } = options;
 	return fetch(`${baseUrl}${path}`, {
 		method: method ?? (body === undefined ? "GET" : "POST"),
 		redirect: "manual",
 		headers: {
 			...(body === undefined ? {} : { "content-type": "application/json" }),
 			...(cookie ? { cookie } : {}),
+			...headers,
 		},
 		body: body === undefined ? undefined : JSON.stringify(body),
 	});
@@ -131,4 +137,125 @@ export async function registerAndLogin(
 	if (login.status !== 200 || !cookie)
 		throw new Error(`Login failed: HTTP ${login.status}`);
 	return cookie;
+}
+
+async function jsonOf<T>(
+	response: Response,
+	expectedStatus: number,
+): Promise<T> {
+	if (response.status !== expectedStatus)
+		throw new Error(
+			`Expected HTTP ${expectedStatus}, got ${response.status}: ${await response.text()}`,
+		);
+	return (await response.json()) as T;
+}
+
+/** A registration invite code, minted by the admin (the first account). */
+export async function invitationCode(
+	baseUrl: string,
+	adminCookie: string,
+): Promise<string> {
+	const res = await api(baseUrl, "/api/invitations", {
+		method: "POST",
+		cookie: adminCookie,
+	});
+	return (await jsonOf<{ code: string }>(res, 201)).code;
+}
+
+/** Create a project owned by the session's user and return its id. */
+export async function createProject(
+	baseUrl: string,
+	cookie: string,
+	name: string,
+): Promise<string> {
+	const res = await api(baseUrl, "/api/projects", { cookie, body: { name } });
+	return (await jsonOf<{ project: { id: string } }>(res, 201)).project.id;
+}
+
+/** Add `memberCookie`'s user to the project through an invite link. */
+export async function joinProject(
+	baseUrl: string,
+	ownerCookie: string,
+	projectId: string,
+	role: "editor" | "viewer",
+	memberCookie: string,
+): Promise<void> {
+	const invite = await api(baseUrl, `/api/projects/${projectId}/invites`, {
+		cookie: ownerCookie,
+		body: { role },
+	});
+	const { url } = (await jsonOf<{ invite: { url: string } }>(invite, 201))
+		.invite;
+	const joined = await api(
+		baseUrl,
+		`/api/projects/join/${url.split("/").pop()}`,
+		{ method: "POST", cookie: memberCookie },
+	);
+	await jsonOf(joined, 200);
+}
+
+/** The project's own token: device connections and overlay runtime URLs. */
+export async function projectToken(
+	baseUrl: string,
+	cookie: string,
+	projectId: string,
+): Promise<string> {
+	const res = await api(baseUrl, `/api/projects/${projectId}/token`, {
+		cookie,
+	});
+	return (await jsonOf<{ token: string }>(res, 200)).token;
+}
+
+const HeaderWebSocket = WebSocket as unknown as new (
+	url: string,
+	options?: { headers?: Record<string, string> },
+) => WebSocket;
+
+/**
+ * Open a WebSocket with request headers. Resolves once it is open; rejects
+ * when the server refuses the upgrade.
+ */
+export function openSocket(
+	baseUrl: string,
+	path: string,
+	headers: Record<string, string>,
+): Promise<WebSocket> {
+	const url = `${baseUrl.replace(/^http/, "ws")}${path}`;
+	const socket = new HeaderWebSocket(url, { headers });
+	return new Promise((resolve, reject) => {
+		const timeout = setTimeout(() => {
+			socket.close();
+			reject(new Error(`WebSocket connection timed out: ${path}`));
+		}, 5_000);
+		socket.addEventListener(
+			"open",
+			() => {
+				clearTimeout(timeout);
+				resolve(socket);
+			},
+			{ once: true },
+		);
+		socket.addEventListener(
+			"error",
+			() => {
+				clearTimeout(timeout);
+				reject(new Error(`WebSocket connection refused: ${path}`));
+			},
+			{ once: true },
+		);
+	});
+}
+
+/** Connect a device to the project the token belongs to. */
+export function connectDevice(
+	baseUrl: string,
+	token: string,
+	deviceId: string,
+	role = "relay",
+): Promise<WebSocket> {
+	return openSocket(baseUrl, "/device", {
+		authorization: `Bearer ${token}`,
+		"x-device-id": deviceId,
+		"x-device-role": role,
+	});
 }
