@@ -108,6 +108,22 @@ function check(
 			});
 	}
 
+	if (Array.isArray(schema.oneOf) || Array.isArray(schema.allOf)) {
+		checkCombinators(value, schema, path, issues);
+	}
+
+	if (typeOf(value) === "object") checkObjectValue(value, schema, path, issues);
+
+	if (Array.isArray(value)) checkArrayValue(value, schema, path, issues);
+}
+
+/** `oneOf` (any branch matches) and `allOf` with if/then conditionals. */
+function checkCombinators(
+	value: unknown,
+	schema: Schema,
+	path: string,
+	issues: ValidationIssue[],
+): void {
 	if (Array.isArray(schema.oneOf)) {
 		const branches = schema.oneOf as Schema[];
 		if (
@@ -132,43 +148,56 @@ function check(
 			}
 		}
 	}
+}
 
-	if (typeOf(value) === "object") {
-		const props = (schema.properties ?? {}) as Record<string, Schema>;
-		const required = (schema.required ?? []) as string[];
-		const obj = value as Record<string, unknown>;
-		for (const key of required)
-			if (obj[key] === undefined)
-				issues.push({ path: `${path}/${key}`, message: "is required" });
-		for (const [key, val] of Object.entries(obj)) {
-			if (val === undefined) continue; // JSON never has undefined; treat as absent
-			if (props[key] !== undefined)
-				check(val, props[key], `${path}/${key}`, issues);
-			else if (schema.additionalProperties === false)
-				issues.push({ path: `${path}/${key}`, message: "unknown key" });
-			else if (
-				typeof schema.additionalProperties === "object" &&
-				schema.additionalProperties !== null
-			)
-				check(
-					val,
-					schema.additionalProperties as Schema,
-					`${path}/${key}`,
-					issues,
-				);
-		}
+/** Object keyword checks: `required`, per-key `properties` recursion and
+ * `additionalProperties` (false or a schema). */
+function checkObjectValue(
+	value: unknown,
+	schema: Schema,
+	path: string,
+	issues: ValidationIssue[],
+): void {
+	const props = (schema.properties ?? {}) as Record<string, Schema>;
+	const required = (schema.required ?? []) as string[];
+	const obj = value as Record<string, unknown>;
+	for (const key of required)
+		if (obj[key] === undefined)
+			issues.push({ path: `${path}/${key}`, message: "is required" });
+	for (const [key, val] of Object.entries(obj)) {
+		if (val === undefined) continue; // JSON never has undefined; treat as absent
+		if (props[key] !== undefined)
+			check(val, props[key], `${path}/${key}`, issues);
+		else if (schema.additionalProperties === false)
+			issues.push({ path: `${path}/${key}`, message: "unknown key" });
+		else if (
+			typeof schema.additionalProperties === "object" &&
+			schema.additionalProperties !== null
+		)
+			check(
+				val,
+				schema.additionalProperties as Schema,
+				`${path}/${key}`,
+				issues,
+			);
 	}
+}
 
-	if (Array.isArray(value)) {
-		const prefix = Array.isArray(schema.prefixItems)
-			? (schema.prefixItems as Schema[])
-			: [];
-		for (let i = 0; i < Math.min(prefix.length, value.length); i++)
-			check(value[i], prefix[i], `${path}/${i}`, issues);
-		if (schema.items !== undefined) {
-			for (let i = prefix.length; i < value.length; i++)
-				check(value[i], schema.items as Schema, `${path}/${i}`, issues);
-		}
+/** Tuple (`prefixItems`) and item (`items`) recursion for array values. */
+function checkArrayValue(
+	value: unknown[],
+	schema: Schema,
+	path: string,
+	issues: ValidationIssue[],
+): void {
+	const prefix = Array.isArray(schema.prefixItems)
+		? (schema.prefixItems as Schema[])
+		: [];
+	for (let i = 0; i < Math.min(prefix.length, value.length); i++)
+		check(value[i], prefix[i], `${path}/${i}`, issues);
+	if (schema.items !== undefined) {
+		for (let i = prefix.length; i < value.length; i++)
+			check(value[i], schema.items as Schema, `${path}/${i}`, issues);
 	}
 }
 

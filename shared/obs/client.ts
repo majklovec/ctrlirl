@@ -110,6 +110,9 @@ export interface ObsClientOptions {
 
 type EventHandler = (data: Record<string, unknown>, event: ObsEvent) => void;
 
+/** A decoded Obs WebSocket frame. */
+type ObsFrame = { op: number; d: any };
+
 interface PendingRequest<T> {
 	resolve: (value: T) => void;
 	reject: (reason: Error) => void;
@@ -291,6 +294,89 @@ export class ObsClient {
 		this.listeners.get(eventType)?.delete(handler);
 	}
 
+	/** Parse + log one observed message frame; `null` when it is not JSON. */
+	private onWsMessage(ev: MessageEvent): ObsFrame | null {
+		let msg: ObsFrame;
+		try {
+			const raw = typeof ev.data === "string" ? ev.data : String(ev.data);
+			msg = JSON.parse(raw);
+		} catch (err) {
+			this.opts.log("failed to parse obs message", err);
+			return null;
+		}
+		return msg;
+	}
+
+	/** The handshake states a decoded frame belongs to: Hello (identify),
+	 * Identified (done) or a plain dispatch. */
+	private routeFrame(
+		msg: ObsFrame,
+		ws: WebSocket,
+		finish: (err?: Error) => void,
+	): void {
+		if (msg.op === ObsOpCode.Hello) {
+			this.handleHello(msg.d, ws).catch((err) => {
+				this.opts.log("identify failed", err);
+				finish(err instanceof Error ? err : new Error(String(err)));
+				ws.close();
+			});
+			return;
+		}
+		if (msg.op === ObsOpCode.Identified) {
+			this._identified = true;
+			this.reconnectAttempt = 0;
+			this.opts.log("obs identified");
+			finish();
+			this.replayState().catch((err) =>
+				this.opts.log("state replay failed", err),
+			);
+			return;
+		}
+		this.dispatch(msg);
+	}
+
+	/** Reject every in-flight request (both maps) with the given error. */
+	private rejectPendingRequests(err: Error): void {
+		for (const p of this.pending.values()) {
+			clearTimeout(p.timer);
+			p.reject(err);
+		}
+		this.pending.clear();
+		for (const p of this.pendingBatch.values()) {
+			clearTimeout(p.timer);
+			p.reject(err);
+		}
+		this.pendingBatch.clear();
+	}
+
+	/** The socket closed: log with the known close-code hint, drop the pending
+	 * requests, and — unless the user closed it — reconnect with backoff. */
+	private onWsClose(ev: CloseEvent, finish: (err?: Error) => void): void {
+		const wasIdentified = this._identified;
+		this._identified = false;
+		this.ws = null;
+
+		const hint = OBS_CLOSE_HINTS[ev.code];
+		this.opts.log(
+			`obs closed (code ${ev.code}${ev.reason ? `: ${ev.reason}` : ""}${hint ? ` — ${hint}` : ""})`,
+		);
+		if (!wasIdentified)
+			this.opts.log("obs connection closed before identified");
+
+		this.rejectPendingRequests(new Error("obs_disconnected"));
+
+		if (wasIdentified) this.emit(OBS_DISCONNECTED_EVENT, {});
+
+		finish(
+			new Error(
+				`obs connection closed before identified (code ${ev.code}${hint ? `, ${hint}` : ""})`,
+			),
+		);
+
+		if (!this.closedByUser && !this.opts.disableReconnect)
+			this.scheduleReconnect();
+	}
+
 	private doConnect(): Promise<void> {
 		return new Promise<void>((resolve, reject) => {
 			this.closedByUser = false;
@@ -318,76 +404,17 @@ export class ObsClient {
 			this.ws = ws;
 
 			ws.addEventListener("message", (ev: MessageEvent) => {
-				let msg: { op: number; d: any };
-				try {
-					const raw = typeof ev.data === "string" ? ev.data : String(ev.data);
-					msg = JSON.parse(raw);
-				} catch (err) {
-					this.opts.log("failed to parse obs message", err);
-					return;
-				}
-
-				if (msg.op === ObsOpCode.Hello) {
-					this.handleHello(msg.d, ws).catch((err) => {
-						this.opts.log("identify failed", err);
-						finish(err instanceof Error ? err : new Error(String(err)));
-						ws.close();
-					});
-					return;
-				}
-
-				if (msg.op === ObsOpCode.Identified) {
-					this._identified = true;
-					this.reconnectAttempt = 0;
-					this.opts.log("obs identified");
-					finish();
-					this.replayState().catch((err) =>
-						this.opts.log("state replay failed", err),
-					);
-					return;
-				}
-
-				this.dispatch(msg);
+				const msg = this.onWsMessage(ev);
+				if (msg) this.routeFrame(msg, ws, finish);
 			});
 
 			ws.addEventListener("error", (ev: Event) =>
 				this.opts.log("obs ws error", (ev as ErrorEvent).message ?? String(ev)),
 			);
 
-			ws.addEventListener("close", (ev: CloseEvent) => {
-				const wasIdentified = this._identified;
-				this._identified = false;
-				this.ws = null;
-
-				const hint = OBS_CLOSE_HINTS[ev.code];
-				this.opts.log(
-					`obs closed (code ${ev.code}${ev.reason ? `: ${ev.reason}` : ""}${hint ? ` — ${hint}` : ""})`,
-				);
-				if (!wasIdentified)
-					this.opts.log("obs connection closed before identified");
-
-				for (const p of this.pending.values()) {
-					clearTimeout(p.timer);
-					p.reject(new Error("obs_disconnected"));
-				}
-				this.pending.clear();
-				for (const p of this.pendingBatch.values()) {
-					clearTimeout(p.timer);
-					p.reject(new Error("obs_disconnected"));
-				}
-				this.pendingBatch.clear();
-
-				if (wasIdentified) this.emit(OBS_DISCONNECTED_EVENT, {});
-
-				finish(
-					new Error(
-						`obs connection closed before identified (code ${ev.code}${hint ? `, ${hint}` : ""})`,
-					),
-				);
-
-				if (!this.closedByUser && !this.opts.disableReconnect)
-					this.scheduleReconnect();
-			});
+			ws.addEventListener("close", (ev: CloseEvent) =>
+				this.onWsClose(ev, finish),
+			);
 		});
 	}
 
@@ -436,7 +463,7 @@ export class ObsClient {
 		}, delay);
 	}
 
-	private dispatch(msg: { op: number; d: any }): void {
+	private dispatch(msg: ObsFrame): void {
 		switch (msg.op) {
 			case ObsOpCode.Event: {
 				const ev = msg.d as ObsEvent;

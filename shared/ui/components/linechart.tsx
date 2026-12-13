@@ -72,6 +72,133 @@ function timeLabel(t: number): string {
 		: `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** Map a mousemove to the nearest sample index, or null when the rendered
+ * width is unknown. */
+function hoverIndexFromEvent(
+	e: MouseEvent,
+	w: number,
+	x0: number,
+	x1: number,
+	n: number,
+): number | null {
+	const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+	if (rect.width <= 0) return null;
+	const svgX = ((e.clientX - rect.left) * w) / rect.width;
+	const idx = n <= 1 ? 0 : Math.round(((svgX - x0) / (x1 - x0)) * (n - 1));
+	return Math.max(0, Math.min(n - 1, idx));
+}
+
+/** The axis labels come from the longest series' `t` values. */
+function longestSeries(series: ChartSeries[]): ChartSample[] {
+	return series.reduce<ChartSample[]>(
+		(longest, line) =>
+			line.points.length > longest.length ? line.points : longest,
+		[],
+	);
+}
+
+function xTickNodes(
+	tickCount: number,
+	n: number,
+	timeline: ChartSample[],
+	xs: (i: number) => number,
+	y1: number,
+	bottom: number,
+): m.Children[] {
+	const ticks: m.Children[] = [];
+	for (let i = 0; i < tickCount; i++) {
+		const idx =
+			tickCount === 1 ? 0 : Math.round((i * (n - 1)) / (tickCount - 1));
+		ticks.push(
+			<text key={`x${i}`} x={xs(idx)} y={y1 + bottom - 5} text-anchor="middle">
+				{timeLabel(timeline[idx]?.t ?? 0)}
+			</text>,
+		);
+	}
+	return ticks;
+}
+
+/** Everything the crosshair and hover decorations need for the current
+ * `hoverIdx`: crosshair x position, which side the labels sit on, the per-
+ * series pills and the value strings for the bottom readout. */
+function hoverNodes(opts: {
+	series: ChartSeries[];
+	hoverIdx: number | null;
+	ys: (v: number) => number;
+	xs: (i: number) => number;
+	x0: number;
+	x1: number;
+	y0: number;
+	y1: number;
+	fmt: (v: number) => string;
+}): { hx: number; labelRight: boolean; labels: m.Children[]; parts: string[] } {
+	const hx = opts.hoverIdx != null ? opts.xs(opts.hoverIdx) : 0;
+	const labelRight = hx <= opts.x0 + (opts.x1 - opts.x0) * 0.65;
+	if (opts.hoverIdx == null) return { hx, labelRight, labels: [], parts: [] };
+	const { labels, parts } = hoverSeriesNodes({
+		...opts,
+		hoverIdx: opts.hoverIdx,
+		hx,
+		labelRight,
+	});
+	return { hx, labelRight, labels, parts };
+}
+
+/** Per-series hover pills + dots at the hovered index; `parts` collects the
+ * human-readable values for the bottom readout. */
+function hoverSeriesNodes(opts: {
+	series: ChartSeries[];
+	hoverIdx: number;
+	ys: (v: number) => number;
+	hx: number;
+	y0: number;
+	y1: number;
+	labelRight: boolean;
+	fmt: (v: number) => string;
+}): { labels: m.Children[]; parts: string[] } {
+	const labels: m.Children[] = [];
+	const parts: string[] = [];
+	let lastLy = -Infinity;
+	for (const line of opts.series) {
+		const point = line.points[opts.hoverIdx];
+		if (!point) continue;
+		const value = `${opts.series.length > 1 ? `${line.label} ` : ""}${opts.fmt(point.v)}`;
+		parts.push(value);
+		// Skip above the previous label to avoid stacking overlapping values.
+		const ly = Math.max(
+			opts.y0 + 9,
+			lastLy + 15,
+			Math.min(opts.y1 - 3, opts.ys(point.v) - 5),
+		);
+		lastLy = ly;
+		const lx = opts.labelRight ? opts.hx + 6 : opts.hx - 6;
+		const tw = value.length * HOVER_CHAR_WIDTH + 2 * HOVER_PILL_PAD;
+		const rx = opts.labelRight ? lx - HOVER_PILL_PAD : lx - tw + HOVER_PILL_PAD;
+		labels.push(
+			<g key={`hv-${line.key}`}>
+				<rect
+					class="lc-hover-bg"
+					x={rx}
+					y={ly - 10.5}
+					width={tw}
+					height={14}
+					rx={3}
+				/>
+				<text x={lx} y={ly} text-anchor={opts.labelRight ? "start" : "end"}>
+					{value}
+				</text>
+			</g>,
+			<circle
+				key={`hd-${line.key}`}
+				cx={opts.hx}
+				cy={opts.ys(point.v)}
+				r={2.5}
+			/>,
+		);
+	}
+	return { labels, parts };
+}
+
 /** Multi-series line chart; series share the y scale and plot width. */
 export const LineChart = {
 	oncreate(vnode) {
@@ -102,11 +229,7 @@ export const LineChart = {
 		const { series, title, showXAxis = true } = vnode.attrs;
 		const points = series.flatMap((line) => line.points);
 		if (!points.length) return <svg class="lc" role="img" aria-hidden="true" />;
-		const timeline = series.reduce<ChartSample[]>(
-			(longest, line) =>
-				line.points.length > longest.length ? line.points : longest,
-			[],
-		);
+		const timeline = longestSeries(series);
 		const n = timeline.length;
 
 		const w = Math.round(vnode.state?.width ?? W_FALLBACK);
@@ -134,96 +257,27 @@ export const LineChart = {
 			vnode.state?.hoverIdx != null && vnode.state.hoverIdx < n
 				? vnode.state.hoverIdx
 				: null;
-		const hx = hoverIdx != null ? xs(hoverIdx) : 0;
-		const labelRight = hx <= x0 + (x1 - x0) * 0.65;
 		const onHoverMove = (e: MouseEvent) => {
-			const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-			if (rect.width <= 0) return;
-			const svgX = ((e.clientX - rect.left) * w) / rect.width;
-			const idx = n <= 1 ? 0 : Math.round(((svgX - x0) / (x1 - x0)) * (n - 1));
-			const clamped = Math.max(0, Math.min(n - 1, idx));
-			if (vnode.state.hoverIdx !== clamped) {
-				vnode.state.hoverIdx = clamped;
+			const idx = hoverIndexFromEvent(e, w, x0, x1, n);
+			if (idx != null && vnode.state.hoverIdx !== idx) {
+				vnode.state.hoverIdx = idx;
 				void m.redraw();
 			}
 		};
-		const xTicks: m.Children[] = [];
-		for (let i = 0; i < tickCount; i++) {
-			const idx =
-				tickCount === 1 ? 0 : Math.round((i * (n - 1)) / (tickCount - 1));
-			const x = xs(idx);
-			xTicks.push(
-				<text key={`x${i}`} x={x} y={y1 + bottom - 5} text-anchor="middle">
-					{timeLabel(timeline[idx]?.t ?? 0)}
-				</text>,
-			);
-		}
-
-		const hoverLabels: m.Children[] = [];
-		const hoverParts: string[] = [];
-		if (hoverIdx != null) {
-			let lastLy = -Infinity;
-			for (const line of series) {
-				const point = line.points[hoverIdx];
-				if (!point) continue;
-				const value = `${series.length > 1 ? `${line.label} ` : ""}${fmt(point.v)}`;
-				hoverParts.push(value);
-				// Skip above the previous label to avoid stacking overlapping values.
-				const ly = Math.max(
-					y0 + 9,
-					lastLy + 15,
-					Math.min(y1 - 3, ys(point.v) - 5),
-				);
-				lastLy = ly;
-				const lx = labelRight ? hx + 6 : hx - 6;
-				const tw = value.length * HOVER_CHAR_WIDTH + 2 * HOVER_PILL_PAD;
-				const rx = labelRight ? lx - HOVER_PILL_PAD : lx - tw + HOVER_PILL_PAD;
-				hoverLabels.push(
-					<g key={`hv-${line.key}`}>
-						<rect
-							class="lc-hover-bg"
-							x={rx}
-							y={ly - 10.5}
-							width={tw}
-							height={14}
-							rx={3}
-						/>
-						<text x={lx} y={ly} text-anchor={labelRight ? "start" : "end"}>
-							{value}
-						</text>
-					</g>,
-					<circle key={`hd-${line.key}`} cx={hx} cy={ys(point.v)} r={2.5} />,
-				);
-			}
-		}
-
-		// Bottom readout: hovered timestamp plus that point's values.
-		let hoverBottom: m.Children | null = null;
-		if (hoverIdx != null) {
-			const time = timeLabel(timeline[hoverIdx]?.t ?? 0);
-			const text = hoverParts.length
-				? `${time} · ${hoverParts.join(" · ")}`
-				: time;
-			const tw = text.length * HOVER_CHAR_WIDTH + 2 * HOVER_PILL_PAD;
-			const by = y1 + bottom - 5;
-			let bx = labelRight ? hx + 6 : hx - 6 - tw;
-			bx = Math.max(1, Math.min(w - tw - 1, bx));
-			hoverBottom = (
-				<g>
-					<rect
-						class="lc-hover-bg"
-						x={bx}
-						y={by - 10.5}
-						width={tw}
-						height={14}
-						rx={3}
-					/>
-					<text x={bx + HOVER_PILL_PAD} y={by}>
-						{text}
-					</text>
-				</g>
-			);
-		}
+		const xTicks = xTickNodes(tickCount, n, timeline, xs, y1, bottom);
+		const seriesLines = series.map((line) => (
+			<polyline
+				key={line.key}
+				class={`lc-line-${line.key}`}
+				points={line.points
+					.map((point, index) => [xs(index), ys(point.v)].join(","))
+					.join(" ")}
+			/>
+		));
+		// (The former unused bottom readout — hovered timestamp pill — was
+		// dead code: it was computed but never rendered; the hovered values
+		// already show as per-series pills above.)
+		const hover = hoverNodes({ series, hoverIdx, ys, xs, x0, x1, y0, y1, fmt });
 
 		return (
 			<svg
@@ -252,21 +306,11 @@ export const LineChart = {
 						]}
 					</g>,
 					showXAxis ? <g class="lc-axis">{xTicks}</g> : null,
-					<g class="lc-line">
-						{series.map((line) => (
-							<polyline
-								key={line.key}
-								class={`lc-line-${line.key}`}
-								points={line.points
-									.map((point, index) => [xs(index), ys(point.v)].join(","))
-									.join(" ")}
-							/>
-						))}
-					</g>,
+					<g class="lc-line">{seriesLines}</g>,
 					hoverIdx != null ? (
 						<g class="lc-hover">
-							<line x1={hx} x2={hx} y1={y0} y2={y1} />
-							{hoverLabels}
+							<line x1={hover.hx} x2={hover.hx} y1={y0} y2={y1} />
+							{hover.labels}
 						</g>
 					) : null,
 				]}

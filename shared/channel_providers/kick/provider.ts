@@ -9,10 +9,11 @@
  * channel is offline (`livestream.is_live` is not true) the provider reports
  * `disconnected` and re-polls until the stream goes live.
  */
+
+import type { PlatformStats } from "../../stats/types";
+import { ChatProvider } from "../base";
 import type { ChatBadge, ChatLive, PublishFn } from "../types";
 import { kickRoleBadgeUrl } from "./badges";
-import { ChatProvider } from "../base";
-import type { PlatformStats } from "../../stats/types";
 
 /** Channel slug -> chatroom id lookup. */
 const KICK_CHANNEL_API = "https://kick.com/api/v2/channels";
@@ -193,14 +194,9 @@ export class KickChatProvider extends ChatProvider {
 				this.setConnected(true);
 				break;
 			case "App\\Events\\ChatMessageEvent": {
-				let payload: unknown;
-				try {
-					payload =
-						typeof msg.data === "string" ? JSON.parse(msg.data) : msg.data;
-				} catch {
-					return;
-				}
-				const line = asChatMessage(payload, this.#subscriberTiers);
+				const unwrapped = unwrapEventData(msg.data);
+				if (!unwrapped.ok) return;
+				const line = asChatMessage(unwrapped.value, this.#subscriberTiers);
 				if (!line) return;
 				this.deliver(line);
 				// Any chat traffic proves the subscription is alive.
@@ -208,14 +204,9 @@ export class KickChatProvider extends ChatProvider {
 				break;
 			}
 			case "App\\Events\\UserBannedEvent": {
-				let payload: unknown;
-				try {
-					payload =
-						typeof msg.data === "string" ? JSON.parse(msg.data) : msg.data;
-				} catch {
-					return;
-				}
-				this.#onUserBanned(payload);
+				const unwrapped = unwrapEventData(msg.data);
+				if (!unwrapped.ok) return;
+				this.#onUserBanned(unwrapped.value);
 				break;
 			}
 			default:
@@ -396,6 +387,20 @@ function asChatMessage(
 const V2_BADGE_IMAGE_RE =
 	/^https:\/\/ext\.cdn\.kick\.com\/chat\/badges\/[a-zA-Z0-9_-]{1,200}\.(?:png|webp)(\?width=\d+,format=webp,quality=\d{1,3})?$/;
 
+/** Unwrap one Pusher event's data: the App event payloads nest their JSON
+ * inside a string; anything else passes through. `ok: false` is an
+ * unparseable string payload (the frame is dropped). */
+function unwrapEventData(
+	data: unknown,
+): { ok: true; value: unknown } | { ok: false } {
+	if (typeof data !== "string") return { ok: true, value: data };
+	try {
+		return { ok: true, value: JSON.parse(data) };
+	} catch {
+		return { ok: false };
+	}
+}
+
 /** Map a Kick `sender.identity` object to the wire `ChatBadge` shape. Kick
  * sends two arrays per sender:
  *   - `badges_v2`: the current system, where every badge carries its own
@@ -411,13 +416,85 @@ const V2_BADGE_IMAGE_RE =
  *     inline-SVG data-URI.
  * Only badges that resolve to a real image (CDN url or inline-SVG data-URI)
  * are emitted (image-only, matching Kick's rendered chat). */
+/** Map one `badges_v2` entry to a `ChatBadge`, or null when it should not
+ * render (unknown name, no resolvable artwork, or an unselected non-level
+ * cosmetic). Prefers CDN artwork; role badges ship no image fall back to
+ * their inline-SVG data-URI. */
+function parseV2Badge(item: unknown): ChatBadge | null {
+	if (!item || typeof item !== "object") return null;
+	const b = item as Record<string, unknown>;
+	const name = typeof b.name === "string" && b.name ? b.name : undefined;
+	const cdnUrl =
+		typeof b.image_url === "string" && V2_BADGE_IMAGE_RE.test(b.image_url)
+			? b.image_url
+			: undefined;
+	const url = cdnUrl ?? (name ? kickRoleBadgeUrl(name) : undefined);
+	// The level marker renders even when not explicitly selected; all other
+	// cosmetics only when the user has chosen to display them.
+	if (name !== "level") {
+		const selected = b.selected === true || b.active === true;
+		if (!selected) return null;
+	}
+	if (!name || !url) return null;
+	const level =
+		typeof b.metadata === "object" && b.metadata
+			? (b.metadata as Record<string, unknown>).level
+			: undefined;
+	const text =
+		name === "level" && typeof level === "number" && Number.isInteger(level)
+			? `Level ${level}`
+			: name;
+	const badge: ChatBadge = { type: name, text, url };
+	if (name === "level" && typeof level === "number") badge.count = level;
+	return badge;
+}
+
+/** Map one legacy `badges` entry to a `ChatBadge`, or null to skip it. A
+ * `subscriber` row resolves its artwork from the channel tiers; other roles
+ * (moderator, vip, verified, founder, og, sub_gifter, staff, broadcaster,
+ * sidekick) ship no image and map to their inline-SVG data-URI, falling back
+ * to an explicit url if the payload happens to provide one. */
+function parseLegacyBadge(
+	item: unknown,
+	subscriberTiers: { months: number; url: string }[],
+): ChatBadge | null {
+	if (!item || typeof item !== "object") return null;
+	const b = item as Record<string, unknown>;
+	const type = typeof b.type === "string" ? b.type : undefined;
+	const text = typeof b.text === "string" && b.text ? b.text : undefined;
+	const count =
+		typeof b.count === "number" && Number.isFinite(b.count)
+			? b.count
+			: undefined;
+	if (type === "subscriber") {
+		const url = resolveSubscriberUrl(subscriberTiers, count);
+		if (!url) return null;
+		const badge: ChatBadge = { type: "subscriber", url };
+		if (text) badge.text = text;
+		if (count !== undefined) badge.count = count;
+		return badge;
+	}
+	const url =
+		kickRoleBadgeUrl(type) ??
+		(typeof b.url === "string" && /^https?:\/\//.test(b.url)
+			? b.url
+			: undefined);
+	if (!url) return null;
+	const badge: ChatBadge = { url };
+	if (type) badge.type = type;
+	if (text) badge.text = text;
+	if (count !== undefined) badge.count = count;
+	return badge;
+}
+
 function parseIdentityBadges(
 	identity: Record<string, unknown>,
 	subscriberTiers: { months: number; url: string }[],
 ): ChatBadge[] {
 	const out: ChatBadge[] = [];
 	const seen = new Set<string>();
-	const push = (badge: ChatBadge) => {
+	const push = (badge: ChatBadge | null) => {
+		if (!badge) return;
 		// Dedup by `type` (fall back to url/text) so a role that appears in
 		// both the v2 and legacy arrays is shown once; the first (v2) wins,
 		// preferring real CDN artwork over the inline-SVG fallback.
@@ -428,78 +505,14 @@ function parseIdentityBadges(
 	};
 
 	// 1) `badges_v2` — each entry supplies its artwork via `image_url`.
-	const v2 = Array.isArray(identity.badges_v2) ? identity.badges_v2 : [];
-	const v2Badges = v2
-		.map((item) => {
-			if (!item || typeof item !== "object") return null;
-			const b = item as Record<string, unknown>;
-			const name = typeof b.name === "string" && b.name ? b.name : undefined;
-			// Prefer the CDN artwork; role badges that ship no image fall
-			// back to their inline-SVG data-URI.
-			const cdnUrl =
-				typeof b.image_url === "string" && V2_BADGE_IMAGE_RE.test(b.image_url)
-					? b.image_url
-					: undefined;
-			const url = cdnUrl ?? (name ? kickRoleBadgeUrl(name) : undefined);
-			// The level marker renders even when not explicitly selected;
-			// all other cosmetics only when the user has chosen to display
-			// them.
-			if (name !== "level") {
-				const selected = b.selected === true || b.active === true;
-				if (!selected) return null;
-			}
-			if (!name || !url) return null;
-			const level =
-				typeof b.metadata === "object" && b.metadata
-					? (b.metadata as Record<string, unknown>).level
-					: undefined;
-			const text =
-				name === "level" && typeof level === "number" && Number.isInteger(level)
-					? `Level ${level}`
-					: name;
-			const badge: ChatBadge = { type: name, text, url };
-			if (name === "level" && typeof level === "number") badge.count = level;
-			return badge;
-		})
-		.filter((b): b is ChatBadge => b !== null);
-	for (const badge of v2Badges) push(badge);
-
+	for (const item of Array.isArray(identity.badges_v2)
+		? identity.badges_v2
+		: []) {
+		push(parseV2Badge(item));
+	}
 	// 2) legacy `badges` — resolve the subscriber artwork from the channel.
-	const legacy = Array.isArray(identity.badges) ? identity.badges : [];
-	for (const item of legacy) {
-		if (!item || typeof item !== "object") continue;
-		const b = item as Record<string, unknown>;
-		const type = typeof b.type === "string" ? b.type : undefined;
-		const text = typeof b.text === "string" && b.text ? b.text : undefined;
-		const count =
-			typeof b.count === "number" && Number.isFinite(b.count)
-				? b.count
-				: undefined;
-		if (type === "subscriber") {
-			const url = resolveSubscriberUrl(subscriberTiers, count);
-			if (!url) continue;
-			const badge: ChatBadge = { type: "subscriber", url };
-			if (text) badge.text = text;
-			if (count !== undefined) badge.count = count;
-			push(badge);
-			continue;
-		}
-		// Other legacy roles (moderator, vip, verified, founder, og,
-		// sub_gifter, staff, broadcaster, sidekick) ship no image; map them to
-		// their inline-SVG data-URI, falling back to an explicit url if the
-		// payload happens to provide one.
-		const url =
-			kickRoleBadgeUrl(type) ??
-			(typeof b.url === "string" && /^https?:\/\//.test(b.url)
-				? b.url
-				: undefined);
-		if (url) {
-			const badge: ChatBadge = { url };
-			if (type) badge.type = type;
-			if (text) badge.text = text;
-			if (count !== undefined) badge.count = count;
-			push(badge);
-		}
+	for (const item of Array.isArray(identity.badges) ? identity.badges : []) {
+		push(parseLegacyBadge(item, subscriberTiers));
 	}
 	return out;
 }

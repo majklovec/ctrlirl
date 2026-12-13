@@ -38,6 +38,43 @@ export function lbl(label: string): Vnode {
 	return <span class="ov-lbl">{label}</span>;
 }
 
+/** The variable picker `select` shown for a bindable field while its
+ * picker is open or a binding is active. */
+function variablePicker(opts: {
+	variables: { id: string; name: string }[];
+	bound: boolean;
+	boundVariableId: string;
+	setPick: (id: string) => void;
+}): Vnode {
+	return (
+		<select
+			class="ov-var-sel"
+			value={opts.bound ? opts.boundVariableId : ""}
+			aria-label={t("overlay.bind_variable")}
+			onchange={(ev: Event) =>
+				opts.setPick((ev.target as HTMLSelectElement).value)
+			}
+		>
+			{opts.variables.length === 0 ? (
+				<option value="" disabled>
+					{t("overlay.no_variables")}
+				</option>
+			) : (
+				<>
+					<option value="" disabled hidden>
+						{t("overlay.bind_variable")}
+					</option>
+					{opts.variables.map((v) => (
+						<option key={v.id} value={v.id}>
+							{v.name}
+						</option>
+					))}
+				</>
+			)}
+		</select>
+	);
+}
+
 /** Selects and checkboxes offer a fixed choice set, so a variable binding
  * has no meaning for them — no toggle is shown and any stored binding is
  * ignored. */
@@ -128,31 +165,12 @@ export function bindField(
 		}
 	};
 
-	const picker = (
-		<select
-			class="ov-var-sel"
-			value={bound ? (binding?.variableId ?? "") : ""}
-			aria-label={t("overlay.bind_variable")}
-			onchange={(ev: Event) => setPick((ev.target as HTMLSelectElement).value)}
-		>
-			{variables.length === 0 ? (
-				<option value="" disabled>
-					{t("overlay.no_variables")}
-				</option>
-			) : (
-				<>
-					<option value="" disabled hidden>
-						{t("overlay.bind_variable")}
-					</option>
-					{variables.map((v) => (
-						<option key={v.id} value={v.id}>
-							{v.name}
-						</option>
-					))}
-				</>
-			)}
-		</select>
-	);
+	const picker = variablePicker({
+		variables,
+		bound,
+		boundVariableId: binding?.variableId ?? "",
+		setPick,
+	});
 
 	return (
 		<div class="ov-field">

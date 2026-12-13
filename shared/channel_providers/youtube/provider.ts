@@ -25,10 +25,10 @@ import type {
 	GetLiveChatResponse,
 } from "youtube-chat-next/dist/types/yt-response";
 import { logger } from "../../logger";
-import type { ChatLive, PublishFn } from "../types";
 import type { PlatformStats } from "../../stats/types";
 import { sleep } from "../../util";
 import { ChatProvider } from "../base";
+import type { ChatLive, PublishFn } from "../types";
 import { badgesByItemId, parseYtBadges } from "./badges";
 
 /** Fixed poll cadence in ms (see module docs: ignore the 10 s throttle). */
@@ -183,6 +183,18 @@ function parseRetryAfterMs(header: string | null): number | undefined {
 	return Math.max(0, dateMs - Date.now());
 }
 
+/** The target ids of `markChatItemAsDeletedAction` entries in a poll's
+ * actions (the "banned" signal anonymous viewers get — one deletion per
+ * removed message). */
+function deletedActionItemIds(actions: ChatAction[]): string[] {
+	const ids: string[] = [];
+	for (const action of actions) {
+		const id = action.markChatItemAsDeletedAction?.targetItemId;
+		if (id) ids.push(id);
+	}
+	return ids;
+}
+
 export class YoutubeChatProvider extends ChatProvider {
 	/** true while the poll loop for this channel is running */
 	#polling = false;
@@ -205,110 +217,105 @@ export class YoutubeChatProvider extends ChatProvider {
 			? this.channel
 			: `@${this.channel}`;
 
-		const loop = async (): Promise<void> => {
-			const errText = (err: unknown): string =>
-				err instanceof Error ? err.message : String(err);
+		void this.#runPollLoop(handle);
+	}
 
-			let options: FetchOptions | null = null;
-			let failures = 0;
-			// The first fetched page is YouTube's buffered history (up to ~50
-			// messages, minutes old) — skip it so viewers only see fresh
-			// messages arriving live, then take its continuation token.
-			let live = false;
+	/** The poll loop: keeps fetching the live-chat continuation until the
+	 * provider stops, the stream ends or the shared failure budget runs out. */
+	async #runPollLoop(handle: string): Promise<void> {
+		const errText = (err: unknown): string =>
+			err instanceof Error ? err.message : String(err);
 
-			/** Count one failure against the shared budget; resolves true when
-			 * the loop must give up (full reconnect). The live-page fetch and
-			 * the polls share this budget so a flapping page (consent
-			 * interstitial, mid-stream 404) doesn't restart the loop on a
-			 * single bad tick. */
-			const fail = async (err: unknown): Promise<boolean> => {
-				if (this.stopped) return true;
-				// ScrapeError means the response shape no longer parses —
-				// retrying won't help until a reconnect re-resolves it.
-				if (err instanceof ScrapeError) {
-					this.log("scrape error", `${errText(err)} (field: ${err.field})`);
-					return true;
-				}
-				failures += 1;
-				this.log(options ? "poll" : "live page", errText(err));
-				if (failures >= MAX_FAILURES) return true;
-				if (err instanceof RateLimitError && err.retryAfterMs) {
-					// Honor YouTube's rate-limit ask on this tick, then
-					// resume the normal cadence.
-					await sleep(err.retryAfterMs);
-				}
-				return false;
-			};
+		let options: FetchOptions | null = null;
+		let failures = 0;
+		// The first fetched page is YouTube's buffered history (up to ~50
+		// messages, minutes old) — skip it so viewers only see fresh
+		// messages arriving live, then take its continuation token.
+		let live = false;
 
-			while (!this.stopped) {
-				// (Re)resolve the live page while no continuation is in hand.
-				// An offline stream (NotLiveError) or a transient unparseable
-				// page lands in the shared failure budget below.
-				if (!options) {
-					try {
-						options = await fetchLivePage({ handle }, "live");
-						failures = 0;
-					} catch (err) {
-						if (await fail(err)) {
-							this.#onEnd();
-							return;
-						}
-						if (this.stopped) return;
-						await sleep(POLL_INTERVAL_MS);
-						continue;
-					}
-				}
+		/** Count one failure against the shared budget; resolves true when
+		 * the loop must give up (full reconnect). The live-page fetch and
+		 * the polls share this budget so a flapping page (consent
+		 * interstitial, mid-stream 404) doesn't restart the loop on a
+		 * single bad tick. */
+		const fail = async (err: unknown): Promise<boolean> => {
+			if (this.stopped) return true;
+			// ScrapeError means the response shape no longer parses —
+			// retrying won't help until a reconnect re-resolves it.
+			if (err instanceof ScrapeError) {
+				this.log("scrape error", `${errText(err)} (field: ${err.field})`);
+				return true;
+			}
+			failures += 1;
+			this.log(options ? "poll" : "live page", errText(err));
+			if (failures >= MAX_FAILURES) return true;
+			if (err instanceof RateLimitError && err.retryAfterMs) {
+				// Honor YouTube's rate-limit ask on this tick, then
+				// resume the normal cadence.
+				await sleep(err.retryAfterMs);
+			}
+			return false;
+		};
 
+		while (!this.stopped) {
+			// (Re)resolve the live page while no continuation is in hand.
+			// An offline stream (NotLiveError) or a transient unparseable
+			// page lands in the shared failure budget below.
+			if (!options) {
 				try {
-					const [items, continuation, actions] =
-						await fetchChatWithActions(options);
+					options = await fetchLivePage({ handle }, "live");
 					failures = 0;
-					if (!continuation) {
-						// Empty continuation — the stream ended.
-						this.#onEnd();
-						return;
-					}
-					options.continuation = continuation;
-					if (!live) {
-						live = true;
-					} else {
-						this.setConnected(true);
-						// The library folds badges to one image + booleans, so
-						// pull the raw role/membership renderers per message id
-						// and attach them to the parsed items.
-						const badgeMap = badgesByItemId(actions);
-						for (const item of items) {
-							const line = asChatMessage(item, badgeMap.get(item.id));
-							if (!line) continue;
-							this.deliver(line);
-						}
-						// Anonymous viewers never get the banned-user event; a
-						// mod's ban reaches them as one
-						// `markChatItemAsDeletedAction` per deleted message. A
-						// ban clears all of a user's recent messages, so these
-						// deletions are the only "banned" signal. Each
-						// `targetItemId` equals the delivered line's id, so we
-						// batch them and mark the matching history lines.
-						const deleted: string[] = [];
-						for (const action of actions) {
-							const id = action.markChatItemAsDeletedAction?.targetItemId;
-							if (id) deleted.push(id);
-						}
-						if (deleted.length) this.markBanned(deleted);
-					}
 				} catch (err) {
 					if (await fail(err)) {
 						this.#onEnd();
 						return;
 					}
+					if (this.stopped) return;
+					await sleep(POLL_INTERVAL_MS);
+					continue;
 				}
-				// Fixed cadence. Awaiting the fetch before the next tick also
-				// guarantees requests never overlap (overlapping polls would
-				// race on the continuation token).
-				await sleep(POLL_INTERVAL_MS);
 			}
-		};
-		void loop();
+
+			try {
+				const [items, continuation, actions] =
+					await fetchChatWithActions(options);
+				failures = 0;
+				if (!continuation) {
+					// Empty continuation — the stream ended.
+					this.#onEnd();
+					return;
+				}
+				options.continuation = continuation;
+				if (!live) {
+					live = true;
+				} else {
+					this.setConnected(true);
+					// The library folds badges to one image + booleans, so
+					// pull the raw role/membership renderers per message id
+					// and attach them to the parsed items.
+					const badgeMap = badgesByItemId(actions);
+					for (const item of items) {
+						const line = asChatMessage(item, badgeMap.get(item.id));
+						if (!line) continue;
+						this.deliver(line);
+					}
+					// Anonymous viewers never get the banned-user event; a mod's
+					// ban reaches them as one `markChatItemAsDeletedAction`
+					// per deleted message (see `deletedActionItemIds`).
+					const deleted = deletedActionItemIds(actions);
+					if (deleted.length) this.markBanned(deleted);
+				}
+			} catch (err) {
+				if (await fail(err)) {
+					this.#onEnd();
+					return;
+				}
+			}
+			// Fixed cadence. Awaiting the fetch before the next tick also
+			// guarantees requests never overlap (overlapping polls would
+			// race on the continuation token).
+			await sleep(POLL_INTERVAL_MS);
+		}
 	}
 
 	protected teardown(): void {

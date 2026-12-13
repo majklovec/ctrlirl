@@ -2,9 +2,9 @@
  * the device page runs the global `card` below, while dashboards create a host
  * for each viewer websocket. Module-owned form state stays in each module. */
 import m from "mithril";
+import type { DeviceInfo, ModulesView, Status } from "../../contracts/wire";
 import { type LogEvent, label, methodLog } from "../../log_messages";
 import { errorMessage } from "../../util";
-import type { DeviceInfo, ModulesView, Status } from "../../contracts/wire";
 import type { Level } from "../components/icons";
 import { t } from "../i18n";
 import { type Params, RpcClient, RpcError, socketUrl } from "../services/rpc";
@@ -41,6 +41,24 @@ export interface DeviceCard {
 	clearEvents: () => void;
 	provideCapability: <T>(name: string, capability: T) => void;
 	getCapability: <T>(name: string) => T | undefined;
+}
+
+/** Log a method failure the device did not already log. */
+function logFailure(
+	logFn: ((level: Level, section: string, message: string) => void) | undefined,
+	method: string,
+	err: unknown,
+): void {
+	if (!logFn || (err instanceof RpcError && err.logged)) return;
+	const { section, action } = methodLog(method);
+	logFn(
+		"error",
+		section,
+		t("mlog.failed", {
+			action: label(action),
+			reason: errorMessage(err),
+		}),
+	);
 }
 
 /**
@@ -87,17 +105,7 @@ export function createCardHost(opts: {
 			}
 			return result;
 		} catch (err) {
-			if (logFn && !(err instanceof RpcError && err.logged)) {
-				const { section, action } = methodLog(method);
-				logFn(
-					"error",
-					section,
-					t("mlog.failed", {
-						action: label(action),
-						reason: errorMessage(err),
-					}),
-				);
-			}
+			logFailure(logFn, method, err);
 			return undefined;
 		} finally {
 			if (key) busy.delete(key);

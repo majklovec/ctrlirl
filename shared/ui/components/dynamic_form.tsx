@@ -6,6 +6,7 @@
 export type ControlOption =
 	| { value: string; label: string }
 	| { label: string; options: { value: string; label: string }[] };
+
 /*
  * DynamicForm — a schema-driven form generator.
  *
@@ -240,6 +241,49 @@ export interface ControlValue {
 	write: (v: unknown) => void;
 }
 
+/** Plain-text style inputs (text/password/textarea/color) — the same
+ * oninput-write shape with a per-type value fallback. */
+/** The shared tail of the plain-text inputs: the value (with a per-type
+ * fallback) and the oninput write. Spread AFTER each type's leading attrs
+ * so every control keeps its original attr key order — the serialised
+ * editForm output is part of the golden snapshots. */
+function textTail(
+	c: ControlValue,
+	fallback: string,
+): { value: string; oninput: (e: Event) => void } {
+	return {
+		value: (c.value as string) ?? fallback,
+		oninput: (e: Event) => c.write((e.target as HTMLInputElement).value),
+	};
+}
+
+function selectControl(c: ControlValue): m.Vnode {
+	return m(
+		"select",
+		{
+			name: c.name,
+			disabled: c.disabled,
+			value: (c.value as string) ?? "",
+			onchange: (e: Event) => writeSelect(c.write, e),
+		},
+		(c.options ?? []).map((opt) =>
+			"options" in opt
+				? m(
+						"optgroup",
+						{ key: "group:" + opt.label, label: opt.label },
+						opt.options.map((o) =>
+							m("option", { key: o.value, value: o.value }, o.label),
+						),
+					)
+				: m("option", { key: opt.value, value: opt.value }, opt.label),
+		),
+	);
+}
+
+function writeSelect(write: (v: unknown) => void, e: Event): void {
+	write((e.target as HTMLSelectElement).value);
+}
+
 /** Build the raw control for one field. The ONLY place the per-type
  * `<input>` / `<select>` markup lives — shared by `DynamicForm` and
  * `bindableForm` so the two never drift. */
@@ -252,8 +296,7 @@ export function makeControl(c: ControlValue): m.Vnode {
 				name,
 				disabled: c.disabled,
 				placeholder: c.placeholder,
-				value: (value as string) ?? "",
-				oninput: (e: Event) => write((e.target as HTMLInputElement).value),
+				...textTail(c, ""),
 			});
 		case "password":
 			return m("input", {
@@ -264,16 +307,14 @@ export function makeControl(c: ControlValue): m.Vnode {
 				// Autocomplete off: the stored secret is never echoed back, and the
 				// form starts empty (a saved secret is kept when left blank).
 				autocomplete: "off",
-				value: (value as string) ?? "",
-				oninput: (e: Event) => write((e.target as HTMLInputElement).value),
+				...textTail(c, ""),
 			});
 		case "textarea":
 			return m("textarea", {
 				name,
 				disabled: c.disabled,
 				placeholder: c.placeholder,
-				value: (value as string) ?? "",
-				oninput: (e: Event) => write((e.target as HTMLTextAreaElement).value),
+				...textTail(c, ""),
 			});
 		case "number":
 			return m("input", {
@@ -304,26 +345,7 @@ export function makeControl(c: ControlValue): m.Vnode {
 			});
 		case "select":
 		case "asset":
-			return m(
-				"select",
-				{
-					name,
-					disabled: c.disabled,
-					value: (value as string) ?? "",
-					onchange: (e: Event) => write((e.target as HTMLSelectElement).value),
-				},
-				(c.options ?? []).map((opt) =>
-					"options" in opt
-						? m(
-								"optgroup",
-								{ key: "group:" + opt.label, label: opt.label },
-								opt.options.map((o) =>
-									m("option", { key: o.value, value: o.value }, o.label),
-								),
-							)
-						: m("option", { key: opt.value, value: opt.value }, opt.label),
-				),
-			);
+			return selectControl(c);
 		case "checkbox":
 			return m("input", {
 				type: "checkbox",
@@ -333,14 +355,14 @@ export function makeControl(c: ControlValue): m.Vnode {
 				onchange: (e: Event) => write((e.target as HTMLInputElement).checked),
 			});
 		case "color":
+			// `oninput`, not `onchange`: a color picker emits `input` while
+			// dragging — matching every element editor, so the preview
+			// updates live instead of only on palette-commit.
 			return m("input", {
 				type: "color",
 				name,
 				disabled: c.disabled,
 				value: (value as string) ?? "#000000",
-				// `oninput`, not `onchange`: a color picker emits `input` while
-				// dragging — matching every element editor, so the preview
-				// updates live instead of only on palette-commit.
 				oninput: (e: Event) => write((e.target as HTMLInputElement).value),
 			});
 		case "iso-datetime":

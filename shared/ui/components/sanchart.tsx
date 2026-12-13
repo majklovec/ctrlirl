@@ -41,6 +41,149 @@ interface PlacedNode {
 const truncate = (name: string, max = 18): string =>
 	name.length > max ? `${name.slice(0, max - 1)}…` : name;
 
+/** Per-node throughput on both sides (what the ribbons in and out sum to). */
+function nodeValues(links: SankeyLinkInput[]): {
+	values: Map<string, number>;
+	total: number;
+} {
+	const values = new Map<string, number>();
+	for (const link of links) {
+		values.set(link.source, (values.get(link.source) ?? 0) + link.value);
+		values.set(link.target, (values.get(link.target) ?? 0) + link.value);
+	}
+	return { values, total: links.reduce((sum, link) => sum + link.value, 0) };
+}
+
+/** Stack one column of nodes top-to-bottom, highest-throughput first. */
+function placeColumn(
+	ids: string[],
+	values: Map<string, number>,
+	byId: Map<string, SankeyNodeInput>,
+	total: number,
+	y0: number,
+	y1: number,
+): PlacedNode[] {
+	const ordered = [...ids].sort(
+		(a, b) => (values.get(b) ?? 0) - (values.get(a) ?? 0),
+	);
+	const room = y1 - y0 - NODE_PAD * Math.max(0, ordered.length - 1);
+	let cursor = y0;
+	return ordered.map((id) => {
+		const height = Math.max(1.5, ((values.get(id) ?? 0) / total) * room);
+		const placed: PlacedNode = {
+			id,
+			name: byId.get(id)?.name ?? id,
+			value: values.get(id) ?? 0,
+			y: cursor,
+			height: Math.min(height, y1 - cursor),
+			outUsed: 0,
+			inUsed: 0,
+		};
+		cursor += height + NODE_PAD;
+		return placed;
+	});
+}
+
+/** Cubic-bezier ribbon between adjacent columns, with matching
+ * thickness at both ends. */
+function ribbonPath(
+	sx: number,
+	sy: number,
+	tx: number,
+	ty: number,
+	thickness: number,
+): string {
+	const mid = (sx + tx) / 2;
+	return [
+		`M ${sx} ${sy}`,
+		`C ${mid} ${sy}, ${mid} ${ty}, ${tx} ${ty}`,
+		`L ${tx} ${ty + thickness}`,
+		`C ${mid} ${ty + thickness}, ${mid} ${sy + thickness}, ${sx} ${sy + thickness}`,
+		"Z",
+	].join(" ");
+}
+
+/** One Sankey column's node rectangles. */
+function nodeRects(
+	nodes: PlacedNode[],
+	x: number,
+	keyPrefix: "s" | "t",
+): m.Children[] {
+	return nodes.map((node) => (
+		<rect
+			key={`sk-${keyPrefix}-${node.id}`}
+			class="sk-node"
+			x={x}
+			y={node.y}
+			width={NODE_W}
+			height={node.height}
+			rx={2}
+		/>
+	));
+}
+
+function columnLabel(
+	node: PlacedNode,
+	side: "l" | "r",
+	y: number,
+	x0: number,
+	x1: number,
+): m.Children {
+	const tx = side === "l" ? x0 - 6 : x1 + NODE_W + 6;
+	const anchor = side === "l" ? "end" : "start";
+	return (
+		<text key={`sk-l-${side}-${node.id}`} x={tx} y={y + 4} text-anchor={anchor}>
+			{truncate(node.name)}
+		</text>
+	);
+}
+
+/** One ribbon per link, biggest first. Advances each endpoint node's
+ * consumed-thickness cursor so ribbons of a node stack without overlap.
+ * Ribbon thickness follows the node scale, so the ribbons of a node exactly
+ * fill its height. */
+function ribbonNodes(
+	links: SankeyLinkInput[],
+	sourceById: Map<string, PlacedNode>,
+	targetById: Map<string, PlacedNode>,
+	x0: number,
+	x1: number,
+): (m.Children | null)[] {
+	const sx = x0 + NODE_W;
+	const tx = x1;
+	return [...links]
+		.sort((a, b) => b.value - a.value)
+		.map((link, index) => {
+			const source = sourceById.get(link.source);
+			const target = targetById.get(link.target);
+			if (!source || !target) return null;
+			const thickness = Math.max(
+				1,
+				Math.min(
+					source.height / Math.max(1, source.value),
+					target.height / Math.max(1, target.value),
+				) * link.value,
+			);
+			const d = ribbonPath(
+				sx,
+				source.y + source.outUsed,
+				tx,
+				target.y + target.inUsed,
+				thickness,
+			);
+			source.outUsed += thickness;
+			target.inUsed += thickness;
+			return (
+				<path
+					key={`sk-r${index}`}
+					class="sk-ribbon"
+					d={d}
+					aria-label={`${link.source} → ${link.target}: ${link.value}`}
+				/>
+			);
+		});
+}
+
 /** Two-column Sankey: sources (users) left, targets (channels) right. */
 export const SanChart = {
 	view: (vnode) => {
@@ -56,12 +199,7 @@ export const SanChart = {
 			);
 
 		const byId = new Map(nodes.map((node) => [node.id, node]));
-		const values = new Map<string, number>();
-		for (const link of links) {
-			values.set(link.source, (values.get(link.source) ?? 0) + link.value);
-			values.set(link.target, (values.get(link.target) ?? 0) + link.value);
-		}
-		const total = links.reduce((sum, link) => sum + link.value, 0);
+		const { values, total } = nodeValues(links);
 		if (total <= 0)
 			return (
 				<svg
@@ -77,89 +215,17 @@ export const SanChart = {
 		const y0 = MARGIN.top;
 		const y1 = H - MARGIN.bottom;
 
-		const place = (ids: string[]): PlacedNode[] => {
-			const ordered = [...ids].sort(
-				(a, b) => (values.get(b) ?? 0) - (values.get(a) ?? 0),
-			);
-			const room = y1 - y0 - NODE_PAD * Math.max(0, ordered.length - 1);
-			let cursor = y0;
-			return ordered.map((id) => {
-				const height = Math.max(1.5, ((values.get(id) ?? 0) / total) * room);
-				const placed: PlacedNode = {
-					id,
-					name: byId.get(id)?.name ?? id,
-					value: values.get(id) ?? 0,
-					y: cursor,
-					height: Math.min(height, y1 - cursor),
-					outUsed: 0,
-					inUsed: 0,
-				};
-				cursor += height + NODE_PAD;
-				return placed;
-			});
-		};
+		const place = (ids: string[]) =>
+			placeColumn(ids, values, byId, total, y0, y1);
 		const sources = place([...new Set(links.map((link) => link.source))]);
 		const targets = place([...new Set(links.map((link) => link.target))]);
 		const sourceById = new Map(sources.map((node) => [node.id, node]));
 		const targetById = new Map(targets.map((node) => [node.id, node]));
 
-		const ribbons = [...links]
-			.sort((a, b) => b.value - a.value)
-			.map((link, index) => {
-				const source = sourceById.get(link.source);
-				const target = targetById.get(link.target);
-				if (!source || !target) return null;
-				// Ribbon thickness follows the node scale, so the ribbons of a
-				// node exactly fill its height.
-				const thickness = Math.max(
-					1,
-					Math.min(
-						source.height / Math.max(1, source.value),
-						target.height / Math.max(1, target.value),
-					) * link.value,
-				);
-				const sy = source.y + source.outUsed;
-				const ty = target.y + target.inUsed;
-				source.outUsed += thickness;
-				target.inUsed += thickness;
-				const sx = x0 + NODE_W;
-				const tx = x1;
-				const mid = (sx + tx) / 2;
-				const d = [
-					`M ${sx} ${sy}`,
-					`C ${mid} ${sy}, ${mid} ${ty}, ${tx} ${ty}`,
-					`L ${tx} ${ty + thickness}`,
-					`C ${mid} ${ty + thickness}, ${mid} ${sy + thickness}, ${sx} ${sy + thickness}`,
-					"Z",
-				].join(" ");
-				return (
-					<path
-						key={`sk-r${index}`}
-						class="sk-ribbon"
-						d={d}
-						aria-label={`${link.source} → ${link.target}: ${link.value}`}
-					/>
-				);
-			});
+		const ribbons = ribbonNodes(links, sourceById, targetById, x0, x1);
 
-		const label = (
-			node: PlacedNode,
-			side: "l" | "r",
-			y: number,
-		): m.Children => {
-			const tx = side === "l" ? x0 - 6 : x1 + NODE_W + 6;
-			const anchor = side === "l" ? "end" : "start";
-			return (
-				<text
-					key={`sk-l-${side}-${node.id}`}
-					x={tx}
-					y={y + 4}
-					text-anchor={anchor}
-				>
-					{truncate(node.name)}
-				</text>
-			);
-		};
+		const label = (node: PlacedNode, side: "l" | "r", y: number) =>
+			columnLabel(node, side, y, x0, x1);
 
 		return (
 			<svg
@@ -171,30 +237,7 @@ export const SanChart = {
 			>
 				<g class="sk-links">{ribbons}</g>
 				<g class="sk-nodes">
-					{[
-						...sources.map((node) => (
-							<rect
-								key={`sk-s-${node.id}`}
-								class="sk-node"
-								x={x0}
-								y={node.y}
-								width={NODE_W}
-								height={node.height}
-								rx={2}
-							/>
-						)),
-						...targets.map((node) => (
-							<rect
-								key={`sk-t-${node.id}`}
-								class="sk-node"
-								x={x1}
-								y={node.y}
-								width={NODE_W}
-								height={node.height}
-								rx={2}
-							/>
-						)),
-					]}
+					{[...nodeRects(sources, x0, "s"), ...nodeRects(targets, x1, "t")]}
 				</g>
 				<g class="sk-labels">
 					{sources.map((node) =>
