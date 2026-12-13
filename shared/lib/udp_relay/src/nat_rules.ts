@@ -44,7 +44,7 @@ import type { CommandRunner } from "./types.js";
 /** Lower bound of the relay-leg routing tables (must stay < 100). */
 export const LEG_TABLE_BASE = 40;
 /** Upper bound - keep clear of the network module's TABLE_BASE (100). */
-export const LEG_TABLE_MAX = 99;
+const LEG_TABLE_MAX = 99;
 
 /**
  * Relay-side leg TUN name: `rtltun_<iface>` (`rtltun_eth0`, `rtltun_wwan2`,

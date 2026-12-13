@@ -115,24 +115,6 @@ export function ipDST(buf: Uint8Array): string | null {
 }
 
 /**
- * Source IPv4 of a full IPv4 datagram as a u32, or null when `buf` is not an
- * IPv4 datagram (short buffer / not version 4). Direct byte indexing - this is
- * the hot path; no temp arrays, no string building.
- */
-export function ipSRCU32(buf: Uint8Array): number | null {
-	if (buf.length < 20) return null;
-	if ((buf[0] & 0xf0) !== 0x40) return null;
-	return ((buf[12] << 24) | (buf[13] << 16) | (buf[14] << 8) | buf[15]) >>> 0;
-}
-
-/** Destination IPv4 of a full IPv4 datagram as a u32, or null (see {@link ipSRCU32}). */
-export function ipDSTU32(buf: Uint8Array): number | null {
-	if (buf.length < 20) return null;
-	if ((buf[0] & 0xf0) !== 0x40) return null;
-	return ((buf[16] << 24) | (buf[17] << 16) | (buf[18] << 8) | buf[19]) >>> 0;
-}
-
-/**
  * Parse an IPv4 packet that carries a UDP payload. Returns `null` when the
  * buffer is too short, is not IPv4, is not UDP (protocol != 17), or the UDP
  * header is truncated. Never throws.

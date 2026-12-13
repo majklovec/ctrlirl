@@ -39,25 +39,25 @@ export const IFF_TUN = 0x0001;
 /** IFF_NO_PI (0x1000): no 4-byte packet-info prefix on each read. Mandatory. */
 export const IFF_NO_PI = 0x1000;
 /** The combined flags a TUN is opened with (IFF_TUN|IFF_NO_PI, 0x1001). */
-export const TUN_OPEN_FLAGS = IFF_TUN | IFF_NO_PI;
+const TUN_OPEN_FLAGS = IFF_TUN | IFF_NO_PI;
 /** TUNSETIFF = _IOW('T', 202, int) → 0x400454ca (from <linux/if_tun.h>). */
 export const TUNSETIFF = 0x400454ca;
 /** Length of `struct ifreq.ifr_name` (the interface-name field). */
 export const IF_NAME_LEN = 16;
 /** `ifr_flags` is the first member of `ifr_data`, at this offset. */
-export const IFREQ_FLAGS_OFFSET = IF_NAME_LEN;
+const IFREQ_FLAGS_OFFSET = IF_NAME_LEN;
 /**
  * Buffer handed to `ioctl(TUNSETIFF)`. The kernel copies in
  * `sizeof(struct ifreq)` (40 on x86-64); a larger buffer is fine and portable,
  * so we use 64 to be safe on every architecture.
  */
-export const IFREQ_LEN = 64;
+const IFREQ_LEN = 64;
 
 /** Interface names we allow to reach `ip`: letters, digits, `_.-`, 1–15 chars. */
 export const IFACE_NAME_RE = /^[a-zA-Z0-9_.-]{1,15}$/;
 
 /** Guard `ip` argv against injection: every name we pass must match IFACE_NAME_RE. */
-export function assertIfaceName(name: string): string {
+function assertIfaceName(name: string): string {
 	if (!IFACE_NAME_RE.test(name))
 		throw new Error(
 			`refusing to use a non-conforming interface name ${JSON.stringify(name)}`,
@@ -184,12 +184,6 @@ export async function runCmd(binary: string, args: string[]): Promise<string> {
 				);
 		});
 	});
-}
-
-/** A byte buffer the caller can read the assigned name back from. */
-export interface TunSetIffResult {
-	/** The kernel-assigned interface name (trimmed). */
-	name: string;
 }
 
 /**

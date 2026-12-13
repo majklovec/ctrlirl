@@ -31,7 +31,7 @@ export const KEEPALIVE_FRAME_TYPE = 0x02;
 /** Length of a data frame's fixed header (type + flags + reserved[2] + vifIp[4]). */
 export const DATA_HEADER_LEN = 8;
 /** Length of a keepalive frame (type + 8-byte timestamp). */
-export const KEEPALIVE_FRAME_LEN = 9;
+const KEEPALIVE_FRAME_LEN = 9;
 
 /**
  * Write a data-frame header into `buf[0..7]` (type + flags + reserved[2] +
