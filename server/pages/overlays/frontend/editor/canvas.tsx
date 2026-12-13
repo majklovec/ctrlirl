@@ -1,7 +1,13 @@
 import { inputValue } from "@ui/dom";
 import { elementDef } from "../registry";
 import m from "mithril";
-import type { Overlay, OverlayElement, Transform } from "../../overlay";
+import type { Overlay } from "../../overlay";
+import {
+	lineDragBox,
+	reclampSnapped,
+	resizeBox,
+	snapPosition,
+} from "./drag_math";
 import {
 	elementStyle,
 	resolveElement,
@@ -24,7 +30,7 @@ import {
 	undo,
 } from "../overlay_store";
 
-export function toScenePoint(ev: MouseEvent): { x: number; y: number } {
+function toScenePoint(ev: MouseEvent): { x: number; y: number } {
 	const el = document.querySelector(
 		".overlay-canvas-scaled",
 	) as HTMLElement | null;
@@ -37,10 +43,12 @@ export function toScenePoint(ev: MouseEvent): { x: number; y: number } {
 }
 
 /** Snap an element edge/center to the canvas + other element edges (threshold
- * scales with zoom). Returns the corrected transform + the guide lines. */
-export function applySnap(
-	e: OverlayElement,
-	t: Transform,
+ * scales with zoom). Mutates the transform in place, like the pure
+ * snapPosition() in drag_math.ts it delegates to, and returns the guide
+ * lines the canvas draws. */
+function applySnap(
+	elementId: string,
+	t: { x: number; y: number; width: number; height: number },
 ): { gx: number | null; gy: number | null } {
 	const C = state.overlay?.canvas ?? { width: 1920, height: 1080 };
 	const s = overlay();
@@ -49,41 +57,28 @@ export function applySnap(
 	const yTargets = [0, C.height, C.height / 2];
 	if (s)
 		for (const o of s.elements) {
-			if (o.id === e.id) continue;
+			if (o.id === elementId) continue;
 			// snap to the RESOLVED geometry so bound/hidden peers snap where shown
 			const rt = resolveElement(o, ctx().variables);
 			if (!rt.visible) continue;
 			xTargets.push(rt.transform.x, rt.transform.x + rt.transform.width);
 			yTargets.push(rt.transform.y, rt.transform.y + rt.transform.height);
 		}
-	const xEdges = [t.x, t.x + t.width / 2, t.x + t.width];
-	const yEdges = [t.y, t.y + t.height / 2, t.y + t.height];
-	let bx = Infinity,
-		by = Infinity,
-		gx: number | null = null,
-		gy: number | null = null;
-	for (const xe of xEdges)
-		for (const xt of xTargets) {
-			const d = xt - xe;
-			if (Math.abs(d) < TH && Math.abs(d) < Math.abs(bx)) {
-				bx = d;
-				gx = xt;
-			}
-		}
-	for (const ye of yEdges)
-		for (const yt of yTargets) {
-			const d = yt - ye;
-			if (Math.abs(d) < TH && Math.abs(d) < Math.abs(by)) {
-				by = d;
-				gy = yt;
-			}
-		}
-	if (isFinite(bx)) t.x = Math.round(t.x + bx);
-	if (isFinite(by)) t.y = Math.round(t.y + by);
-	return { gx, gy };
+	const snapped = snapPosition(
+		t.x,
+		t.y,
+		[t.x, t.x + t.width / 2, t.x + t.width],
+		[t.y, t.y + t.height / 2, t.y + t.height],
+		xTargets,
+		yTargets,
+		TH,
+	);
+	t.x = snapped.x;
+	t.y = snapped.y;
+	return { gx: snapped.gx, gy: snapped.gy };
 }
 
-export function startDrag(
+function startDrag(
 	ev: MouseEvent,
 	elementId: string,
 	mode: Drag["mode"],
@@ -114,7 +109,7 @@ export function startDrag(
 	m.redraw();
 }
 
-export function onDrag(ev: MouseEvent): void {
+function onDrag(ev: MouseEvent): void {
 	const d = state.drag;
 	if (!d) return;
 	const o = overlay();
@@ -127,7 +122,7 @@ export function onDrag(ev: MouseEvent): void {
 	const st = d.start;
 	if (d.mode === "move") {
 		e.transform = { ...st, x: st.x + dx, y: st.y + dy };
-		const { gx, gy } = applySnap(e, e.transform);
+		const { gx, gy } = applySnap(d.elementId, e.transform);
 		state.snapX = gx;
 		state.snapY = gy;
 		// push the in-progress position so the OBS runtime page tracks the
@@ -138,54 +133,21 @@ export function onDrag(ev: MouseEvent): void {
 	}
 	if (d.mode === "resize") {
 		const h = d.handle;
-		let width = st.width,
-			height = st.height;
-		const MIN = 4;
-		if (h.includes("e")) width = st.width + dx;
-		if (h.includes("s")) height = st.height + dy;
-		if (h.includes("w")) width = st.width - dx;
-		if (h.includes("n")) height = st.height - dy;
-		// Shift + corner handle = keep the aspect ratio: the dominant delta
-		// decides the size, the other axis follows the start ratio.
-		if (ev.shiftKey && h.length === 2 && st.width > 0 && st.height > 0) {
-			const ratio = st.width / st.height;
-			if (Math.abs(width - st.width) >= Math.abs(height - st.height))
-				height = width / ratio;
-			else width = height * ratio;
-		}
-		if (width < MIN) width = MIN;
-		if (height < MIN) height = MIN;
-		// The edge opposite the dragged handle stays fixed, so w/n handles
-		// anchor the right/bottom edge and e/s handles the left/top edge
-		// (this also keeps the anchor stable after the ratio adjusts the size).
-		let x = h.includes("w") ? st.x + st.width - width : st.x;
-		let y = h.includes("n") ? st.y + st.height - height : st.y;
-		// Snap the new box's edges/center to the canvas + other elements,
-		// exactly like moving (applySnap mutates the transform in place).
-		const snapped = { ...st, x, y, width, height };
-		const { gx, gy } = applySnap(e, snapped);
+		// The size + anchored position before snapping, then the snap (which
+		// mutates the box in place, like moving), then the re-clamp that keeps
+		// the anchored edge when snapping shrinks the box below the minimum.
+		const raw = resizeBox(st, h, dx, dy, ev.shiftKey);
+		const snapped = { ...raw };
+		const { gx, gy } = applySnap(d.elementId, snapped);
 		state.snapX = gx;
 		state.snapY = gy;
-		x = snapped.x;
-		y = snapped.y;
-		let nw = snapped.width;
-		let nh = snapped.height;
-		// Snapping can shrink the box (two edges landing on one target) —
-		// re-clamp the size, keeping the same anchored edge.
-		if (nw < MIN) {
-			nw = MIN;
-			if (h.includes("w")) x = x + snapped.width - nw;
-		}
-		if (nh < MIN) {
-			nh = MIN;
-			if (h.includes("n")) y = y + snapped.height - nh;
-		}
+		const fixed = reclampSnapped(snapped, h);
 		e.transform = {
 			...st,
-			x: Math.round(x),
-			y: Math.round(y),
-			width: Math.round(nw),
-			height: Math.round(nh),
+			x: Math.round(fixed.x),
+			y: Math.round(fixed.y),
+			width: Math.round(fixed.width),
+			height: Math.round(fixed.height),
 		};
 		liveSaveOverlayElements();
 		m.redraw();
@@ -196,36 +158,17 @@ export function onDrag(ev: MouseEvent): void {
 	// server rejects negative width/height, so the box is kept in min/abs
 	// form — the line runs along one of the box diagonals; which one is
 	// recorded in props.flip (the drag delta's X sign decides).
-	const th = (st.rotation * Math.PI) / 180;
-	const cos = Math.cos(th),
-		sin = Math.sin(th);
-	const c0x = st.x + st.width / 2,
-		c0y = st.y + st.height / 2;
-	// fixed endpoint (the one NOT being dragged), local and world
-	const fx = d.handle === "b" ? st.x : st.x + st.width;
-	const fy = d.handle === "b" ? st.y : st.y + st.height;
-	const fwx = c0x + (fx - c0x) * cos - (fy - c0y) * sin;
-	const fwy = c0y + (fx - c0x) * sin + (fy - c0y) * cos;
-	// pointer, in the box frame measured from the fixed endpoint
-	const vx = ev2.x - fwx,
-		vy = ev2.y - fwy;
-	const ux = vx * cos + vy * sin,
-		uy = -vx * sin + vy * cos;
-	// new box: fixed corner + pointer corner, normalized to min/abs.
-	// The delta's sign combination decides which diagonal the line runs
-	// along (true = top-right → bottom-left, the "backward" diagonal).
-	const width = Math.abs(ux);
-	const height = Math.abs(uy);
-	elementDef(e.type)?.onEndpointDrag?.(e, ux, uy);
-	// new world center: fixed endpoint + rotated half-diagonal
-	const cx = fwx + (ux * cos - uy * sin) / 2;
-	const cy = fwy + (ux * sin + uy * cos) / 2;
+	// The drag math lives in drag_math.ts; the delta's sign combination
+	// decides which diagonal the line runs along (true = top-right →
+	// bottom-left, the "backward" diagonal).
+	const box = lineDragBox(st, d.handle === "b", ev2.x, ev2.y);
+	elementDef(e.type)?.onEndpointDrag?.(e, box.ux, box.uy);
 	e.transform = {
 		...st,
-		x: Math.round(cx - width / 2),
-		y: Math.round(cy - height / 2),
-		width: Math.round(width),
-		height: Math.round(height),
+		x: Math.round(box.cx - box.width / 2),
+		y: Math.round(box.cy - box.height / 2),
+		width: Math.round(box.width),
+		height: Math.round(box.height),
 	};
 	state.snapX = null;
 	state.snapY = null;
@@ -233,7 +176,7 @@ export function onDrag(ev: MouseEvent): void {
 	m.redraw();
 }
 
-export function endDrag(): void {
+function endDrag(): void {
 	if (state.drag?.moved) {
 		const s = overlay();
 		// cancel the pending in-drag save and persist the final position
@@ -378,10 +321,7 @@ export function canvasArea(): m.Vnode {
  * element (same box, same font) so the edit is what-you-see. Enter commits
  * (Shift+Enter for a newline), Esc cancels, blur commits.
  */
-export function inlineTextEdit(
-	elementId: string,
-	s: Overlay | undefined,
-): m.Children {
+function inlineTextEdit(elementId: string, s: Overlay | undefined): m.Children {
 	const e = s?.elements.find((x) => x.id === elementId);
 	const inline = e && elementDef(e.type)?.inlineEdit;
 	if (!e || !inline) return null;

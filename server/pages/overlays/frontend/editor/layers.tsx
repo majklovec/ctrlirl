@@ -28,7 +28,7 @@ import {
  * Row-header controls for one element: the visibility and lock toggles
  * (eye / lock icons) in front of the forward / backward z-order arrows.
  */
-export function zorderButtons(elementId: string): m.Vnode {
+function zorderButtons(elementId: string): m.Vnode {
 	const el = overlay()?.elements.find((x) => x.id === elementId);
 	const list = overlay()?.elements ?? [];
 	const idx = list.findIndex((x) => x.id === elementId);
@@ -102,7 +102,7 @@ export function zorderButtons(elementId: string): m.Vnode {
 }
 
 /** Small up/down chevron glyph for a z-order button. */
-export function zArrow(op: "forward" | "backward"): m.Vnode {
+function zArrow(op: "forward" | "backward"): m.Vnode {
 	const up = op === "forward";
 	return (
 		<svg
@@ -128,7 +128,7 @@ export function zArrow(op: "forward" | "backward"): m.Vnode {
  * element's property fields. Clicking a row also selects the element on the
  * canvas.
  */
-export function layersPanel(): m.Vnode {
+function layersPanel(): m.Vnode {
 	const els = overlay()?.elements ?? [];
 	const frontFirst = [...els].reverse();
 	return (
@@ -279,7 +279,7 @@ function filtersField(e: OverlayElement): m.Vnode {
 }
 
 /** Property fields for one element, rendered inside its expanded list row. */
-export function elementProps(e: OverlayElement): m.Vnode {
+function elementProps(e: OverlayElement): m.Vnode {
 	const tm = e.transform;
 	// Mutate the row's element's real transform in place. (An earlier version
 	// ran fn on a `{ ...el.transform }` copy that was discarded, so X/Y/W/H/
