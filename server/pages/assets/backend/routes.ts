@@ -41,12 +41,15 @@ import type { AssetFile, AssetFolder, Assets } from "./registry";
 
 const FOLDER_ID_RE = /^\/api\/assets\/folders\/([\w-]{1,64})$/;
 const FILE_ID_RE = /^\/api\/assets\/files\/([\w-]{1,64})$/;
+const FILE_META_ID_RE = /^\/api\/assets\/file-meta\/([\w-]{1,64})$/;
+
+/** The id the request's path ends with; `null` when the path is malformed. */
+const pathId = (request: Request, pattern: RegExp): string | null =>
+	new URL(request.url).pathname.match(pattern)?.[1] ?? null;
 
 // Legacy asset routes signal malformed paths through the body, not HTTP status.
 const notFound = (): Response =>
 	Response.json({ ok: false, error: "Not found", code: 404 });
-
-const fileOut = (f: AssetFile): Record<string, unknown> => ({ ...f });
 
 export function mountAssetRoutes(
 	routes: Elysia,
@@ -93,6 +96,7 @@ export function mountAssetRoutes(
 				const body = await readJsonObject(request);
 				const parentId =
 					typeof body?.parentId === "string" ? body.parentId : "";
+				// Thrown outside `run`: answered as a bare 500, not a JSON 400.
 				if (!parentId) throw new ApiError("parentId is required");
 				return run(() => ({
 					body: {
@@ -108,21 +112,21 @@ export function mountAssetRoutes(
 		.patch(
 			"/api/assets/folders/*",
 			authenticatedHandler(auth, async (request, user) => {
-				const match = new URL(request.url).pathname.match(FOLDER_ID_RE);
-				if (!match) return notFound();
+				const id = pathId(request, FOLDER_ID_RE);
+				if (id === null) return notFound();
 				const body = await readJsonObject(request);
 				return run(() => {
 					let folder: AssetFolder;
 					if (typeof body?.parentId === "string")
 						folder = assets.moveFolder(
 							proj(request, user, EDIT_ROLES),
-							match[1],
+							id,
 							body.parentId,
 						);
 					else if (typeof body?.name === "string")
 						folder = assets.renameFolder(
 							proj(request, user, EDIT_ROLES),
-							match[1],
+							id,
 							body.name,
 						);
 					else
@@ -136,10 +140,10 @@ export function mountAssetRoutes(
 		.delete(
 			"/api/assets/folders/*",
 			authenticatedHandler(auth, (request, user) => {
-				const match = new URL(request.url).pathname.match(FOLDER_ID_RE);
-				if (!match) return notFound();
+				const id = pathId(request, FOLDER_ID_RE);
+				if (id === null) return notFound();
 				return run(() => {
-					assets.deleteFolder(proj(request, user, EDIT_ROLES), match[1]);
+					assets.deleteFolder(proj(request, user, EDIT_ROLES), id);
 					return { body: { ok: true } };
 				});
 			}),
@@ -147,13 +151,11 @@ export function mountAssetRoutes(
 		.get(
 			"/api/assets/file-meta/*",
 			authenticatedHandler(auth, (request, user) => {
-				const match = new URL(request.url).pathname.match(
-					/^\/api\/assets\/file-meta\/([\w-]{1,64})$/,
-				);
-				if (!match) return notFound();
+				const id = pathId(request, FILE_META_ID_RE);
+				if (id === null) return notFound();
 				return run(() => ({
 					body: {
-						file: assets.fileMeta(proj(request, user, READ_ROLES), match[1]),
+						file: assets.fileMeta(proj(request, user, READ_ROLES), id),
 					},
 				}));
 			}),
@@ -192,6 +194,8 @@ export function mountAssetRoutes(
 		)
 		.post(
 			"/api/assets/files",
+			// Nothing here runs inside `run`: every refusal below, the role
+			// check and the store's included, is answered as a bare 500.
 			authenticatedHandler(auth, async (request, user) => {
 				const form = await request.formData().catch(() => {
 					throw new ApiError("Expected a multipart form body");
@@ -214,18 +218,18 @@ export function mountAssetRoutes(
 							new Uint8Array(await part.arrayBuffer()),
 						),
 					);
-				return Response.json({ files: created.map(fileOut) });
+				return Response.json({ files: created });
 			}),
 		)
 		.get(
 			"/api/assets/files/*",
 			authenticatedHandler(auth, (request, user) => {
-				const match = new URL(request.url).pathname.match(FILE_ID_RE);
-				if (!match) return notFound();
+				const id = pathId(request, FILE_ID_RE);
+				if (id === null) return notFound();
 				return apiGuard(() => {
 					const { file, data } = assets.fileBlob(
 						proj(request, user, READ_ROLES),
-						match[1],
+						id,
 					);
 					// `filename*` carries the UTF-8 name (RFC 5987); the
 					// plain `filename` is an ASCII fallback for old clients.
@@ -245,21 +249,21 @@ export function mountAssetRoutes(
 		.patch(
 			"/api/assets/files/*",
 			authenticatedHandler(auth, async (request, user) => {
-				const match = new URL(request.url).pathname.match(FILE_ID_RE);
-				if (!match) return notFound();
+				const id = pathId(request, FILE_ID_RE);
+				if (id === null) return notFound();
 				const body = await readJsonObject(request);
 				return run(() => {
 					let file: AssetFile;
 					if (typeof body?.folderId === "string")
 						file = assets.moveFile(
 							proj(request, user, EDIT_ROLES),
-							match[1],
+							id,
 							body.folderId,
 						);
 					else if (typeof body?.name === "string")
 						file = assets.renameFile(
 							proj(request, user, EDIT_ROLES),
-							match[1],
+							id,
 							body.name,
 						);
 					else
@@ -273,10 +277,10 @@ export function mountAssetRoutes(
 		.delete(
 			"/api/assets/files/*",
 			authenticatedHandler(auth, (request, user) => {
-				const match = new URL(request.url).pathname.match(FILE_ID_RE);
-				if (!match) return notFound();
+				const id = pathId(request, FILE_ID_RE);
+				if (id === null) return notFound();
 				return run(() => {
-					assets.deleteFile(proj(request, user, EDIT_ROLES), match[1]);
+					assets.deleteFile(proj(request, user, EDIT_ROLES), id);
 					return { body: { ok: true } };
 				});
 			}),

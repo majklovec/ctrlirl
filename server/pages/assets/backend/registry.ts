@@ -10,7 +10,7 @@
  * The API is child-oriented (list children of a folder) so the frontend can
  * load the tree lazily as it expands.
  */
-import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, type SQL, sql } from "drizzle-orm";
 import type { AppDatabase } from "../../../core/db";
 import { assetFiles, assetFolders } from "../../../core/schema";
 import { randomUUID } from "node:crypto";
@@ -44,23 +44,47 @@ export interface AssetFile {
 	updatedAt: number;
 }
 
+/** A folder as stored; `AssetFolder` adds the two counts. */
 interface FolderRow {
 	id: string;
-	project_id: string;
-	parent_id: string | null;
+	projectId: string | null;
+	parentId: string | null;
 	name: string;
-	created_at: number;
+	createdAt: number;
 }
 
-interface FileRow {
-	id: string;
-	folder_id: string;
-	name: string;
-	size: number;
-	mime_type: string;
-	created_at: number;
-	updated_at: number;
-}
+const FOLDER_COLUMNS = {
+	id: assetFolders.id,
+	projectId: assetFolders.projectId,
+	parentId: assetFolders.parentId,
+	name: assetFolders.name,
+	createdAt: assetFolders.createdAt,
+};
+/** Selected under the API's names, so a row is an `AssetFile`. */
+const FILE_COLUMNS = {
+	id: assetFiles.id,
+	folderId: assetFiles.folderId,
+	name: assetFiles.name,
+	size: assetFiles.size,
+	mimeType: assetFiles.mimeType,
+	createdAt: assetFiles.createdAt,
+	updatedAt: assetFiles.updatedAt,
+};
+
+// Every condition names the project, so another project's id matches nothing.
+const folderIs = (project: string, id: string) =>
+	and(eq(assetFolders.id, id), eq(assetFolders.projectId, project));
+const fileIs = (project: string, id: string) =>
+	and(eq(assetFiles.id, id), eq(assetFiles.projectId, project));
+/** The project's root folder: the one without a parent. */
+const rootOf = (project: string) =>
+	and(eq(assetFolders.projectId, project), isNull(assetFolders.parentId));
+const childrenOf = (project: string, parentId: string) =>
+	and(eq(assetFolders.projectId, project), eq(assetFolders.parentId, parentId));
+const filesIn = (project: string, folderId: string) =>
+	and(eq(assetFiles.projectId, project), eq(assetFiles.folderId, folderId));
+const byName = (column: typeof assetFolders.name | typeof assetFiles.name) =>
+	sql`${column} COLLATE NOCASE`;
 
 export interface Assets {
 	/** The project's single root folder (created on first access). */
@@ -163,18 +187,19 @@ export function createAssets({
 		return name;
 	}
 
+	const count = (
+		table: typeof assetFolders | typeof assetFiles,
+		where: SQL | undefined,
+	): number =>
+		database.select({ n: sql<number>`count(*)` }).from(table).where(where).get()
+			?.n ?? 0;
+
 	const folderById = (project: string, id: string): FolderRow | undefined =>
 		database
-			.select({
-				id: assetFolders.id,
-				project_id: assetFolders.projectId,
-				parent_id: assetFolders.parentId,
-				name: assetFolders.name,
-				created_at: assetFolders.createdAt,
-			})
+			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
-			.where(and(eq(assetFolders.id, id), eq(assetFolders.projectId, project)))
-			.get() as FolderRow | undefined;
+			.where(folderIs(project, id))
+			.get();
 
 	const getFolder = (project: string, id: string): FolderRow => {
 		const row = folderById(project, id);
@@ -182,32 +207,14 @@ export function createAssets({
 		return row;
 	};
 
-	const toFile = (row: FileRow): AssetFile => ({
-		id: row.id,
-		folderId: row.folder_id,
-		name: row.name,
-		size: row.size,
-		mimeType: row.mime_type,
-		createdAt: row.created_at,
-		updatedAt: row.updated_at,
-	});
-
 	const getFile = (project: string, id: string): AssetFile => {
-		const row = database
-			.select({
-				id: assetFiles.id,
-				folder_id: assetFiles.folderId,
-				name: assetFiles.name,
-				size: assetFiles.size,
-				mime_type: assetFiles.mimeType,
-				created_at: assetFiles.createdAt,
-				updated_at: assetFiles.updatedAt,
-			})
+		const file = database
+			.select(FILE_COLUMNS)
 			.from(assetFiles)
-			.where(and(eq(assetFiles.id, id), eq(assetFiles.projectId, project)))
-			.get() as FileRow | undefined;
-		if (!row) throw new ApiError("File not found", 404);
-		return toFile(row);
+			.where(fileIs(project, id))
+			.get();
+		if (!file) throw new ApiError("File not found", 404);
+		return file;
 	};
 
 	/** Ancestor chain of `folderId` (the folder itself first). */
@@ -216,72 +223,38 @@ export function createAssets({
 		let current: FolderRow | undefined = getFolder(project, folderId);
 		while (current) {
 			chain.push(current.id);
-			if (!current.parent_id) break;
-			current = folderById(project, current.parent_id);
+			if (!current.parentId) break;
+			current = folderById(project, current.parentId);
 		}
 		return chain;
 	};
 
+	/** Whether the folder already holds a file of exactly this name. */
 	const nameTaken = (
 		project: string,
 		folderId: string,
 		name: string,
 	): boolean =>
-		(database
-			.select({ n: sql<number>`count(*)` })
-			.from(assetFiles)
-			.where(
-				and(
-					eq(assetFiles.projectId, project),
-					eq(assetFiles.folderId, folderId),
-					eq(assetFiles.name, name),
-				),
-			)
-			.get()?.n ?? 0) > 0;
+		count(
+			assetFiles,
+			and(filesIn(project, folderId), eq(assetFiles.name, name)),
+		) > 0;
 
 	const toFolder = (project: string, row: FolderRow): AssetFolder => ({
 		id: row.id,
-		parentId: row.parent_id,
+		parentId: row.parentId,
 		name: row.name,
-		createdAt: row.created_at,
-		hasChildren:
-			(database
-				.select({ n: sql<number>`count(*)` })
-				.from(assetFolders)
-				.where(
-					and(
-						eq(assetFolders.projectId, project),
-						eq(assetFolders.parentId, row.id),
-					),
-				)
-				.get()?.n ?? 0) > 0,
-		fileCount:
-			database
-				.select({ n: sql<number>`count(*)` })
-				.from(assetFiles)
-				.where(
-					and(
-						eq(assetFiles.projectId, project),
-						eq(assetFiles.folderId, row.id),
-					),
-				)
-				.get()?.n ?? 0,
+		createdAt: row.createdAt,
+		hasChildren: count(assetFolders, childrenOf(project, row.id)) > 0,
+		fileCount: count(assetFiles, filesIn(project, row.id)),
 	});
 
 	function rootFolder(project: string): AssetFolder {
 		const existing = database
-			.select({
-				id: assetFolders.id,
-				project_id: assetFolders.projectId,
-				parent_id: assetFolders.parentId,
-				name: assetFolders.name,
-				created_at: assetFolders.createdAt,
-			})
+			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
-			.where(
-				and(eq(assetFolders.projectId, project), isNull(assetFolders.parentId)),
-			)
-			.get() as FolderRow | undefined;
+			.where(rootOf(project))
+			.get();
 		if (existing) return toFolder(project, existing);
 		const id = randomUUID();
 		const ts = now();
@@ -297,10 +270,10 @@ export function createAssets({
 			.run();
 		return toFolder(project, {
 			id,
-			project_id: project,
-			parent_id: null,
+			projectId: project,
+			parentId: null,
 			name: ROOT_NAME,
-			created_at: ts,
+			createdAt: ts,
 		});
 	}
 
@@ -310,39 +283,22 @@ export function createAssets({
 	): AssetFolder[] {
 		if (parentId === null) rootFolder(project);
 		const rows = database
-			.select({
-				id: assetFolders.id,
-				project_id: assetFolders.projectId,
-				parent_id: assetFolders.parentId,
-				name: assetFolders.name,
-				created_at: assetFolders.createdAt,
-			})
+			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
 			.where(
-				and(
-					eq(assetFolders.projectId, project),
-					parentId === null
-						? isNull(assetFolders.parentId)
-						: eq(assetFolders.parentId, parentId),
-				),
+				parentId === null ? rootOf(project) : childrenOf(project, parentId),
 			)
-			.orderBy(sql`${assetFolders.name} COLLATE NOCASE`)
-			.all() as FolderRow[];
+			.orderBy(byName(assetFolders.name))
+			.all();
 		return rows.map((row) => toFolder(project, row));
 	}
 
 	function allFolders(project: string): AssetFolder[] {
 		const rows = database
-			.select({
-				id: assetFolders.id,
-				project_id: assetFolders.projectId,
-				parent_id: assetFolders.parentId,
-				name: assetFolders.name,
-				created_at: assetFolders.createdAt,
-			})
+			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
 			.where(eq(assetFolders.projectId, project))
-			.all() as FolderRow[];
+			.all();
 		return rows.map((row) => toFolder(project, row));
 	}
 
@@ -353,18 +309,13 @@ export function createAssets({
 	): AssetFolder {
 		const clean = parseName(name, "folder");
 		getFolder(project, parentId);
-		const taken =
-			database
-				.select({ n: sql<number>`count(*)` })
-				.from(assetFolders)
-				.where(
-					and(
-						eq(assetFolders.projectId, project),
-						eq(assetFolders.parentId, parentId),
-						sql`${assetFolders.name} = ${clean} COLLATE NOCASE`,
-					),
-				)
-				.get()?.n ?? 0;
+		const taken = count(
+			assetFolders,
+			and(
+				childrenOf(project, parentId),
+				sql`${assetFolders.name} = ${clean} COLLATE NOCASE`,
+			),
+		);
 		if (taken)
 			throw new ApiError("A folder with this name already exists", 409);
 		const depth = ancestorIds(project, parentId).length + 1;
@@ -391,14 +342,12 @@ export function createAssets({
 	): AssetFolder {
 		const clean = parseName(name, "folder");
 		const folder = getFolder(project, folderId);
-		if (folder.parent_id === null)
+		if (folder.parentId === null)
 			throw new ApiError("The root folder cannot be renamed");
 		database
 			.update(assetFolders)
 			.set({ name: clean })
-			.where(
-				and(eq(assetFolders.id, folderId), eq(assetFolders.projectId, project)),
-			)
+			.where(folderIs(project, folderId))
 			.run();
 		return toFolder(project, getFolder(project, folderId));
 	}
@@ -409,7 +358,7 @@ export function createAssets({
 		parentId: string,
 	): AssetFolder {
 		const folder = getFolder(project, folderId);
-		if (folder.parent_id === null)
+		if (folder.parentId === null)
 			throw new ApiError("The root folder cannot be moved");
 		const parent = getFolder(project, parentId);
 		if (parent.id === folderId)
@@ -423,16 +372,14 @@ export function createAssets({
 		database
 			.update(assetFolders)
 			.set({ parentId })
-			.where(
-				and(eq(assetFolders.id, folderId), eq(assetFolders.projectId, project)),
-			)
+			.where(folderIs(project, folderId))
 			.run();
 		return toFolder(project, getFolder(project, folderId));
 	}
 
 	function deleteFolder(project: string, folderId: string): void {
 		const folder = getFolder(project, folderId);
-		if (folder.parent_id === null)
+		if (folder.parentId === null)
 			throw new ApiError("The root folder cannot be deleted");
 		// Walk the subtree breadth-first: the folder plus all descendants.
 		const doomed = new Set<string>([folderId]);
@@ -443,12 +390,7 @@ export function createAssets({
 			const children = database
 				.select({ id: assetFolders.id })
 				.from(assetFolders)
-				.where(
-					and(
-						eq(assetFolders.projectId, project),
-						eq(assetFolders.parentId, id),
-					),
-				)
+				.where(childrenOf(project, id))
 				.all();
 			for (const child of children) {
 				if (!doomed.has(child.id)) {
@@ -473,16 +415,8 @@ export function createAssets({
 			.map((r) => r.id);
 		database.transaction((t) => {
 			for (const id of doomed) {
-				t.delete(assetFiles)
-					.where(
-						and(eq(assetFiles.projectId, project), eq(assetFiles.folderId, id)),
-					)
-					.run();
-				t.delete(assetFolders)
-					.where(
-						and(eq(assetFolders.id, id), eq(assetFolders.projectId, project)),
-					)
-					.run();
+				t.delete(assetFiles).where(filesIn(project, id)).run();
+				t.delete(assetFolders).where(folderIs(project, id)).run();
 			}
 		});
 		for (const id of doomedFileIds) removeDiskFile(id);
@@ -490,26 +424,12 @@ export function createAssets({
 
 	function listFiles(project: string, folderId: string): AssetFile[] {
 		getFolder(project, folderId); // project_id + existence check
-		const rows = database
-			.select({
-				id: assetFiles.id,
-				folder_id: assetFiles.folderId,
-				name: assetFiles.name,
-				size: assetFiles.size,
-				mime_type: assetFiles.mimeType,
-				created_at: assetFiles.createdAt,
-				updated_at: assetFiles.updatedAt,
-			})
+		return database
+			.select(FILE_COLUMNS)
 			.from(assetFiles)
-			.where(
-				and(
-					eq(assetFiles.projectId, project),
-					eq(assetFiles.folderId, folderId),
-				),
-			)
-			.orderBy(sql`${assetFiles.name} COLLATE NOCASE`)
-			.all() as FileRow[];
-		return rows.map(toFile);
+			.where(filesIn(project, folderId))
+			.orderBy(byName(assetFiles.name))
+			.all();
 	}
 
 	/** The name as given, or `name (n).ext` with the smallest free `n`. */
@@ -577,7 +497,7 @@ export function createAssets({
 		database
 			.update(assetFiles)
 			.set({ name: clean, updatedAt: now() })
-			.where(and(eq(assetFiles.id, fileId), eq(assetFiles.projectId, project)))
+			.where(fileIs(project, fileId))
 			.run();
 		return getFile(project, fileId);
 	}
@@ -594,17 +514,14 @@ export function createAssets({
 		database
 			.update(assetFiles)
 			.set({ folderId, updatedAt: now() })
-			.where(and(eq(assetFiles.id, fileId), eq(assetFiles.projectId, project)))
+			.where(fileIs(project, fileId))
 			.run();
 		return getFile(project, fileId);
 	}
 
 	function deleteFile(project: string, fileId: string): void {
 		getFile(project, fileId);
-		database
-			.delete(assetFiles)
-			.where(and(eq(assetFiles.id, fileId), eq(assetFiles.projectId, project)))
-			.run();
+		database.delete(assetFiles).where(fileIs(project, fileId)).run();
 		removeDiskFile(fileId);
 	}
 
@@ -628,16 +545,10 @@ export function createAssets({
 	): (AssetFile & { path: string })[] {
 		rootFolder(project);
 		const folders = database
-			.select({
-				id: assetFolders.id,
-				project_id: assetFolders.projectId,
-				parent_id: assetFolders.parentId,
-				name: assetFolders.name,
-				created_at: assetFolders.createdAt,
-			})
+			.select(FOLDER_COLUMNS)
 			.from(assetFolders)
 			.where(eq(assetFolders.projectId, project))
-			.all() as FolderRow[];
+			.all();
 		const byId = new Map(folders.map((f) => [f.id, f]));
 		const prefix = `${kind}/`;
 		const out: (AssetFile & { path: string })[] = [];
@@ -646,34 +557,24 @@ export function createAssets({
 		const walk = (folderId: string, trail: string[]): void => {
 			const folder = byId.get(folderId);
 			if (!folder) return;
-			const rows = database
-				.select({
-					id: assetFiles.id,
-					folder_id: assetFiles.folderId,
-					name: assetFiles.name,
-					size: assetFiles.size,
-					mime_type: assetFiles.mimeType,
-					created_at: assetFiles.createdAt,
-					updated_at: assetFiles.updatedAt,
-				})
+			const files = database
+				.select(FILE_COLUMNS)
 				.from(assetFiles)
 				.where(
 					and(
-						eq(assetFiles.projectId, project),
-						eq(assetFiles.folderId, folderId),
+						filesIn(project, folderId),
 						like(assetFiles.mimeType, `${prefix}%`),
 					),
 				)
-				.orderBy(sql`${assetFiles.name} COLLATE NOCASE`)
-				.all() as FileRow[];
-			for (const row of rows)
-				out.push({ ...toFile(row), path: trail.join("/") });
+				.orderBy(byName(assetFiles.name))
+				.all();
+			for (const file of files) out.push({ ...file, path: trail.join("/") });
 			const children = folders
-				.filter((f) => f.parent_id === folderId)
+				.filter((f) => f.parentId === folderId)
 				.sort((a, b) => a.name.localeCompare(b.name));
 			for (const child of children) walk(child.id, [...trail, child.name]);
 		};
-		for (const root of folders.filter((f) => f.parent_id === null))
+		for (const root of folders.filter((f) => f.parentId === null))
 			walk(root.id, []);
 		out.sort((a, b) => (a.path + a.name).localeCompare(b.path + b.name));
 		return out;
