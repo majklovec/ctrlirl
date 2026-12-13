@@ -105,6 +105,39 @@ const HOUR_MS = 3_600_000;
  * channel whose newest sample is older (it stopped reporting mid-range). */
 const CURRENT_VIEWER_STALE_MS = 3 * 60_000;
 
+/** Milliseconds as hours, rounded to two decimals. */
+const toHours = (ms: number): number => Math.round((ms / HOUR_MS) * 100) / 100;
+
+/** The messages of the given channels inside the range. */
+const messagesIn = (channelIds: readonly string[], range: StatsRange) =>
+	and(
+		inArray(statsMessages.channelId, [...channelIds]),
+		gte(statsMessages.ts, range.from),
+		lte(statsMessages.ts, range.to),
+	);
+
+/** The viewer samples of the given channels inside the range. */
+const samplesIn = (channelIds: readonly string[], range: StatsRange) =>
+	and(
+		inArray(statsViewerSamples.channelId, [...channelIds]),
+		gte(statsViewerSamples.ts, range.from),
+		lte(statsViewerSamples.ts, range.to),
+	);
+
+/** The streams of the given channels that started before the range ends. */
+const streamsStartedBy = (channelIds: readonly string[], range: StatsRange) =>
+	and(
+		inArray(statsStreams.channelId, [...channelIds]),
+		lte(statsStreams.startedAt, range.to),
+	);
+
+/** The ids as a comma-separated list of bound parameters, for a raw `IN (…)`. */
+const idList = (ids: readonly string[]) =>
+	sql.join(
+		ids.map((id) => sql`${id}`),
+		sql`, `,
+	);
+
 export class StatsRepository {
 	#db: AppDatabase;
 
@@ -212,13 +245,7 @@ export class StatsRepository {
 				count: statsViewerSamples.count,
 			})
 			.from(statsViewerSamples)
-			.where(
-				and(
-					inArray(statsViewerSamples.channelId, [...channelIds]),
-					gte(statsViewerSamples.ts, range.from),
-					lte(statsViewerSamples.ts, range.to),
-				),
-			)
+			.where(samplesIn(channelIds, range))
 			.orderBy(statsViewerSamples.ts)
 			.all();
 	}
@@ -256,10 +283,6 @@ export class StatsRepository {
 		range: StatsRange,
 	): StreamSummaryRow[] {
 		if (!channelIds.length) return [];
-		const inRange = and(
-			gte(statsMessages.ts, range.from),
-			lte(statsMessages.ts, range.to),
-		);
 		const messageRows = this.#db
 			.select({
 				channelId: statsMessages.channelId,
@@ -267,7 +290,7 @@ export class StatsRepository {
 				chatters: sql<number>`COUNT(DISTINCT ${statsMessages.userId})`,
 			})
 			.from(statsMessages)
-			.where(and(inArray(statsMessages.channelId, [...channelIds]), inRange))
+			.where(messagesIn(channelIds, range))
 			.groupBy(statsMessages.channelId)
 			.all();
 		const viewerRows = this.#db
@@ -276,13 +299,7 @@ export class StatsRepository {
 				peakViewers: sql<number>`MAX(${statsViewerSamples.count})`,
 			})
 			.from(statsViewerSamples)
-			.where(
-				and(
-					inArray(statsViewerSamples.channelId, [...channelIds]),
-					gte(statsViewerSamples.ts, range.from),
-					lte(statsViewerSamples.ts, range.to),
-				),
-			)
+			.where(samplesIn(channelIds, range))
 			.groupBy(statsViewerSamples.channelId)
 			.all();
 		const streamRows = this.#db
@@ -291,12 +308,7 @@ export class StatsRepository {
 				id: statsStreams.id,
 			})
 			.from(statsStreams)
-			.where(
-				and(
-					inArray(statsStreams.channelId, [...channelIds]),
-					lte(statsStreams.startedAt, range.to),
-				),
-			)
+			.where(streamsStartedBy(channelIds, range))
 			.orderBy(sql`${statsStreams.startedAt} DESC`)
 			.all();
 
@@ -340,13 +352,7 @@ export class StatsRepository {
 				count: sql<number>`COUNT(*)`,
 			})
 			.from(statsMessages)
-			.where(
-				and(
-					inArray(statsMessages.channelId, [...channelIds]),
-					gte(statsMessages.ts, range.from),
-					lte(statsMessages.ts, range.to),
-				),
-			)
+			.where(messagesIn(channelIds, range))
 			.groupBy(statsMessages.channelId, statsMessages.userId)
 			.orderBy(sql`COUNT(*) DESC`)
 			.all();
@@ -407,9 +413,7 @@ export class StatsRepository {
 			.from(statsViewerSamples)
 			.where(
 				and(
-					inArray(statsViewerSamples.channelId, [...channelIds]),
-					gte(statsViewerSamples.ts, range.from),
-					lte(statsViewerSamples.ts, range.to),
+					samplesIn(channelIds, range),
 					gte(statsViewerSamples.ts, range.to - CURRENT_VIEWER_STALE_MS),
 				),
 			)
@@ -428,13 +432,7 @@ export class StatsRepository {
 				chatters: sql<number>`COUNT(DISTINCT ${statsMessages.userId})`,
 			})
 			.from(statsMessages)
-			.where(
-				and(
-					inArray(statsMessages.channelId, [...channelIds]),
-					gte(statsMessages.ts, range.from),
-					lte(statsMessages.ts, range.to),
-				),
-			)
+			.where(messagesIn(channelIds, range))
 			.get();
 		const streamRows = this.#db
 			.select({
@@ -442,12 +440,7 @@ export class StatsRepository {
 				endedAt: statsStreams.endedAt,
 			})
 			.from(statsStreams)
-			.where(
-				and(
-					inArray(statsStreams.channelId, [...channelIds]),
-					lte(statsStreams.startedAt, range.to),
-				),
-			)
+			.where(streamsStartedBy(channelIds, range))
 			.all();
 		let streamMs = 0;
 		const now = Date.now();
@@ -460,7 +453,7 @@ export class StatsRepository {
 			currentViewers: viewers,
 			totalMessages: messageStats?.messages ?? 0,
 			activeChatters: messageStats?.chatters ?? 0,
-			streamHours: Math.round((streamMs / HOUR_MS) * 100) / 100,
+			streamHours: toHours(streamMs),
 		};
 	}
 
@@ -484,10 +477,7 @@ export class StatsRepository {
 						   - MAX(started_at, ${range.from})) AS ms,
 				       COUNT(*) AS streams
 				FROM stats_streams
-				WHERE channel_id IN (${sql.join(
-					channelIds.map((id) => sql`${id}`),
-					sql`, `,
-				)})
+				WHERE channel_id IN (${idList(channelIds)})
 				  AND started_at <= ${range.to}
 				  AND ${range.from} < COALESCE(ended_at, ${now})
 				GROUP BY date
@@ -497,7 +487,7 @@ export class StatsRepository {
 			.filter((row) => row.ms > 0)
 			.map((row) => ({
 				date: row.date,
-				hours: Math.round((row.ms / HOUR_MS) * 100) / 100,
+				hours: toHours(row.ms),
 				streams: row.streams,
 			}));
 	}
@@ -518,10 +508,7 @@ export class StatsRepository {
 							'weekday 1', '-7 days')) * 1000) AS monday,
 						date(started_at / 1000, 'unixepoch', 'localtime') AS day
 					FROM stats_streams
-					WHERE channel_id IN (${sql.join(
-						channelIds.map((id) => sql`${id}`),
-						sql`, `,
-					)})
+					WHERE channel_id IN (${idList(channelIds)})
 					  AND started_at <= ${range.to}
 					  AND started_at >= ${range.from}
 					GROUP BY day
@@ -562,13 +549,7 @@ export class StatsRepository {
 				msgs: sql<number>`COUNT(*)`,
 			})
 			.from(statsMessages)
-			.where(
-				and(
-					inArray(statsMessages.channelId, [...channelIds]),
-					gte(statsMessages.ts, range.from),
-					lte(statsMessages.ts, range.to),
-				),
-			)
+			.where(messagesIn(channelIds, range))
 			.groupBy(statsMessages.channelId, bucket)
 			.orderBy(statsMessages.channelId, bucket)
 			.all();
