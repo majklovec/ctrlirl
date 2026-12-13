@@ -9,10 +9,8 @@
 
 import { ApiError, apiJson, apiTry } from "@ui/api_client";
 import { Button, Field, Input, Page } from "@ui/components/";
-import { ServerNav } from "../../../shell/nav";
 import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
-import { widgetModule } from "./widget_registry";
 import { mountPage, setHeaderColor, uuid } from "@ui/util";
 import m from "mithril";
 import type {
@@ -25,17 +23,18 @@ import {
 	visibleWidgetConfigFields,
 } from "../../../../shared/contracts/wire";
 import { DEFAULT_COLOR } from "../../../../shared/validate";
+import { ServerNav } from "../../../shell/nav";
+import { isIndependent } from "./dashboard_connections";
+import { devices, refreshDevices } from "./dashboard_devices";
 import { dashboardViewUrl } from "./dashboard_urls";
 import {
-	devices,
 	independentTypes,
-	isIndependent,
-	refreshDevices,
 	typeLabel,
 	widgetSize,
 	widgetTypesFor,
 } from "./dashboard_widgets";
 import { configSelectField } from "./widget_config_select";
+import { widgetModule } from "./widget_registry";
 
 const ADD_PATH_RE = /\/dashboards\/add\/([^/]+)\/?$/;
 

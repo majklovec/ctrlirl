@@ -20,7 +20,6 @@ import {
 	Toast,
 	useToast,
 } from "@ui/components/";
-import { ServerNav } from "../../../shell/nav";
 import { Icon } from "@ui/components/icons";
 import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
@@ -31,6 +30,13 @@ import type {
 	ServerDashboardWidget,
 } from "../../../../shared/contracts/wire";
 import { DEFAULT_COLOR } from "../../../../shared/validate";
+import { ServerNav } from "../../../shell/nav";
+import {
+	ensureDashboardsWs,
+	setDashboardChangedSink,
+	syncConnectionsFor,
+} from "./dashboard_connections";
+import { refreshDevices } from "./dashboard_devices";
 import { GridDashboard } from "./dashboard_grid";
 import {
 	DASHBOARD_LIST_URL,
@@ -38,14 +44,7 @@ import {
 	dashboardUpdateUrl,
 	dashboardViewUrl,
 } from "./dashboard_urls";
-import {
-	ensureDashboardsWs,
-	refreshDevices,
-	setDashboardChangedSink,
-	setWidgetConfigSaver,
-	syncConnectionsFor,
-	type WidgetActions,
-} from "./dashboard_widgets";
+import { setWidgetConfigSaver, type WidgetActions } from "./dashboard_widgets";
 
 const SAVE_DEBOUNCE_MS = 500;
 const PATH_RE = /\/dashboards\/(?:view|edit)\/([^/]+)\/?$/;
