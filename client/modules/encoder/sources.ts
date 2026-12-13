@@ -30,7 +30,7 @@ const AAC_ENCODER = /voaacenc\s+bitrate=(\d+)\s+!\s+aacparse\s+!/;
 const BITRATE_OVERLAY = /textoverlay[^!]*name=overlay[^!]*!/g;
 
 export const AUDIO_DEFAULT = "default"; // keep the card named in the pipeline
-export const AUDIO_NONE = "none"; // strip the audio branch
+const AUDIO_NONE = "none"; // strip the audio branch
 export const AUDIO_CODECS = ["aac", "opus"] as const;
 
 /** Pipeline files under `dir`, skipping dot entries and directories that cannot be read. */

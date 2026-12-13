@@ -1566,7 +1566,7 @@ export function onEncoderAnnounced(e: CtrlinkDiscoveredEncoder): void {
 }
 
 /** Stop all relay → encoder channels (module stop). */
-export function stopEncoderChannels(): void {
+function stopEncoderChannels(): void {
 	for (const key of [...encoderChannels.keys()]) stopEncoderChannel(key);
 	lastWsAdvertiseAt = undefined;
 	pendingConnects.clear();

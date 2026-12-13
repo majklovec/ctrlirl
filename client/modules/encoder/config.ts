@@ -32,7 +32,7 @@ const args = cli({
  * the built-in pipelines on first run; an explicit `--pipelines` /
  * `PIPELINES_DIR` overrides it.
  */
-export const DEFAULT_PIPELINES_DIR = join(CTRLIRL_CONFIG_DIR, "pipeline");
+const DEFAULT_PIPELINES_DIR = join(CTRLIRL_CONFIG_DIR, "pipeline");
 
 /**
  * Seed the config dir with the built-in pipelines — from the tree shipped

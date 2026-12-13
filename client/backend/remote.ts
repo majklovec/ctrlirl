@@ -308,7 +308,7 @@ export function stopRemote(): void {
 /** Send a request over the link to the control server; rejects when the
  * link is down or no response arrives within the timeout. With `target`, the
  * server routes the request to that device and relays its response back. */
-export function serverRequest(
+function serverRequest(
 	method: string,
 	params?: Record<string, unknown>,
 	target?: string,

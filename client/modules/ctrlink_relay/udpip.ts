@@ -18,7 +18,7 @@
 import { relayTunName } from "@ctrlirl/udp-relay";
 import type { CtrlinkTunnelSpec } from "../../../shared/ctrlink_discovery";
 
-export interface RelayTunnelConfig {
+interface RelayTunnelConfig {
 	enabled: boolean;
 	/** The relay's own IP on the dedicated link to the encoder (e.g.
 	 * `192.168.10.100`) — the `endpoint` the encoder dials per uplink. A
@@ -70,11 +70,6 @@ export function configureRelayTunnels(cfg: RelayTunnelConfig): void {
 	transportOuterIp = cfg.transportOuterIp;
 	relayNamespace = cfg.relayNamespace;
 	if (cfg.tunnelOfferGraceMs !== undefined) legGraceMs = cfg.tunnelOfferGraceMs;
-}
-
-/** Is the relay running the tunnel transport? (Gates the announce offer). */
-export function relayTunnelsEnabled(): boolean {
-	return configured;
 }
 
 /** Stable 0-based slot for an uplink (monotonic, never reindexes on removal). */
@@ -211,37 +206,9 @@ export function relayTunnelSpecFor(
 
 // --- Test seams -------------------------------------------------------------
 
-export function relayTunnelStateForTest(): {
-	netdevs: Array<{
-		uplink: string;
-		name: string;
-		localIp: string;
-		index: number;
-		listenPort: number;
-	}>;
-} {
-	return {
-		netdevs: [...upUplinks].map((u) => {
-			const slot = slotFor(u);
-			return {
-				uplink: u,
-				name: relayTunName(u),
-				localIp: relayVifIp(u),
-				index: slot,
-				listenPort: 51820 + slot,
-			};
-		}),
-	};
-}
-
 /** Test seam: advance the debounce clock deterministically. */
 export function setNowClockForTest(f: (() => number) | null): void {
 	nowClock = f ?? (() => Date.now());
-}
-
-/** Test seam: set the down-leg offer debounce window in ms. */
-export function setRelayLegGraceMsForTest(ms: number): void {
-	legGraceMs = ms;
 }
 
 /** Test reset: clear all module state. */

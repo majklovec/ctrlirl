@@ -5,7 +5,7 @@ import {
 	srtlaServiceForUrl,
 } from "./services";
 
-export interface OutputMetadata {
+interface OutputMetadata {
 	service: string;
 	url: string;
 	keyConfigured: boolean;
@@ -65,7 +65,7 @@ export function configuredOutputs(
 	return outputs;
 }
 
-export function isRtmpUrl(url: string): boolean {
+function isRtmpUrl(url: string): boolean {
 	try {
 		const protocol = new URL(url).protocol;
 		return protocol === "rtmp:" || protocol === "rtmps:";

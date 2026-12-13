@@ -95,24 +95,6 @@ export const VS = {
 	SYNCH_DELAY_CONTROL: 0x09,
 } as const;
 
-// A.6. Video Class-Specific VS Interface Descriptor Subtypes
-export const VS_DESCRIPTOR_SUBTYPE = {
-	UNDEFINED: 0x00,
-	INPUT_HEADER: 0x01,
-	OUTPUT_HEADER: 0x02,
-	STILL_IMAGE_FRAME: 0x03,
-	FORMAT_UNCOMPRESSED: 0x04,
-	FRAME_UNCOMPRESSED: 0x05,
-	FORMAT_MJPEG: 0x06,
-	FRAME_MJPEG: 0x07,
-	FORMAT_MPEG2TS: 0x0a,
-	FORMAT_DV: 0x0c,
-	COLORFORMAT: 0x0d,
-	FORMAT_FRAME_BASED: 0x10,
-	FRAME_FRAME_BASED: 0x11,
-	FORMAT_STREAM_BASED: 0x12,
-} as const;
-
 export const PU = {
 	CONTROL_UNDEFINED: 0x00,
 	BACKLIGHT_COMPENSATION_CONTROL: 0x01,
@@ -168,13 +150,6 @@ export const VC = {
 
 export const CC = {
 	VIDEO: 0x0e,
-} as const;
-
-export const EP = {
-	UNDEFINED: 0x00,
-	GENERAL: 0x01,
-	ENDPOINT: 0x02,
-	INTERRUPT: 0x03,
 } as const;
 
 export const SC = {

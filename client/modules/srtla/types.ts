@@ -23,9 +23,3 @@ export interface ReconfigureResult {
 }
 
 /** The srtla module's status fragment (deep-merged into the device status). */
-export interface SrtlaStatus {
-	/** The SRTLA uplinks file (the bond source IPs it dials). */
-	uplinksFile: string;
-	/** Main-table default-route failover state. */
-	failover: { running: boolean };
-}

@@ -10,7 +10,7 @@ export function bindCore(c: ModuleCore): void {
 }
 
 /** The module's sections of the config file (`core.state.data`). */
-export interface EncoderData {
+interface EncoderData {
 	/** The last used encoder config (restored by autostart and the UI form). */
 	encoder?: EncoderConfig;
 	/** The SRTLA stream (receiver + scheduler options) of the encoder's SRTLA sink. */

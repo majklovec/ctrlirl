@@ -38,7 +38,7 @@ interface ActiveRun {
 	stderrDone?: Promise<void>;
 }
 
-export interface SpeedtestRunManagerOptions {
+interface SpeedtestRunManagerOptions {
 	/** Resolve the binary path (download on demand). */
 	resolveBin: () => Promise<string>;
 	/** Server-list cache (for --local-json + the stale-id consistency check). */

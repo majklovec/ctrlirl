@@ -67,7 +67,7 @@ export interface EncoderState {
 export type CeraBalancer = "adaptive" | "fixed" | "aimd";
 
 /** Tuning of the adaptive (default) ctrlirl-coder balancer. */
-export interface AdaptiveTuning {
+interface AdaptiveTuning {
 	incrStep: number; // Kbps
 	decrStep: number; // Kbps
 	incrInterval: number; // ms
@@ -75,7 +75,7 @@ export interface AdaptiveTuning {
 }
 
 /** Tuning of the AIMD ctrlirl-coder balancer. */
-export interface AimdTuning {
+interface AimdTuning {
 	incrStep: number; // Kbps
 	decrMult: number; // fraction of the bitrate kept on congestion (0-1)
 	incrInterval: number; // ms

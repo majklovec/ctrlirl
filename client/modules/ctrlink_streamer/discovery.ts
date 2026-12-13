@@ -44,7 +44,7 @@ let onChange: ((relays: CtrlinkDiscoveredRelay[]) => void) | undefined;
  * several entries (e.g. an announced-override IP from UDP plus a WS peer
  * IP from the hello path) — each identity now maps to exactly one entry.
  */
-export function relayKey(r: { host: string; hostname?: string }): string {
+function relayKey(r: { host: string; hostname?: string }): string {
 	return r.hostname && r.hostname.trim() !== "" ? r.hostname : r.host;
 }
 
@@ -238,9 +238,7 @@ export function relayEndpoints(
 }
 
 /** A registry entry keyed by (or hosted at) `keyOrHost`, if known. */
-export function getKnownRelay(
-	keyOrHost: string,
-): CtrlinkDiscoveredRelay | null {
+function getKnownRelay(keyOrHost: string): CtrlinkDiscoveredRelay | null {
 	return (
 		relays.get(keyOrHost) ??
 		[...relays.values()].find(

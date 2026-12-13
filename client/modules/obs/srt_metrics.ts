@@ -23,7 +23,7 @@ const SRT_VENDOR_NAME = "ctrlirl-obs-srtla-source";
 const SRT_STATS_REQUEST = "GetSrtStats";
 
 /** The minimum obs-websocket client surface needed for one SRT sample. */
-export interface SrtObsClient {
+interface SrtObsClient {
 	sendRequest(request: {
 		requestType: string;
 		requestId: string;
@@ -40,7 +40,7 @@ export interface SrtBaseline {
 	at: number;
 }
 
-export interface SrtCollectResult {
+interface SrtCollectResult {
 	/** The SRT sample (null: client/vendor/query unavailable — a metrics gap). */
 	sample: SwitcherMetrics | null;
 	/** The updated byte baseline to pass on the next poll (null after a drop). */

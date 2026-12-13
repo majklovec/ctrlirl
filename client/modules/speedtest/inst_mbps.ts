@@ -4,7 +4,7 @@
  * shows the cumulative value and the sparkline shows per-second deltas.
  */
 
-export interface CumFrame {
+interface CumFrame {
 	mbps: number;
 	seconds: number;
 }

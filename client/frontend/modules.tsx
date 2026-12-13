@@ -44,7 +44,7 @@ const device = {
 	modules: {} as ModulesView,
 };
 
-export function registerModule(def: ModuleDef): void {
+function registerModule(def: ModuleDef): void {
 	if (states.has(def.id)) {
 		throw new Error(`Settings module "${def.id}" is already registered`);
 	}

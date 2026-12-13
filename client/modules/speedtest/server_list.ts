@@ -14,13 +14,13 @@ import { mkdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SpeedtestServer, SpeedtestServers } from "./types";
 
-export const SERVERS_URL = "https://librespeed.org/backend-servers/servers.php";
-export const SERVERS_TTL_MS = 60 * 60 * 1000;
+const SERVERS_URL = "https://librespeed.org/backend-servers/servers.php";
+const SERVERS_TTL_MS = 60 * 60 * 1000;
 export const FETCH_TIMEOUT_MS = 10_000;
 /** How many ping probes run at once and how long the whole pass may take. */
-export const PING_CONCURRENCY = 12;
-export const PING_TIMEOUT_MS = 1500;
-export const PING_PASS_BUDGET_MS = 6000;
+const PING_CONCURRENCY = 12;
+const PING_TIMEOUT_MS = 1500;
+const PING_PASS_BUDGET_MS = 6000;
 
 /**
  * Normalize the raw list for the UI. Requires numeric `id`, string `name`
@@ -112,12 +112,12 @@ export async function measurePings(
 }
 
 /** A ping pass: fills each server's `ping` in place (injectable for tests). */
-export type PingPass = (servers: SpeedtestServer[]) => Promise<void>;
+type PingPass = (servers: SpeedtestServer[]) => Promise<void>;
 
 /** A fetch function with the timeout behavior we need (injectable for tests). */
-export type ListFetcher = (url: string) => Promise<string>;
+type ListFetcher = (url: string) => Promise<string>;
 
-export const defaultFetcher: ListFetcher = async (url) => {
+const defaultFetcher: ListFetcher = async (url) => {
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 	try {
@@ -133,7 +133,7 @@ export const defaultFetcher: ListFetcher = async (url) => {
 	}
 };
 
-export interface ServerListCacheOptions {
+interface ServerListCacheOptions {
 	/** Directory holding `servers.json` (created on demand). */
 	dir: string;
 	fetch?: ListFetcher;

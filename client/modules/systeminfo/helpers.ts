@@ -64,7 +64,7 @@ export const CPU_PART_MAP: Record<string, string> = {
 	"0xd82": "Cortex-X4",
 };
 
-export interface CpuinfoParse {
+interface CpuinfoParse {
 	cores: number;
 	fields: Record<string, string>;
 }

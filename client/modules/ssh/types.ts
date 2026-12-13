@@ -1,7 +1,6 @@
 /*
  * Local types for the ssh module (never imported by the core or other modules).
  */
-import type { ModuleSliceView } from "../../../shared/contracts/wire";
 
 /** The persisted configuration slice of the ssh module (the `modules.ssh` state). */
 export interface SshModuleConfig {
@@ -38,7 +37,3 @@ export interface SshPasswordReset {
 }
 
 /** The module's slice of the modules view — safeModules() masks the password as `{configured}`. */
-export interface SshSliceView extends ModuleSliceView {
-	user?: string;
-	password?: { configured: boolean };
-}

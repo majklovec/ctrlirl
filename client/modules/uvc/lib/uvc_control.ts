@@ -18,7 +18,7 @@ import type { ControlSpec } from "./controls";
 import controls from "./controls";
 
 /** The options to pick a camera: any subset of the filters. */
-export interface UvcControlOptions {
+interface UvcControlOptions {
 	/** Match the vendor id. */
 	vid?: number;
 	/** Match the product id. */
@@ -32,7 +32,7 @@ export interface UvcControlOptions {
  * terminal and processing unit descriptors; undefined where the spec
  * reserves a bit).
  */
-export type SupportedControls = (string | undefined)[];
+type SupportedControls = (string | undefined)[];
 
 /** A UVC camera on the bus, as returned by `discover()` (no handle opened). */
 export interface UvcDiscoveredCamera {

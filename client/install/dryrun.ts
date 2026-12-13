@@ -9,7 +9,7 @@ import { DRY_ORDER, type DryGroup } from "./dry_order";
 import type { InstallProvider, ProviderOpts } from "./provider";
 import { loadState, stateRoot } from "./state";
 
-export interface DryRunOpts {
+interface DryRunOpts {
 	providers: InstallProvider[];
 	cfg: Record<string, unknown>;
 	root?: string;

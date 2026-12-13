@@ -77,7 +77,7 @@ const CORE_KEYS = [
 ] as const;
 
 /** Permanent device parameters persisted to the config file (core keys only). */
-export interface DeviceConfig {
+interface DeviceConfig {
 	autostart: boolean;
 	color: string;
 	hostname: string;

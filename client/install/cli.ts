@@ -38,7 +38,7 @@ import { buildPlan } from "./plan";
 import { realProviderBundle } from "./providers";
 import { switchRole } from "./switch";
 
-export type CliOutcome = "start" | "handled";
+type CliOutcome = "start" | "handled";
 
 /**
  * The `--install-deps` flag the process was started with. The runtime install

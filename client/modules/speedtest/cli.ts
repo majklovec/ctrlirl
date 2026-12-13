@@ -13,7 +13,7 @@ import {
 } from "../../../shared/process";
 import { linuxArchAsset } from "./arch";
 
-export const CLI_NAME = "librespeed-cli";
+const CLI_NAME = "librespeed-cli";
 const RELEASE_API =
 	"https://api.github.com/repos/librespeed/speedtest-cli/releases/latest";
 
@@ -23,9 +23,9 @@ export function which(name: string): string | null {
 }
 
 /** A `uname -m` probe (injectable for tests). */
-export type Uname = () => Promise<string>;
+type Uname = () => Promise<string>;
 
-export const defaultUname: Uname = async () => {
+const defaultUname: Uname = async () => {
 	const result = captureCommandSync("uname", ["-m"]);
 	const out = result.stdout.trim();
 	if (out) return out;
@@ -59,7 +59,7 @@ export async function probeJsonStreamSupport(bin: string): Promise<boolean> {
 	return (await commandHelp(bin)).includes("--json-stream");
 }
 
-export interface CliResolverOptions {
+interface CliResolverOptions {
 	/** Data dir for the auto-downloaded binary (created on demand). */
 	dir: string;
 	/** LIBRESPEED_CLI_PATH / `--speedtest-cli` value (path or PATH name). */

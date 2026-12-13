@@ -89,12 +89,12 @@ export interface InstallOpts {
 	onStep?: (module: string, step: StepKey, lines: string[]) => void;
 }
 
-export interface ModuleResult {
+interface ModuleResult {
 	name: string;
 	ok: boolean;
 	lines: string[];
 }
-export interface InstallResult {
+interface InstallResult {
 	ok: boolean;
 	role: string;
 	results: ModuleResult[];

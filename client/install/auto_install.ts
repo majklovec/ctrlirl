@@ -28,7 +28,7 @@ export interface AutoInstallOpts {
 	onStep?: (module: string, step: StepKey, lines: string[]) => void;
 }
 
-export interface AutoInstallResult {
+interface AutoInstallResult {
 	/** Modules of the role's plan that have no install state yet. */
 	missing: string[];
 	/** True when `installPlan` ran to completion. */

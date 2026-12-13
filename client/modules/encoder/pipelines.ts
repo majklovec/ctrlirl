@@ -7,7 +7,7 @@
  * A pipeline's id is its path relative to PIPELINES_DIR, e.g.
  * "generic/x264_superfast_720p" or "author/repo/name" for imported repos.
  */
-import type { Dirent, Stats } from "node:fs";
+import type { Stats } from "node:fs";
 import {
 	mkdir,
 	readdir,
@@ -16,13 +16,13 @@ import {
 	stat,
 	writeFile,
 } from "node:fs/promises";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, resolve, sep } from "node:path";
 import { ApiError } from "../../../shared/params";
 
 /** One path segment: letters, digits, dot, underscore, hyphen (no slashes inside). */
 const PIPELINE_ID_RE = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/;
 /** Pipeline files are GStreamer launch strings: elements joined by " ! ". */
-export function validatePipelineContent(id: string, content: string): string {
+function validatePipelineContent(id: string, content: string): string {
 	const text = content;
 	if (!text.trim()) throw new ApiError(`Pipeline content for ${id} is empty`);
 	if (!text.includes("!"))
@@ -33,7 +33,7 @@ export function validatePipelineContent(id: string, content: string): string {
 }
 
 /** PIPELINES_DIR/<id>, refusing ids that are not plain relative paths. */
-export function pipelinePath(
+function pipelinePath(
 	id: string,
 	pipelinesDir: string,
 ): { root: string; path: string } {
@@ -113,28 +113,6 @@ export async function deletePipelineFile(
 		dir = dirname(dir);
 	}
 	return { id };
-}
-
-/**
- * File count under `dir` (recursive, dot entries skipped). 0 when the
- * directory is missing — a configured repository whose mirror was removed
- * still appears in the list with zero pipelines.
- */
-export async function countPipelineFiles(dir: string): Promise<number> {
-	let entries: Dirent[];
-	try {
-		entries = await readdir(dir, { withFileTypes: true });
-	} catch {
-		return 0;
-	}
-	let files = 0;
-	for (const entry of entries) {
-		if (entry.name.startsWith(".")) continue;
-		if (entry.isFile()) files++;
-		else if (entry.isDirectory())
-			files += await countPipelineFiles(join(dir, entry.name));
-	}
-	return files;
 }
 
 /**

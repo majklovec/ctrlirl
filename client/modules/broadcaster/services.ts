@@ -15,13 +15,13 @@
 import raw from "./services.json";
 
 /** A single inpoint (server): its OBS display name and RTMP/RTMPS URL. */
-export interface SrtlaServer {
+interface SrtlaServer {
 	name: string;
 	url: string;
 }
 
 /** One RTMP destination service. */
-export interface SrtlaService {
+interface SrtlaService {
 	/** Stable id used in the config file and the service select. */
 	id: string;
 	/** Display name (from the OBS catalog). */

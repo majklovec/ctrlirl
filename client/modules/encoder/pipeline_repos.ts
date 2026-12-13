@@ -13,7 +13,7 @@ const DEFAULT_BRANCH_FALLBACK = "main";
 const SOURCE_DIR = "pipeline";
 const DOWNLOAD_CONCURRENCY = 8;
 
-export interface PipelineSyncResult {
+interface PipelineSyncResult {
 	repository: string;
 	directory: string;
 	files: number;

@@ -20,7 +20,7 @@ import { sectionLogger } from "../../../shared/logger";
 const log = sectionLogger("ctrlink_streamer");
 
 /** The WS path relays dial (fixed; the token is a query parameter). */
-export const CTRLINK_RELAY_WS_PATH = "/ctrlink";
+const CTRLINK_RELAY_WS_PATH = "/ctrlink";
 
 /**
  * Open relay connections (the encoder is the server). Kept so the encoder can
@@ -153,21 +153,3 @@ export function startRelayWsServer(
  * broadcast to every connected relay. Returns the number of relays the frame
  * was handed to (a send failure on a closing socket does not count).
  */
-export function sendRelayWsMessage(
-	relayId: string | undefined,
-	msg: unknown,
-): number {
-	const text = JSON.stringify(msg);
-	let sent = 0;
-	for (const ws of liveRelays) {
-		const conn = ws.data;
-		if (relayId !== undefined && conn.relayId !== relayId) continue;
-		try {
-			ws.send(text);
-			sent++;
-		} catch {
-			/* socket closing — the next frame / reconnect picks it up */
-		}
-	}
-	return sent;
-}

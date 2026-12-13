@@ -6,7 +6,7 @@
  */
 
 /** One connected camera in the `uvc` status fragment. */
-export interface UvcDeviceStatus {
+interface UvcDeviceStatus {
 	address: number;
 	name: string;
 }
@@ -20,7 +20,7 @@ export interface UvcStatus {
 }
 
 /** One field of a control definition in the library's static catalogue. */
-export interface UvcControlFieldSpec {
+interface UvcControlFieldSpec {
 	/** The field name (e.g. `wBrightness`, `bPan`, `bTilt`). */
 	name: string;
 	/** Byte offset of the field in the control payload. */

@@ -24,7 +24,7 @@ import { DRY_RUN } from "./config";
 import { writeFileAtomic } from "./files";
 
 /** What the wizard answered that touches the host. */
-export interface ProvisionInput {
+interface ProvisionInput {
 	/** Web-login username; the system account is derived from it. */
 	username: string;
 	/** Web-login password (plaintext, fed to chpasswd only). */
@@ -35,7 +35,7 @@ export interface ProvisionInput {
 	timezone?: string;
 }
 
-export interface ProvisionResult {
+interface ProvisionResult {
 	/** The system account created for the web user (normalized login name). */
 	user?: string;
 	/** True when /etc/hostname and the hosts line were rewritten. */

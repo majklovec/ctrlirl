@@ -16,7 +16,7 @@ interface CoderRpcResponse {
 }
 
 /** One JSON-RPC 2.0 call to the encoder's API; `undefined` when unreachable. */
-export async function coderRpc<T>(method: string): Promise<T | undefined> {
+async function coderRpc<T>(method: string): Promise<T | undefined> {
 	if (!CODER_API) return undefined;
 	try {
 		const res = await fetch(`http://${CODER_API}/rpc`, {

@@ -9,8 +9,8 @@
 import { networkInterfaces as defaultOs } from "node:os";
 import type { SpeedtestInterface } from "./types";
 
-export type OsInterfaces = () => ReturnType<typeof defaultOs>;
-export type SysReader = (name: string) => Promise<string | null>;
+type OsInterfaces = () => ReturnType<typeof defaultOs>;
+type SysReader = (name: string) => Promise<string | null>;
 
 /**
  * Enumerate host interfaces. `sysNames` lists /sys/class/net entries (empty on

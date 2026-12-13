@@ -13,7 +13,7 @@ export const VALID_TRIGGERS = ["none", "default-on", "heartbeat"] as const;
 
 export type { LedTrigger } from "../../../shared/contracts/module_capabilities";
 
-export type LedColor = "blue" | "green";
+type LedColor = "blue" | "green";
 
 /**
  * Reads and writes the active trigger of the blue / green board LEDs.

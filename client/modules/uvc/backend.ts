@@ -46,7 +46,7 @@ let loadError: string | undefined;
  * else is a packaging bug and surfaces in the message.
  * Idempotent; the reason is remembered so `status()` can explain itself.
  */
-export async function loadLibrary(): Promise<UvcControlClass> {
+async function loadLibrary(): Promise<UvcControlClass> {
 	if (UVC) return UVC;
 	try {
 		// The loaded class is typed through UvcControlClass (see types.ts) —

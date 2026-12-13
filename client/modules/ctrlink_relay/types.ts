@@ -64,7 +64,7 @@ export interface CtrlinkRelayConfig {
 }
 
 /** An eligible interface a relay will run on — what the encoder connects to. */
-export interface CtrlinkAvailableInterface {
+interface CtrlinkAvailableInterface {
 	/** The interface name (e.g. `eth0`). */
 	name: string;
 	/** The interface's IPv4 address — the relay bind address. */
@@ -89,7 +89,7 @@ export interface CtrlinkAvailableInterface {
 }
 
 /** One relay entry in the runtime status (§9.1, relay-box side). */
-export interface CtrlinkRelayStatusEntry {
+interface CtrlinkRelayStatusEntry {
 	interfaceName: string;
 	interfaceAddress: string;
 	stats: {
@@ -145,7 +145,7 @@ export interface CtrlinkRuntimeStatus {
 }
 
 /** One discovered encoder and the state of the relay's WS link to it. */
-export interface CtrlinkRelayEncoderStatus {
+interface CtrlinkRelayEncoderStatus {
 	/** Stable encoder identity (the `encoder_id` from its announce). */
 	id: string;
 	/** `true` while the relay's WebSocket to this encoder is open. */

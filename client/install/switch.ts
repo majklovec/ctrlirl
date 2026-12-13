@@ -16,10 +16,7 @@ import { buildPlan } from "./plan";
 import { loadState, saveState } from "./state";
 
 /** Deterministic identity for a resolved spec (deep, key-order independent). */
-export function specsEqual(
-	a: ModuleInstallSpec,
-	b: ModuleInstallSpec,
-): boolean {
+function specsEqual(a: ModuleInstallSpec, b: ModuleInstallSpec): boolean {
 	return stableJson(a) === stableJson(b);
 }
 
@@ -36,7 +33,7 @@ const stableJson = (v: unknown): string =>
 					),
 	);
 
-export interface SwitchResult {
+interface SwitchResult {
 	role: string;
 	unchanged: string[];
 	removed: string[];

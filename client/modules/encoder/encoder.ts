@@ -491,6 +491,3 @@ export function encoder(): Encoder {
 }
 
 /** Stop the encoder if one was ever created (shutdown path). */
-export async function stopEncoder(): Promise<void> {
-	if (instance) await instance.stop();
-}

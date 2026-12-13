@@ -320,10 +320,7 @@ export async function moduleInfos(): Promise<ModuleInfoView[]> {
 
 /** True when `role` lists `id` as required (`enabled: "on"`) — the module
  * cannot be disabled while that role is active. */
-export function isRoleRequiredModule(
-	role: Role | undefined,
-	id: string,
-): boolean {
+function isRoleRequiredModule(role: Role | undefined, id: string): boolean {
 	return roleModuleEntry(ROLES, role, id)?.enabled === "on";
 }
 
@@ -583,7 +580,7 @@ export function methodAllowed(method: string): boolean {
 const started = new Set<Module>();
 
 /** Whether the module's `start` has run (its `emit` is wired). */
-export const moduleStarted = (mod: Module): boolean => started.has(mod);
+const moduleStarted = (mod: Module): boolean => started.has(mod);
 
 /** Dispatch an RPC method to the module that owns it. */
 export async function callModule(

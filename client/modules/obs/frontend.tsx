@@ -65,7 +65,7 @@ const SWITCHER_SCENE_FIELDS = [
 // Panel factory — one instance per render surface, own state and timers
 // ----------------------------------------------------------------------
 /** Successful obs-websocket v5 envelope (the shape `obs.request` answers with). */
-export interface ObsRequestResult<T> {
+interface ObsRequestResult<T> {
 	requestType?: string;
 	requestStatus?: { result: boolean; code?: number; comment?: string };
 	responseData?: T;
@@ -87,7 +87,7 @@ export interface ObsEvent {
 	eventData?: Record<string, unknown>;
 	disconnected?: boolean;
 }
-export interface ObsPanelDeps {
+interface ObsPanelDeps {
 	/** Send one obs.request through this device's connection. */
 	send: <T>(
 		requestType: string,
@@ -102,19 +102,19 @@ export interface ObsPanelDeps {
 	/** Runs when the last render unmounts (dropped timers, unsubscribed pushes). */
 	onDestroy?: () => void;
 }
-export interface ObsSwitcherContext {
+interface ObsSwitcherContext {
 	host: DeviceCard;
 	status: ObsStatus;
 	live: SwitcherStatus | null;
 }
-export interface ObsPanelState {
+interface ObsPanelState {
 	connected: boolean;
 	streaming: boolean;
 	recording: boolean;
 	scene: string | null;
 }
 /** A built panel: render its body, optionally with switcher state, and feed it pushes. */
-export interface ObsPanel {
+interface ObsPanel {
 	component(switcher?: ObsSwitcherContext): m.Vnode;
 	head(): m.Vnode[];
 	handleEvent(event: string, data: unknown): void;
@@ -277,7 +277,7 @@ function switcherSection(
  * Build the panel. `component()` renders OBS controls and the optional switcher
  * section; `head()` adds connection status; `handleEvent` feeds pushes.
  */
-export function createObsPanel({
+function createObsPanel({
 	send,
 	onEvent,
 	mirror,

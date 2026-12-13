@@ -36,24 +36,24 @@ export interface SwitcherMetrics {
 }
 
 /** What the switcher does when its OBS connection is down. */
-export type SwitcherFailBehaviour = "pause" | "ignore";
+type SwitcherFailBehaviour = "pause" | "ignore";
 
 /** Thresholds: bitrate in kbps, rtt in ms. */
-export interface SwitcherTriggers {
+interface SwitcherTriggers {
 	low: number;
 	offline: number;
 	rtt: number;
 }
 
 /** The scenes the switcher may move between. */
-export interface SwitcherScenes {
+interface SwitcherScenes {
 	normal: string;
 	low: string;
 	offline: string;
 }
 
 /** Scenes the operator manages manually; the switcher never leaves the privacy scene. */
-export interface SwitcherOptionalScenes {
+interface SwitcherOptionalScenes {
 	starting: string;
 	ending: string;
 	privacy: string;

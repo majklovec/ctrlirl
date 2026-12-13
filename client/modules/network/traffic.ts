@@ -17,10 +17,10 @@ import { join } from "node:path";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 
 /** Sampling period — one rate sample per second (the card's trend window). */
-export const TRAFFIC_SAMPLE_MS = 1_000;
+const TRAFFIC_SAMPLE_MS = 1_000;
 
 /** Per-interface throughput of one sample. */
-export interface IfaceRate {
+interface IfaceRate {
 	iface: string;
 	/** Received bytes per second over the interface. */
 	rxBytesPerSec: number;

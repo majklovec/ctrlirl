@@ -64,13 +64,6 @@ export interface SpeedtestReport {
  * parsed CLI NDJSON line, plus a synthetic `error` and a final `exit`.
  * `kind: "result"` always precedes `kind: "exit"`.
  */
-export type SpeedtestRunKind =
-	| "phase"
-	| "progress"
-	| "result"
-	| "error"
-	| "exit";
-
 export type SpeedtestRunEvent =
 	| { runId: string; kind: "phase"; data: { event: "phase"; phase: string } }
 	| {

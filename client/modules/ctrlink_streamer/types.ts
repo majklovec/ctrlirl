@@ -3,10 +3,7 @@
  * extension).
  */
 
-import type {
-	CtrlinkStreamerRuntimeStatus,
-	CtrlinkStreamerTunnelStatus,
-} from "../../../shared/contracts/ctrlink_streamer";
+import type { CtrlinkStreamerRuntimeStatus } from "../../../shared/contracts/ctrlink_streamer";
 import type { CtrlinkDiscoveredRelay } from "../../../shared/ctrlink_discovery";
 
 export type {
@@ -67,16 +64,7 @@ export interface CtrlinkStreamerConfig {
 
 export type CtrlinkLogLevel = "trace" | "debug" | "info" | "warn" | "error";
 
-/** One relay entry in the runtime status file (§9.1). */
-export type CtrlinkStreamerRelayStatus = CtrlinkStreamerTunnelStatus;
-
-/** The runtime status file's shape (output only, never a config store). */
-export interface CtrlinkStreamerStatusFile {
-	connected: boolean;
-	relays: CtrlinkStreamerRelayStatus[];
-}
-
-/** The device `status` view contribution for `modules["ctrlink_streamer"]`. */
+/** The runtime status file's shape (output only, never a config store). */ /** The device `status` view contribution for `modules["ctrlink_streamer"]`. */
 export interface CtrlinkStreamerView {
 	running: boolean;
 	state: CtrlinkStreamerRuntimeStatus["state"];

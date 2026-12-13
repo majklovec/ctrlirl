@@ -8,15 +8,16 @@
  * The bag is generic: nothing in it belongs to one module. Module-specific
  * services travel between modules through the capability bus.
  */
+
+import { hasCapability, requireCapability } from "../../shared/capabilities";
+import { ROLES } from "../../shared/registry";
+import { rolesWithModule } from "../../shared/roles";
 import type { Role } from "../../shared/validate";
 import { cancelAutostart } from "./autostart";
-import { hasCapability, requireCapability } from "../../shared/capabilities";
 import { argv, DRY_RUN, LOG_FILE, ROLE } from "./config";
 import { logEvent } from "./eventlog";
 import { run } from "./exec";
 import { writeFileAtomic } from "./files";
-import { ROLES } from "../../shared/registry";
-import { rolesWithModule } from "../../shared/roles";
 import { listDevices, requestDevice } from "./remote";
 import {
 	notifyStateChange,

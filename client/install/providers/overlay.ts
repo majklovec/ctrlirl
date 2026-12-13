@@ -34,7 +34,7 @@ import type {
 import { forEachStagedOverlayFile, walkFiles } from "./walk_tree";
 
 /** Paths the overlay must never write by default (handoff §14.4). */
-export const PROTECTED_PREFIXES = [
+const PROTECTED_PREFIXES = [
 	"/etc/shadow",
 	"/etc/passwd",
 	"/etc/group",

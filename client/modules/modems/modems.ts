@@ -668,7 +668,7 @@ async function waitModemState(
 // ------------------------------------------------------------------------
 
 /** The outcome of a `setModemModes` call. */
-export interface ModesResult {
+interface ModesResult {
 	/** The modem accepted the (possibly widened) combination. */
 	ok: boolean;
 	/** The allowed RATs as the modem actually accepted them. */
@@ -854,7 +854,7 @@ export function setupToGsmFields(
 /** Outcome of `setupModemNetwork`: `ok` = the data call is up; `modes` = the
  * bands the modem actually accepted (may differ from the request — it is
  * widened to the smallest supported combination; the form resyncs to it). */
-export interface NetworkSetupResult {
+interface NetworkSetupResult {
 	ok: boolean;
 	modes?: { allowed: string[]; preferred?: string };
 }

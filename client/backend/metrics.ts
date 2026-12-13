@@ -20,7 +20,7 @@ import { onRemoteOpen, sendRemoteFrame } from "./remote";
 
 const NATIVE_INTERVAL_MS = 15_000;
 
-export interface DeviceMetrics {
+interface DeviceMetrics {
 	registry: MetricsRegistry;
 	enabled: boolean;
 	/** Push one snapshot now (no-op when disabled). */

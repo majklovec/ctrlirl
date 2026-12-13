@@ -5,10 +5,10 @@
 import type { DeviceSummary, Status } from "../../../shared/contracts/wire";
 
 /** The lifecycle of the srtla_rec + ffmpeg stream on the relay. */
-export type SrtlaStreamState = "idle" | "starting" | "running" | "stopping";
+type SrtlaStreamState = "idle" | "starting" | "running" | "stopping";
 
 /** One RTMP destination the pipeline publishes to (key masked for the UI). */
-export interface SrtlaOutputState {
+interface SrtlaOutputState {
 	/**
 	 * The streaming-service catalog id (e.g. "kick", "custom") — see
 	 * services.ts.

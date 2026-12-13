@@ -7,7 +7,7 @@ import type { MithrilJSXComponent } from "@ui/jsx";
 import m from "mithril";
 
 /** Linear (0..1) magnitude and peak of one channel, as delivered by InputVolumeMeters. */
-export interface VuChannel {
+interface VuChannel {
 	mag: number;
 	peak: number;
 }

@@ -32,7 +32,7 @@ import log from "./log";
  * on. Trigger meanings: `default-on` = solid, `heartbeat` = blinking,
  * `none` = off.
  */
-export const LED_STATES = {
+const LED_STATES = {
 	systemStarted: { blue: "default-on", green: "none" },
 	encoderRunning: { blue: "heartbeat", green: "default-on" },
 	relayRunning: { blue: "default-on", green: "heartbeat" },

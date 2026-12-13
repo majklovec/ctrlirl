@@ -426,7 +426,7 @@ const hasEncoderRole = (status: EncoderStatus) =>
 // ----------------------------------------------------------------------
 
 /** The pipeline currently selected in the form (or the default one). */
-export function selectedPipeline(host: DeviceCard): Pipeline | undefined {
+function selectedPipeline(host: DeviceCard): Pipeline | undefined {
 	const state = encoderState(host);
 	return state.pipelines.find(
 		(pipeline) => pipeline.id === state.fields.pipeline,

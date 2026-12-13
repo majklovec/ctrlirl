@@ -19,7 +19,7 @@ import type {
 import { hookArgsDetail, hookParts } from "./hooks";
 import { forEachStagedOverlayFile } from "./walk_tree";
 
-export interface FakeLog {
+interface FakeLog {
 	calls: string[];
 	reloads: string[];
 	hooks: string[];
@@ -75,7 +75,7 @@ function base(
 	};
 }
 
-export function fakePackages(log: FakeLog): InstallProvider {
+function fakePackages(log: FakeLog): InstallProvider {
 	return base(
 		"packages",
 		["packagesCheck", "packagesPurge"],
@@ -103,7 +103,7 @@ export function fakePackages(log: FakeLog): InstallProvider {
 	);
 }
 
-export function fakeOverlay(log: FakeLog): InstallProvider {
+function fakeOverlay(log: FakeLog): InstallProvider {
 	return base(
 		"overlay",
 		["overlayInstall", "overlayReload", "overlayUninstall"],
@@ -168,7 +168,7 @@ export function fakeOverlay(log: FakeLog): InstallProvider {
 	);
 }
 
-export function fakeUdev(log: FakeLog): InstallProvider {
+function fakeUdev(log: FakeLog): InstallProvider {
 	return base(
 		"udev",
 		["udevInstall", "udevUninstall"],
@@ -208,7 +208,7 @@ export function fakeUdev(log: FakeLog): InstallProvider {
 	);
 }
 
-export function fakeSysctl(log: FakeLog): InstallProvider {
+function fakeSysctl(log: FakeLog): InstallProvider {
 	return base(
 		"sysctl",
 		["sysctlInstall", "sysctlUninstall"],
@@ -243,7 +243,7 @@ export function fakeSysctl(log: FakeLog): InstallProvider {
 	);
 }
 
-export function fakeFirewall(log: FakeLog): InstallProvider {
+function fakeFirewall(log: FakeLog): InstallProvider {
 	return base(
 		"firewall",
 		["firewallInstall", "firewallUninstall"],
@@ -270,7 +270,7 @@ export function fakeFirewall(log: FakeLog): InstallProvider {
 	);
 }
 
-export function fakeSystemd(log: FakeLog): InstallProvider {
+function fakeSystemd(log: FakeLog): InstallProvider {
 	return base(
 		"systemd",
 		["systemdInstall", "systemdUninstall"],

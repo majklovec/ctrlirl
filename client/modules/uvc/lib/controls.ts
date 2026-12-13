@@ -4,7 +4,7 @@
 import { CT, FIELD_TYPE, KEY, PU, REQUEST } from "./constants";
 
 /** The spec of one field of a control payload. */
-export interface ControlFieldSpec {
+interface ControlFieldSpec {
 	/** The field name (e.g. `wBrightness`, `bPan`). */
 	name: string;
 	/** The USB spec description of the field. */
