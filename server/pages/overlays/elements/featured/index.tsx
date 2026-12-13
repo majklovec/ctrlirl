@@ -51,14 +51,22 @@ export const DEFAULT_FEATURED_PROPS: Required<FeaturedProps> = {
 
 function draw(element: OverlayElement, ctx: ElementContext): Vnode<any, any> {
 	const p = element.props;
-	const kind = strProp(p, "kind", "message");
-	const title = strProp(p, "title", "").trim();
-	const color = strProp(p, "color", "#ffffff");
-	const accent = strProp(p, "accent", "#38bdf8");
-	const background = strProp(p, "background", "#111827");
-	const radius = numProp(p, "radius", 12);
-	const fontSize = numProp(p, "fontSize", 26);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const kind = strProp(p, "kind", DEFAULT_FEATURED_PROPS.kind);
+	const title = strProp(p, "title", DEFAULT_FEATURED_PROPS.title).trim();
+	const color = strProp(p, "color", DEFAULT_FEATURED_PROPS.color);
+	const accent = strProp(p, "accent", DEFAULT_FEATURED_PROPS.accent);
+	const background = strProp(
+		p,
+		"background",
+		DEFAULT_FEATURED_PROPS.background,
+	);
+	const radius = numProp(p, "radius", DEFAULT_FEATURED_PROPS.radius);
+	const fontSize = numProp(p, "fontSize", DEFAULT_FEATURED_PROPS.fontSize);
+	const fontFamily = strProp(
+		p,
+		"fontFamily",
+		DEFAULT_FEATURED_PROPS.fontFamily,
+	);
 
 	return m(LiveChatFeed, {
 		token: ctx.token ?? "",
@@ -177,7 +185,7 @@ function editForm({
 					path: "props.kind",
 					labelKey: "overlay.ft_kind",
 					type: "select",
-					value: strProp(p, "kind", "message"),
+					value: strProp(p, "kind", DEFAULT_FEATURED_PROPS.kind),
 					options: [
 						{ value: "message", label: t("overlay.ft_kind.message") },
 						{ value: "user", label: t("overlay.ft_kind.user") },
@@ -189,7 +197,7 @@ function editForm({
 					path: "props.title",
 					labelKey: "overlay.ft_title",
 					type: "text",
-					value: strProp(p, "title", ""),
+					value: strProp(p, "title", DEFAULT_FEATURED_PROPS.title),
 				},
 			],
 			colorFields(p, [

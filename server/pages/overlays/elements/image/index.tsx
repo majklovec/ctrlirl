@@ -30,7 +30,11 @@ function imageUrl(
 	element: OverlayElement,
 	ctx: ElementContext,
 ): string | undefined {
-	const libraryId = strProp(element.props, "libraryAssetId", "");
+	const libraryId = strProp(
+		element.props,
+		"libraryAssetId",
+		DEFAULT_IMAGE_PROPS.libraryAssetId,
+	);
 	return libraryId ? ctx.assetUrls.get(libraryId) : undefined;
 }
 

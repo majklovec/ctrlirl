@@ -48,11 +48,11 @@ function textProps(p: Record<string, unknown>): TextRenderProps {
 	const align = p.textAlign;
 	return {
 		text: strProp(p, "text", ""),
-		fontSize: numProp(p, "fontSize", 48),
+		fontSize: numProp(p, "fontSize", DEFAULT_TEXT_PROPS.fontSize),
 		fontFamily: strProp(p, "fontFamily", "Inter, system-ui, sans-serif"),
-		color: strProp(p, "color", "#ffffff"),
+		color: strProp(p, "color", DEFAULT_TEXT_PROPS.color),
 		fontWeight: numProp(p, "fontWeight", 600),
-		lineHeight: numProp(p, "lineHeight", 1.2),
+		lineHeight: numProp(p, "lineHeight", DEFAULT_TEXT_PROPS.lineHeight),
 		textAlign: align === "center" || align === "right" ? align : "left",
 	};
 }
@@ -172,7 +172,7 @@ function editForm({
 function validate(e: OverlayElement): string[] {
 	const problems: string[] = [];
 	if (typeof e.props.text !== "string") problems.push("text is not a string");
-	const size = numProp(e.props, "fontSize", 48);
+	const size = numProp(e.props, "fontSize", DEFAULT_TEXT_PROPS.fontSize);
 	if (!(size >= 1 && size <= 2000))
 		problems.push("font size out of range (1–2000)");
 	return problems;

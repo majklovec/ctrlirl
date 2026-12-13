@@ -49,15 +49,15 @@ export const DEFAULT_GOAL_PROPS: Required<GoalProps> = {
 
 function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const p = element.props;
-	const label = strProp(p, "label", "Sub goal");
-	const target = Math.max(1, numProp(p, "target", 100));
-	const value = Math.max(0, numProp(p, "value", 0));
-	const color = strProp(p, "color", "#ffffff");
-	const fill = strProp(p, "fill", "#22c55e");
-	const background = strProp(p, "background", "#e5e7eb");
-	const radius = numProp(p, "radius", 8);
-	const fontSize = numProp(p, "fontSize", 20);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const label = strProp(p, "label", DEFAULT_GOAL_PROPS.label);
+	const target = Math.max(1, numProp(p, "target", DEFAULT_GOAL_PROPS.target));
+	const value = Math.max(0, numProp(p, "value", DEFAULT_GOAL_PROPS.value));
+	const color = strProp(p, "color", DEFAULT_GOAL_PROPS.color);
+	const fill = strProp(p, "fill", DEFAULT_GOAL_PROPS.fill);
+	const background = strProp(p, "background", DEFAULT_GOAL_PROPS.background);
+	const radius = numProp(p, "radius", DEFAULT_GOAL_PROPS.radius);
+	const fontSize = numProp(p, "fontSize", DEFAULT_GOAL_PROPS.fontSize);
+	const fontFamily = strProp(p, "fontFamily", DEFAULT_GOAL_PROPS.fontFamily);
 	const showValue = p.showValue === true;
 
 	const pct = Math.min(100, (value / target) * 100);
@@ -132,7 +132,7 @@ function editForm({
 					path: "props.label",
 					labelKey: "overlay.label",
 					type: "text",
-					value: strProp(e.props, "label", "Sub goal"),
+					value: strProp(e.props, "label", DEFAULT_GOAL_PROPS.label),
 				},
 			],
 			[
@@ -141,14 +141,14 @@ function editForm({
 					labelKey: "overlay.gl_target",
 					type: "number",
 					min: 1,
-					value: numProp(e.props, "target", 100),
+					value: numProp(e.props, "target", DEFAULT_GOAL_PROPS.target),
 				},
 				{
 					path: "props.value",
 					labelKey: "overlay.gl_value",
 					type: "number",
 					min: 0,
-					value: numProp(e.props, "value", 0),
+					value: numProp(e.props, "value", DEFAULT_GOAL_PROPS.value),
 				},
 			],
 			[

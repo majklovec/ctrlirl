@@ -50,7 +50,11 @@ function videoUrl(
 	element: OverlayElement,
 	ctx: ElementContext,
 ): string | undefined {
-	const libraryId = strProp(element.props, "libraryAssetId", "");
+	const libraryId = strProp(
+		element.props,
+		"libraryAssetId",
+		DEFAULT_VIDEO_PROPS.libraryAssetId,
+	);
 	return libraryId ? ctx.assetUrls.get(libraryId) : undefined;
 }
 
@@ -80,7 +84,9 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 				.dom as HTMLVideoElement;
 			video.muted = boolProp(element.props, "muted", true);
 			video.loop = boolProp(element.props, "loop", true);
-			video.volume = clamp01(numProp(element.props, "volume", 1));
+			video.volume = clamp01(
+				numProp(element.props, "volume", DEFAULT_VIDEO_PROPS.volume),
+			);
 			if (boolProp(element.props, "autoplay", true))
 				void video.play().catch(() => {});
 		},

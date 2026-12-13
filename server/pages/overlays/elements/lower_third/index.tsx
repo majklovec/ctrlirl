@@ -92,13 +92,17 @@ const LowerThirdBox: m.Component<LTAttrs, LTState> = {
 			};
 		});
 		const rotate = p.rotate === true;
-		const interval = numProp(p, "interval", 6000);
-		const color = strProp(p, "color", "#ffffff");
-		const bg = strProp(p, "background", "#111827");
-		const accent = strProp(p, "accent", "#38bdf8");
-		const radius = numProp(p, "radius", 8);
-		const fontSize = numProp(p, "fontSize", 30);
-		const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+		const interval = numProp(p, "interval", DEFAULT_LOWER_THIRD_PROPS.interval);
+		const color = strProp(p, "color", DEFAULT_LOWER_THIRD_PROPS.color);
+		const bg = strProp(p, "background", DEFAULT_LOWER_THIRD_PROPS.background);
+		const accent = strProp(p, "accent", DEFAULT_LOWER_THIRD_PROPS.accent);
+		const radius = numProp(p, "radius", DEFAULT_LOWER_THIRD_PROPS.radius);
+		const fontSize = numProp(p, "fontSize", DEFAULT_LOWER_THIRD_PROPS.fontSize);
+		const fontFamily = strProp(
+			p,
+			"fontFamily",
+			DEFAULT_LOWER_THIRD_PROPS.fontFamily,
+		);
 
 		const count = Math.max(entries.length, 1);
 		// Advance the index on the interval grid (stable across redraws).
@@ -190,7 +194,7 @@ function editForm({
 			path: "props.interval",
 			labelKey: "overlay.interval",
 			type: "number",
-			value: numProp(p, "interval", 6000),
+			value: numProp(p, "interval", DEFAULT_LOWER_THIRD_PROPS.interval),
 			min: 1000,
 			max: 600000,
 			step: 500,

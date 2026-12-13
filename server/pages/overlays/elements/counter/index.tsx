@@ -53,14 +53,14 @@ export const DEFAULT_COUNTER_PROPS: Required<CounterProps> = {
 
 function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const p = element.props;
-	const title = strProp(p, "title", "");
-	const layout = strProp(p, "layout", "row");
-	const color = strProp(p, "color", "#ffffff");
-	const accent = strProp(p, "accent", "#f59e0b");
-	const background = strProp(p, "background", "#111827");
-	const radius = numProp(p, "radius", 10);
-	const fontSize = numProp(p, "fontSize", 26);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const title = strProp(p, "title", DEFAULT_COUNTER_PROPS.title);
+	const layout = strProp(p, "layout", DEFAULT_COUNTER_PROPS.layout);
+	const color = strProp(p, "color", DEFAULT_COUNTER_PROPS.color);
+	const accent = strProp(p, "accent", DEFAULT_COUNTER_PROPS.accent);
+	const background = strProp(p, "background", DEFAULT_COUNTER_PROPS.background);
+	const radius = numProp(p, "radius", DEFAULT_COUNTER_PROPS.radius);
+	const fontSize = numProp(p, "fontSize", DEFAULT_COUNTER_PROPS.fontSize);
+	const fontFamily = strProp(p, "fontFamily", DEFAULT_COUNTER_PROPS.fontFamily);
 	const rawCounters = Array.isArray(p.counters) ? p.counters : [];
 	// `values` is ONE comma-separated list — the i-th counter takes the
 	// i-th entry (0 when the list is shorter); extras are ignored.
@@ -176,7 +176,7 @@ function editForm({
 					path: "props.title",
 					labelKey: "overlay.cr_title",
 					type: "text",
-					value: strProp(p, "title", ""),
+					value: strProp(p, "title", DEFAULT_COUNTER_PROPS.title),
 				},
 			],
 			// The counters row table is a bespoke composite control — kept verbatim.
@@ -202,7 +202,7 @@ function editForm({
 					path: "props.layout",
 					labelKey: "overlay.ct_layout",
 					type: "select",
-					value: strProp(p, "layout", "row"),
+					value: strProp(p, "layout", DEFAULT_COUNTER_PROPS.layout),
 					options: [
 						{ value: "row", label: "row" },
 						{ value: "column", label: "column" },

@@ -247,15 +247,15 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	const p = element.props;
 	const direction = tickerDirection(p);
 	const items = tickerItems(p);
-	const speed = numProp(p, "speed", 80);
-	const label = strProp(p, "label", "LIVE");
-	const separator = strProp(p, "separator", "•");
+	const speed = numProp(p, "speed", DEFAULT_TICKER_PROPS.speed);
+	const label = strProp(p, "label", DEFAULT_TICKER_PROPS.label);
+	const separator = strProp(p, "separator", DEFAULT_TICKER_PROPS.separator);
 	const padding = tickerPadding(p, direction);
-	const color = strProp(p, "color", "#ffffff");
-	const accent = strProp(p, "accent", "#6c5ce7");
-	const background = strProp(p, "background", "#0f0f19");
-	const fontSize = numProp(p, "fontSize", 22);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const color = strProp(p, "color", DEFAULT_TICKER_PROPS.color);
+	const accent = strProp(p, "accent", DEFAULT_TICKER_PROPS.accent);
+	const background = strProp(p, "background", DEFAULT_TICKER_PROPS.background);
+	const fontSize = numProp(p, "fontSize", DEFAULT_TICKER_PROPS.fontSize);
+	const fontFamily = strProp(p, "fontFamily", DEFAULT_TICKER_PROPS.fontFamily);
 	const horizontal = direction === "left";
 	const rowHeight = Math.round(fontSize * ROW_RATIO);
 	// Runtime only: the editor stays on the static (design) state.
@@ -420,7 +420,7 @@ function editForm({
 				path: "props.speed",
 				labelKey: "overlay.ticker_speed",
 				type: "number",
-				value: numProp(p, "speed", 80),
+				value: numProp(p, "speed", DEFAULT_TICKER_PROPS.speed),
 				min: 1,
 				max: 2000,
 			},
@@ -433,13 +433,13 @@ function editForm({
 				path: "props.label",
 				labelKey: "overlay.ticker_label",
 				type: "text",
-				value: strProp(p, "label", "LIVE"),
+				value: strProp(p, "label", DEFAULT_TICKER_PROPS.label),
 			},
 			{
 				path: "props.separator",
 				labelKey: "overlay.ticker_separator",
 				type: "text",
-				value: strProp(p, "separator", "•"),
+				value: strProp(p, "separator", DEFAULT_TICKER_PROPS.separator),
 			},
 		]);
 	rows.push(
@@ -471,10 +471,10 @@ function validate(e: OverlayElement): string[] {
 	const items = tickerItems(e.props);
 	if (!Array.isArray(e.props.items) || items.every((s) => s.trim() === ""))
 		problems.push("ticker needs at least one item");
-	const speed = numProp(e.props, "speed", 80);
+	const speed = numProp(e.props, "speed", DEFAULT_TICKER_PROPS.speed);
 	if (!(speed >= 1 && speed <= 2000))
 		problems.push("speed out of range (1–2000)");
-	const size = numProp(e.props, "fontSize", 22);
+	const size = numProp(e.props, "fontSize", DEFAULT_TICKER_PROPS.fontSize);
 	if (!(size >= 6 && size <= 200))
 		problems.push("font size out of range (6–200)");
 	if (

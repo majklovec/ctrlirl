@@ -53,14 +53,14 @@ export const DEFAULT_CREDITS_PROPS: Required<CreditsProps> = {
 
 function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	const p = element.props;
-	const title = strProp(p, "title", "With special thanks to");
-	const speed = numProp(p, "speed", 1);
+	const title = strProp(p, "title", DEFAULT_CREDITS_PROPS.title);
+	const speed = numProp(p, "speed", DEFAULT_CREDITS_PROPS.speed);
 	const loop = p.loop === true;
-	const color = strProp(p, "color", "#ffffff");
-	const accent = strProp(p, "accent", "#ffd700");
-	const background = strProp(p, "background", "#000000");
-	const fontSize = numProp(p, "fontSize", 24);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const color = strProp(p, "color", DEFAULT_CREDITS_PROPS.color);
+	const accent = strProp(p, "accent", DEFAULT_CREDITS_PROPS.accent);
+	const background = strProp(p, "background", DEFAULT_CREDITS_PROPS.background);
+	const fontSize = numProp(p, "fontSize", DEFAULT_CREDITS_PROPS.fontSize);
+	const fontFamily = strProp(p, "fontFamily", DEFAULT_CREDITS_PROPS.fontFamily);
 	const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 	const entries = rawEntries.map((item) => {
 		const rec = asRow(item);
@@ -173,7 +173,7 @@ function editForm({
 					path: "props.title",
 					labelKey: "overlay.cr_title",
 					type: "text",
-					value: strProp(e.props, "title", "With special thanks to"),
+					value: strProp(e.props, "title", DEFAULT_CREDITS_PROPS.title),
 				},
 			],
 			<ListField
@@ -193,7 +193,7 @@ function editForm({
 					path: "props.speed",
 					labelKey: "overlay.cr_speed",
 					type: "number",
-					value: numProp(e.props, "speed", 1),
+					value: numProp(e.props, "speed", DEFAULT_CREDITS_PROPS.speed),
 					min: 0.1,
 					max: 20,
 					step: 0.5,

@@ -230,7 +230,7 @@ const SpinWheelBox: m.Component<SpinAttrs, SpinState> = {
 	view(vnode) {
 		const p = vnode.attrs.props;
 		const s = vnode.state;
-		const duration = numProp(p, "duration", 4000);
+		const duration = numProp(p, "duration", DEFAULT_SPIN_WHEEL_PROPS.duration);
 		// Consume a spin target left by `onTrigger` and drive the spin with
 		// the Web Animations API so it always runs for the full duration.
 		const pending = spinTargets.get(vnode.attrs.id);
@@ -248,11 +248,15 @@ const SpinWheelBox: m.Component<SpinAttrs, SpinState> = {
 		const prizes = rawPrizes
 			.map((v) => (typeof v === "string" ? v : ""))
 			.filter((v) => v !== "");
-		const color = strProp(p, "color", "#ffffff");
-		const accent = strProp(p, "accent", "#f59e0b");
-		const radius = numProp(p, "radius", 0);
-		const fontSize = numProp(p, "fontSize", 16);
-		const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+		const color = strProp(p, "color", DEFAULT_SPIN_WHEEL_PROPS.color);
+		const accent = strProp(p, "accent", DEFAULT_SPIN_WHEEL_PROPS.accent);
+		const radius = numProp(p, "radius", DEFAULT_SPIN_WHEEL_PROPS.radius);
+		const fontSize = numProp(p, "fontSize", DEFAULT_SPIN_WHEEL_PROPS.fontSize);
+		const fontFamily = strProp(
+			p,
+			"fontFamily",
+			DEFAULT_SPIN_WHEEL_PROPS.fontFamily,
+		);
 
 		const n = Math.max(prizes.length, 2);
 		const seg = 360 / n;
@@ -484,12 +488,13 @@ function onTrigger(
 	_ctx: ElementContext,
 ): number | undefined {
 	const p = element.props;
-	if (eventName !== strProp(p, "event", "spin")) return undefined;
+	if (eventName !== strProp(p, "event", DEFAULT_SPIN_WHEEL_PROPS.event))
+		return undefined;
 	const prizes = (Array.isArray(p.prizes) ? p.prizes : [])
 		.map((v) => (typeof v === "string" ? v : ""))
 		.filter((v) => v !== "");
 	if (prizes.length === 0) return undefined;
-	const duration = numProp(p, "duration", 4000);
+	const duration = numProp(p, "duration", DEFAULT_SPIN_WHEEL_PROPS.duration);
 
 	// Reach the wheel's component state through the render tree: the SpinWheelBox
 	// owns `rotation`/`winner`. We set them imperatively via the element's
@@ -530,7 +535,7 @@ function editForm({
 	variableUrl,
 }: ElementProps): Vnode {
 	const p = e.props;
-	const eventName = strProp(p, "event", "spin");
+	const eventName = strProp(p, "event", DEFAULT_SPIN_WHEEL_PROPS.event);
 	return bindableForm({
 		element: e,
 		mutate,
@@ -554,7 +559,7 @@ function editForm({
 					min: 500,
 					max: 60000,
 					step: 250,
-					value: numProp(p, "duration", 4000),
+					value: numProp(p, "duration", DEFAULT_SPIN_WHEEL_PROPS.duration),
 				},
 			],
 			// the prize list editor (string-array prop) — one composite

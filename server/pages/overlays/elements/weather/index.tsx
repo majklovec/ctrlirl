@@ -132,7 +132,12 @@ const WeatherFetch: m.Component<
 		every: 0,
 	} as Partial<WeatherFetchState>),
 	oncreate(vnode) {
-		vnode.state.every = numProp(vnode.attrs.props, "refreshSec", 900) * 1000;
+		vnode.state.every =
+			numProp(
+				vnode.attrs.props,
+				"refreshSec",
+				DEFAULT_WEATHER_PROPS.refreshSec,
+			) * 1000;
 		vnode.state.timer = setInterval(
 			() => void refresh(vnode),
 			vnode.state.every,
@@ -141,7 +146,12 @@ const WeatherFetch: m.Component<
 	},
 	onupdate(vnode) {
 		// The refresh period is a prop; restart the interval if it changed.
-		const every = numProp(vnode.attrs.props, "refreshSec", 900) * 1000;
+		const every =
+			numProp(
+				vnode.attrs.props,
+				"refreshSec",
+				DEFAULT_WEATHER_PROPS.refreshSec,
+			) * 1000;
 		if (vnode.state.every !== every) {
 			clearInterval(vnode.state.timer);
 			vnode.state.timer = setInterval(() => void refresh(vnode), every);
@@ -212,17 +222,17 @@ function render(
 	p: Record<string, unknown>,
 	data: WeatherData | undefined,
 ): Vnode {
-	const format = strProp(p, "format", "card");
-	const color = strProp(p, "color", "#ffffff");
-	const bg = strProp(p, "background", "#1f2937");
-	const accent = strProp(p, "accent", "#38bdf8");
-	const radius = numProp(p, "radius", 12);
-	const fontSize = numProp(p, "fontSize", 24);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const format = strProp(p, "format", DEFAULT_WEATHER_PROPS.format);
+	const color = strProp(p, "color", DEFAULT_WEATHER_PROPS.color);
+	const bg = strProp(p, "background", DEFAULT_WEATHER_PROPS.background);
+	const accent = strProp(p, "accent", DEFAULT_WEATHER_PROPS.accent);
+	const radius = numProp(p, "radius", DEFAULT_WEATHER_PROPS.radius);
+	const fontSize = numProp(p, "fontSize", DEFAULT_WEATHER_PROPS.fontSize);
+	const fontFamily = strProp(p, "fontFamily", DEFAULT_WEATHER_PROPS.fontFamily);
 	const showTemp = p.showTemp === true;
 	const showWind = p.showWind === true;
 	const showHumidity = p.showHumidity === true;
-	const place = strProp(p, "place", "");
+	const place = strProp(p, "place", DEFAULT_WEATHER_PROPS.place);
 
 	const isPill = format === "pill";
 	const inner: Vnode[] = [];
@@ -394,14 +404,14 @@ function editForm({
 					labelKey: "overlay.weather_latitude",
 					type: "number",
 					step: 0.0001,
-					value: numProp(e.props, "latitude", 50.0755),
+					value: numProp(e.props, "latitude", DEFAULT_WEATHER_PROPS.latitude),
 				},
 				{
 					path: "props.longitude",
 					labelKey: "overlay.weather_longitude",
 					type: "number",
 					step: 0.0001,
-					value: numProp(e.props, "longitude", 14.4378),
+					value: numProp(e.props, "longitude", DEFAULT_WEATHER_PROPS.longitude),
 				},
 			],
 			m(GeoFillButton, {
@@ -416,7 +426,7 @@ function editForm({
 					path: "props.place",
 					labelKey: "overlay.weather_place",
 					type: "text",
-					value: strProp(e.props, "place", ""),
+					value: strProp(e.props, "place", DEFAULT_WEATHER_PROPS.place),
 				},
 			],
 			[
@@ -424,7 +434,7 @@ function editForm({
 					path: "props.format",
 					labelKey: "overlay.weather_format",
 					type: "select",
-					value: strProp(e.props, "format", "card"),
+					value: strProp(e.props, "format", DEFAULT_WEATHER_PROPS.format),
 					options: [
 						{ value: "card", label: "card" },
 						{ value: "pill", label: "pill" },
@@ -436,7 +446,11 @@ function editForm({
 					type: "number",
 					min: 60,
 					max: 3600,
-					value: numProp(e.props, "refreshSec", 900),
+					value: numProp(
+						e.props,
+						"refreshSec",
+						DEFAULT_WEATHER_PROPS.refreshSec,
+					),
 				},
 			],
 			[

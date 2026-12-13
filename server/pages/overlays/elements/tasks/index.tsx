@@ -47,13 +47,13 @@ export const DEFAULT_TASKS_PROPS: Required<TasksProps> = {
 
 function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const p = element.props;
-	const title = strProp(p, "title", "Today's goals");
-	const color = strProp(p, "color", "#ffffff");
-	const accent = strProp(p, "accent", "#22c55e");
-	const background = strProp(p, "background", "#111827");
-	const radius = numProp(p, "radius", 10);
-	const fontSize = numProp(p, "fontSize", 22);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const title = strProp(p, "title", DEFAULT_TASKS_PROPS.title);
+	const color = strProp(p, "color", DEFAULT_TASKS_PROPS.color);
+	const accent = strProp(p, "accent", DEFAULT_TASKS_PROPS.accent);
+	const background = strProp(p, "background", DEFAULT_TASKS_PROPS.background);
+	const radius = numProp(p, "radius", DEFAULT_TASKS_PROPS.radius);
+	const fontSize = numProp(p, "fontSize", DEFAULT_TASKS_PROPS.fontSize);
+	const fontFamily = strProp(p, "fontFamily", DEFAULT_TASKS_PROPS.fontFamily);
 	const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 	const entries = rawEntries
 		.map((item) => {
@@ -153,7 +153,7 @@ function editForm({
 					path: "props.title",
 					labelKey: "overlay.cr_title",
 					type: "text",
-					value: strProp(p, "title", "Today's goals"),
+					value: strProp(p, "title", DEFAULT_TASKS_PROPS.title),
 				},
 			],
 			<ListField

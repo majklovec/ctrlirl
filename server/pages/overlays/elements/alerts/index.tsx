@@ -449,7 +449,7 @@ function editForm({
 							path: "props.duration",
 							labelKey: "overlay.alert_duration",
 							type: "number",
-							value: numProp(p, "duration", 5000),
+							value: numProp(p, "duration", DEFAULT_ALERT_PROPS.duration),
 							min: 500,
 							max: 60000,
 							step: 100,
@@ -458,7 +458,7 @@ function editForm({
 							path: "props.layoutType",
 							labelKey: "overlay.alert_layout",
 							type: "select",
-							value: strProp(p, "layoutType", "stack"),
+							value: strProp(p, "layoutType", DEFAULT_ALERT_PROPS.layoutType),
 							options: [
 								{ value: "stack", label: "stack" },
 								{ value: "row", label: "row" },
@@ -472,7 +472,7 @@ function editForm({
 							path: "props.assetType",
 							labelKey: "overlay.alert_media_type",
 							type: "select",
-							value: strProp(p, "assetType", "image"),
+							value: strProp(p, "assetType", DEFAULT_ALERT_PROPS.assetType),
 							options: [
 								{ value: "image", label: "image" },
 								{ value: "video", label: "video" },
@@ -482,7 +482,9 @@ function editForm({
 					libraryAssetField(
 						e,
 						mutate,
-						strProp(p, "assetType", "image") === "video" ? "video" : "image",
+						strProp(p, "assetType", DEFAULT_ALERT_PROPS.assetType) === "video"
+							? "video"
+							: "image",
 						"mediaAssetId",
 					),
 					[
@@ -490,7 +492,7 @@ function editForm({
 							path: "props.videoVolume",
 							labelKey: "overlay.alert_video_volume",
 							type: "number",
-							value: numProp(p, "videoVolume", 1),
+							value: numProp(p, "videoVolume", DEFAULT_ALERT_PROPS.videoVolume),
 							min: 0,
 							max: 1,
 							step: 0.05,
@@ -503,7 +505,7 @@ function editForm({
 							path: "props.audioVolume",
 							labelKey: "overlay.alert_audio_volume",
 							type: "number",
-							value: numProp(p, "audioVolume", 1),
+							value: numProp(p, "audioVolume", DEFAULT_ALERT_PROPS.audioVolume),
 							min: 0,
 							max: 1,
 							step: 0.05,
@@ -515,7 +517,11 @@ function editForm({
 							path: "props.titleTemplate",
 							labelKey: "overlay.ft_title",
 							type: "text",
-							value: strProp(p, "titleTemplate", "Hello {name}!"),
+							value: strProp(
+								p,
+								"titleTemplate",
+								DEFAULT_ALERT_PROPS.titleTemplate,
+							),
 						},
 					],
 					[
@@ -523,7 +529,11 @@ function editForm({
 							path: "props.messageTemplate",
 							labelKey: "overlay.alert_message",
 							type: "text",
-							value: strProp(p, "messageTemplate", "{message}"),
+							value: strProp(
+								p,
+								"messageTemplate",
+								DEFAULT_ALERT_PROPS.messageTemplate,
+							),
 						},
 					],
 					[
@@ -543,7 +553,7 @@ function editForm({
 							path: "props.fontWeight",
 							labelKey: "overlay.font_weight",
 							type: "number",
-							value: numProp(p, "fontWeight", 700),
+							value: numProp(p, "fontWeight", DEFAULT_ALERT_PROPS.fontWeight),
 							min: 100,
 							max: 900,
 							step: 100,
@@ -554,13 +564,13 @@ function editForm({
 							path: "props.fontColor",
 							labelKey: "overlay.alert_font_color",
 							type: "color",
-							value: strProp(p, "fontColor", "#ffffff"),
+							value: strProp(p, "fontColor", DEFAULT_ALERT_PROPS.fontColor),
 						},
 						{
 							path: "props.accentColor",
 							labelKey: "overlay.alert_accent_color",
 							type: "color",
-							value: strProp(p, "accentColor", "#ffd700"),
+							value: strProp(p, "accentColor", DEFAULT_ALERT_PROPS.accentColor),
 						},
 					],
 					// 5. animations
@@ -569,7 +579,11 @@ function editForm({
 							path: "props.introAnimation",
 							labelKey: "overlay.alert_intro_animation",
 							type: "select",
-							value: strProp(p, "introAnimation", "slideDown"),
+							value: strProp(
+								p,
+								"introAnimation",
+								DEFAULT_ALERT_PROPS.introAnimation,
+							),
 							options: ALERT_INTRO_ANIMATIONS.map((name) => ({
 								value: name,
 								label: name,
@@ -579,7 +593,11 @@ function editForm({
 							path: "props.outroAnimation",
 							labelKey: "overlay.alert_outro_animation",
 							type: "select",
-							value: strProp(p, "outroAnimation", "fadeOut"),
+							value: strProp(
+								p,
+								"outroAnimation",
+								DEFAULT_ALERT_PROPS.outroAnimation,
+							),
 							options: ALERT_OUTRO_ANIMATIONS.map((name) => ({
 								value: name,
 								label: name,
@@ -591,7 +609,11 @@ function editForm({
 							path: "props.textAnimation",
 							labelKey: "overlay.alert_text_animation",
 							type: "select",
-							value: strProp(p, "textAnimation", "none"),
+							value: strProp(
+								p,
+								"textAnimation",
+								DEFAULT_ALERT_PROPS.textAnimation,
+							),
 							options: ALERT_TEXT_ANIMATIONS.map((name) => ({
 								value: name,
 								label: name,
@@ -610,7 +632,11 @@ function editForm({
 							path: "props.conditionType",
 							labelKey: "overlay.alert_condition",
 							type: "select",
-							value: strProp(p, "conditionType", "min"),
+							value: strProp(
+								p,
+								"conditionType",
+								DEFAULT_ALERT_PROPS.conditionType,
+							),
 							options: [
 								{ value: "exact", label: "exact" },
 								{ value: "min", label: "min" },
@@ -620,7 +646,11 @@ function editForm({
 							path: "props.conditionValue",
 							labelKey: "overlay.alert_condition_value",
 							type: "number",
-							value: numProp(p, "conditionValue", 0),
+							value: numProp(
+								p,
+								"conditionValue",
+								DEFAULT_ALERT_PROPS.conditionValue,
+							),
 							min: 0,
 						},
 					],
@@ -639,7 +669,7 @@ function editForm({
 					<div class="ov-field">
 						<span class="ov-lbl">{t("overlay.alert_tts_voice")}</span>
 						<select
-							value={strProp(p, "ttsVoice", "")}
+							value={strProp(p, "ttsVoice", DEFAULT_ALERT_PROPS.ttsVoice)}
 							onchange={set("ttsVoice")}
 						>
 							<option value="">{t("overlay.alert_tts_default_voice")}</option>
@@ -657,7 +687,7 @@ function editForm({
 							path: "props.ttsVolume",
 							labelKey: "overlay.alert_tts_volume",
 							type: "number",
-							value: numProp(p, "ttsVolume", 1),
+							value: numProp(p, "ttsVolume", DEFAULT_ALERT_PROPS.ttsVolume),
 							min: 0,
 							max: 1,
 							step: 0.05,
@@ -668,7 +698,11 @@ function editForm({
 							path: "props.ttsMinAmount",
 							labelKey: "overlay.alert_tts_min_amount",
 							type: "number",
-							value: numProp(p, "ttsMinAmount", 0),
+							value: numProp(
+								p,
+								"ttsMinAmount",
+								DEFAULT_ALERT_PROPS.ttsMinAmount,
+							),
 							min: 0,
 						},
 					],

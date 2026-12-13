@@ -87,13 +87,17 @@ const SocialsBox: m.Component<SBAttrs, SBState> = {
 			})
 			.filter((e) => e.label || e.handle);
 		const slide = p.slide === true;
-		const interval = numProp(p, "interval", 4000);
-		const color = strProp(p, "color", "#ffffff");
+		const interval = numProp(p, "interval", DEFAULT_SOCIALS_PROPS.interval);
+		const color = strProp(p, "color", DEFAULT_SOCIALS_PROPS.color);
 		const bg = strProp(p, "background", "#1f2937");
-		const accent = strProp(p, "accent", "#38bdf8");
+		const accent = strProp(p, "accent", DEFAULT_SOCIALS_PROPS.accent);
 		const radius = numProp(p, "radius", 20);
 		const fontSize = numProp(p, "fontSize", 20);
-		const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+		const fontFamily = strProp(
+			p,
+			"fontFamily",
+			DEFAULT_SOCIALS_PROPS.fontFamily,
+		);
 
 		const visible =
 			!slide || entries.length <= 1
@@ -180,7 +184,7 @@ function editForm({
 							path: "props.interval",
 							labelKey: "overlay.interval",
 							type: "number",
-							value: numProp(p, "interval", 4000),
+							value: numProp(p, "interval", DEFAULT_SOCIALS_PROPS.interval),
 							min: 1000,
 							max: 600000,
 							step: 500,

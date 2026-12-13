@@ -127,18 +127,30 @@ const CountdownBox: m.Component<CdB, CdBState> = {
 			s.anchor = startAt;
 		}
 		const now = s.now;
-		const mode = strProp(p, "mode", "duration");
-		const duration = numProp(p, "duration", 60);
-		const clockTarget = strProp(p, "clockTarget", "20:00");
-		const label = strProp(p, "label", "Starting in");
-		const labelDone = strProp(p, "labelDone", "Start now!");
+		const mode = strProp(p, "mode", DEFAULT_COUNTDOWN_PROPS.mode);
+		const duration = numProp(p, "duration", DEFAULT_COUNTDOWN_PROPS.duration);
+		const clockTarget = strProp(
+			p,
+			"clockTarget",
+			DEFAULT_COUNTDOWN_PROPS.clockTarget,
+		);
+		const label = strProp(p, "label", DEFAULT_COUNTDOWN_PROPS.label);
+		const labelDone = strProp(
+			p,
+			"labelDone",
+			DEFAULT_COUNTDOWN_PROPS.labelDone,
+		);
 		const loop = p.loop === true;
-		const color = strProp(p, "color", "#ffffff");
-		const bg = strProp(p, "background", "#111827");
-		const accent = strProp(p, "accent", "#f59e0b");
-		const radius = numProp(p, "radius", 12);
-		const fontSize = numProp(p, "fontSize", 40);
-		const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+		const color = strProp(p, "color", DEFAULT_COUNTDOWN_PROPS.color);
+		const bg = strProp(p, "background", DEFAULT_COUNTDOWN_PROPS.background);
+		const accent = strProp(p, "accent", DEFAULT_COUNTDOWN_PROPS.accent);
+		const radius = numProp(p, "radius", DEFAULT_COUNTDOWN_PROPS.radius);
+		const fontSize = numProp(p, "fontSize", DEFAULT_COUNTDOWN_PROPS.fontSize);
+		const fontFamily = strProp(
+			p,
+			"fontFamily",
+			DEFAULT_COUNTDOWN_PROPS.fontFamily,
+		);
 		const periodMs = duration * 1000;
 
 		let rem: number;
@@ -219,7 +231,9 @@ function onTrigger(
 	_payload: Record<string, unknown>,
 	_ctx: ElementContext,
 ): number | undefined {
-	if (eventName !== strProp(element.props, "event", "countdown"))
+	if (
+		eventName !== strProp(element.props, "event", DEFAULT_COUNTDOWN_PROPS.event)
+	)
 		return undefined;
 	countdownStarts.set(element.id, Date.now());
 	m.redraw();
@@ -234,7 +248,7 @@ function editForm({
 	variableUrl,
 }: ElementProps): Vnode {
 	const p = e.props;
-	const eventName = strProp(p, "event", "countdown");
+	const eventName = strProp(p, "event", DEFAULT_COUNTDOWN_PROPS.event);
 	return bindableForm({
 		element: e,
 		mutate,
@@ -255,7 +269,7 @@ function editForm({
 					path: "props.mode",
 					labelKey: "overlay.cd_mode",
 					type: "select",
-					value: strProp(p, "mode", "duration"),
+					value: strProp(p, "mode", DEFAULT_COUNTDOWN_PROPS.mode),
 					options: [
 						{ value: "duration", label: t("overlay.cd_mode.duration") },
 						{ value: "clock", label: t("overlay.cd_mode.clock") },
@@ -265,7 +279,7 @@ function editForm({
 			// mode-dependent field (duration vs. time picker) — a raw Vnode row,
 			// kept verbatim (the time input is not a `bindableForm` control type,
 			// and both variants keep their binding toggle via `bindField`)
-			strProp(p, "mode", "duration") === "duration"
+			strProp(p, "mode", DEFAULT_COUNTDOWN_PROPS.mode) === "duration"
 				? bindField(
 						e,
 						"props.duration",
@@ -274,7 +288,7 @@ function editForm({
 							type="number"
 							min={1}
 							max={100000}
-							value={numProp(p, "duration", 60)}
+							value={numProp(p, "duration", DEFAULT_COUNTDOWN_PROPS.duration)}
 							oninput={(ev: Event) =>
 								mutate((el) => {
 									el.props.duration = Number(
@@ -291,7 +305,11 @@ function editForm({
 						t("overlay.cd_target"),
 						<input
 							type="time"
-							value={strProp(p, "clockTarget", "20:00")}
+							value={strProp(
+								p,
+								"clockTarget",
+								DEFAULT_COUNTDOWN_PROPS.clockTarget,
+							)}
 							oninput={(ev: Event) =>
 								mutate((el) => {
 									el.props.clockTarget = (ev.target as HTMLInputElement).value;
@@ -305,13 +323,13 @@ function editForm({
 					path: "props.label",
 					labelKey: "overlay.label",
 					type: "text",
-					value: strProp(p, "label", "Starting in"),
+					value: strProp(p, "label", DEFAULT_COUNTDOWN_PROPS.label),
 				},
 				{
 					path: "props.labelDone",
 					labelKey: "overlay.cd_label_done",
 					type: "text",
-					value: strProp(p, "labelDone", "Start now!"),
+					value: strProp(p, "labelDone", DEFAULT_COUNTDOWN_PROPS.labelDone),
 				},
 			],
 			[
@@ -342,7 +360,7 @@ function validate(e: OverlayElement): string[] {
 		problems.push("event must be a non-empty string");
 	const ct = strProp(e.props, "clockTarget", "");
 	if (
-		strProp(e.props, "mode", "duration") === "clock" &&
+		strProp(e.props, "mode", DEFAULT_COUNTDOWN_PROPS.mode) === "clock" &&
 		!/^\d{1,2}:\d{2}$/.test(ct)
 	)
 		problems.push('clockTarget must be "HH:MM"');

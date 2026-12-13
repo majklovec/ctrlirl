@@ -48,15 +48,27 @@ export const DEFAULT_FRAME_PROPS: Required<FrameProps> = {
 
 function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const p = element.props;
-	const border = strProp(p, "border", "#f59e0b");
-	const borderWidth = numProp(p, "borderWidth", 8);
-	const borderStyle = strProp(p, "borderStyle", "solid");
-	const cornerRadius = numProp(p, "cornerRadius", 0);
-	const background = strProp(p, "background", "");
-	const label = strProp(p, "label", "LIVE");
-	const color = strProp(p, "color", "#ffffff");
-	const fontSize = numProp(p, "fontSize", 22);
-	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
+	const border = strProp(p, "border", DEFAULT_FRAME_PROPS.border);
+	const borderWidth = numProp(
+		p,
+		"borderWidth",
+		DEFAULT_FRAME_PROPS.borderWidth,
+	);
+	const borderStyle = strProp(
+		p,
+		"borderStyle",
+		DEFAULT_FRAME_PROPS.borderStyle,
+	);
+	const cornerRadius = numProp(
+		p,
+		"cornerRadius",
+		DEFAULT_FRAME_PROPS.cornerRadius,
+	);
+	const background = strProp(p, "background", DEFAULT_FRAME_PROPS.background);
+	const label = strProp(p, "label", DEFAULT_FRAME_PROPS.label);
+	const color = strProp(p, "color", DEFAULT_FRAME_PROPS.color);
+	const fontSize = numProp(p, "fontSize", DEFAULT_FRAME_PROPS.fontSize);
+	const fontFamily = strProp(p, "fontFamily", DEFAULT_FRAME_PROPS.fontFamily);
 
 	return (
 		<div
@@ -114,7 +126,7 @@ function editForm({
 					path: "props.border",
 					labelKey: "overlay.frame_color",
 					type: "color",
-					value: strProp(e.props, "border", "#f59e0b"),
+					value: strProp(e.props, "border", DEFAULT_FRAME_PROPS.border),
 				},
 				{
 					path: "props.borderWidth",
@@ -122,7 +134,11 @@ function editForm({
 					type: "number",
 					min: 0,
 					max: 80,
-					value: numProp(e.props, "borderWidth", 8),
+					value: numProp(
+						e.props,
+						"borderWidth",
+						DEFAULT_FRAME_PROPS.borderWidth,
+					),
 				},
 			],
 			[
@@ -130,7 +146,11 @@ function editForm({
 					path: "props.borderStyle",
 					labelKey: "overlay.frame_style",
 					type: "select",
-					value: strProp(e.props, "borderStyle", "solid"),
+					value: strProp(
+						e.props,
+						"borderStyle",
+						DEFAULT_FRAME_PROPS.borderStyle,
+					),
 					options: [
 						{ value: "solid", label: "solid" },
 						{ value: "dashed", label: "dashed" },
@@ -143,7 +163,11 @@ function editForm({
 					type: "number",
 					min: 0,
 					max: 200,
-					value: numProp(e.props, "cornerRadius", 0),
+					value: numProp(
+						e.props,
+						"cornerRadius",
+						DEFAULT_FRAME_PROPS.cornerRadius,
+					),
 				},
 			],
 			[
@@ -151,7 +175,7 @@ function editForm({
 					path: "props.label",
 					labelKey: "overlay.frame_label",
 					type: "text",
-					value: strProp(e.props, "label", "LIVE"),
+					value: strProp(e.props, "label", DEFAULT_FRAME_PROPS.label),
 				},
 			],
 			[
