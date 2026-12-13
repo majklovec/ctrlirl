@@ -26,6 +26,7 @@ import { DEFAULT_COLOR } from "../../../../shared/validate";
 import { ServerNav } from "../../../shell/nav";
 import { isIndependent } from "./dashboard_connections";
 import { devices, refreshDevices } from "./dashboard_devices";
+import { type SaveState, saveIndicator } from "./dashboard_save";
 import { dashboardViewUrl } from "./dashboard_urls";
 import {
 	independentTypes,
@@ -37,8 +38,6 @@ import { configSelectField } from "./widget_config_select";
 import { widgetModule } from "./widget_registry";
 
 const ADD_PATH_RE = /\/dashboards\/add\/([^/]+)\/?$/;
-
-type SaveState = "idle" | "saving" | "saved" | "error";
 
 const state = {
 	dash: undefined as ServerDashboard | undefined,
@@ -337,16 +336,7 @@ const App: m.Component = {
 											type="submit"
 											disabled={!state.type || state.saveState === "saving"}
 										/>,
-										state.saveState === "saving" ? (
-											<span class="dash-save dash-save-saving">
-												{t("dash.saving")}
-											</span>
-										) : null,
-										state.saveState === "error" ? (
-											<span class="dash-save dash-save-error">
-												{t("dash.save_error")}
-											</span>
-										) : null,
+										saveIndicator(state.saveState),
 									]}
 								</div>,
 							]}

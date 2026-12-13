@@ -38,6 +38,7 @@ import {
 } from "./dashboard_connections";
 import { refreshDevices } from "./dashboard_devices";
 import { GridDashboard } from "./dashboard_grid";
+import { type SaveState, saveIndicator } from "./dashboard_save";
 import {
 	DASHBOARD_LIST_URL,
 	dashboardAddUrl,
@@ -50,8 +51,6 @@ const SAVE_DEBOUNCE_MS = 500;
 const PATH_RE = /\/dashboards\/(?:view|edit)\/([^/]+)\/?$/;
 
 export type DashboardPageMode = "view" | "update";
-
-type SaveState = "idle" | "saving" | "saved" | "error";
 
 const state = {
 	dash: undefined as ServerDashboard | undefined,
@@ -287,21 +286,7 @@ const App: m.Component = {
 				headerRight={[
 					dash
 						? [
-								<span
-									class={["dash-save", `dash-save-${state.saveState}`]
-										.filter(Boolean)
-										.join(" ")}
-								>
-									{state.saveState === "idle"
-										? ""
-										: t(
-												state.saveState === "saving"
-													? "dash.saving"
-													: state.saveState === "saved"
-														? "dash.saved"
-														: "dash.save_error",
-											)}
-								</span>,
+								saveIndicator(state.saveState, true),
 								<IconButton
 									class="dash-fullscreen"
 									label={t(
