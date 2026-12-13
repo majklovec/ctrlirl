@@ -1,7 +1,6 @@
 /*
  * Local types for the wifi module (never imported by the core or other modules).
  */
-import type { ModuleSliceView } from "../../../shared/contracts/wire";
 
 /** The persisted configuration slice of the wifi module (the `modules.wifi` state). */
 export interface WifiModuleConfig {
@@ -44,12 +43,4 @@ export interface WifiStatus {
 	client: WifiClient | null;
 	/** The last scan results (empty when there is no device). */
 	networks: WifiNetwork[];
-}
-
-/** The module's slice of the modules view — safeModules() masks the password as `{configured}`. */
-export interface WifiSliceView extends ModuleSliceView {
-	ssid?: string;
-	password?: { configured: boolean };
-	band?: string;
-	channel?: number;
 }
