@@ -26,6 +26,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
 import { asRow } from "../../lib/rows";
 import { cleanStr } from "../../lib/schema_utils";
+import { startTicks, stopTicks, type TickState } from "../../lib/tick";
 import { cardStyle, normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── lower third ──────────────────────────────────────────────────────── */
@@ -59,10 +60,8 @@ interface LTEntry {
 	topic: string;
 }
 
-interface LTState {
+interface LTState extends TickState {
 	index: number;
-	now: number;
-	timer: ReturnType<typeof setInterval>;
 }
 
 interface LTAttrs {
@@ -72,14 +71,10 @@ interface LTAttrs {
 const LowerThirdBox: m.Component<LTAttrs, LTState> = {
 	oncreate(vnode) {
 		vnode.state.index = 0;
-		vnode.state.now = Date.now();
-		vnode.state.timer = setInterval(() => {
-			vnode.state.now = Date.now();
-			m.redraw();
-		}, 500);
+		startTicks(vnode.state);
 	},
 	onremove(vnode) {
-		clearInterval(vnode.state.timer);
+		stopTicks(vnode.state);
 	},
 	view(vnode) {
 		const p = vnode.attrs.props;

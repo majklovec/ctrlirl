@@ -1,19 +1,22 @@
 /** @jsx m */
 
 import { Icon } from "@ui/components/icons";
-import { t } from "@ui/i18n";
+import { libraryAssetField } from "@ui/overlay/asset_picker";
 import type {
 	ElementContext,
 	ElementProps,
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { numProp, strProp } from "@ui/overlay/element";
+import { numProp } from "@ui/overlay/element";
 import { bindableForm } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
-import { libraryAssetField } from "@ui/overlay/asset_picker";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
+import {
+	libraryAssetUrl,
+	missingAssetPlaceholder,
+} from "../../lib/asset_media";
 
 export interface VideoProps {
 	/** id of a file in the user's asset library (video/*); `""` (or a missing
@@ -44,37 +47,9 @@ const boolProp = (p: Record<string, unknown>, key: string, fb: boolean) =>
 /** Clamp a volume to the 0–1 range the `<video>` element accepts. */
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
-/** The video's display URL: the asset-library file the element picks
- * (resolved by the page's context into a browsable URL). */
-function videoUrl(
-	element: OverlayElement,
-	ctx: ElementContext,
-): string | undefined {
-	const libraryId = strProp(
-		element.props,
-		"libraryAssetId",
-		DEFAULT_VIDEO_PROPS.libraryAssetId,
-	);
-	return libraryId ? ctx.assetUrls.get(libraryId) : undefined;
-}
-
 function draw(element: OverlayElement, ctx: ElementContext): Vnode {
-	const url = videoUrl(element, ctx);
-	if (!url)
-		return m(
-			".overlay-shape",
-			{
-				style: {
-					border: "1px dashed rgba(255,255,255,0.4)",
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "center",
-					color: "rgba(255,255,255,0.5)",
-					fontSize: "14px",
-				},
-			},
-			t("overlay.missing_video"),
-		);
+	const url = libraryAssetUrl(element, ctx);
+	if (!url) return missingAssetPlaceholder("overlay.missing_video");
 	return m("video.overlay-video", {
 		src: url,
 		playsInline: true,

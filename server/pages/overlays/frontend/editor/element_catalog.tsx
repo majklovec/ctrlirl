@@ -43,34 +43,16 @@ function variantText(def: OverlayElementDef, variant: ElementVariant): string {
 	return `${def.type} ${t(variant.labelKey)} ${variant.hint ?? ""}`.toLowerCase();
 }
 
-function catalogCard(def: OverlayElementDef): m.Vnode {
+/** One catalog card: inserts the element (with optional variant props
+ * preselected over its defaults) from the card's title, icon and description. */
+function catalogCard(
+	def: OverlayElementDef,
+	title: string,
+	description: string,
+	props?: Record<string, unknown>,
+): m.Vnode {
 	const insert = (): void => {
-		addElement(def.type);
-		closeToolMenus();
-	};
-	return (
-		<button
-			type="button"
-			class="ov-cat-card"
-			role="menuitem"
-			title={t(def.labelKey ?? def.type)}
-			onclick={insert}
-		>
-			<span class="ov-cat-card-ic">{def.icon?.() ?? <Icon name="info" />}</span>
-			<span class="ov-cat-card-bd">
-				<span class="ov-cat-card-t">{t(def.labelKey ?? def.type)}</span>
-				<span class="ov-cat-card-d">{t(descKey(def.type))}</span>
-			</span>
-		</button>
-	);
-}
-
-/** One variant card (e.g. a ready-made template): inserts the element with
- * the variant's props preselected over its defaults. */
-function variantCard(def: OverlayElementDef, variant: ElementVariant): m.Vnode {
-	const title = t(variant.labelKey);
-	const insert = (): void => {
-		addElement(def.type, variant.props);
+		addElement(def.type, props);
 		closeToolMenus();
 	};
 	return (
@@ -84,9 +66,7 @@ function variantCard(def: OverlayElementDef, variant: ElementVariant): m.Vnode {
 			<span class="ov-cat-card-ic">{def.icon?.() ?? <Icon name="info" />}</span>
 			<span class="ov-cat-card-bd">
 				<span class="ov-cat-card-t">{title}</span>
-				<span class="ov-cat-card-d">
-					{variant.hint ?? t(descKey(def.type))}
-				</span>
+				<span class="ov-cat-card-d">{description}</span>
 			</span>
 		</button>
 	);
@@ -104,10 +84,20 @@ function sectionCards(
 	const cards: m.Vnode[] = [];
 	for (const def of defs) {
 		const variants = def.listVariants?.() ?? [];
-		if (!query || baseText(def).includes(query)) cards.push(catalogCard(def));
+		if (!query || baseText(def).includes(query))
+			cards.push(
+				catalogCard(def, t(def.labelKey ?? def.type), t(descKey(def.type))),
+			);
 		for (const variant of variants) {
 			if (!query || variantText(def, variant).includes(query))
-				cards.push(variantCard(def, variant));
+				cards.push(
+					catalogCard(
+						def,
+						t(variant.labelKey),
+						variant.hint ?? t(descKey(def.type)),
+						variant.props,
+					),
+				);
 		}
 	}
 	return cards;

@@ -1,18 +1,20 @@
 /** @jsx m */
 
 import { Icon } from "@ui/components/icons";
-import { t } from "@ui/i18n";
+import { libraryAssetField } from "@ui/overlay/asset_picker";
 import type {
 	ElementContext,
 	ElementProps,
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { strProp } from "@ui/overlay/element";
 import type { Vnode } from "mithril";
 import m from "mithril";
-import { libraryAssetField } from "@ui/overlay/asset_picker";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
+import {
+	libraryAssetUrl,
+	missingAssetPlaceholder,
+} from "../../lib/asset_media";
 
 export interface ImageProps {
 	/** id of a file in the user's asset library; `""` (or a missing file)
@@ -24,37 +26,9 @@ export const DEFAULT_IMAGE_PROPS: Required<ImageProps> = {
 	libraryAssetId: "",
 };
 
-/** The image's display URL: the asset-library file the element picks
- * (resolved by the page's context into a browsable URL). */
-function imageUrl(
-	element: OverlayElement,
-	ctx: ElementContext,
-): string | undefined {
-	const libraryId = strProp(
-		element.props,
-		"libraryAssetId",
-		DEFAULT_IMAGE_PROPS.libraryAssetId,
-	);
-	return libraryId ? ctx.assetUrls.get(libraryId) : undefined;
-}
-
 function draw(element: OverlayElement, ctx: ElementContext): Vnode {
-	const url = imageUrl(element, ctx);
-	if (!url)
-		return m(
-			".overlay-shape",
-			{
-				style: {
-					border: "1px dashed rgba(255,255,255,0.4)",
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "center",
-					color: "rgba(255,255,255,0.5)",
-					fontSize: "14px",
-				},
-			},
-			t("overlay.missing_image"),
-		);
+	const url = libraryAssetUrl(element, ctx);
+	if (!url) return missingAssetPlaceholder("overlay.missing_image");
 	return m("img.overlay-image", {
 		src: url,
 		alt: element.name,

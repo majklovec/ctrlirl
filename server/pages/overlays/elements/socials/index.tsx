@@ -21,6 +21,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
 import { asRow } from "../../lib/rows";
 import { textRows } from "../../lib/schema_utils";
+import { startTicks, stopTicks, type TickState } from "../../lib/tick";
 import { normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── socials ──────────────────────────────────────────────────────────── */
@@ -54,10 +55,7 @@ interface SocialEntry {
 	handle: string;
 }
 
-interface SBState {
-	now: number;
-	timer: ReturnType<typeof setInterval>;
-}
+interface SBState extends TickState {}
 
 interface SBAttrs {
 	props: Record<string, unknown>;
@@ -65,14 +63,10 @@ interface SBAttrs {
 
 const SocialsBox: m.Component<SBAttrs, SBState> = {
 	oncreate(vnode) {
-		vnode.state.now = Date.now();
-		vnode.state.timer = setInterval(() => {
-			vnode.state.now = Date.now();
-			m.redraw();
-		}, 500);
+		startTicks(vnode.state);
 	},
 	onremove(vnode) {
-		clearInterval(vnode.state.timer);
+		stopTicks(vnode.state);
 	},
 	view(vnode) {
 		const p = vnode.attrs.props;
