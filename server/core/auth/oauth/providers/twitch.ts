@@ -1,4 +1,10 @@
-import { oauthFetch } from "../base";
+import {
+	clientCredentials,
+	exchangeAuthorizationCode,
+	jsonOrNull,
+	oauthFetch,
+	stringOrNull,
+} from "../base";
 import type {
 	OAuthConfig,
 	OAuthPending,
@@ -23,15 +29,7 @@ export class TwitchProvider implements OAuthProvider {
 	private config: OAuthConfig | null;
 
 	constructor(clientId: string, clientSecret: string, baseUrl: string) {
-		this.config =
-			clientId && clientSecret
-				? {
-						provider: "twitch",
-						clientId,
-						clientSecret,
-						redirectUri: `${baseUrl}/auth/twitch/callback`,
-					}
-				: null;
+		this.config = clientCredentials("twitch", clientId, clientSecret, baseUrl);
 	}
 
 	get enabled(): boolean {
@@ -57,25 +55,14 @@ export class TwitchProvider implements OAuthProvider {
 	): Promise<OAuthProfile> {
 		const config = this.config;
 		if (!config) throw new Error("twitch provider not configured");
-		const body = new URLSearchParams({
+		const payload = await exchangeAuthorizationCode("twitch", TOKEN_URL, {
 			client_id: config.clientId,
 			client_secret: config.clientSecret,
 			code,
 			redirect_uri: config.redirectUri,
 			grant_type: "authorization_code",
 		});
-		const res = await oauthFetch(TOKEN_URL, {
-			method: "POST",
-			headers: { "content-type": "application/x-www-form-urlencoded" },
-			body,
-		});
-		const payload = (await res.json().catch(() => null)) as Record<
-			string,
-			unknown
-		> | null;
-		if (!res.ok || !payload)
-			throw new Error(`twitch token exchange failed: HTTP ${res.status}`);
-		const accessToken = payload["access_token"];
+		const accessToken = payload.access_token;
 		if (typeof accessToken !== "string" || accessToken.length === 0)
 			throw new Error("twitch token response has no access token");
 
@@ -85,9 +72,7 @@ export class TwitchProvider implements OAuthProvider {
 				authorization: `Bearer ${accessToken}`,
 			},
 		});
-		const helix = (await users.json().catch(() => null)) as {
-			data?: unknown;
-		} | null;
+		const helix = await jsonOrNull<{ data?: unknown }>(users);
 		if (
 			!users.ok ||
 			!helix ||
@@ -96,21 +81,14 @@ export class TwitchProvider implements OAuthProvider {
 		)
 			throw new Error(`twitch user lookup failed: HTTP ${users.status}`);
 		const user = helix.data[0] as Record<string, unknown>;
-		const id = user["id"];
+		const id = user.id;
 		if (typeof id !== "string" || id.length === 0)
 			throw new Error("twitch user object has no id");
 		return {
 			subject: id,
-			email:
-				typeof user["email"] === "string" ? (user["email"] as string) : null,
-			displayName:
-				typeof user["display_name"] === "string"
-					? (user["display_name"] as string)
-					: null,
-			avatarUrl:
-				typeof user["profile_image_url"] === "string"
-					? (user["profile_image_url"] as string)
-					: null,
+			email: stringOrNull(user.email),
+			displayName: stringOrNull(user.display_name),
+			avatarUrl: stringOrNull(user.profile_image_url),
 			raw: user,
 		};
 	}

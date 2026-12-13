@@ -1,4 +1,10 @@
-import { decodeUnsecuredJwtPayload, oauthFetch, pkceChallenge } from "../base";
+import {
+	clientCredentials,
+	decodeUnsecuredJwtPayload,
+	exchangeAuthorizationCode,
+	pkceChallenge,
+	stringOrNull,
+} from "../base";
 import type {
 	OAuthConfig,
 	OAuthPending,
@@ -19,15 +25,7 @@ export class KickProvider implements OAuthProvider {
 	private config: OAuthConfig | null;
 
 	constructor(clientId: string, clientSecret: string, baseUrl: string) {
-		this.config =
-			clientId && clientSecret
-				? {
-						provider: "kick",
-						clientId,
-						clientSecret,
-						redirectUri: `${baseUrl}/auth/kick/callback`,
-					}
-				: null;
+		this.config = clientCredentials("kick", clientId, clientSecret, baseUrl);
 	}
 
 	get enabled(): boolean {
@@ -55,7 +53,7 @@ export class KickProvider implements OAuthProvider {
 	): Promise<OAuthProfile> {
 		const config = this.config;
 		if (!config) throw new Error("kick provider not configured");
-		const body = new URLSearchParams({
+		const payload = await exchangeAuthorizationCode("kick", TOKEN_URL, {
 			grant_type: "authorization_code",
 			client_id: config.clientId,
 			client_secret: config.clientSecret,
@@ -63,50 +61,24 @@ export class KickProvider implements OAuthProvider {
 			code,
 			code_verifier: pending.codeVerifier,
 		});
-		const res = await oauthFetch(TOKEN_URL, {
-			method: "POST",
-			headers: { "content-type": "application/x-www-form-urlencoded" },
-			body,
-		});
-		const payload = (await res.json().catch(() => null)) as Record<
-			string,
-			unknown
-		> | null;
-		if (!res.ok || !payload)
-			throw new Error(`kick token exchange failed: HTTP ${res.status}`);
-		const accessToken = payload["access_token"];
+		const accessToken = payload.access_token;
 		const claims =
 			typeof accessToken === "string"
 				? decodeUnsecuredJwtPayload(accessToken)
 				: null;
 		if (!claims) throw new Error("kick token response has no JWT access token");
-		const subject = claims["sub"];
+		const subject = claims.sub;
 		if (typeof subject !== "string" || subject.length === 0)
 			throw new Error("kick token has no subject");
-		const given =
-			typeof claims["given_name"] === "string"
-				? (claims["given_name"] as string)
-				: "";
-		const family =
-			typeof claims["family_name"] === "string"
-				? (claims["family_name"] as string)
-				: "";
-		const nickname =
-			typeof claims["nickname"] === "string"
-				? (claims["nickname"] as string)
-				: "";
+		const fullName = [claims.given_name, claims.family_name]
+			.map((part) => stringOrNull(part) ?? "")
+			.filter(Boolean)
+			.join(" ");
 		return {
 			subject,
-			email:
-				typeof claims["email"] === "string"
-					? (claims["email"] as string)
-					: null,
-			displayName:
-				[given, family].filter(Boolean).join(" ") || nickname || null,
-			avatarUrl:
-				typeof claims["picture"] === "string"
-					? (claims["picture"] as string)
-					: null,
+			email: stringOrNull(claims.email),
+			displayName: fullName || stringOrNull(claims.nickname) || null,
+			avatarUrl: stringOrNull(claims.picture),
 			raw: claims,
 		};
 	}

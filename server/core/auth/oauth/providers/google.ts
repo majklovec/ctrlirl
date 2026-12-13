@@ -1,4 +1,11 @@
-import { oauthFetch, pkceChallenge } from "../base";
+import {
+	clientCredentials,
+	exchangeAuthorizationCode,
+	jsonOrNull,
+	oauthFetch,
+	pkceChallenge,
+	stringOrNull,
+} from "../base";
 import type {
 	OAuthConfig,
 	OAuthPending,
@@ -22,15 +29,7 @@ export class GoogleProvider implements OAuthProvider {
 	private config: OAuthConfig | null;
 
 	constructor(clientId: string, clientSecret: string, baseUrl: string) {
-		this.config =
-			clientId && clientSecret
-				? {
-						provider: "google",
-						clientId,
-						clientSecret,
-						redirectUri: `${baseUrl}/auth/google/callback`,
-					}
-				: null;
+		this.config = clientCredentials("google", clientId, clientSecret, baseUrl);
 	}
 
 	get enabled(): boolean {
@@ -58,7 +57,7 @@ export class GoogleProvider implements OAuthProvider {
 	): Promise<OAuthProfile> {
 		const config = this.config;
 		if (!config) throw new Error("google provider not configured");
-		const body = new URLSearchParams({
+		const payload = await exchangeAuthorizationCode("google", TOKEN_URL, {
 			client_id: config.clientId,
 			client_secret: config.clientSecret,
 			code,
@@ -66,47 +65,24 @@ export class GoogleProvider implements OAuthProvider {
 			redirect_uri: config.redirectUri,
 			code_verifier: pending.codeVerifier,
 		});
-		const res = await oauthFetch(TOKEN_URL, {
-			method: "POST",
-			headers: { "content-type": "application/x-www-form-urlencoded" },
-			body,
-		});
-		const payload = (await res.json().catch(() => null)) as Record<
-			string,
-			unknown
-		> | null;
-		if (!res.ok || !payload)
-			throw new Error(`google token exchange failed: HTTP ${res.status}`);
-		const accessToken = payload["access_token"];
+		const accessToken = payload.access_token;
 		if (typeof accessToken !== "string" || accessToken.length === 0)
 			throw new Error("google token response has no access token");
 
 		const info = await oauthFetch(USERINFO_URL, {
 			headers: { authorization: `Bearer ${accessToken}` },
 		});
-		const profile = (await info.json().catch(() => null)) as Record<
-			string,
-			unknown
-		> | null;
+		const profile = await jsonOrNull(info);
 		if (!info.ok || !profile)
 			throw new Error(`google userinfo failed: HTTP ${info.status}`);
-		const subject = profile["sub"];
+		const subject = profile.sub;
 		if (typeof subject !== "string" || subject.length === 0)
 			throw new Error("google profile has no subject");
 		return {
 			subject,
-			email:
-				typeof profile["email"] === "string"
-					? (profile["email"] as string)
-					: null,
-			displayName:
-				typeof profile["name"] === "string"
-					? (profile["name"] as string)
-					: null,
-			avatarUrl:
-				typeof profile["picture"] === "string"
-					? (profile["picture"] as string)
-					: null,
+			email: stringOrNull(profile.email),
+			displayName: stringOrNull(profile.name),
+			avatarUrl: stringOrNull(profile.picture),
 			raw: profile,
 		};
 	}

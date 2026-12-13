@@ -36,6 +36,57 @@ export async function oauthFetch(
 	});
 }
 
+/** `value` when it is a string, else `null` — provider payloads are untyped. */
+export const stringOrNull = (value: unknown): string | null =>
+	typeof value === "string" ? value : null;
+
+/** The parsed JSON body of a provider response, `null` when it is not JSON. */
+export async function jsonOrNull<T = Record<string, unknown>>(
+	res: Response,
+): Promise<T | null> {
+	return (await res.json().catch(() => null)) as T | null;
+}
+
+/**
+ * The config of a provider that authenticates with a client id + secret;
+ * `null` unless both are set (the provider is then disabled).
+ */
+export function clientCredentials(
+	provider: string,
+	clientId: string,
+	clientSecret: string,
+	baseUrl: string,
+): OAuthConfig | null {
+	return clientId && clientSecret
+		? {
+				provider,
+				clientId,
+				clientSecret,
+				redirectUri: `${baseUrl}/auth/${provider}/callback`,
+			}
+		: null;
+}
+
+/**
+ * POST an authorization-code grant to the provider's token endpoint and
+ * return its JSON payload. `params` are sent in the order given.
+ */
+export async function exchangeAuthorizationCode(
+	provider: string,
+	tokenUrl: string,
+	params: Record<string, string>,
+): Promise<Record<string, unknown>> {
+	const res = await oauthFetch(tokenUrl, {
+		method: "POST",
+		headers: { "content-type": "application/x-www-form-urlencoded" },
+		body: new URLSearchParams(params),
+	});
+	const payload = await jsonOrNull(res);
+	if (!res.ok || !payload)
+		throw new Error(`${provider} token exchange failed: HTTP ${res.status}`);
+	return payload;
+}
+
 /**
  * Decode a JWT payload WITHOUT verifying it (the token endpoint responses of
  * Kick and Twitch embed profile data in the access token). Returns the
@@ -101,18 +152,13 @@ export async function verifyIdToken(
 	const ok = verify("sha256", signingInput, { key: pem }, signature);
 	if (!ok) throw new Error("token signature verification failed");
 
-	const iss = claims["iss"];
+	const { iss, aud, exp } = claims;
 	const issOk =
 		iss === issuer || (extraIssuer !== undefined && iss === extraIssuer);
-	const audOk = Array.isArray(claims["aud"])
-		? (claims["aud"] as unknown[]).includes(audience)
-		: claims["aud"] === audience;
+	const audOk = Array.isArray(aud) ? aud.includes(audience) : aud === audience;
 	if (!issOk) throw new Error("token issuer mismatch");
 	if (!audOk) throw new Error("token audience mismatch");
-	if (
-		typeof claims["exp"] !== "number" ||
-		(claims["exp"] as number) * 1000 <= Date.now()
-	)
+	if (typeof exp !== "number" || exp * 1000 <= Date.now())
 		throw new Error("token expired");
 	return claims;
 }
@@ -126,14 +172,9 @@ export function profileFromClaims(
 		throw new Error("token has no subject");
 	return {
 		subject,
-		email:
-			typeof claims["email"] === "string" ? (claims["email"] as string) : null,
-		displayName:
-			typeof claims["name"] === "string" ? (claims["name"] as string) : null,
-		avatarUrl:
-			typeof claims["picture"] === "string"
-				? (claims["picture"] as string)
-				: null,
+		email: stringOrNull(claims.email),
+		displayName: stringOrNull(claims.name),
+		avatarUrl: stringOrNull(claims.picture),
 		raw: claims,
 	};
 }

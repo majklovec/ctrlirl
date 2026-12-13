@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import {
 	buildAppleClientSecret,
-	oauthFetch,
+	exchangeAuthorizationCode,
 	pkceChallenge,
 	profileFromClaims,
 	verifyIdToken,
@@ -76,11 +76,6 @@ export class AppleProvider implements OAuthProvider {
 		return this.config !== null;
 	}
 
-	/** The team/key material is present (the client secret is signed per use). */
-	get signingReady(): boolean {
-		return this.config !== null;
-	}
-
 	buildAuthorizeUrl(pending: OAuthPending): string | null {
 		const config = this.config;
 		if (!config) return null;
@@ -110,7 +105,7 @@ export class AppleProvider implements OAuthProvider {
 	): Promise<OAuthProfile> {
 		const config = this.config;
 		if (!config) throw new Error("apple provider not configured");
-		const body = new URLSearchParams({
+		const payload = await exchangeAuthorizationCode("apple", TOKEN_URL, {
 			client_id: config.clientId,
 			client_secret: await this.clientSecret(),
 			code,
@@ -118,18 +113,7 @@ export class AppleProvider implements OAuthProvider {
 			redirect_uri: config.redirectUri,
 			code_verifier: pending.codeVerifier,
 		});
-		const res = await oauthFetch(TOKEN_URL, {
-			method: "POST",
-			headers: { "content-type": "application/x-www-form-urlencoded" },
-			body,
-		});
-		const payload = (await res.json().catch(() => null)) as Record<
-			string,
-			unknown
-		> | null;
-		if (!res.ok || !payload)
-			throw new Error(`apple token exchange failed: HTTP ${res.status}`);
-		const idToken = payload["id_token"];
+		const idToken = payload.id_token;
 		if (typeof idToken !== "string" || idToken.length === 0)
 			throw new Error("apple token response has no id_token");
 		const claims = await verifyIdToken(
@@ -138,6 +122,6 @@ export class AppleProvider implements OAuthProvider {
 			ISSUER,
 			config.clientId,
 		);
-		return profileFromClaims(claims["sub"], claims);
+		return profileFromClaims(claims.sub, claims);
 	}
 }
