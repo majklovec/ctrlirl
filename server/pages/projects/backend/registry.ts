@@ -22,9 +22,10 @@ import {
 import { randomBytes, randomUUID } from "node:crypto";
 import { ApiError } from "../../../../shared/params";
 import { parseChannelDefinitions } from "../../../../shared/channel_providers/config";
+import type { ProjectRole } from "../../../core/contracts";
 import { LOCAL_PROJECT_ID } from "../../../core/runtime";
 
-export type ProjectRole = "owner" | "editor" | "viewer";
+export type { ProjectRole };
 /** The roles an invite link can grant (never `owner`). */
 export type InviteRole = "editor" | "viewer";
 
@@ -67,25 +68,21 @@ export interface ProjectInvite {
 	usedBy: string | null;
 }
 
-interface InviteRow {
+/** An invite link with the project it opens, as `join` and the preview read it. */
+interface JoinInvite {
 	id: string;
-	token: string;
+	projectId: string;
 	role: InviteRole;
-	created_at: string;
-	expires_at: string | null;
-	used_by: string | null;
-}
-
-interface JoinInviteRow {
-	id: string;
-	project_id: string;
-	role: InviteRole;
-	expires_at: string | null;
-	used_by: number | null;
+	expiresAt: string | null;
+	usedBy: number | null;
 	name: string;
 }
 
 const INVITE_ROLES: readonly InviteRole[] = ["editor", "viewer"];
+// The order is the one a 403 names them in ("Requires the owner or editor role").
+const ANY_MEMBER: readonly ProjectRole[] = ["owner", "editor", "viewer"];
+const EDITORS: readonly ProjectRole[] = ["owner", "editor"];
+const OWNER: readonly ProjectRole[] = ["owner"];
 /** An invite's default lifetime: 7 days. */
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const NAME_MAX = 64;
@@ -103,17 +100,9 @@ function parseName(raw: unknown): string {
 	return name;
 }
 
-/** `InviteRow` → API shape (the URL is rebuilt for the request's origin). */
-function inviteOf(row: InviteRow, origin: string): ProjectInvite {
-	return {
-		id: row.id,
-		role: row.role,
-		url: `${origin}/projects/join/${row.token}`,
-		createdAt: row.created_at,
-		expiresAt: row.expires_at,
-		usedBy: row.used_by,
-	};
-}
+/** The link a user opens to accept an invite, for the request's origin. */
+const inviteUrl = (origin: string, token: string): string =>
+	`${origin}/projects/join/${token}`;
 
 export interface Projects {
 	/** Every project the user is a member of, newest first. */
@@ -247,44 +236,65 @@ export function createProjects(db: AppDatabase | null): Projects {
 		return row.id;
 	};
 
+	/** The membership row of one user in one project. */
+	const memberOf = (projectId: string, userId: number) =>
+		and(
+			eq(projectMembers.projectId, projectId),
+			eq(projectMembers.userId, userId),
+		);
+	/** One invite link of one project. */
+	const inviteOf = (projectId: string, inviteId: string) =>
+		and(
+			eq(projectInvites.projectId, projectId),
+			eq(projectInvites.id, inviteId),
+		);
+	/** One device token of one project; the id arrives as the URL's tail. */
+	const tokenOf = (projectId: string, tokenId: string) =>
+		and(eq(tokens.id, Number(tokenId)), eq(tokens.projectId, projectId));
+
 	const roleRow = (userId: number, projectId: string): ProjectRole | null => {
-		const d = useDb();
-		const row = d
+		const row = useDb()
 			.select({ role: projectMembers.role })
 			.from(projectMembers)
-			.where(
-				and(
-					eq(projectMembers.projectId, projectId),
-					eq(projectMembers.userId, userId),
-				),
-			)
+			.where(memberOf(projectId, userId))
 			.get() as { role: ProjectRole } | undefined;
 		return row?.role ?? null;
 	};
 
-	function validInvite(token: string): JoinInviteRow {
+	/** The role of the member a role change or a removal targets (404 when absent). */
+	const targetRole = (projectId: string, targetUserId: number): ProjectRole => {
+		const target = useDb()
+			.select({ role: projectMembers.role })
+			.from(projectMembers)
+			.where(memberOf(projectId, targetUserId))
+			.get() as { role: ProjectRole } | undefined;
+		if (!target) throw new ApiError("Member not found", 404);
+		return target.role;
+	};
+
+	function validInvite(token: string): JoinInvite {
 		const d = useDb();
 		if (typeof token !== "string" || token === "")
 			throw new ApiError("token is required");
-		const row = d
+		const invite = d
 			.select({
 				id: projectInvites.id,
-				project_id: projectInvites.projectId,
+				projectId: projectInvites.projectId,
 				role: projectInvites.role,
-				expires_at: projectInvites.expiresAt,
-				used_by: projectInvites.usedBy,
+				expiresAt: projectInvites.expiresAt,
+				usedBy: projectInvites.usedBy,
 				name: projectsTable.name,
 			})
 			.from(projectInvites)
 			.innerJoin(projectsTable, eq(projectInvites.projectId, projectsTable.id))
 			.where(eq(projectInvites.token, token))
-			.get() as JoinInviteRow | undefined;
-		if (!row) throw new ApiError("Invite link not found", 404);
-		if (row.used_by !== null)
+			.get() as JoinInvite | undefined;
+		if (!invite) throw new ApiError("Invite link not found", 404);
+		if (invite.usedBy !== null)
 			throw new ApiError("Invite link already used", 409);
-		if (row.expires_at && new Date(row.expires_at) < new Date())
+		if (invite.expiresAt && new Date(invite.expiresAt) < new Date())
 			throw new ApiError("Invite link expired", 410);
-		return row;
+		return invite;
 	}
 
 	/**
@@ -324,7 +334,7 @@ export function createProjects(db: AppDatabase | null): Projects {
 				.where(eq(users.login, user))
 				.get()?.id;
 			if (uid === undefined) return [];
-			const rows = db
+			return db
 				.select({
 					id: projectsTable.id,
 					name: projectsTable.name,
@@ -337,8 +347,7 @@ export function createProjects(db: AppDatabase | null): Projects {
 				)
 				.where(eq(projectMembers.userId, uid))
 				.orderBy(desc(projectsTable.createdAt))
-				.all() as { id: string; name: string; role: ProjectRole }[];
-			return rows.map((r) => ({ id: r.id, name: r.name, role: r.role }));
+				.all() as ProjectSummary[];
 		},
 
 		role: (user, projectId) => {
@@ -388,7 +397,7 @@ export function createProjects(db: AppDatabase | null): Projects {
 
 		rename: (actor, projectId, rawName) => {
 			const d = useDb();
-			const role = requireRole(actor, projectId, ["owner", "editor"]);
+			const role = requireRole(actor, projectId, EDITORS);
 			const name = parseName(rawName);
 			d.update(projectsTable)
 				.set({
@@ -402,80 +411,59 @@ export function createProjects(db: AppDatabase | null): Projects {
 
 		remove: (actor, projectId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner"]);
+			requireRole(actor, projectId, OWNER);
 			d.delete(projectsTable).where(eq(projectsTable.id, projectId)).run();
 		},
 
 		listTokens: (actor, projectId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner", "editor", "viewer"]);
-			const rows = d
+			requireRole(actor, projectId, ANY_MEMBER);
+			return d
 				.select({
 					id: tokens.id,
 					token: tokens.token,
-					created_at: tokens.createdAt,
+					createdAt: tokens.createdAt,
 				})
 				.from(tokens)
 				.where(eq(tokens.projectId, projectId))
 				.orderBy(tokens.id)
 				.all();
-			return rows.map((r) => ({
-				id: r.id,
-				token: r.token,
-				createdAt: r.created_at,
-			}));
 		},
 
 		createToken: (actor, projectId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner", "editor"]);
-			const token = randomBytes(24).toString("hex");
-			// The INSERT...SELECT was just "insert with the actor's id" — the
-			// role check above already proved the user exists.
-			const created = d
+			requireRole(actor, projectId, EDITORS);
+			return d
 				.insert(tokens)
 				.values({
 					userId: userIdOf(actor),
-					token,
+					token: randomBytes(24).toString("hex"),
 					projectId,
 				})
 				.returning({
 					id: tokens.id,
 					token: tokens.token,
-					created_at: tokens.createdAt,
+					createdAt: tokens.createdAt,
 				})
 				.get();
-			return {
-				id: created.id,
-				token: created.token,
-				createdAt: created.created_at,
-			};
 		},
 
 		removeToken: (actor, projectId, tokenId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner", "editor"]);
-			// Scope the delete to the project: a missing or foreign id 404s.
-			// Scope the delete to the project: a missing or foreign id 404s.
-			// tokenId is a string at the API edge (the URL tail).
+			requireRole(actor, projectId, EDITORS);
+			// Scoped to the project: a missing or foreign id 404s.
 			const existing = d
 				.select({ id: tokens.id })
 				.from(tokens)
-				.where(
-					and(eq(tokens.id, Number(tokenId)), eq(tokens.projectId, projectId)),
-				)
+				.where(tokenOf(projectId, tokenId))
 				.get();
 			if (!existing) throw new ApiError(`Token ${tokenId} not found`, 404);
-			d.delete(tokens)
-				.where(
-					and(eq(tokens.id, Number(tokenId)), eq(tokens.projectId, projectId)),
-				)
-				.run();
+			d.delete(tokens).where(tokenOf(projectId, tokenId)).run();
 		},
 
 		projectToken: (actor, projectId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner", "editor", "viewer"]);
+			requireRole(actor, projectId, ANY_MEMBER);
 			const row = d
 				.select({ token: projectsTable.token })
 				.from(projectsTable)
@@ -487,7 +475,7 @@ export function createProjects(db: AppDatabase | null): Projects {
 
 		regenerateProjectToken: (actor, projectId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner", "editor"]);
+			requireRole(actor, projectId, EDITORS);
 			const token = randomBytes(24).toString("hex");
 			d.update(projectsTable)
 				.set({ token })
@@ -498,7 +486,7 @@ export function createProjects(db: AppDatabase | null): Projects {
 
 		members: (actor, projectId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner", "editor", "viewer"]);
+			requireRole(actor, projectId, ANY_MEMBER);
 			// A deleted project keeps its member rows (foreign keys are not
 			// enforced), so the role alone does not prove the project exists.
 			const project = d
@@ -507,96 +495,55 @@ export function createProjects(db: AppDatabase | null): Projects {
 				.where(eq(projectsTable.id, projectId))
 				.get();
 			if (!project) throw new ApiError(`Project ${projectId} not found`, 404);
-			const rows = d
-				.select({
-					user_id: users.id,
-					login: users.login,
-					role: projectMembers.role,
-				})
-				.from(projectMembers)
-				.innerJoin(users, eq(users.id, projectMembers.userId))
-				.where(eq(projectMembers.projectId, projectId))
-				// Owners first, then by join time — a boolean expr sorts
-				// DESC in SQLite (1 > 0).
-				.orderBy(
-					desc(sql`(project_members.role = 'owner')`),
-					projectMembers.joinedAt,
-				)
-				.all() as {
-				user_id: number;
-				login: string;
-				role: ProjectRole;
-			}[];
-			return rows.map((r) => ({
-				userId: r.user_id,
-				login: r.login,
-				role: r.role,
-			}));
+			return (
+				d
+					.select({
+						userId: users.id,
+						login: users.login,
+						role: projectMembers.role,
+					})
+					.from(projectMembers)
+					.innerJoin(users, eq(users.id, projectMembers.userId))
+					.where(eq(projectMembers.projectId, projectId))
+					// Owners first, then by join time — a boolean expr sorts
+					// DESC in SQLite (1 > 0).
+					.orderBy(
+						desc(sql`(project_members.role = 'owner')`),
+						projectMembers.joinedAt,
+					)
+					.all() as ProjectMember[]
+			);
 		},
 
 		setMemberRole: (actor, projectId, targetUserId, role) => {
 			const d = useDb();
 			if (!INVITE_ROLES.includes(role))
 				throw new ApiError("role must be editor or viewer");
-			requireRole(actor, projectId, ["owner"]);
-			const target = d
-				.select({ role: projectMembers.role })
-				.from(projectMembers)
-				.where(
-					and(
-						eq(projectMembers.projectId, projectId),
-						eq(projectMembers.userId, targetUserId),
-					),
-				)
-				.get();
-			if (!target) throw new ApiError("Member not found", 404);
-			if (target.role === "owner")
+			requireRole(actor, projectId, OWNER);
+			if (targetRole(projectId, targetUserId) === "owner")
 				throw new ApiError("The owner role is fixed", 403);
 			d.update(projectMembers)
 				.set({ role })
-				.where(
-					and(
-						eq(projectMembers.projectId, projectId),
-						eq(projectMembers.userId, targetUserId),
-					),
-				)
+				.where(memberOf(projectId, targetUserId))
 				.run();
 		},
 
 		removeMember: (actor, projectId, targetUserId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner"]);
-			const target = d
-				.select({ role: projectMembers.role })
-				.from(projectMembers)
-				.where(
-					and(
-						eq(projectMembers.projectId, projectId),
-						eq(projectMembers.userId, targetUserId),
-					),
-				)
-				.get();
-			if (!target) throw new ApiError("Member not found", 404);
-			if (target.role === "owner")
+			requireRole(actor, projectId, OWNER);
+			if (targetRole(projectId, targetUserId) === "owner")
 				throw new ApiError(
 					"The owner cannot be removed — transfer it first or delete the project",
 					403,
 				);
-			d.delete(projectMembers)
-				.where(
-					and(
-						eq(projectMembers.projectId, projectId),
-						eq(projectMembers.userId, targetUserId),
-					),
-				)
-				.run();
+			d.delete(projectMembers).where(memberOf(projectId, targetUserId)).run();
 		},
 
 		createInvite: (actor, projectId, role, origin) => {
 			const d = useDb();
 			if (!INVITE_ROLES.includes(role))
 				throw new ApiError("role must be editor or viewer");
-			const actorRole = requireRole(actor, projectId, ["owner", "editor"]);
+			const actorRole = requireRole(actor, projectId, EDITORS);
 			// The invite role must not exceed the creator's: an editor can
 			// only mint viewer links.
 			if (actorRole === "editor" && role !== "viewer")
@@ -620,7 +567,7 @@ export function createProjects(db: AppDatabase | null): Projects {
 			return {
 				id,
 				role,
-				url: `${origin}/projects/join/${token}`,
+				url: inviteUrl(origin, token),
 				createdAt: createdAt.toISOString(),
 				expiresAt,
 				usedBy: null,
@@ -629,46 +576,41 @@ export function createProjects(db: AppDatabase | null): Projects {
 
 		listInvites: (actor, projectId, origin) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner"]);
+			requireRole(actor, projectId, OWNER);
 			const rows = d
 				.select({
 					id: projectInvites.id,
 					token: projectInvites.token,
 					role: projectInvites.role,
-					created_at: projectInvites.createdAt,
-					expires_at: projectInvites.expiresAt,
-					used_by: users.login,
+					createdAt: projectInvites.createdAt,
+					expiresAt: projectInvites.expiresAt,
+					usedBy: users.login,
 				})
 				.from(projectInvites)
 				.leftJoin(users, eq(users.id, projectInvites.usedBy))
 				.where(eq(projectInvites.projectId, projectId))
 				.orderBy(desc(projectInvites.createdAt))
-				.all() as InviteRow[];
-			return rows.map((r) => inviteOf(r, origin));
+				.all() as (Omit<ProjectInvite, "url"> & { token: string })[];
+			return rows.map((row) => ({
+				id: row.id,
+				role: row.role,
+				url: inviteUrl(origin, row.token),
+				createdAt: row.createdAt,
+				expiresAt: row.expiresAt,
+				usedBy: row.usedBy,
+			}));
 		},
 
 		revokeInvite: (actor, projectId, inviteId) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner"]);
+			requireRole(actor, projectId, OWNER);
 			const existing = d
 				.select({ id: projectInvites.id })
 				.from(projectInvites)
-				.where(
-					and(
-						eq(projectInvites.projectId, projectId),
-						eq(projectInvites.id, inviteId),
-					),
-				)
+				.where(inviteOf(projectId, inviteId))
 				.get();
 			if (!existing) throw new ApiError("Invite link not found", 404);
-			d.delete(projectInvites)
-				.where(
-					and(
-						eq(projectInvites.projectId, projectId),
-						eq(projectInvites.id, inviteId),
-					),
-				)
-				.run();
+			d.delete(projectInvites).where(inviteOf(projectId, inviteId)).run();
 		},
 
 		previewInvite: (user, token) => {
@@ -678,36 +620,40 @@ export function createProjects(db: AppDatabase | null): Projects {
 
 		join: (user, token) => {
 			const d = useDb();
-			const row = validInvite(token);
+			const invite = validInvite(token);
 			const uid = userIdOf(user);
-			if (roleRow(uid, row.project_id))
+			if (roleRow(uid, invite.projectId))
 				throw new ApiError("You are already a member", 409);
 			d.transaction((t) => {
 				t.insert(projectMembers)
-					.values({ projectId: row.project_id, userId: uid, role: row.role })
+					.values({
+						projectId: invite.projectId,
+						userId: uid,
+						role: invite.role,
+					})
 					.run();
 				t.update(projectInvites)
 					.set({ usedBy: uid, usedAt: sql`(CURRENT_TIMESTAMP)` })
-					.where(eq(projectInvites.id, row.id))
+					.where(eq(projectInvites.id, invite.id))
 					.run();
 			});
 			return {
-				id: row.project_id,
-				name: row.name,
-				role: row.role,
+				id: invite.projectId,
+				name: invite.name,
+				role: invite.role,
 			};
 		},
 
 		channels: (projectId) => channelsOf(projectId),
 
 		listChannels: (actor, projectId) => {
-			requireRole(actor, projectId, ["owner", "editor", "viewer"]);
+			requireRole(actor, projectId, ANY_MEMBER);
 			return channelsOf(projectId);
 		},
 
 		setChannels: (actor, projectId, channels) => {
 			const d = useDb();
-			requireRole(actor, projectId, ["owner", "editor"]);
+			requireRole(actor, projectId, EDITORS);
 			let defs: ReturnType<typeof parseChannelDefinitions>;
 			try {
 				defs = parseChannelDefinitions(channels);
