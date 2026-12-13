@@ -52,7 +52,7 @@ export class TwitchProvider implements OAuthProvider {
 	}
 
 	async exchangeCode(
-		pending: OAuthPending,
+		_pending: OAuthPending,
 		code: string,
 	): Promise<OAuthProfile> {
 		const config = this.config;

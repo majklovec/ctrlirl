@@ -10,6 +10,7 @@ import type {
 import { drawIframe, strProp } from "@ui/overlay/element";
 import { bindableForm } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
+// biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
 

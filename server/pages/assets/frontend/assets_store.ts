@@ -321,7 +321,7 @@ export async function createFolder(
 	name: string,
 ): Promise<boolean> {
 	try {
-		const body = await apiJson<{ folder: FolderNode }>("/api/assets/folders", {
+		await apiJson<{ folder: FolderNode }>("/api/assets/folders", {
 			body: { parentId, name },
 		});
 		invalidateChildren(parentId);

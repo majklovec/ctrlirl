@@ -67,12 +67,6 @@ export interface ProjectInvite {
 	usedBy: string | null;
 }
 
-interface MemberRow {
-	user_id: number;
-	login: string;
-	role: ProjectRole;
-}
-
 interface InviteRow {
 	id: string;
 	token: string;

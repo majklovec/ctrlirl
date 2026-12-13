@@ -15,7 +15,7 @@ import { Icon } from "@ui/components/icons";
 import type { MithrilJSXComponent } from "@ui/jsx";
 import { t } from "@ui/i18n";
 import type { ElementProps, OverlayElement } from "@ui/overlay/element";
-import type { Children, Vnode } from "mithril";
+import type { Vnode } from "mithril";
 import m from "mithril";
 import { CHAT_PLATFORMS, type ChatChannel } from "./live_chat_feed";
 

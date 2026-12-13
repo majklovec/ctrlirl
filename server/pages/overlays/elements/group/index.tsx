@@ -6,7 +6,7 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import type { Children, Vnode } from "mithril";
+import type { Children } from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
 
 // A group is a container: it renders no content of its own (children are the

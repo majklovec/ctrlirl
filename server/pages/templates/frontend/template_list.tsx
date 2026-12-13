@@ -23,7 +23,6 @@ import {
 	IconButton,
 	Page,
 	Toast,
-	Toolbar,
 	useToast,
 } from "@ui/components/";
 import { Icon } from "@ui/components/icons";

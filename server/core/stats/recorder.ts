@@ -22,12 +22,10 @@ export interface ViewerPoll {
 
 export class StatsRecorder {
 	#repo: StatsRepository;
-	#db: AppDatabase;
 	/** Open stream session per channel spec (the design's only state). */
 	#streams = new Map<string, number>();
 
 	constructor(db: AppDatabase) {
-		this.#db = db;
 		this.#repo = new StatsRepository(db);
 		// Warm the map from the persisted streams still marked open.
 		for (const row of this.#repo.openStreamSpecs())

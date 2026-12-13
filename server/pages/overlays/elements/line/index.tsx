@@ -43,7 +43,7 @@ export const DEFAULT_LINE_PROPS: Required<LineProps> = {
 export const lineFlipFromDelta = (dx: number, dy: number): boolean =>
 	dx * dy < 0;
 
-function draw(element: OverlayElement, ctx: ElementContext): Vnode {
+function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	// `element` is already resolved by the renderer, so both props and
 	// transform carry any binding values — bound geometry works for free.
 	const p = element.props;

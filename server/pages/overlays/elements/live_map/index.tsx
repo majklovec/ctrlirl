@@ -780,7 +780,7 @@ export const liveMapElement: OverlayElementDef & OverlayElementSchema = {
 	/** Always on screen at runtime; it only reacts to its path events. */
 	persistent: true,
 	onTrigger,
-	normalizeProps(props, read) {
+	normalizeProps(_props, read) {
 		const d = DEFAULT_LIVE_MAP_PROPS;
 		return {
 			provider: read.oneOf("provider", ["osm", "arcgis", "mapy"], d.provider),

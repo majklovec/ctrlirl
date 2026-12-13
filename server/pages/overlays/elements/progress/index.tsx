@@ -38,7 +38,7 @@ function clampedValue(p: Record<string, unknown>): number {
 	return Math.max(0, Math.min(100, v));
 }
 
-function draw(element: OverlayElement, ctx: ElementContext): Vnode {
+function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	// `element` is already resolved by the renderer — props carry binding values.
 	const p = element.props;
 	const value = clampedValue(p);

@@ -23,7 +23,6 @@ import {
 	migrateOverlayBlob,
 	normalizeOverlay,
 	OVERLAY_LIMITS,
-	OVERLAY_SCHEMA_VERSION,
 	type Overlay,
 	type OverlayElement,
 	parseCanvasInput,
@@ -32,7 +31,6 @@ import {
 	parseVariableValueInput,
 	type Variable,
 } from "../overlay";
-import { overlayElementSchema } from "../overlay_elements";
 import {
 	event,
 	overlayRuntimeTopic,

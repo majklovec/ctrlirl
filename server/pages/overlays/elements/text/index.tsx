@@ -57,7 +57,7 @@ function textProps(p: Record<string, unknown>): TextRenderProps {
 	};
 }
 
-function draw(element: OverlayElement, ctx: ElementContext): Vnode {
+function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	// `element` is already resolved by the renderer — props carry binding values.
 	const props = textProps(element.props);
 	return m(
@@ -215,7 +215,7 @@ export const textElement: OverlayElementDef & OverlayElementSchema = {
 			};
 		},
 	},
-	normalizeProps(props, read) {
+	normalizeProps(_props, read) {
 		const d = DEFAULT_TEXT_PROPS;
 		return {
 			text: read.str("text", d.text, 10000),
