@@ -1,3 +1,10 @@
+# [15.1.0](https://github.com/majklovec/ctrlirl/compare/v15.0.1...v15.1.0) (2026-12-13)
+
+
+### Features
+
+* **statistics:** translate page and calendar ([efb93e7](https://github.com/majklovec/ctrlirl/commit/efb93e7dd1863c78131d3c50e9ecf42f6bf951c4))
+
 ## [15.0.1](https://github.com/majklovec/ctrlirl/compare/v15.0.0...v15.0.1) (2026-12-13)
 
 
