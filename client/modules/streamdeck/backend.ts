@@ -14,7 +14,6 @@
 import type {
 	BackendModule,
 	ModuleDependencies,
-	Params,
 	Emit,
 } from "../../../shared/contracts/backend_module";
 import { errorMessage } from "../../../shared/util";

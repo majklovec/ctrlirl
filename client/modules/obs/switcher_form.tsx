@@ -6,6 +6,7 @@
 import { Badge } from "@ui/components/";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
+// biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import type { ObsModuleView, ObsStatus, SwitcherStatus } from "./types";
 

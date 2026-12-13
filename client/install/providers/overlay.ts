@@ -22,14 +22,7 @@ import {
 	stat,
 	writeFile,
 } from "node:fs/promises";
-import {
-	dirname,
-	isAbsolute,
-	join,
-	normalize,
-	resolve as pathResolve,
-	sep,
-} from "node:path";
+import { dirname, join, normalize, sep } from "node:path";
 import type {
 	DryArtifact,
 	InstallProvider,

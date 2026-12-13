@@ -10,7 +10,7 @@ import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import { formatBitrate, formatSpeed, since } from "@ui/util";
 
-// biome-ignore lint/style/useImportType: <explanation>
+// biome-ignore lint/style/useImportType: used in JSX
 import m from "mithril";
 import type {
 	CtrlinkStreamerRuntimeStatus,

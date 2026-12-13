@@ -5,7 +5,6 @@
  * caller decides how to surface `lines` / `skipped` / `error` (console for
  * the CLI, event-log entries for the web UI).
  */
-import type { RoleDefinition } from "../../shared/contracts/roles";
 import { ROLES } from "../../shared/registry";
 import { detectBoardId, type BoardId } from "../../shared/install/board";
 import type { InstallProvider, StepKey } from "./provider";

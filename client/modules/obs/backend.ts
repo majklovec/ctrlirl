@@ -13,7 +13,6 @@ import { dirname, join } from "node:path";
 import type {
 	BackendModule,
 	DashboardAction,
-	ModuleSlice,
 	Params,
 } from "../../../shared/contracts/backend_module";
 import type { Status } from "../../../shared/contracts/wire";
@@ -568,7 +567,7 @@ const registration: BackendModule<ModuleCore> = {
 	},
 	/** Setup wizard: collect the connection owned by this OBS device.
 	 * The core only invokes `setup` for a role that runs this module. */
-	async setup(params, role) {
+	async setup(params, _role) {
 		const obsUrl = validObsUrl(params.obsUrl);
 		if (
 			params.obsPassword !== undefined &&

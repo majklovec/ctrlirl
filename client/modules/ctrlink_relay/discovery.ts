@@ -159,7 +159,7 @@ async function refreshNeighbors(): Promise<string[]> {
 	let out = "";
 	try {
 		out = await ipNeigh();
-	} catch (e) {
+	} catch {
 		neighborCache = { at: Date.now(), ips: neighborCache?.ips ?? [] };
 		return neighborCache.ips;
 	}
@@ -234,7 +234,7 @@ function tickAnnounce(buildPayload: () => CtrlinkAnnounce | null): void {
 	log.info(
 		`advertising host=${announce.host} ifaces=[${endpointSummary(announce.interfaces)}] → ${CTRLINK_BROADCAST_ADDR}:${CTRLINK_DISCOVERY_PORT} via [${via}]`,
 	);
-	announceSockets.forEach((a, i) => {
+	announceSockets.forEach((a) => {
 		try {
 			a.s.send(payload, CTRLINK_DISCOVERY_PORT, CTRLINK_BROADCAST_ADDR, (e) => {
 				if (!e) return;

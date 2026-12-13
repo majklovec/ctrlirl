@@ -111,7 +111,6 @@ function makeCtx(
 	module: string,
 	spec: InstallPlan["ordered"][number]["spec"],
 	state: InstallState,
-	installDir: string,
 	baseOpts: ProviderOpts,
 ): ModuleCtx {
 	return {
@@ -155,17 +154,10 @@ export async function installPlan(
 	const results: ModuleResult[] = [];
 	for (const mod of plan.ordered) {
 		const entryBefore = state.modules[mod.name];
-		const ctx = makeCtx(
-			plan.role,
-			mod.name,
-			mod.spec,
-			state,
-			mod.installDir ?? "",
-			{
-				...baseOpts,
-				installDir: mod.installDir ?? "",
-			},
-		);
+		const ctx = makeCtx(plan.role, mod.name, mod.spec, state, {
+			...baseOpts,
+			installDir: mod.installDir ?? "",
+		});
 		const applied: StepKey[] = [];
 		const lines: string[] = [];
 		try {
@@ -226,7 +218,7 @@ export async function uninstallRole(
 	// Reverse of the install order; only modules that have a state entry.
 	const order = reverseOrder(plan).ordered.filter((m) => state.modules[m.name]);
 	for (const mod of order) {
-		const ctx = makeCtx(role, mod.name, mod.spec, state, mod.installDir ?? "", {
+		const ctx = makeCtx(role, mod.name, mod.spec, state, {
 			...baseOpts,
 			installDir: mod.installDir ?? "",
 		});

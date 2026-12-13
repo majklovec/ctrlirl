@@ -64,7 +64,7 @@ const throttleMessages = (si: SystemInfo): string => {
 	);
 };
 
-function interfacesCard(host: DeviceCard, status: Status): m.Vnode {
+function interfacesCard(host: DeviceCard, _status: Status): m.Vnode {
 	const { info, error, at } = liveFrame(host);
 	const stale = at > 0 && Date.now() - at > 10_000;
 

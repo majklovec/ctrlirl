@@ -15,10 +15,7 @@
  */
 
 import { requireCapability } from "../../../shared/capabilities";
-import type {
-	BackendModule,
-	Params,
-} from "../../../shared/contracts/backend_module";
+import type { BackendModule } from "../../../shared/contracts/backend_module";
 import { t } from "../../../shared/i18n";
 import { sectionLogger } from "../../../shared/logger";
 import type { ModuleCore } from "../../backend/module_core";

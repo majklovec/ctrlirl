@@ -29,11 +29,7 @@ import {
 	readProfiles,
 	seedProfiles,
 } from "./profiles";
-import {
-	SRTLA_CUSTOM_SERVICE,
-	srtlaService,
-	srtlaServiceForUrl,
-} from "./services";
+import { SRTLA_CUSTOM_SERVICE, srtlaServiceForUrl } from "./services";
 import type { SrtlaKeepalive } from "./types";
 
 type StreamState = "idle" | "starting" | "running" | "stopping";

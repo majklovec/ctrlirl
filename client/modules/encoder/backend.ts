@@ -643,7 +643,7 @@ const encoderModule: BackendModule<ModuleCore> = {
 	},
 	/** Setup wizard (encoder): the transport and receiver destination.
 	 * The core only invokes `setup` for a role that runs this module. */
-	async setup(p: Params, role: Role) {
+	async setup(p: Params, _role: Role) {
 		const { remoteHost, remotePort } = encoderDestination(p);
 		const cfg = parseEncoderConfig(p, remoteHost, remotePort);
 		return () => {
