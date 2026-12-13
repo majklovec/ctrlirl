@@ -44,20 +44,15 @@ export function createAccounts(
 		const { username, password } = body;
 		let match: string | null = null;
 		if (typeof username === "string" && typeof password === "string" && db) {
-			const rows = db
+			const row = db
 				.select({ login: users.login, password: users.password })
 				.from(users)
-				.all();
-			let checked = false;
-			for (const row of rows) {
-				if (row.login !== username) continue;
-				if (verifyPassword(password, row.password)) match = row.login;
-				checked = true;
-				break;
-			}
+				.where(eq(users.login, username))
+				.get();
 			// One dummy scrypt verify when no account matched, so timing does
 			// not reveal which usernames exist.
-			if (!checked) verifyPassword(password, DUMMY_PASSWORD_HASH);
+			if (!row) verifyPassword(password, DUMMY_PASSWORD_HASH);
+			else if (verifyPassword(password, row.password)) match = row.login;
 		}
 		if (!match) return fail("Invalid username or password", 401);
 		const user = match;
