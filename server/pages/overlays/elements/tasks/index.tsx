@@ -13,7 +13,7 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { numProp, strProp } from "@ui/overlay/element";
+import { strProp } from "@ui/overlay/element";
 import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 // biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
@@ -22,6 +22,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
 import { asRow } from "../../lib/rows";
 import { textRows } from "../../lib/schema_utils";
+import { cardStyle, normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── tasks ────────────────────────────────────────────────────────────── */
 export interface TasksProps {
@@ -48,12 +49,10 @@ export const DEFAULT_TASKS_PROPS: Required<TasksProps> = {
 function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const p = element.props;
 	const title = strProp(p, "title", DEFAULT_TASKS_PROPS.title);
-	const color = strProp(p, "color", DEFAULT_TASKS_PROPS.color);
-	const accent = strProp(p, "accent", DEFAULT_TASKS_PROPS.accent);
-	const background = strProp(p, "background", DEFAULT_TASKS_PROPS.background);
-	const radius = numProp(p, "radius", DEFAULT_TASKS_PROPS.radius);
-	const fontSize = numProp(p, "fontSize", DEFAULT_TASKS_PROPS.fontSize);
-	const fontFamily = strProp(p, "fontFamily", DEFAULT_TASKS_PROPS.fontFamily);
+	const { color, accent, background, radius, fontSize, fontFamily } = cardStyle(
+		p,
+		DEFAULT_TASKS_PROPS,
+	);
 	const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 	const entries = rawEntries
 		.map((item) => {
@@ -204,12 +203,7 @@ export const tasksElement: OverlayElementDef & OverlayElementSchema = {
 				key: "done",
 				kind: "bool",
 			}).map((r) => ({ label: String(r.label), done: r.done === true })),
-			color: read.hex("color", d.color),
-			accent: read.hex("accent", d.accent),
-			background: read.hex("background", d.background),
-			radius: read.num("radius", d.radius, 0, 500),
-			fontSize: read.num("fontSize", d.fontSize, 6, 400),
-			fontFamily: read.str("fontFamily", d.fontFamily, 300),
+			...normalizeWidgetStyle(read, d),
 		};
 	},
 };

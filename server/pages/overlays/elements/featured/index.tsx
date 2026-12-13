@@ -14,7 +14,7 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { numProp, strProp } from "@ui/overlay/element";
+import { strProp } from "@ui/overlay/element";
 import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
@@ -22,6 +22,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ChatLine, LiveChatFeed } from "../../lib/live_chat_feed";
 import type { ChannelRow } from "../../lib/schema_utils";
 import { normalizeChannelRows } from "../../lib/schema_utils";
+import { cardStyle, normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── featured (chat-driven) ───────────────────────────────────────────── */
 export interface FeaturedProps {
@@ -53,19 +54,9 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode<any, any> {
 	const p = element.props;
 	const kind = strProp(p, "kind", DEFAULT_FEATURED_PROPS.kind);
 	const title = strProp(p, "title", DEFAULT_FEATURED_PROPS.title).trim();
-	const color = strProp(p, "color", DEFAULT_FEATURED_PROPS.color);
-	const accent = strProp(p, "accent", DEFAULT_FEATURED_PROPS.accent);
-	const background = strProp(
+	const { color, accent, background, radius, fontSize, fontFamily } = cardStyle(
 		p,
-		"background",
-		DEFAULT_FEATURED_PROPS.background,
-	);
-	const radius = numProp(p, "radius", DEFAULT_FEATURED_PROPS.radius);
-	const fontSize = numProp(p, "fontSize", DEFAULT_FEATURED_PROPS.fontSize);
-	const fontFamily = strProp(
-		p,
-		"fontFamily",
-		DEFAULT_FEATURED_PROPS.fontFamily,
+		DEFAULT_FEATURED_PROPS,
 	);
 
 	return m(LiveChatFeed, {
@@ -234,12 +225,7 @@ export const featuredElement: OverlayElementDef & OverlayElementSchema = {
 			channels: normalizeChannelRows(props.channels),
 			kind: read.oneOf("kind", ["message", "user"], d.kind),
 			title: read.str("title", d.title, 100),
-			color: read.hex("color", d.color),
-			accent: read.hex("accent", d.accent),
-			background: read.hex("background", d.background),
-			radius: read.num("radius", d.radius, 0, 500),
-			fontSize: read.num("fontSize", d.fontSize, 6, 400),
-			fontFamily: read.str("fontFamily", d.fontFamily, 300),
+			...normalizeWidgetStyle(read, d),
 		};
 	},
 };

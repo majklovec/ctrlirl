@@ -13,12 +13,12 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { numProp, strProp } from "@ui/overlay/element";
+import { numProp } from "@ui/overlay/element";
 import {
 	bindableForm,
 	colorFields,
-	fontSizeField,
 	type FormRow,
+	fontSizeField,
 } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
@@ -26,6 +26,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
 import { asRow } from "../../lib/rows";
 import { cleanStr } from "../../lib/schema_utils";
+import { cardStyle, normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── lower third ──────────────────────────────────────────────────────── */
 export interface LowerThirdProps {
@@ -93,16 +94,14 @@ const LowerThirdBox: m.Component<LTAttrs, LTState> = {
 		});
 		const rotate = p.rotate === true;
 		const interval = numProp(p, "interval", DEFAULT_LOWER_THIRD_PROPS.interval);
-		const color = strProp(p, "color", DEFAULT_LOWER_THIRD_PROPS.color);
-		const bg = strProp(p, "background", DEFAULT_LOWER_THIRD_PROPS.background);
-		const accent = strProp(p, "accent", DEFAULT_LOWER_THIRD_PROPS.accent);
-		const radius = numProp(p, "radius", DEFAULT_LOWER_THIRD_PROPS.radius);
-		const fontSize = numProp(p, "fontSize", DEFAULT_LOWER_THIRD_PROPS.fontSize);
-		const fontFamily = strProp(
-			p,
-			"fontFamily",
-			DEFAULT_LOWER_THIRD_PROPS.fontFamily,
-		);
+		const {
+			color,
+			background: bg,
+			accent,
+			radius,
+			fontSize,
+			fontFamily,
+		} = cardStyle(p, DEFAULT_LOWER_THIRD_PROPS);
 
 		const count = Math.max(entries.length, 1);
 		// Advance the index on the interval grid (stable across redraws).
@@ -263,12 +262,7 @@ export const lowerThirdElement: OverlayElementDef & OverlayElementSchema = {
 			}),
 			rotate: read.bool("rotate"),
 			interval: read.num("interval", d.interval, 1000, 600000),
-			color: read.hex("color", d.color),
-			background: read.hex("background", d.background),
-			accent: read.hex("accent", d.accent),
-			radius: read.num("radius", d.radius, 0, 500),
-			fontSize: read.num("fontSize", d.fontSize, 6, 400),
-			fontFamily: read.str("fontFamily", d.fontFamily, 300),
+			...normalizeWidgetStyle(read, d),
 		};
 	},
 };

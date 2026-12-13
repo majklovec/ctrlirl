@@ -24,6 +24,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
 import { asRow } from "../../lib/rows";
 import { textRows } from "../../lib/schema_utils";
+import { cardStyle, normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── credits ──────────────────────────────────────────────────────────── */
 export interface CreditsProps {
@@ -56,11 +57,10 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	const title = strProp(p, "title", DEFAULT_CREDITS_PROPS.title);
 	const speed = numProp(p, "speed", DEFAULT_CREDITS_PROPS.speed);
 	const loop = p.loop === true;
-	const color = strProp(p, "color", DEFAULT_CREDITS_PROPS.color);
-	const accent = strProp(p, "accent", DEFAULT_CREDITS_PROPS.accent);
-	const background = strProp(p, "background", DEFAULT_CREDITS_PROPS.background);
-	const fontSize = numProp(p, "fontSize", DEFAULT_CREDITS_PROPS.fontSize);
-	const fontFamily = strProp(p, "fontFamily", DEFAULT_CREDITS_PROPS.fontFamily);
+	const { color, accent, background, fontSize, fontFamily } = cardStyle(
+		p,
+		DEFAULT_CREDITS_PROPS,
+	);
 	const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 	const entries = rawEntries.map((item) => {
 		const rec = asRow(item);
@@ -251,11 +251,13 @@ export const creditsElement: OverlayElementDef & OverlayElementSchema = {
 			}).map((r) => ({ name: String(r.label), role: String(r.role) })),
 			speed: read.num("speed", d.speed, 0.1, 20),
 			loop: read.bool("loop"),
-			color: read.hex("color", d.color),
-			accent: read.hex("accent", d.accent),
-			background: read.hex("background", d.background),
-			fontSize: read.num("fontSize", d.fontSize, 6, 400),
-			fontFamily: read.str("fontFamily", d.fontFamily, 300),
+			...normalizeWidgetStyle(read, d, [
+				"color",
+				"accent",
+				"background",
+				"fontSize",
+				"fontFamily",
+			]),
 		};
 	},
 };

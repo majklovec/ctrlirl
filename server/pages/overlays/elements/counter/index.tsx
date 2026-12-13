@@ -14,7 +14,7 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { numProp, strProp } from "@ui/overlay/element";
+import { strProp } from "@ui/overlay/element";
 import { bindableForm, colorFields, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
@@ -22,6 +22,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
 import { asRow } from "../../lib/rows";
 import { cleanNum, textRows } from "../../lib/schema_utils";
+import { cardStyle, normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── counter ──────────────────────────────────────────────────────────── */
 export interface CounterProps {
@@ -55,12 +56,10 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const p = element.props;
 	const title = strProp(p, "title", DEFAULT_COUNTER_PROPS.title);
 	const layout = strProp(p, "layout", DEFAULT_COUNTER_PROPS.layout);
-	const color = strProp(p, "color", DEFAULT_COUNTER_PROPS.color);
-	const accent = strProp(p, "accent", DEFAULT_COUNTER_PROPS.accent);
-	const background = strProp(p, "background", DEFAULT_COUNTER_PROPS.background);
-	const radius = numProp(p, "radius", DEFAULT_COUNTER_PROPS.radius);
-	const fontSize = numProp(p, "fontSize", DEFAULT_COUNTER_PROPS.fontSize);
-	const fontFamily = strProp(p, "fontFamily", DEFAULT_COUNTER_PROPS.fontFamily);
+	const { color, accent, background, radius, fontSize, fontFamily } = cardStyle(
+		p,
+		DEFAULT_COUNTER_PROPS,
+	);
 	const rawCounters = Array.isArray(p.counters) ? p.counters : [];
 	// `values` is ONE comma-separated list — the i-th counter takes the
 	// i-th entry (0 when the list is shorter); extras are ignored.
@@ -270,12 +269,7 @@ export const counterElement: OverlayElementDef & OverlayElementSchema = {
 				label: String(r.label),
 			})),
 			layout: read.oneOf("layout", ["row", "column"], d.layout),
-			color: read.hex("color", d.color),
-			accent: read.hex("accent", d.accent),
-			background: read.hex("background", d.background),
-			radius: read.num("radius", d.radius, 0, 500),
-			fontSize: read.num("fontSize", d.fontSize, 6, 400),
-			fontFamily: read.str("fontFamily", d.fontFamily, 300),
+			...normalizeWidgetStyle(read, d),
 		};
 	},
 };

@@ -21,6 +21,7 @@ import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
 import { asRow } from "../../lib/rows";
 import { textRows } from "../../lib/schema_utils";
+import { normalizeWidgetStyle } from "../../lib/widget_style";
 
 /* ── socials ──────────────────────────────────────────────────────────── */
 export interface SocialsProps {
@@ -234,12 +235,7 @@ export const socialsElement: OverlayElementDef & OverlayElementSchema = {
 			),
 			slide: read.bool("slide"),
 			interval: read.num("interval", d.interval, 1000, 600000),
-			color: read.hex("color", d.color),
-			background: read.hex("background", d.background),
-			accent: read.hex("accent", d.accent),
-			radius: read.num("radius", d.radius, 0, 500),
-			fontSize: read.num("fontSize", d.fontSize, 6, 400),
-			fontFamily: read.str("fontFamily", d.fontFamily, 300),
+			...normalizeWidgetStyle(read, d),
 		};
 	},
 };
