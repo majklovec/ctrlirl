@@ -22,6 +22,7 @@ import {
 } from "@ui/components/";
 import { ServerNav } from "../../../shell/nav";
 import { Icon } from "@ui/components/icons";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import { mountPage, setHeaderColor } from "@ui/util";
 import m from "mithril";
@@ -268,9 +269,7 @@ const App: m.Component = {
 									value={dash.color ?? DEFAULT_COLOR}
 									title={t("dash.color")}
 									aria-label={t("dash.color")}
-									oninput={(e: Event) =>
-										onColorInput((e.target as HTMLInputElement).value)
-									}
+									oninput={(e: Event) => onColorInput(inputValue(e))}
 								/>
 							) : null}
 							<Button

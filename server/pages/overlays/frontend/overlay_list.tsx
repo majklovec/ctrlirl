@@ -14,6 +14,7 @@ import {
 import { confirmDialog } from "@ui/components/confirm";
 import { Icon } from "@ui/components/icons";
 import { RenameInput } from "@ui/components/rename_input";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -60,7 +61,7 @@ export function listToolbar(): m.Vnode {
 				placeholder={t("overlay.overlay_name")}
 				value={state.newOverlayName}
 				oninput={(ev: Event) => {
-					state.newOverlayName = (ev.target as HTMLInputElement).value;
+					state.newOverlayName = inputValue(ev);
 					m.redraw();
 				}}
 			/>

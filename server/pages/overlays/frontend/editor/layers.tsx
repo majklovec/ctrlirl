@@ -1,5 +1,6 @@
 import { Button } from "@ui/components/";
 import { Icon, type IconName } from "@ui/components/icons";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import { bindField, lbl } from "@ui/overlay/fields";
 import { elementDef } from "../registry";
@@ -214,8 +215,7 @@ function filtersField(e: OverlayElement): m.Vnode {
 								aria-label={t("overlay.filter_type")}
 								value={f.type}
 								onchange={(ev: Event) => {
-									const type = (ev.target as HTMLSelectElement)
-										.value as OverlayFilterType;
+									const type = inputValue(ev) as OverlayFilterType;
 									setFilters((list) => {
 										// switching type resets to that type's value
 										list[i] = { type, value: OVERLAY_FILTERS[type].default };
@@ -236,7 +236,7 @@ function filtersField(e: OverlayElement): m.Vnode {
 								value={f.value}
 								aria-label={t("overlay.filter_value")}
 								oninput={(ev: Event) => {
-									const n = Number((ev.target as HTMLInputElement).value);
+									const n = Number(inputValue(ev));
 									if (!Number.isFinite(n)) return;
 									setFilters((list) => {
 										list[i] = {
@@ -300,7 +300,7 @@ export function elementProps(e: OverlayElement): m.Vnode {
 					value={e.name}
 					oninput={(ev: Event) =>
 						mutateElementOf(e.id, (el) => {
-							el.name = (ev.target as HTMLInputElement).value;
+							el.name = inputValue(ev);
 						})
 					}
 				/>
@@ -348,7 +348,7 @@ export function elementProps(e: OverlayElement): m.Vnode {
 								type="number"
 								value={Math.round(Number(value))}
 								oninput={(ev: Event) => {
-									const n = Number((ev.target as HTMLInputElement).value);
+									const n = Number(inputValue(ev));
 									if (Number.isFinite(n)) (on as (n: number) => void)(n);
 								}}
 							/>,
@@ -376,7 +376,7 @@ export function elementProps(e: OverlayElement): m.Vnode {
 							value={tm.opacity}
 							oninput={(ev: Event) =>
 								setT((x) => {
-									x.opacity = Number((ev.target as HTMLInputElement).value);
+									x.opacity = Number(inputValue(ev));
 								})
 							}
 						/>,

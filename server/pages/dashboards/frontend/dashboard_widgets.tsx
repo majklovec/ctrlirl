@@ -6,6 +6,7 @@
 import { apiTry } from "@ui/api_client";
 import { Badge, Button } from "@ui/components/";
 import { createCardHost, type DeviceCard } from "@ui/device/store";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import m from "mithril";
@@ -454,7 +455,7 @@ function configEditorForm(w: ServerDashboardWidget): m.Vnode {
 										class="dash-config-input"
 										value={select?.value ?? ""}
 										onchange={(e: Event) => {
-											s.values[name] = (e.target as HTMLSelectElement).value;
+											s.values[name] = inputValue(e);
 										}}
 									>
 										{select?.options ?? []}
@@ -465,7 +466,7 @@ function configEditorForm(w: ServerDashboardWidget): m.Vnode {
 										value={s.values[name] ?? ""}
 										placeholder={t(`dash.widget_${name}`)}
 										oninput={(e: Event) => {
-											s.values[name] = (e.target as HTMLInputElement).value;
+											s.values[name] = inputValue(e);
 										}}
 									/>
 								),

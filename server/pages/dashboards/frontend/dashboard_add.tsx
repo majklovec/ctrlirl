@@ -10,6 +10,7 @@
 import { ApiError, apiJson, apiTry } from "@ui/api_client";
 import { Button, Field, Input, Page } from "@ui/components/";
 import { ServerNav } from "../../../shell/nav";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import { widgetModule } from "./widget_registry";
 import { mountPage, setHeaderColor, uuid } from "@ui/util";
@@ -258,9 +259,7 @@ const App: m.Component = {
 									control={
 										<select
 											value={selectedValue()}
-											onchange={(e: Event) =>
-												onTypeChange((e.target as HTMLSelectElement).value)
-											}
+											onchange={(e: Event) => onTypeChange(inputValue(e))}
 										>
 											{[
 												<option key="choose" value="">

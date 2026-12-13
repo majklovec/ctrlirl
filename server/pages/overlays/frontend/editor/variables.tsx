@@ -1,5 +1,6 @@
 import { Button, Modal } from "@ui/components/";
 import { Icon } from "@ui/components/icons";
+import { inputChecked, inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import m from "mithril";
 import type { Variable } from "../../overlay";
@@ -20,9 +21,7 @@ function varValueInput(v: Variable): m.Vnode {
 			<input
 				type="checkbox"
 				checked={Boolean(v.value)}
-				onchange={(ev: Event) =>
-					void setVariable(v.id, (ev.target as HTMLInputElement).checked)
-				}
+				onchange={(ev: Event) => void setVariable(v.id, inputChecked(ev))}
 			/>
 		);
 	if (v.type === "color")
@@ -30,9 +29,7 @@ function varValueInput(v: Variable): m.Vnode {
 			<input
 				type="color"
 				value={String(v.value)}
-				oninput={(ev: Event) =>
-					void setVariable(v.id, (ev.target as HTMLInputElement).value)
-				}
+				oninput={(ev: Event) => void setVariable(v.id, inputValue(ev))}
 			/>
 		);
 	return (
@@ -42,9 +39,7 @@ function varValueInput(v: Variable): m.Vnode {
 			oninput={(ev: Event) =>
 				void setVariable(
 					v.id,
-					v.type === "number"
-						? Number((ev.target as HTMLInputElement).value)
-						: (ev.target as HTMLInputElement).value,
+					v.type === "number" ? Number(inputValue(ev)) : inputValue(ev),
 				)
 			}
 		/>
@@ -113,15 +108,11 @@ export function variablesDialog(): m.Vnode {
 					type="text"
 					placeholder={t("overlay.variable_name")}
 					value={state.newVariableName}
-					oninput={(ev: Event) =>
-						(state.newVariableName = (ev.target as HTMLInputElement).value)
-					}
+					oninput={(ev: Event) => (state.newVariableName = inputValue(ev))}
 				/>
 				<select
 					value={state.newVariableType}
-					onchange={(ev: Event) =>
-						(state.newVariableType = (ev.target as HTMLSelectElement).value)
-					}
+					onchange={(ev: Event) => (state.newVariableType = inputValue(ev))}
 				>
 					<option value="string">string</option>
 					<option value="number">number</option>

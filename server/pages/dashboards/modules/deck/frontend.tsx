@@ -7,6 +7,7 @@
 import "./styles.css";
 import { Badge } from "@ui/components/";
 import { confirmDialog } from "@ui/components/confirm";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import m from "mithril";
 import type {
@@ -526,7 +527,7 @@ function buttonForm(
 						value={b.labelOverride ?? ""}
 						placeholder={r.action ? t(r.action.label) : ""}
 						oninput={(e: Event) => {
-							b.labelOverride = (e.target as HTMLInputElement).value;
+							b.labelOverride = inputValue(e);
 							update();
 						}}
 					/>
@@ -539,7 +540,7 @@ function buttonForm(
 						placeholder={r.action?.icon ?? ""}
 						maxlength={4}
 						oninput={(e: Event) => {
-							b.iconOverride = (e.target as HTMLInputElement).value;
+							b.iconOverride = inputValue(e);
 							update();
 						}}
 					/>
@@ -556,7 +557,7 @@ function buttonForm(
 							r.action?.params ? JSON.stringify(r.action.params) : "{}"
 						}
 						oninput={(e: Event) => {
-							b.paramsText = (e.target as HTMLTextAreaElement).value;
+							b.paramsText = inputValue(e);
 							update();
 						}}
 					/>

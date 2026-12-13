@@ -1,3 +1,4 @@
+import { inputValue } from "@ui/dom";
 import { elementDef } from "../registry";
 import m from "mithril";
 import type { Overlay, OverlayElement, Transform } from "../../overlay";
@@ -425,7 +426,7 @@ export function inlineTextEdit(
 					const sc = overlay();
 					const el = sc?.elements.find((x) => x.id === elementId);
 					if (!sc || !el) return;
-					el.props[inline.prop] = (ev.target as HTMLTextAreaElement).value;
+					el.props[inline.prop] = inputValue(ev);
 					void saveOverlayElements(sc);
 				}}
 				onkeydown={(ev: KeyboardEvent) => {

@@ -1,4 +1,5 @@
 import { Icon } from "@ui/components/icons";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import m from "mithril";
 import type {
@@ -185,7 +186,7 @@ export function elementCatalog(): m.Vnode {
 					aria-label={t("overlay.catalog_search")}
 					value={ui.query}
 					oninput={(e: Event) => {
-						ui.query = (e.target as HTMLInputElement).value;
+						ui.query = inputValue(e);
 						m.redraw();
 					}}
 				/>

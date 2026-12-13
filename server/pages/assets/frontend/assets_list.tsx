@@ -25,6 +25,7 @@ import { ServerNav } from "../../../shell/nav";
 import { confirmDialog } from "@ui/components/confirm";
 import { Icon } from "@ui/components/icons";
 import { RenameInput } from "@ui/components/rename_input";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -698,9 +699,7 @@ function modalView(): m.Vnode | null {
 						class="ov-rename"
 						value={state.modalValue}
 						placeholder={t("assets.folder_name")}
-						oninput={(ev: Event) =>
-							(state.modalValue = (ev.target as HTMLInputElement).value)
-						}
+						oninput={(ev: Event) => (state.modalValue = inputValue(ev))}
 						onkeydown={(ev: KeyboardEvent) => {
 							if (ev.key === "Enter") void submitNewFolder();
 							if (ev.key === "Escape") close();
@@ -731,9 +730,7 @@ function modalView(): m.Vnode | null {
 					<input
 						class="ov-rename"
 						value={state.modalValue}
-						oninput={(ev: Event) =>
-							(state.modalValue = (ev.target as HTMLInputElement).value)
-						}
+						oninput={(ev: Event) => (state.modalValue = inputValue(ev))}
 						onkeydown={(ev: KeyboardEvent) => {
 							if (ev.key === "Enter") void submitRenameFolder();
 							if (ev.key === "Escape") close();

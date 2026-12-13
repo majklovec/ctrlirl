@@ -13,6 +13,7 @@
  * page code — the projects page just consumes the same storage key).
  */
 import { apiTry } from "@ui/api_client";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 import m from "mithril";
@@ -110,7 +111,7 @@ const ProjectSelectComponent: m.Component = {
 				class="project-select"
 				aria-label={t("projects.select.label")}
 				value={state.active ?? ""}
-				onchange={(e: Event) => select((e.target as HTMLSelectElement).value)}
+				onchange={(e: Event) => select(inputValue(e))}
 			>
 				{state.projects!.map((p) => (
 					<option key={p.id} value={p.id}>

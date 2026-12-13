@@ -26,6 +26,7 @@ import {
 	useToast,
 } from "@ui/components/";
 import { Icon } from "@ui/components/icons";
+import { inputChecked, inputValue } from "@ui/dom";
 import { i18nReady, t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 import { mountPage } from "@ui/util";
@@ -325,7 +326,7 @@ function ListPane() {
 						placeholder={t("tpl.new_id")}
 						value={createBox.id}
 						oninput={(ev: Event) => {
-							createBox.id = (ev.target as HTMLInputElement).value;
+							createBox.id = inputValue(ev);
 							m.redraw();
 						}}
 						onkeydown={(ev: KeyboardEvent) => {
@@ -378,7 +379,7 @@ const Knob = {
 			<input
 				class="tpl-knob-input"
 				value={value}
-				oninput={(ev: Event) => onValue((ev.target as HTMLInputElement).value)}
+				oninput={(ev: Event) => onValue(inputValue(ev))}
 			/>
 		</label>
 	),
@@ -499,9 +500,7 @@ function EditorPane() {
 									spellCheck={false}
 									value={editor.html}
 									placeholder={t("tpl.html")}
-									oninput={(ev: Event) =>
-										applyHtml((ev.target as HTMLTextAreaElement).value)
-									}
+									oninput={(ev: Event) => applyHtml(inputValue(ev))}
 									onscroll={(ev: Event) => {
 										const ta = ev.target as HTMLTextAreaElement;
 										const pre =
@@ -536,7 +535,7 @@ function EditorPane() {
 									type="checkbox"
 									checked={previewSize.fit}
 									onchange={(ev: Event) => {
-										previewSize.fit = (ev.target as HTMLInputElement).checked;
+										previewSize.fit = inputChecked(ev);
 										m.redraw();
 									}}
 								/>
@@ -551,7 +550,7 @@ function EditorPane() {
 									value={previewSize.w}
 									disabled={previewSize.fit}
 									oninput={(ev: Event) => {
-										const v = Number((ev.target as HTMLInputElement).value);
+										const v = Number(inputValue(ev));
 										if (Number.isFinite(v) && v >= 1)
 											previewSize.w = Math.round(v);
 										m.redraw();
@@ -567,7 +566,7 @@ function EditorPane() {
 									value={previewSize.h}
 									disabled={previewSize.fit}
 									oninput={(ev: Event) => {
-										const v = Number((ev.target as HTMLInputElement).value);
+										const v = Number(inputValue(ev));
 										if (Number.isFinite(v) && v >= 1)
 											previewSize.h = Math.round(v);
 										m.redraw();

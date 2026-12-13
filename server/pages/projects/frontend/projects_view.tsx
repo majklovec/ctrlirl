@@ -17,6 +17,7 @@ import {
 	TitleWithBack,
 	Toolbar,
 } from "@ui/components/";
+import { inputValue } from "@ui/dom";
 import { i18nReady, t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -434,10 +435,7 @@ function membersCard(): m.Vnode {
 												state.memberBusy || state.project?.role !== "owner"
 											}
 											onchange={(e: Event) =>
-												patchMemberRole(
-													mem,
-													(e.target as HTMLSelectElement).value as InviteRole,
-												)
+												patchMemberRole(mem, inputValue(e) as InviteRole)
 											}
 										>
 											<option value="editor">
@@ -639,7 +637,7 @@ function channelsCard(): m.Vnode {
 										aria-label={t("projects.channels.platform")}
 										onchange={(e: Event) =>
 											setRow(i, {
-												platform: (e.target as HTMLSelectElement).value,
+												platform: inputValue(e),
 											})
 										}
 									>
@@ -658,7 +656,7 @@ function channelsCard(): m.Vnode {
 										disabled={!writable || state.channelsBusy}
 										oninput={(e: Event) =>
 											setRow(i, {
-												channel: (e.target as HTMLInputElement).value,
+												channel: inputValue(e),
 											})
 										}
 									/>

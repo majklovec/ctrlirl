@@ -9,6 +9,7 @@
 /** @jsx m */
 import { apiJson } from "@ui/api_client";
 import { Card } from "@ui/components/";
+import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 // biome-ignore lint/style/useImportType: used in JSX
@@ -223,7 +224,7 @@ export const StreamingCalendar = {
 						aria-label={t("statistics.calendar_title")}
 						value={state.year}
 						onchange={(e: Event) => {
-							state.year = Number((e.currentTarget as HTMLSelectElement).value);
+							state.year = Number(inputValue(e));
 							void refresh(specs.length > 0);
 						}}
 					>
