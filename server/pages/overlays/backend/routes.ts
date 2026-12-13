@@ -150,6 +150,30 @@ export function mountOverlayRoutes(
 	const runtimeProject = (request: Request): string | null =>
 		auth.projectForToken(runtimeToken(request));
 
+	/** A token endpoint of one overlay: `action` gets the token's project and
+	 * the overlay id; an unknown token is the same 404 as an unknown overlay. */
+	const tokenRoute =
+		(
+			action: (
+				project: string,
+				overlayId: string,
+				request: Request,
+				params: Record<string, string>,
+			) => OwnerResult | Promise<OwnerResult>,
+		) =>
+		({
+			request,
+			params,
+		}: {
+			request: Request;
+			params: Record<string, string>;
+		}) =>
+			ownerJson(() => {
+				const project = runtimeProject(request);
+				if (!project) return null;
+				return action(project, decodeURIComponent(params.id), request, params);
+			});
+
 	routes
 		.get("/overlays/", authenticatedPage(auth, frontend, "overlay_list"))
 		.get(
@@ -157,21 +181,15 @@ export function mountOverlayRoutes(
 			authenticatedPage(auth, frontend, "overlay_update"),
 		)
 		// before /overlay/:id — the static paths must win over the scene id
-		.get("/overlay/:id/variables", ({ request, params }) =>
-			ownerJson(() => {
-				const project = runtimeProject(request);
-				if (!project) return null;
-				return overlays.setVariables(
-					project,
-					decodeURIComponent(params.id),
-					queryValues(request),
-				);
-			}),
+		.get(
+			"/overlay/:id/variables",
+			tokenRoute((project, overlayId, request) =>
+				overlays.setVariables(project, overlayId, queryValues(request)),
+			),
 		)
-		.post("/overlay/:id/variables", ({ request, params }) =>
-			ownerJson(async () => {
-				const project = runtimeProject(request);
-				if (!project) return null;
+		.post(
+			"/overlay/:id/variables",
+			tokenRoute(async (project, overlayId, request) => {
 				// JSON body: {<name>: value|null} — null/"" clears
 				let body: unknown;
 				try {
@@ -184,38 +202,32 @@ export function mountOverlayRoutes(
 						"body must be a JSON object of variable name → value",
 						400,
 					);
-				return overlays.setVariables(
-					project,
-					decodeURIComponent(params.id),
-					body,
-				);
+				return overlays.setVariables(project, overlayId, body);
 			}),
 		)
 		// a wildcard (not `:name`): the event name may carry a path segment
 		// of its own — `path.end/<route>` renames the live-map default route
 		// to <route> (TODO/09-map.md)
-		.get("/overlay/:id/event/*", ({ request, params }) =>
-			ownerJson(() => {
-				const project = runtimeProject(request);
-				if (!project) return null;
+		.get(
+			"/overlay/:id/event/*",
+			tokenRoute((project, overlayId, request, params) =>
 				// query pairs (if any) set project variables; the
 				// trigger itself is the URL's <name>
-				return overlays.triggerEvent(
+				overlays.triggerEvent(
 					project,
-					decodeURIComponent(params.id),
-					safeDecodeURIComponent((params as Record<string, string>)["*"] ?? ""),
+					overlayId,
+					safeDecodeURIComponent(params["*"] ?? ""),
 					queryValues(request),
-				);
-			}),
+				),
+			),
 		)
 		// Live-map route history (keep_history): the OBS runtime page polls
 		// this while a keep_history map element renders active paths.
-		.get("/overlay/:id/map-history", ({ request, params }) =>
-			ownerJson(() => {
-				const project = runtimeProject(request);
-				if (!project) return null;
-				return overlays.mapHistory(project, decodeURIComponent(params.id));
-			}),
+		.get(
+			"/overlay/:id/map-history",
+			tokenRoute((project, overlayId) =>
+				overlays.mapHistory(project, overlayId),
+			),
 		)
 		// Media of an image/video element that references the project's
 		// asset library (`libraryAssetId`). Token-scoped like the rest of the

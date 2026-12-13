@@ -15,61 +15,40 @@
  * cookie, because a Browser Source has no session.
  */
 
-import type { AppDatabase } from "../../../core/db";
-import { isPlainObject as isRecord } from "../../../../shared/util";
 import { randomUUID } from "node:crypto";
+import type { AppDatabase } from "../../../core/db";
 import {
-	defaultOverlay,
-	migrateOverlayBlob,
-	normalizeOverlay,
-	OVERLAY_LIMITS,
-	type Overlay,
-	type OverlayElement,
-	parseCanvasInput,
-	parseElementInput,
-	parseOverlayInput,
-	parseVariableValueInput,
-	type Variable,
-} from "../overlay";
-import {
+	dashboardsTopic,
 	event,
 	overlayRuntimeTopic,
 	type Publish,
 } from "../../../core/runtime";
 import {
-	endLiveMapPath,
-	mapHistoryForOverlay,
-	recordLiveMapFix,
-} from "./registry_map_history";
+	defaultOverlay,
+	normalizeOverlay,
+	OVERLAY_LIMITS,
+	type Overlay,
+	type OverlayElement,
+} from "../overlay";
+import { createOverlayApi } from "./registry_api";
+import { createOverlayRuntime } from "./registry_runtime";
 import {
 	loadOverlayStores,
+	type OverlayRegistry,
+	type OverlaySummary,
 	persistOverlay,
 	pruneOverlay,
 	type OverlayStore as Store,
 } from "./registry_store";
+
 export { overlayRuntimeTopic };
+export type { OverlaySummary };
 
 // single ApiError class shared with shared/overlay.ts so `instanceof`
 // classification (400 vs 500) works across the module boundary
 export { ApiError } from "../../../../shared/params";
 
 import { ApiError } from "../../../../shared/params";
-
-/** Lightweight row the list page renders (no element/variable payloads). */
-export interface OverlaySummary {
-	id: string;
-	name: string;
-	elementCount: number;
-	updatedAt: number;
-}
-
-const NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
-const VALID_TYPES: Variable["type"][] = [
-	"string",
-	"number",
-	"boolean",
-	"color",
-];
 
 export interface RuntimeOverlay {
 	/** The overlay's project (kept so the WS uplink can address the store). */
@@ -198,10 +177,10 @@ export function createOverlays({
 		return store;
 	};
 
-	/** Re-validate the whole overlay (cross references included). On a failure
-	 * the in-memory overlay is rolled back to its pre-call state so a rejected
-	 * mutation can't wedge the store, and the raw validation Error is raised as
-	 * a 400 so API clients see the reason instead of a 500. */
+	/** Re-validate the whole overlay (cross references included) and raise
+	 * the validation Error as a 400, so API clients see the reason instead of
+	 * a 500. The snapshot restored on a failure is taken here, after the
+	 * caller's change: the refused change stays in the in-memory overlay. */
 	const revalidate = (overlay: Overlay): void => {
 		const snapshot = JSON.stringify(overlay);
 		try {
@@ -228,11 +207,15 @@ export function createOverlays({
 	/** Editor feed: shared per-project topic (the overlays editor + dashboards
 	 * both listen; each page filters frames it doesn't own). */
 	const feed = (project: string, name: string, data: unknown): void => {
-		publish(`dashboards:${project}`, event(name, data));
+		publish(dashboardsTopic(project), event(name, data));
 	};
 	/** Runtime feed: keyed per overlay id so one project's overlays don't feed
 	 * each other's OBS pages. */
-	const runtime = (overlayId: string, name: string, data: unknown): void => {
+	const feedRuntime = (
+		overlayId: string,
+		name: string,
+		data: unknown,
+	): void => {
 		publish(overlayRuntimeTopic(overlayId), event(name, data));
 	};
 	/** Refresh the project's list page (names, counts). */
@@ -249,33 +232,56 @@ export function createOverlays({
 			overlayId: store.id,
 			overlay,
 		});
-		runtime(store.id, "overlays.overlay", {
+		feedRuntime(store.id, "overlays.overlay", {
 			overlayId: store.id,
 			overlay,
 		});
 	};
-	// ── REST API ─────────────────────────────────────────────────────────
-	const notAllowed = (): Response =>
-		Response.json(
-			{ ok: false, error: "Method not allowed", code: 405 },
-			{ status: 405 },
-		);
 
-	/** Create a fresh overlay in `project` and persist it. */
-	function createOverlay(project: string, name: string): Store {
+	/** Persist an overlay and push it to its editor and runtime page;
+	 * `listed` refreshes the project's list rows first (name, element count). */
+	const save = (store: Store, { listed = false } = {}): void => {
+		commit(store);
+		if (listed) feedList(store.project);
+		feedOverlay(store);
+	};
+	/** The tail of a change made in place: check the overlay, then `save`. */
+	const publishChange = (
+		store: Store,
+		options?: { listed?: boolean },
+	): void => {
+		revalidate(store.overlay);
+		save(store, options);
+	};
+
+	/** Monotonic counter so editors can drop stale (out-of-order) WS
+	 * broadcasts that predate the freshest state they already applied. */
+	const bumpRev = (store: Store): void => {
+		store.overlay.rev = (store.overlay.rev ?? 0) + 1;
+	};
+
+	const requireRoom = (project: string): void => {
 		if (overlaysFor(project).length >= OVERLAY_LIMITS.overlaysMax)
 			throw new ApiError("Too many overlays");
+	};
+
+	/** Register `overlay` as a new overlay of `project`, persist and announce it. */
+	function addOverlay(project: string, overlay: Overlay): Store {
 		const store: Store = {
 			id: randomUUID(),
 			project,
-			overlay: defaultOverlay(name),
+			overlay,
 			updatedAt: Date.now(),
 		};
 		stores.set(store.id, store);
-		commit(store);
-		feedList(project);
-		feedOverlay(store);
+		save(store, { listed: true });
 		return store;
+	}
+
+	/** Create a fresh overlay in `project` and persist it. */
+	function createOverlay(project: string, name: string): Store {
+		requireRoom(project);
+		return addOverlay(project, defaultOverlay(name));
 	}
 
 	/** Apply a `{name?, elements?}` patch to one overlay, validate, persist,
@@ -289,559 +295,40 @@ export function createOverlays({
 		if (patch.name !== undefined) store.overlay.name = patch.name;
 		if (patch.elements !== undefined) {
 			store.overlay.elements = patch.elements;
-			// Monotonic counter so editors can drop stale (out-of-order) WS
-			// broadcasts that predate the freshest state they already applied.
-			store.overlay.rev = (store.overlay.rev ?? 0) + 1;
+			bumpRev(store);
 		}
-		revalidate(store.overlay);
-		commit(store);
+		publishChange(store, { listed: true });
+		return store;
+	}
+
+	/** Drop an overlay with its live-map history; only the list is refreshed. */
+	function removeOverlay(project: string, id: string): void {
+		storeWithOwner(project, id);
+		stores.delete(id);
+		pruneOverlay(db, databaseFile, id);
 		feedList(project);
-		feedOverlay(store);
-		return store;
 	}
 
-	async function api(
-		req: Request,
-		url: URL,
-		project: string,
-	): Promise<Response> {
-		try {
-			const m = url.pathname.match(
-				/^\/api\/overlays(\/([\w.-]{1,64})(?:\/(variables|canvas|elements|duplicate|export)(?:\/([\w.-]{1,64})?)?)?)?$/,
-			);
-			if (!m)
-				return Response.json(
-					{ ok: false, error: "Not found", code: 404 },
-					{ status: 404 },
-				);
-			const id = m[2] as string | undefined;
-			const sub =
-				(m[3] as
-					| "variables"
-					| "canvas"
-					| "elements"
-					| "duplicate"
-					| "export"
-					| undefined) ?? null;
-			const subId = m[4] as string | undefined;
-
-			// ── import: /api/overlays/import ─────────────────────────────
-			// The regex reads this as `id = "import"`, but ids are
-			// server-generated UUIDs, so the static path is safe to reserve.
-			// The body is an exported overlay file (the raw overlay blob:
-			// schemaVersion, name, canvas, variables, elements, …);
-			// `migrateOverlayBlob` validates and migrates it, and a new
-			// overlay with a fresh id is created for the project.
-			if (id === "import" && !sub) {
-				if (req.method !== "POST") return notAllowed();
-				if (overlaysFor(project).length >= OVERLAY_LIMITS.overlaysMax)
-					throw new ApiError("Too many overlays");
-				let raw: unknown;
-				try {
-					raw = await req.json();
-				} catch {
-					throw new ApiError("body must be valid JSON");
-				}
-				let overlay: Overlay;
-				try {
-					({ overlay } = migrateOverlayBlob(raw));
-				} catch (e) {
-					throw new ApiError(
-						e instanceof Error ? e.message : "not a valid overlay file",
-					);
-				}
-				// a fresh overlay: its own id, no server-managed rev
-				const store: Store = {
-					id: randomUUID(),
-					project,
-					overlay: { ...overlay, rev: undefined },
-					updatedAt: Date.now(),
-				};
-				stores.set(store.id, store);
-				commit(store);
-				feedList(project);
-				feedOverlay(store);
-				return Response.json(
-					{ ok: true, id: store.id, overlay: store.overlay },
-					{ status: 201 },
-				);
-			}
-
-			// ── collection: /api/overlays ────────────────────────────────
-			if (!id) {
-				if (req.method === "GET")
-					return Response.json({ ok: true, overlays: overlaysFor(project) });
-				if (req.method === "POST") {
-					const body = (await req.json().catch(() => ({}))) as {
-						name?: unknown;
-					};
-					const name =
-						typeof body.name === "string" && body.name.trim()
-							? body.name.trim().slice(0, OVERLAY_LIMITS.nameMax)
-							: "Overlay";
-					const store = createOverlay(project, name);
-					return Response.json(
-						{ ok: true, id: store.id, overlay: store.overlay },
-						{ status: 201 },
-					);
-				}
-				return notAllowed();
-			}
-
-			// ── one overlay: /api/overlays/:id ───────────────────────────
-			if (!sub) {
-				if (req.method === "GET") {
-					const store = storeWithOwner(project, id);
-					return Response.json({
-						ok: true,
-						id: store.id,
-						overlay: store.overlay,
-					});
-				}
-				if (req.method === "PUT") {
-					const body = (await req.json()) as {
-						name?: unknown;
-						elements?: unknown;
-					};
-					const patch = parseOverlayInput(body);
-					if (body.name !== undefined && !patch.name)
-						throw new ApiError("overlay name is empty");
-					const store = patchOverlay(project, id, patch);
-					return Response.json({ ok: true, overlay: store.overlay });
-				}
-				if (req.method === "DELETE") {
-					storeWithOwner(project, id);
-					stores.delete(id);
-					pruneOverlay(db, databaseFile, id);
-					feedList(project);
-					return Response.json({ ok: true });
-				}
-				return notAllowed();
-			}
-
-			// ── sub-resources under /api/overlays/:id/… ──────────────────
-			if (sub === "duplicate") {
-				if (req.method !== "POST") return notAllowed();
-				if (overlaysFor(project).length >= OVERLAY_LIMITS.overlaysMax)
-					throw new ApiError("Too many overlays");
-				const source = storeWithOwner(project, id);
-				// a copy is a fresh overlay: clone the source, rename it, drop
-				// its server-managed rev
-				const copy = JSON.parse(JSON.stringify(source.overlay)) as Overlay;
-				copy.name = `${source.overlay.name} (copy)`.slice(
-					0,
-					OVERLAY_LIMITS.nameMax,
-				);
-				copy.rev = undefined;
-				const store: Store = {
-					id: randomUUID(),
-					project,
-					overlay: copy,
-					updatedAt: Date.now(),
-				};
-				revalidate(store.overlay);
-				stores.set(store.id, store);
-				commit(store);
-				feedList(project);
-				feedOverlay(store);
-				return Response.json(
-					{ ok: true, id: store.id, overlay: store.overlay },
-					{ status: 201 },
-				);
-			}
-
-			if (sub === "export") {
-				if (req.method !== "GET") return notAllowed();
-				const store = storeWithOwner(project, id);
-				// The export file is the raw overlay blob (the same JSON the
-				// runtime page receives), sans the server-managed `rev`
-				// counter; `filename` from the overlay name makes the
-				// download recognizable.
-				const filename = `${store.overlay.name.replace(/[^\w.-]+/g, "-").slice(0, 80) || "overlay"}.json`;
-				return new Response(
-					JSON.stringify({ ...store.overlay, rev: undefined }, null, 2),
-					{
-						status: 200,
-						headers: {
-							"content-type": "application/json; charset=utf-8",
-							"content-disposition": `attachment; filename="${filename}"`,
-							"cache-control": "no-store",
-						},
-					},
-				);
-			}
-
-			if (sub === "canvas") {
-				if (req.method !== "PUT") return notAllowed();
-				const body = (await req.json()) as { canvas?: unknown };
-				const canvas = parseCanvasInput(body.canvas);
-				const store = storeWithOwner(project, id);
-				store.overlay.canvas = canvas;
-				revalidate(store.overlay);
-				commit(store);
-				feedOverlay(store);
-				return Response.json({ ok: true, canvas });
-			}
-
-			if (sub === "elements") {
-				if (req.method === "PUT" && !subId) {
-					const body = (await req.json()) as { element?: unknown };
-					if (!isRecord(body.element))
-						throw new ApiError("element is required");
-					const element = parseElementInput(body.element);
-					const store = storeWithOwner(project, id);
-					// checked up front so a stale binding fails with a 400
-					// naming the problem, not a 500 deep in revalidate
-					if (
-						Object.values(element.bindings ?? {}).some(
-							(b) =>
-								!store.overlay.variables.some((v) => v.id === b.variableId),
-						)
-					)
-						throw new ApiError("element binds to an unknown variable");
-					const i = store.overlay.elements.findIndex(
-						(e) => e.id === element.id,
-					);
-					if (i >= 0) store.overlay.elements[i] = element;
-					else store.overlay.elements.push(element);
-					store.overlay.rev = (store.overlay.rev ?? 0) + 1;
-					revalidate(store.overlay);
-					commit(store);
-					feedList(project);
-					feedOverlay(store);
-					return Response.json({ ok: true, overlay: store.overlay });
-				}
-				if (req.method === "DELETE" && subId) {
-					const store = storeWithOwner(project, id);
-					const i = store.overlay.elements.findIndex((e) => e.id === subId);
-					if (i < 0) throw new ApiError("Unknown element", 404);
-					// re-parent children of a deleted group
-					store.overlay.elements = store.overlay.elements
-						.filter((e) => e.id !== subId)
-						.map((e) => (e.parentId === subId ? { ...e, parentId: null } : e));
-					store.overlay.rev = (store.overlay.rev ?? 0) + 1;
-					revalidate(store.overlay);
-					commit(store);
-					feedList(project);
-					feedOverlay(store);
-					return Response.json({ ok: true, overlay: store.overlay });
-				}
-				return notAllowed();
-			}
-
-			if (sub === "variables") {
-				if (req.method === "POST" && !subId) {
-					const body = (await req.json()) as {
-						name?: unknown;
-						type?: unknown;
-						value?: unknown;
-					};
-					const store = storeWithOwner(project, id);
-					if (store.overlay.variables.length >= OVERLAY_LIMITS.variablesMax)
-						throw new ApiError("Too many variables");
-					const name = typeof body.name === "string" ? body.name.trim() : "";
-					if (
-						!NAME_RE.test(name) ||
-						store.overlay.variables.some((v) => v.name === name)
-					)
-						throw new ApiError(
-							"Variable needs a unique name [a-zA-Z_][a-zA-Z0-9_]*",
-						);
-					const type: Variable["type"] = VALID_TYPES.includes(
-						body.type as Variable["type"],
-					)
-						? (body.type as Variable["type"])
-						: "string";
-					let value: string | number | boolean;
-					if (body.value !== undefined)
-						value = parseVariableValueInput(body.value, {
-							id: "",
-							name,
-							type,
-							value: "",
-						});
-					else
-						value =
-							type === "number"
-								? 0
-								: type === "boolean"
-									? false
-									: type === "color"
-										? "#ffffff"
-										: "";
-					const variable: Variable = {
-						id: randomUUID(),
-						name,
-						type,
-						value,
-					};
-					store.overlay.variables.push(variable);
-					revalidate(store.overlay);
-					commit(store);
-					feedOverlay(store);
-					return Response.json({ ok: true, variable }, { status: 201 });
-				}
-				if (req.method === "PUT" && subId) {
-					const body = (await req.json()) as {
-						name?: unknown;
-						type?: unknown;
-						value?: unknown;
-					};
-					const store = storeWithOwner(project, id);
-					const variable = store.overlay.variables.find((v) => v.id === subId);
-					if (!variable) throw new ApiError("Unknown variable", 404);
-					if (body.name !== undefined) {
-						const name = typeof body.name === "string" ? body.name.trim() : "";
-						if (
-							!NAME_RE.test(name) ||
-							store.overlay.variables.some(
-								(v) => v.name === name && v.id !== subId,
-							)
-						)
-							throw new ApiError("Invalid or duplicate name");
-						variable.name = name;
-					}
-					if (body.type !== undefined && body.type !== variable.type) {
-						if (!VALID_TYPES.includes(body.type as Variable["type"]))
-							throw new ApiError("Invalid type");
-						variable.type = body.type as Variable["type"];
-					}
-					if (body.value !== undefined)
-						variable.value = parseVariableValueInput(body.value, variable);
-					revalidate(store.overlay);
-					commit(store);
-					feedOverlay(store);
-					return Response.json({ ok: true, variable });
-				}
-				if (req.method === "DELETE" && subId) {
-					const store = storeWithOwner(project, id);
-					const before = store.overlay.variables.length;
-					store.overlay.variables = store.overlay.variables.filter(
-						(v) => v.id !== subId,
-					);
-					if (store.overlay.variables.length === before)
-						throw new ApiError("Unknown variable", 404);
-					// drop bindings to the removed variable
-					for (const e of store.overlay.elements)
-						for (const [k, b] of Object.entries(e.bindings))
-							if (b.variableId === subId) delete e.bindings[k];
-					revalidate(store.overlay);
-					commit(store);
-					feedOverlay(store);
-					return Response.json({ ok: true });
-				}
-				return notAllowed();
-			}
-
-			return notAllowed();
-		} catch (err: unknown) {
-			const code = err instanceof ApiError ? err.code : 500;
-			return Response.json(
-				{
-					ok: false,
-					error: err instanceof Error ? err.message : "Internal error",
-					code,
-				},
-				{ status: code },
-			);
-		}
-	}
-
-	// ── runtime access (project-token authenticated) ──
-	function runtimeStore(project: string, overlayId: string): Store | null {
-		const store = stores.get(overlayId);
-		// project check: a token names only its project's overlays, so a probe
-		// with a valid token for a foreign id 404s (no existence leak)
-		if (!store || store.project !== project) return null;
-		return store;
-	}
-
-	/** Validate + type-coerce a value batch against the overlay's variables
-	 * WITHOUT mutating: unknown names 404, null/"" → the type's neutral value,
-	 * booleans map "true"/"false"/"0"/"1", numbers parse (the
-	 * variables-endpoint rules). Returns the resolved `{name: coercedValue}`
-	 * pairs. Shared by the variables endpoint (which then applies the result)
-	 * and the event trigger endpoint (which ships the result with the frame). */
-	function resolveTokenValues(
-		store: Store,
-		values: Record<string, unknown>,
-	): Record<string, unknown> {
-		const resolved: Record<string, unknown> = {};
-		// names are unique per overlay, so the token endpoint keys on names
-		// (ids are internal, names are what triggers match on)
-		for (const name of Object.keys(values)) {
-			const variable = store.overlay.variables.find((v) => v.name === name);
-			if (!variable) throw new ApiError("Unknown variable", 404);
-			const raw = values[name];
-			// null/"" clears: the type's neutral empty value
-			if (raw === null || raw === undefined || raw === "") {
-				resolved[name] =
-					variable.type === "number"
-						? 0
-						: variable.type === "boolean"
-							? false
-							: variable.type === "color"
-								? "#000000"
-								: "";
-				continue;
-			}
-			// querystring values are strings; map "true"/"false" onto
-			// boolean variables (the parser's !!truthy would turn
-			// "false" into true)
-			let value: unknown = raw;
-			if (variable.type === "boolean" && typeof raw === "string") {
-				const s = raw.trim().toLowerCase();
-				if (s === "true" || s === "1") value = true;
-				else if (s === "false" || s === "0") value = false;
-				else throw new ApiError(`${variable.name} must be true or false`);
-			}
-			resolved[name] = parseVariableValueInput(value, variable);
-		}
-		return resolved;
-	}
-
-	/** Apply a token-endpoint value batch to the overlay variables in place
-	 * (validate+coerce via `resolveTokenValues` first, so a bad value throws
-	 * before any value is applied). */
-	function applyTokenValues(
-		store: Store,
-		values: Record<string, unknown>,
-	): void {
-		const resolved = resolveTokenValues(store, values);
-		for (const [name, value] of Object.entries(resolved)) {
-			const variable = store.overlay.variables.find((v) => v.name === name);
-			// resolveTokenValues just validated every name and coerced each
-			// value to the variable's type — the find can't fail
-			if (variable) variable.value = value as Variable["value"];
-		}
-	}
-
-	function setVariables(
-		project: string,
-		overlayId: string,
-		values: Record<string, unknown>,
-	): { status: number; body: Record<string, unknown> } | null {
-		const store = runtimeStore(project, overlayId);
-		if (!store) return null;
-		if (Object.keys(values).length === 0)
-			throw new ApiError("at least one variable is required", 400);
-		applyTokenValues(store, values);
-		recordLiveMapFix(db, store, values);
-		// one commit + one frame for the whole batch, so a live overlay sees
-		// all the new values in a single render
-		try {
-			revalidate(store.overlay);
-		} catch {
-			// a revalidation failure here means internal cross-references are
-			// off in a way the caller can't have caused — keep the endpoint's
-			// no-leak contract (bare 404, like an unknown variable)
-			throw new ApiError("Not found", 404);
-		}
-		commit(store);
-		feedOverlay(store);
-		return {
-			status: 200,
-			body: { ok: true, variables: store.overlay.variables },
-		};
-	}
-
-	/** Trigger a universal event through its name (the `<name>` in
-	 * `GET /overlay/:id/event/<name>`): the event is pushed to the overlay's
-	 * runtime topic as an `overlays.event` frame. Any query values are
-	 * validated + type-coerced and shipped in the frame's `payload` — the
-	 * runtime page applies them to same-named overlay variables (via the
-	 * `overlays.applyEvent` WS uplink → `applyEventValues`) only when an
-	 * element goes on air for it, so a queued element's values never clobber
-	 * the on-air ones early (and they persist once written). `null` when the
-	 * project has no overlay with `overlayId` (the route 404s, same no-leak
-	 * contract as the variables endpoint); unknown variable names and bad
-	 * values throw ApiError. */
-	function triggerEvent(
-		project: string,
-		overlayId: string,
-		name: string,
-		values: Record<string, unknown>,
-	): { status: number; body: Record<string, unknown> } | null {
-		const store = runtimeStore(project, overlayId);
-		if (!store) return null;
-		// validate + coerce without touching the overlay: the values travel
-		// with the event and land when an element plays it
-		const payload = resolveTokenValues(store, values);
-		// path.end/<name> also manages the live-map route history server-side
-		// (TODO/09-map.md): it renames the live default route; the frame below
-		// still reaches the runtime page (the element stamps its status from it)
-		if (name.startsWith("path.end/")) endLiveMapPath(db, store, name.slice(9));
-		runtime(store.id, "overlays.event", { name, payload });
-		return { status: 200, body: { ok: true, name } };
-	}
-
-	function mapHistory(
-		project: string,
-		overlayId: string,
-	): { status: number; body: Record<string, unknown> } | null {
-		if (!db) return null;
-		const store = runtimeStore(project, overlayId);
-		if (!store) return null;
-		return mapHistoryForOverlay(db, store.id);
-	}
-
-	/** The runtime page's `overlays.applyEvent` WS uplink: writes an on-air
-	 * event's payload values into the overlay variables (one commit + one
-	 * `overlays.overlay` frame). Only reachable from a runtime WS whose `open`
-	 * already passed the token+overlay check. Returns `false` on unknown
-	 * overlay; unknown variable names still throw (they can't have come from a
-	 * validated trigger frame in the first place). */
-	function applyEventValues(
-		overlayId: string,
-		values: Record<string, unknown>,
-	): boolean {
-		const store = stores.get(overlayId);
-		if (!store || Object.keys(values).length === 0) return false;
-		applyTokenValues(store, values);
-		try {
-			revalidate(store.overlay);
-		} catch {
-			// overlay binding lost against the variable set — surface it (the
-			// runtime WS is an authenticated internal client)
-			throw new ApiError(
-				"overlay validation failed after applying event values",
-				500,
-			);
-		}
-		commit(store);
-		feedOverlay(store);
-		return true;
-	}
+	const registry: OverlayRegistry = {
+		db,
+		stores,
+		overlaysFor,
+		storeWithOwner,
+		requireRoom,
+		addOverlay,
+		createOverlay,
+		patchOverlay,
+		removeOverlay,
+		bumpRev,
+		revalidate,
+		save,
+		publishChange,
+		feedRuntime,
+	};
 
 	return {
-		api,
+		api: createOverlayApi(registry),
 		overlaysFor,
-		runtimeOverlay: (
-			project: string,
-			overlayId: string,
-		): RuntimeOverlay | null => {
-			const store = runtimeStore(project, overlayId);
-			if (!store) return null;
-			return { project: store.project, overlay: store.overlay };
-		},
-		runtimeOverlayChatSpecs: (
-			project: string,
-			overlayId: string,
-		): string[] | null => {
-			const store = runtimeStore(project, overlayId);
-			if (!store) return null;
-			// The channels are the project's global channel definitions now —
-			// chat elements no longer carry a per-element channel list.
-			const specs = new Set<string>();
-			for (const { platform, channel } of projectChannels?.list(project) ??
-				[]) {
-				if (platform && channel) specs.add(`${platform}:${channel}`);
-			}
-			return [...specs];
-		},
-		setVariables,
-		triggerEvent,
-		mapHistory,
-		applyEventValues,
+		...createOverlayRuntime(registry, projectChannels),
 	};
 }

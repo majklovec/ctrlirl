@@ -110,61 +110,36 @@ export function mapHistoryForOverlay(
 	overlayId: string,
 ): MapHistoryResponse {
 	if (!db) return null;
-	const rawPaths = db
+	const paths = db
 		.select({
 			id: mapPaths.id,
 			name: mapPaths.name,
-			started_at: mapPaths.startedAt,
-			ended_at: mapPaths.endedAt,
+			startedAt: mapPaths.startedAt,
+			endedAt: mapPaths.endedAt,
 		})
 		.from(mapPaths)
 		.where(eq(mapPaths.overlayId, overlayId))
 		.orderBy(asc(mapPaths.startedAt), asc(mapPaths.name))
-		.all() as {
-		id: string;
-		name: string;
-		started_at: number;
-		ended_at: number | null;
-	}[];
-	const paths = rawPaths.map((path) => ({
-		...path,
-		points: [] as { lat: number; lon: number; at: number }[],
-	}));
+		.all()
+		.map((path) => ({
+			...path,
+			points: [] as { lat: number; lon: number; at: number }[],
+		}));
+	// The newest 20,000 points, then back in time order.
 	const points = db
 		.select({
-			path_id: mapPoints.pathId,
+			pathId: mapPoints.pathId,
 			lat: mapPoints.lat,
 			lon: mapPoints.lon,
-			recorded_at: mapPoints.recordedAt,
+			at: mapPoints.recordedAt,
 		})
 		.from(mapPoints)
 		.where(eq(mapPoints.overlayId, overlayId))
 		.orderBy(desc(mapPoints.recordedAt))
 		.limit(20000)
-		.all() as {
-		path_id: string;
-		lat: number;
-		lon: number;
-		recorded_at: number;
-	}[];
+		.all();
 	const byPath = new Map(paths.map((path) => [path.id, path]));
-	for (const point of points.reverse())
-		byPath.get(point.path_id)?.points.push({
-			lat: point.lat,
-			lon: point.lon,
-			at: point.recorded_at,
-		});
-	return {
-		status: 200,
-		body: {
-			ok: true,
-			paths: paths.map((path) => ({
-				id: path.id,
-				name: path.name,
-				startedAt: path.started_at,
-				endedAt: path.ended_at,
-				points: path.points,
-			})),
-		},
-	};
+	for (const { pathId, lat, lon, at } of points.reverse())
+		byPath.get(pathId)?.points.push({ lat, lon, at });
+	return { status: 200, body: { ok: true, paths } };
 }

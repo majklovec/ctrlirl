@@ -14,6 +14,7 @@ import {
 	normalizeOverlay,
 	OVERLAY_SCHEMA_VERSION,
 	type Overlay,
+	type OverlayElement,
 } from "../overlay";
 
 export interface OverlayStore {
@@ -21,6 +22,45 @@ export interface OverlayStore {
 	project: string;
 	overlay: Overlay;
 	updatedAt: number;
+}
+
+/** Lightweight row the list page renders (no element/variable payloads). */
+export interface OverlaySummary {
+	id: string;
+	name: string;
+	elementCount: number;
+	updatedAt: number;
+}
+
+/** The registry's stores and operations, as its editor API (registry_api.ts)
+ * and its runtime half (registry_runtime.ts) use them. */
+export interface OverlayRegistry {
+	db: AppDatabase | null;
+	stores: Map<string, OverlayStore>;
+	/** A project's overlays as list rows, least recently changed first. */
+	overlaysFor(project: string): OverlaySummary[];
+	/** The project's overlay; a missing or foreign id is the same 404. */
+	storeWithOwner(project: string, id: string): OverlayStore;
+	/** Refuse (400) when the project already has its maximum of overlays. */
+	requireRoom(project: string): void;
+	/** Register a new overlay of the project, persist and announce it. */
+	addOverlay(project: string, overlay: Overlay): OverlayStore;
+	createOverlay(project: string, name: string): OverlayStore;
+	patchOverlay(
+		project: string,
+		id: string,
+		patch: { name?: string; elements?: OverlayElement[] },
+	): OverlayStore;
+	removeOverlay(project: string, id: string): void;
+	bumpRev(store: OverlayStore): void;
+	/** Check the whole overlay; a failure is a 400 naming the reason. */
+	revalidate(overlay: Overlay): void;
+	/** Persist and push to the editor and runtime (`listed`: the list rows too). */
+	save(store: OverlayStore, options?: { listed?: boolean }): void;
+	/** `revalidate`, then `save`: the tail of a change made in place. */
+	publishChange(store: OverlayStore, options?: { listed?: boolean }): void;
+	/** Publish a frame on one overlay's runtime topic. */
+	feedRuntime(overlayId: string, name: string, data: unknown): void;
 }
 
 export function persistOverlay(
@@ -158,25 +198,20 @@ export function loadOverlayStores(
 	const rows = db
 		.select({
 			id: overlaysTable.id,
-			project_id: overlaysTable.projectId,
+			projectId: overlaysTable.projectId,
 			data: overlaysTable.data,
-			updated_at: overlaysTable.updatedAt,
+			updatedAt: overlaysTable.updatedAt,
 		})
 		.from(overlaysTable)
-		.all() as {
-		id: string;
-		project_id: string | null;
-		data: string;
-		updated_at: number;
-	}[];
+		.all();
 	for (const row of rows) {
 		try {
 			const { overlay } = migrateOverlayBlob(JSON.parse(row.data));
 			stores.set(row.id, {
 				id: row.id,
-				project: row.project_id ?? LOCAL_PROJECT_ID,
+				project: row.projectId ?? LOCAL_PROJECT_ID,
 				overlay,
-				updatedAt: row.updated_at,
+				updatedAt: row.updatedAt,
 			});
 		} catch (err: unknown) {
 			logger.warn(
