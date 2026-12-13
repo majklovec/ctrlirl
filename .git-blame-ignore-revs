@@ -1,0 +1,17 @@
+# Formatting-only commits (`biome format --write`, tabs). Skip them in blame with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub's blame view reads this file automatically. The hashes change if these
+# commits are rebased or squashed; update the list when that happens.
+
+# style(server): format with biome (tabs)
+151a5e873d90836ac363e5b59d6aa76a3c63c8d8
+# style(shared): format with biome (tabs)
+8f489bf28f9a456cbec1d33ca83af1a9b34d9ea2
+# style(client): format with biome (tabs)
+a894ed696840e5cd0f13599bc3af8582691cfdfd
+# style(scripts): format with biome (tabs)
+4abce51ed57f6819550dea7bf6e87f70ed3dc2b6
+# style(test): format with biome (tabs)
+d695518ed8fe8a722b75f2c5ebb11168dd8faf24
+# style(types): format root type declarations with biome (tabs)
+60ed6ac7ef49aeb24906cfecd20801cf64c96d3c
