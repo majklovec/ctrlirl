@@ -168,8 +168,8 @@ export interface Projects {
 	 * runtime URL and device connection using the old one stops working.
 	 */
 	regenerateProjectToken(actor: string, projectId: string): string;
-	/** The project's members, owner first, then join order (404 on a missing project). */
-	members(projectId: string): ProjectMember[];
+	/** The project's members, owner first, then join order (any member). */
+	members(actor: string, projectId: string): ProjectMember[];
 	/** Change a member's role (owner; the owner row is fixed). */
 	setMemberRole(
 		actor: string,
@@ -209,9 +209,13 @@ export interface Projects {
 		name: string;
 		role: InviteRole;
 	};
-	/** The project's global chat channel definitions, in stored order
-	 * (any member; the shared widget hubs and overlay runtime read them). */
+	/** The project's global chat channel definitions, in stored order.
+	 * Unchecked: the server's own readers (the shared widget hubs, the
+	 * overlay runtime, statistics) call it. A request goes through
+	 * `listChannels`. */
 	channels(projectId: string): ProjectChannel[];
+	/** The project's channel definitions, for a request (any member). */
+	listChannels(actor: string, projectId: string): ProjectChannel[];
 	/** Replace the project's channel definitions (editor / owner); the list
 	 * is validated + normalized and duplicates dropped. Subscribers of
 	 * `onChannelsChanged` fire after a successful write. */
@@ -299,6 +303,17 @@ export function createProjects(db: AppDatabase | null): Projects {
 			throw new ApiError(`Requires the ${allowed.join(" or ")} role`, 403);
 		return role;
 	}
+
+	const channelsOf = (projectId: string): ProjectChannel[] =>
+		useDb()
+			.select({
+				platform: projectChannelsTable.platform,
+				channel: projectChannelsTable.channel,
+			})
+			.from(projectChannelsTable)
+			.where(eq(projectChannelsTable.projectId, projectId))
+			.orderBy(projectChannelsTable.position)
+			.all() as ProjectChannel[];
 
 	return {
 		list: (user) => {
@@ -481,8 +496,11 @@ export function createProjects(db: AppDatabase | null): Projects {
 			return token;
 		},
 
-		members: (projectId) => {
+		members: (actor, projectId) => {
 			const d = useDb();
+			requireRole(actor, projectId, ["owner", "editor", "viewer"]);
+			// A deleted project keeps its member rows (foreign keys are not
+			// enforced), so the role alone does not prove the project exists.
 			const project = d
 				.select({ id: projectsTable.id })
 				.from(projectsTable)
@@ -680,18 +698,11 @@ export function createProjects(db: AppDatabase | null): Projects {
 			};
 		},
 
-		channels: (projectId) => {
-			const d = useDb();
-			const rows = d
-				.select({
-					platform: projectChannelsTable.platform,
-					channel: projectChannelsTable.channel,
-				})
-				.from(projectChannelsTable)
-				.where(eq(projectChannelsTable.projectId, projectId))
-				.orderBy(projectChannelsTable.position)
-				.all() as ProjectChannel[];
-			return rows;
+		channels: (projectId) => channelsOf(projectId),
+
+		listChannels: (actor, projectId) => {
+			requireRole(actor, projectId, ["owner", "editor", "viewer"]);
+			return channelsOf(projectId);
 		},
 
 		setChannels: (actor, projectId, channels) => {

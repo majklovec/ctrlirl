@@ -297,6 +297,40 @@ describe("projects", () => {
 		expect(renamed.status).toBe(403);
 	});
 
+	test("members and channels are read by the project's members only", async () => {
+		for (const sub of ["members", "channels"]) {
+			const path = `/api/projects/${projectId}/${sub}`;
+			expect((await api("GET", path, aliceCookie)).status).toBe(200);
+			expect((await api("GET", path, bobCookie)).status).toBe(200); // viewer
+
+			// carol has not joined: the project does not exist for her, as on
+			// every other project read.
+			const outside = await api("GET", path, carolCookie);
+			expect(outside.status).toBe(404);
+			expect(await outside.json()).toEqual({
+				ok: false,
+				error: `Project ${projectId} not found`,
+				code: 404,
+			});
+			expect(
+				(await api("GET", `/api/projects/${projectId}/tokens`, carolCookie))
+					.status,
+			).toBe(404);
+
+			const missing = await api(
+				"GET",
+				`/api/projects/nope/${sub}`,
+				aliceCookie,
+			);
+			expect(missing.status).toBe(404);
+			expect(await missing.json()).toEqual({
+				ok: false,
+				error: "Project nope not found",
+				code: 404,
+			});
+		}
+	});
+
 	test("only the owner mints invite links; an editor only viewer links", async () => {
 		const asViewer = await api(
 			"POST",

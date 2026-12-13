@@ -7,7 +7,7 @@
  *   POST   /api/projects              {name} → create (creator becomes owner)
  *   PATCH  /api/projects/:id          {name} → rename (owner / editor)
  *   DELETE /api/projects/:id          delete (owner)
- *   GET    /api/projects/:id/members  `[{userId, login, role}]`
+ *   GET    /api/projects/:id/members  `[{userId, login, role}]` (any member)
  *   GET    /api/projects/:id/channels `[{platform, channel}]` (any member)
  *   PATCH  /api/projects/:id/channels {channels} → `[{platform, channel}]` (owner / editor)
  *   PATCH  /api/projects/:id/members/:userId  {role} (owner)
@@ -87,11 +87,11 @@ export function mountProjectRoutes(
 					});
 				if (sub === "members")
 					return run(() => ({
-						body: { members: projects.members(id) },
+						body: { members: projects.members(user, id) },
 					}));
 				if (sub === "channels")
 					return run(() => ({
-						body: { channels: projects.channels(id) },
+						body: { channels: projects.listChannels(user, id) },
 					}));
 				if (sub === "invites")
 					return run(() => ({
