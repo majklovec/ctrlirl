@@ -32,11 +32,6 @@ export interface ServerMetrics {
 
 let handles: ServerMetrics | null = null;
 
-/** The server registry (also exposed to the /metrics renderer). */
-export function serverRegistry(): MetricsRegistry {
-	return registry;
-}
-
 /**
  * Define the server's native metrics once and return the stable handles.
  * `node` is the identity label (hostname) rendered into

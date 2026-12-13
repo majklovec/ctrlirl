@@ -172,16 +172,6 @@ export function getPages(): PageModule[] {
 	return pages;
 }
 
-export function getMenu(): MenuContribution[] {
-	return getPages().map((p) => p.menu);
-}
-
 export function mountRoutes(app: Elysia): void {
 	for (const page of getPages()) app.use(page.backend.routes);
-}
-
-/** Reset the cached discovery (test hook: each test process gets a fresh registry). */
-export function resetPages(): void {
-	pages = [];
-	ready = false;
 }

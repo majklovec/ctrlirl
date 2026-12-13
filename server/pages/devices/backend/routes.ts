@@ -1,6 +1,5 @@
 /*
- * The device page's server half: the device registry (moved from
- * the devices slice registry (01-refactor: this file was server/backend/devices/device_registry.ts)) plus its four route groups —
+ * The device page's routes, in four groups —
  * the list page (`/`, `/devices/`, `/api/devices`), the device connection
  * WS (`/device`), the device pages (`/d/*`) and the viewer WS
  * (`/d/:id/ws`). The groups stay separate Elysia plugins (their derive /

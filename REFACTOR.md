@@ -15,7 +15,7 @@ server/
 ├─ core/                       # entity-agnostic infrastructure
 │  ├─ app.ts                   # composition: createServices → buildApp → discoverPages → mountRoutes → listen → start hooks
 │  ├─ contracts.ts             # PageModule, MenuContribution, PageServices, ServerConfig, capabilities
-│  ├─ registry.ts              # discoverPages / mountRoutes / getMenu / assertPageModule / capability map
+│  ├─ registry.ts              # discoverPages / mountRoutes / assertPageModule / capability map
 │  ├─ services.ts              # db, auth, publish, config, frontend, capabilities
 │  ├─ live_routes.ts           # /dashboards/ws shared live feed (consumed by 3 pages → core)
 │  ├─ runtime.ts               # (was backend/contracts.ts) Socket/Publish/WsData/topics/event
