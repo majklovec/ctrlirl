@@ -215,6 +215,36 @@ export interface MdnsAdvertiserOptions {
 	onAdvertise?: (ts: number) => void;
 }
 
+/** A best-effort mDNS background run: one socket, one refresh timer and the
+ * guard that makes `stop` idempotent — held jointly by the advertiser and
+ * the browser (their start/stop dance is the same). */
+interface MdnsRun {
+	socket: dgram.Socket | undefined;
+	timer: ReturnType<typeof setInterval> | undefined;
+	stopped: boolean;
+}
+
+const newMdnsRun = (): MdnsRun => ({
+	socket: undefined,
+	timer: undefined,
+	stopped: false,
+});
+
+/** The idempotent stop half of a run: clears the refresh timer and closes
+ * the socket. */
+const mdnsStop = (run: MdnsRun): void => {
+	if (run.stopped) return;
+	run.stopped = true;
+	if (run.timer) clearInterval(run.timer);
+	if (run.socket) {
+		try {
+			run.socket.close();
+		} catch {
+			/* already closed */
+		}
+	}
+};
+
 /**
  * Advertise `instance` under `service`: re-broadcast PTR/SRV/TXT on each
  * refresh and answer PTR queries for the service type. Best-effort — socket
@@ -223,9 +253,7 @@ export interface MdnsAdvertiserOptions {
 export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 	const udpPort = opts.udpPort ?? MDNS_PORT_DEFAULT;
 	if (opts.dryRun) return () => {};
-	let socket: dgram.Socket | undefined;
-	let timer: ReturnType<typeof setInterval> | undefined;
-	let stopped = false;
+	const run = newMdnsRun();
 	try {
 		const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
 		const instanceName = `${mdnsInstanceLabel(opts.instance)}.${opts.service}`;
@@ -263,7 +291,7 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 					const pkt = buildResponse();
 					if (pkt)
 						s.send(pkt, rinfo.port, rinfo.address, (e) => {
-							if (e && !stopped)
+							if (e && !run.stopped)
 								log.warn(`advertiser reply failed: ${e.message}`);
 						});
 					return;
@@ -278,7 +306,7 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 			/* best-effort */
 		}
 		s.bind(udpPort, () => {
-			if (stopped) return;
+			if (run.stopped) return;
 			try {
 				s.addMembership(MDNS_ADDR);
 			} catch {
@@ -289,32 +317,22 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 				if (!pkt) return;
 				const ts = Date.now();
 				s.send(pkt, udpPort, MDNS_ADDR, (e) => {
-					if (e && !stopped) log.warn(`advertise send failed: ${e.message}`);
+					if (e && !run.stopped)
+						log.warn(`advertise send failed: ${e.message}`);
 				});
 				opts.onAdvertise?.(ts);
 			};
 			tick();
 			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
 			// silently stop the refresh (the record would expire).
-			timer = setInterval(tick, MDNS_REFRESH_MS);
+			run.timer = setInterval(tick, MDNS_REFRESH_MS);
 			log.info(`advertising ${instanceName} every ${MDNS_REFRESH_MS}ms`);
 		});
-		socket = s;
+		run.socket = s;
 	} catch (e) {
 		log.warn(`advertiser failed to start: ${String(e)}`);
 	}
-	const stop = (): void => {
-		if (stopped) return;
-		stopped = true;
-		if (timer) clearInterval(timer);
-		if (socket) {
-			try {
-				socket.close();
-			} catch {
-				/* already closed */
-			}
-		}
-	};
+	const stop = (): void => mdnsStop(run);
 	return stop;
 }
 
@@ -347,13 +365,11 @@ export interface MdnsBrowserOptions {
 export function startMdnsBrowser(opts: MdnsBrowserOptions): () => void {
 	const udpPort = opts.udpPort ?? MDNS_PORT_DEFAULT;
 	if (opts.dryRun) return () => {};
-	let socket: dgram.Socket | undefined;
-	let timer: ReturnType<typeof setInterval> | undefined;
-	let stopped = false;
+	const run = newMdnsRun();
 	try {
 		const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
 		s.on("error", (e) => {
-			if (!stopped) log.warn(`browser socket error: ${e.message}`);
+			if (!run.stopped) log.warn(`browser socket error: ${e.message}`);
 			stop();
 		});
 		s.on("message", (msg) => {
@@ -391,34 +407,23 @@ export function startMdnsBrowser(opts: MdnsBrowserOptions): () => void {
 			/* membership unavailable — remote hosts can still answer */
 		}
 		s.bind(udpPort, () => {
-			if (stopped) return;
+			if (run.stopped) return;
 			const tick = (): void => {
 				s.send(buildPtrQuery(opts.service), udpPort, MDNS_ADDR, (e) => {
-					if (e && !stopped) log.warn(`query send failed: ${e.message}`);
+					if (e && !run.stopped) log.warn(`query send failed: ${e.message}`);
 				});
 			};
 			tick();
 			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
 			// silently stop the refresh queries.
-			timer = setInterval(tick, MDNS_REFRESH_MS);
+			run.timer = setInterval(tick, MDNS_REFRESH_MS);
 			log.info(`browsing ${opts.service}`);
 		});
-		socket = s;
+		run.socket = s;
 	} catch (e) {
 		log.warn(`browser failed to start: ${String(e)}`);
 	}
-	const stop = (): void => {
-		if (stopped) return;
-		stopped = true;
-		if (timer) clearInterval(timer);
-		if (socket) {
-			try {
-				socket.close();
-			} catch {
-				/* already closed */
-			}
-		}
-	};
+	const stop = (): void => mdnsStop(run);
 	return stop;
 }
 

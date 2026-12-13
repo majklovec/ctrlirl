@@ -292,8 +292,9 @@ describe("module registries", () => {
 	});
 
 	test("backend registry discovers by directory scan + compiled-binary manifest, no per-module imports", () => {
+		// The discovery lives in registry_modules.ts; registry.ts is the facade.
 		const src = readFileSync(
-			join(import.meta.dir, "..", "shared", "registry.ts"),
+			join(import.meta.dir, "..", "shared", "registry_modules.ts"),
 			"utf8",
 		);
 		expect(src).not.toMatch(/modules\/[\w-]+\/backend/);

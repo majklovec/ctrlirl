@@ -5,7 +5,7 @@
  * stamped in via `extraLabels`) and its own registry to text; only the
  * server speaks Prometheus — devices push JSON snapshots.
  */
-import type { MetricSample } from "./types";
+import type { HistogramSample, MetricSample, SummarySample } from "./types";
 
 /** Escape a label VALUE: `\`, `"`, `\n` per the exposition spec. */
 export function escapeLabel(value: string): string {
@@ -35,6 +35,17 @@ function labelString(labels: Record<string, string>): string {
 		.join(",")}}`;
 }
 
+/** The `_sum`/`_count` lines a histogram's and a summary's share. */
+function totalsLines(
+	sample: HistogramSample | SummarySample,
+	labels: Record<string, string>,
+): string[] {
+	return [
+		`${sample.name}_sum${labelString(labels)} ${String(sample.sum)}`,
+		`${sample.name}_count${labelString(labels)} ${String(sample.count)}`,
+	];
+}
+
 /**
  * Render one sample as exposition lines, ending with a trailing newline.
  *
@@ -62,24 +73,14 @@ export function renderSample(
 				out.push(
 					`${sample.name}_bucket${labelString({ ...labels, le: renderLe(bucket.le) })} ${String(bucket.count)}`,
 				);
-			out.push(
-				`${sample.name}_sum${labelString(labels)} ${String(sample.sum)}`,
-			);
-			out.push(
-				`${sample.name}_count${labelString(labels)} ${String(sample.count)}`,
-			);
+			out.push(...totalsLines(sample, labels));
 			break;
 		case "summary":
 			for (const q of sample.quantiles)
 				out.push(
 					`${sample.name}${labelString({ ...labels, quantile: String(q.q) })} ${String(q.value)}`,
 				);
-			out.push(
-				`${sample.name}_sum${labelString(labels)} ${String(sample.sum)}`,
-			);
-			out.push(
-				`${sample.name}_count${labelString(labels)} ${String(sample.count)}`,
-			);
+			out.push(...totalsLines(sample, labels));
 			break;
 	}
 	return `${out.join("\n")}\n`;

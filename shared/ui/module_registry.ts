@@ -15,14 +15,14 @@
  */
 import m from "mithril";
 import MANIFEST from "../../generated/modules.frontend";
-import { registerLogWording } from "../log_messages";
-import type { DeviceSummary, Status } from "../contracts/wire";
-import { type DeviceCard, setFrontendEventSink } from "./device/store";
 import type {
 	DeviceSummaryColumn,
 	FrontendModule,
 	FrontendRegistration,
 } from "../contracts/frontend_module";
+import type { DeviceSummary, Status } from "../contracts/wire";
+import { registerLogWording } from "../log_messages";
+import { type DeviceCard, setFrontendEventSink } from "./device/store";
 
 const isRegistration = (mod: unknown): mod is FrontendRegistration =>
 	typeof mod === "object" &&
@@ -51,23 +51,27 @@ export function frontendModulesForStatus(status: Status): FrontendModule[] {
 	return FRONTEND_MODULES.filter((mod) => mod.available?.(status) ?? true);
 }
 
-export function deviceSummaryColumnsFor(
-	device: DeviceSummary,
+/** Every module-declared device summary column, deduped by id and ordered;
+ * `available` filters the set (undefined keeps every definition). */
+function collectDeviceSummaryColumns(
+	available?: (column: DeviceSummaryColumn) => boolean,
 ): DeviceSummaryColumn[] {
 	const columns = new Map<string, DeviceSummaryColumn>();
 	for (const module of FRONTEND_MODULES)
 		for (const column of module.deviceSummaryColumns ?? [])
-			if (column.available(device) && !columns.has(column.id))
+			if ((!available || available(column)) && !columns.has(column.id))
 				columns.set(column.id, column);
 	return [...columns.values()].sort((left, right) => left.order - right.order);
 }
 
+export function deviceSummaryColumnsFor(
+	device: DeviceSummary,
+): DeviceSummaryColumn[] {
+	return collectDeviceSummaryColumns((column) => column.available(device));
+}
+
 export function deviceSummaryColumnDefinitions(): DeviceSummaryColumn[] {
-	const columns = new Map<string, DeviceSummaryColumn>();
-	for (const module of FRONTEND_MODULES)
-		for (const column of module.deviceSummaryColumns ?? [])
-			if (!columns.has(column.id)) columns.set(column.id, column);
-	return [...columns.values()].sort((left, right) => left.order - right.order);
+	return collectDeviceSummaryColumns();
 }
 
 export function moduleCards(status: Status): m.Vnode[] {

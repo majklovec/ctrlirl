@@ -182,11 +182,8 @@ export function optionalRatList(
 	p: Params,
 	key = "allowedModes",
 ): string[] | undefined {
-	const v = p[key];
+	const v = optionalStringList(p, key);
 	if (v === undefined) return undefined;
-	if (!Array.isArray(v) || !v.every((x) => typeof x === "string")) {
-		throw new ApiError(`${key} must be an array of strings`);
-	}
 	for (const rat of v) {
 		if (!(RAT_MODES as readonly string[]).includes(rat))
 			throw new ApiError(
