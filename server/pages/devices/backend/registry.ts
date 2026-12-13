@@ -489,23 +489,17 @@ export function createDevices({
 		...Object.assign({}, ...d.liveSummary.values()),
 	});
 
+	/** The list order: online devices first, then by id. */
+	const listOrder = (a: DeviceSummary, b: DeviceSummary): number =>
+		Number(b.online) - Number(a.online) || a.id.localeCompare(b.id);
+
 	/** Device list scoped to one user's assignments. */
 	function summaries(project: string): DeviceSummary[] {
 		return [...devices.values()]
 			.filter((d) => projectOf(d) === project)
 			.map(deviceSummary)
-			.sort(
-				(a, b) =>
-					Number(b.online) - Number(a.online) || a.id.localeCompare(b.id),
-			);
+			.sort(listOrder);
 	}
-
-	/** The set of projects with at least one registered device. */
-	const deviceProjects = (): string[] => {
-		const projects = new Set<string>();
-		for (const d of devices.values()) projects.add(projectOf(d));
-		return [...projects];
-	};
 
 	// The per-device push cadence (2 s stats × N devices + 30 s status) would
 	// flood the dashboard feed with a full-list re-broadcast even when nothing
@@ -531,25 +525,43 @@ export function createDevices({
 	let lastListsFingerprint = "";
 	let listPublishedAt = 0;
 
-	/** One stable fingerprint over every project's current list. */
-	const listsFingerprint = (): string =>
-		deviceProjects()
+	interface ProjectList {
+		list: DeviceSummary[];
+		fingerprint: string;
+	}
+
+	/** Every project's current list with its fingerprint, from one pass over
+	 * the devices; the projects are in the order their first device is in. */
+	function currentLists(): Map<string, ProjectList> {
+		const byProject = Map.groupBy(devices.values(), projectOf);
+		const lists = new Map<string, ProjectList>();
+		for (const [project, members] of byProject) {
+			const list = members.map(deviceSummary).sort(listOrder);
+			lists.set(project, { list, fingerprint: stableFingerprint(list) });
+		}
+		return lists;
+	}
+
+	/** One stable fingerprint over every project's list. */
+	const listsFingerprint = (lists: Map<string, ProjectList>): string =>
+		[...lists.keys()]
 			.sort()
-			.map((p) => `${p}:${stableFingerprint(summaries(p))}`)
+			.map((project) => `${project}:${lists.get(project)?.fingerprint}`)
 			.join("|");
 
-	function publishDeviceListNow(): void {
+	/** Publish the lists that differ from what their project last heard. */
+	function publishLists(lists: Map<string, ProjectList>): void {
 		listPublishedAt = Date.now();
-		lastListsFingerprint = listsFingerprint();
+		lastListsFingerprint = listsFingerprint(lists);
 		// Publish per project so each client only hears about its own devices.
-		for (const project of deviceProjects()) {
-			const list = summaries(project);
-			const fingerprint = stableFingerprint(list);
+		for (const [project, { list, fingerprint }] of lists) {
 			if (listFingerprints.get(project) === fingerprint) continue;
 			listFingerprints.set(project, fingerprint);
 			publish(devicesTopic(project), event("devices.changed", list));
 		}
 	}
+
+	const publishDeviceListNow = (): void => publishLists(currentLists());
 
 	/** Re-broadcast the per-project lists to the live-feed subscribers; each
 	 * is identical to what the pages fetch from /api/devices. Throttled to at
@@ -559,8 +571,9 @@ export function createDevices({
 	function publishDeviceList(immediate = false): void {
 		const now = Date.now();
 		if (!immediate && now - listPublishedAt < LIST_TICK_MS) return;
-		if (immediate || listsFingerprint() !== lastListsFingerprint)
-			publishDeviceListNow();
+		const lists = currentLists();
+		if (immediate || listsFingerprint(lists) !== lastListsFingerprint)
+			publishLists(lists);
 	}
 
 	/** Device connection (`/device`): authenticate and describe the socket context. */
