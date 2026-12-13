@@ -17,9 +17,7 @@ const DMI_PLACEHOLDERS = new Set([
 
 export class LinuxGenericSystemInfo extends LinuxSystemInfoProvider {
 	async getBoardInfo(): Promise<BoardInfo> {
-		const dt = (await this.readFileSafe("/proc/device-tree/model"))
-			?.replace(/\0/g, "")
-			.trim();
+		const dt = await this.dtsModel();
 		const dmi = (await this.readFileSafe("/sys/class/dmi/id/sys_vendor"))
 			?.trim()
 			.replace(/\0/g, "")

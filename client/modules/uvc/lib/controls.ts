@@ -38,6 +38,46 @@ export interface ControlSpec {
 	/** The control fields, in payload order. */
 	fields: ControlFieldSpec[];
 }
+/** The standard request lists the catalogue repeats most: a control declares
+ * which requests it answers, and most share the same combination. */
+const STD_ALL: number[] = [
+	REQUEST.SET_CUR,
+	REQUEST.GET_CUR,
+	REQUEST.GET_MIN,
+	REQUEST.GET_MAX,
+	REQUEST.GET_RES,
+	REQUEST.GET_INFO,
+	REQUEST.GET_DEF,
+];
+const GET_ALL: number[] = [
+	REQUEST.GET_CUR,
+	REQUEST.GET_MIN,
+	REQUEST.GET_MAX,
+	REQUEST.GET_RES,
+	REQUEST.GET_INFO,
+	REQUEST.GET_DEF,
+];
+const REQ_SET_CUR: number[] = [REQUEST.SET_CUR];
+const SET_OR_GET_INFO_DEF: number[] = [
+	REQUEST.SET_CUR,
+	REQUEST.GET_CUR,
+	REQUEST.GET_INFO,
+	REQUEST.GET_DEF,
+];
+const SET_OR_GET_INFO: number[] = [
+	REQUEST.SET_CUR,
+	REQUEST.GET_CUR,
+	REQUEST.GET_INFO,
+];
+const GET_CUR_OR_INFO: number[] = [REQUEST.GET_CUR, REQUEST.GET_INFO];
+const SET_GET_RES_INFO_DEF: number[] = [
+	REQUEST.SET_CUR,
+	REQUEST.GET_CUR,
+	REQUEST.GET_RES,
+	REQUEST.GET_INFO,
+	REQUEST.GET_DEF,
+];
+
 const CONTROLS: Record<string, ControlSpec> = {
 	// still_image_trigger: {
 	//   description: `This control notifies the device to begin sending still-image data over the relevant isochronous or bulk pipe. A dedicated still-image bulk pipe is only used for method 3 of still image capture. This control shall only be set while streaming is occurring, and the hardware shall reset it to the "Normal Operation" mode after the still image has been sent. This control is only required if the device supports method 2 or method 3 of still-image retrieval. See section 2.4.2.4 "Still Image Capture". `,
@@ -72,13 +112,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.AE_MODE_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: SET_GET_RES_INFO_DEF,
 		fields: [
 			{
 				name: "bAutoExposureMode",
@@ -102,7 +136,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.AE_PRIORITY_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [REQUEST.SET_CUR, REQUEST.GET_CUR, REQUEST.GET_INFO],
+		requests: SET_OR_GET_INFO,
 		fields: [
 			{
 				name: "bAutoExposurePriority",
@@ -120,15 +154,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.EXPOSURE_TIME_ABSOLUTE_CONTROL,
 		type: "CT",
 		wLength: 4,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "dwExposureTimeAbsolute",
@@ -146,15 +173,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.FOCUS_ABSOLUTE_CONTROL,
 		type: "CT",
 		wLength: 2,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "wFocusAbsolute",
@@ -172,15 +192,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.ZOOM_ABSOLUTE_CONTROL,
 		type: "CT",
 		wLength: 2,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "wObjectiveFocalLength",
@@ -197,15 +210,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.PANTILT_ABSOLUTE_CONTROL,
 		type: "CT",
 		wLength: 8,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "dwPanAbsolute",
@@ -231,12 +237,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.FOCUS_AUTO_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: SET_OR_GET_INFO_DEF,
 		fields: [
 			{
 				name: "bFocusAuto",
@@ -255,7 +256,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.SCANNING_MODE_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [REQUEST.SET_CUR, REQUEST.GET_CUR, REQUEST.GET_INFO],
+		requests: SET_OR_GET_INFO,
 		fields: [
 			{
 				name: "bScanningMode",
@@ -277,7 +278,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.EXPOSURE_TIME_RELATIVE_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [REQUEST.SET_CUR, REQUEST.GET_CUR, REQUEST.GET_INFO],
+		requests: SET_OR_GET_INFO,
 		fields: [
 			{
 				name: "bExposureTimeRelative",
@@ -300,15 +301,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.FOCUS_RELATIVE_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "bFocusRelative",
@@ -337,15 +330,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.IRIS_ABSOLUTE_CONTROL,
 		type: "CT",
 		wLength: 2,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "wIrisAbsolute",
@@ -362,7 +348,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.IRIS_RELATIVE_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [REQUEST.SET_CUR, REQUEST.GET_CUR, REQUEST.GET_INFO],
+		requests: SET_OR_GET_INFO,
 		fields: [
 			{
 				name: "bIrisRelative",
@@ -385,15 +371,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.ZOOM_RELATIVE_CONTROL,
 		type: "CT",
 		wLength: 3,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "bZoom",
@@ -433,15 +411,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.PANTILT_RELATIVE_CONTROL,
 		type: "CT",
 		wLength: 4,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "bPanRelative",
@@ -491,15 +461,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.ROLL_ABSOLUTE_CONTROL,
 		type: "CT",
 		wLength: 2,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "wRollAbsolute",
@@ -517,15 +480,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.ROLL_RELATIVE_CONTROL,
 		type: "CT",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "bRollRelative",
@@ -555,8 +510,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: CT.PRIVACY_CONTROL,
 		type: "CT",
 		wLength: 1,
-		requests: [REQUEST.GET_CUR, REQUEST.GET_INFO],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_CUR_OR_INFO,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "bPrivacy",
@@ -582,12 +537,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.POWER_LINE_FREQUENCY_CONTROL,
 		type: "PU",
 		wLength: 1,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: SET_OR_GET_INFO_DEF,
 		fields: [
 			{
 				name: "bPowerLineFrequency",
@@ -610,15 +560,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.HUE_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "wHue",
@@ -636,15 +579,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.WHITE_BALANCE_COMPONENT_CONTROL,
 		type: "PU",
 		wLength: 4,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "wWhiteBalanceBlue",
@@ -670,12 +606,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.WHITE_BALANCE_COMPONENT_AUTO_CONTROL,
 		type: "PU",
 		wLength: 1,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: SET_OR_GET_INFO_DEF,
 		fields: [
 			{
 				name: "bWhiteBalanceComponentAuto",
@@ -693,15 +624,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.DIGITAL_MULTIPLIER_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wMultiplierStep",
@@ -718,15 +641,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.DIGITAL_MULTIPLIER_LIMIT_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wMultiplierLimit",
@@ -744,12 +659,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.HUE_AUTO_CONTROL,
 		type: "PU",
 		wLength: 1,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: SET_OR_GET_INFO_DEF,
 		fields: [
 			{
 				name: "bHueAuto",
@@ -767,7 +677,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.ANALOG_VIDEO_STANDARD_CONTROL,
 		type: "PU",
 		wLength: 1,
-		requests: [REQUEST.GET_CUR, REQUEST.GET_INFO],
+		requests: GET_CUR_OR_INFO,
 		fields: [
 			{
 				name: "bVideoStandard",
@@ -792,7 +702,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.ANALOG_LOCK_STATUS_CONTROL,
 		type: "PU",
 		wLength: 1,
-		requests: [REQUEST.GET_CUR, REQUEST.GET_INFO],
+		requests: GET_CUR_OR_INFO,
 		fields: [
 			{
 				name: "bStatus",
@@ -813,15 +723,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.BRIGHTNESS_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wBrightness",
@@ -839,15 +741,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.CONTRAST_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wContrast",
@@ -865,15 +759,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.GAIN_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wGain",
@@ -891,15 +777,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.SATURATION_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wSaturation",
@@ -917,15 +795,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.SHARPNESS_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wSharpness",
@@ -943,15 +813,8 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.WHITE_BALANCE_TEMPERATURE_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
-		optional_requests: [REQUEST.SET_CUR],
+		requests: GET_ALL,
+		optional_requests: REQ_SET_CUR,
 		fields: [
 			{
 				name: "wWhiteBalanceTemperature",
@@ -969,15 +832,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.BACKLIGHT_COMPENSATION_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wBacklightCompensation",
@@ -995,12 +850,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.WHITE_BALANCE_TEMPERATURE_AUTO_CONTROL,
 		type: "PU",
 		wLength: 1,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: SET_OR_GET_INFO_DEF,
 		fields: [
 			{
 				name: "bWhiteBalanceTemperatureAuto",
@@ -1018,15 +868,7 @@ const CONTROLS: Record<string, ControlSpec> = {
 		selector: PU.GAMMA_CONTROL,
 		type: "PU",
 		wLength: 2,
-		requests: [
-			REQUEST.SET_CUR,
-			REQUEST.GET_CUR,
-			REQUEST.GET_MIN,
-			REQUEST.GET_MAX,
-			REQUEST.GET_RES,
-			REQUEST.GET_INFO,
-			REQUEST.GET_DEF,
-		],
+		requests: STD_ALL,
 		fields: [
 			{
 				name: "wGamma",

@@ -20,9 +20,7 @@ const RK3588_LABELS: Record<string, string> = {
 
 export class OrangePi5PlusSystemInfo extends LinuxSystemInfoProvider {
 	async getBoardInfo(): Promise<BoardInfo> {
-		const dt = (await this.readFileSafe("/proc/device-tree/model"))
-			?.replace(/\0/g, "")
-			.trim();
+		const dt = await this.dtsModel();
 		const ci = parseCpuinfo((await this.readFileSafe("/proc/cpuinfo")) ?? "");
 		const model = dt || ci.fields.Hardware || "Orange Pi 5 Plus";
 		return {

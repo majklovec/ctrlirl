@@ -30,9 +30,7 @@ export class RaspberryPiSystemInfo extends LinuxSystemInfoProvider {
 	}
 
 	async getBoardInfo(): Promise<BoardInfo> {
-		const dt = (await this.readFileSafe("/proc/device-tree/model"))
-			?.replace(/\0/g, "")
-			.trim();
+		const dt = await this.dtsModel();
 		const ci = parseCpuinfo((await this.readFileSafe("/proc/cpuinfo")) ?? "");
 		return {
 			model: dt || ci.fields.Model || "Raspberry Pi",

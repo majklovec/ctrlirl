@@ -285,53 +285,7 @@ export class SoftwareUpdateManager {
 			for await (const chunk of proc.stdout) {
 				const data = decoder.decode(chunk, { stream: true });
 				aptLog += data;
-				let sendUpdate = false;
-
-				// 1. Total package count
-				if (this.current.total === 0) {
-					const count = parseUpgradePackageCount(data);
-					if (count !== undefined) {
-						this.current.total = count;
-						sendUpdate = true;
-					}
-				}
-
-				// 2. Download progress
-				if (this.current.downloading !== this.current.total) {
-					const getMatch = data.match(/Get:(\d+)/);
-					if (getMatch) {
-						const i = parseInt(getMatch[1], 10);
-						if (i > this.current.downloading) {
-							this.current.downloading = Math.min(i, this.current.total);
-							sendUpdate = true;
-						}
-					}
-				}
-
-				// 3. Unpacking
-				const unpacking = data.match(/Unpacking /g);
-				if (unpacking) {
-					this.current.downloading = this.current.total;
-					this.current.unpacking += unpacking.length;
-					this.current.unpacking = Math.min(
-						this.current.unpacking,
-						this.current.total,
-					);
-					sendUpdate = true;
-				}
-
-				// 4. Setting up
-				const settingUp = data.match(/Setting up /g);
-				if (settingUp) {
-					this.current.setting_up += settingUp.length;
-					this.current.setting_up = Math.min(
-						this.current.setting_up,
-						this.current.total,
-					);
-					sendUpdate = true;
-				}
-
-				if (sendUpdate) this.broadcast();
+				if (this.feedProgress(data)) this.broadcast();
 			}
 		} catch {
 			/* the child ended mid-stream; fall through to the exit code */
@@ -361,6 +315,60 @@ export class SoftwareUpdateManager {
 			if (rebootAfterUpgrade) this.opts.delegates.spawnReboot();
 			this.opts.delegates.exit(0);
 		}
+	}
+
+	/** Feed one stdout chunk into the progress counters (apt emits the
+	 * milestones in order: total → downloads → unpacking → setting up);
+	 * returns whether the frame changed and must be broadcast. */
+	private feedProgress(data: string): boolean {
+		if (!this.current) return false;
+		let sendUpdate = false;
+
+		// 1. Total package count
+		if (this.current.total === 0) {
+			const count = parseUpgradePackageCount(data);
+			if (count !== undefined) {
+				this.current.total = count;
+				sendUpdate = true;
+			}
+		}
+
+		// 2. Download progress
+		if (this.current.downloading !== this.current.total) {
+			const getMatch = data.match(/Get:(\d+)/);
+			if (getMatch) {
+				const i = parseInt(getMatch[1], 10);
+				if (i > this.current.downloading) {
+					this.current.downloading = Math.min(i, this.current.total);
+					sendUpdate = true;
+				}
+			}
+		}
+
+		// 3. Unpacking
+		const unpacking = data.match(/Unpacking /g);
+		if (unpacking) {
+			this.current.downloading = this.current.total;
+			this.current.unpacking += unpacking.length;
+			this.current.unpacking = Math.min(
+				this.current.unpacking,
+				this.current.total,
+			);
+			sendUpdate = true;
+		}
+
+		// 4. Setting up
+		const settingUp = data.match(/Setting up /g);
+		if (settingUp) {
+			this.current.setting_up += settingUp.length;
+			this.current.setting_up = Math.min(
+				this.current.setting_up,
+				this.current.total,
+			);
+			sendUpdate = true;
+		}
+
+		return sendUpdate;
 	}
 
 	/** Broadcast the live frame (the backend wires this to `update.progress`). */

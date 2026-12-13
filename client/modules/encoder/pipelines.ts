@@ -7,7 +7,7 @@
  * A pipeline's id is its path relative to PIPELINES_DIR, e.g.
  * "generic/x264_superfast_720p" or "author/repo/name" for imported repos.
  */
-import type { Dirent } from "node:fs";
+import type { Dirent, Stats } from "node:fs";
 import {
 	mkdir,
 	readdir,
@@ -48,15 +48,22 @@ export function pipelinePath(
 	return { root, path };
 }
 
+/** stat the resolved pipeline path, throwing the shared 404 unless it is a
+ * regular file. */
+async function existingPipeline(id: string, path: string): Promise<Stats> {
+	const info = await stat(path).catch(() => null);
+	if (info === null || !info.isFile())
+		throw new ApiError(`Pipeline not found: ${id}`, 404);
+	return info;
+}
+
 /** The pipeline file's content; 404 when it does not exist. */
 export async function readPipelineFile(
 	id: string,
 	pipelinesDir: string,
 ): Promise<string> {
 	const { path } = pipelinePath(id, pipelinesDir);
-	const info = await stat(path).catch(() => null);
-	if (info === null || !info.isFile())
-		throw new ApiError(`Pipeline not found: ${id}`, 404);
+	await existingPipeline(id, path);
 	return readFile(path, "utf8");
 }
 
@@ -82,9 +89,7 @@ export async function updatePipelineFile(
 	pipelinesDir: string,
 ): Promise<{ id: string }> {
 	const { path } = pipelinePath(id, pipelinesDir);
-	const info = await stat(path).catch(() => null);
-	if (info === null || !info.isFile())
-		throw new ApiError(`Pipeline not found: ${id}`, 404);
+	await existingPipeline(id, path);
 	const text = validatePipelineContent(id, content);
 	await writeFile(path, text, "utf8");
 	return { id };
@@ -96,9 +101,7 @@ export async function deletePipelineFile(
 	pipelinesDir: string,
 ): Promise<{ id: string }> {
 	const { path } = pipelinePath(id, pipelinesDir);
-	const info = await stat(path).catch(() => null);
-	if (info === null || !info.isFile())
-		throw new ApiError(`Pipeline not found: ${id}`, 404);
+	await existingPipeline(id, path);
 	await rm(path);
 	// Drop the now-empty directory chain (e.g. a repo's last pipeline).
 	let dir = dirname(path);

@@ -37,6 +37,14 @@ export abstract class LinuxSystemInfoProvider {
 	abstract getCpuInfo(): Promise<Omit<CpuInfo, "overallLoad" | "loadPerCore">>;
 	abstract getTemperatures(): Promise<TemperatureSensor[]>;
 
+	/** The device-tree model string (board name), NULs stripped; undefined
+	 * when the file is absent. */
+	protected async dtsModel(): Promise<string | undefined> {
+		return (await this.readFileSafe("/proc/device-tree/model"))
+			?.replace(/\0/g, "")
+			.trim();
+	}
+
 	// ---- Subclasses MAY override ----
 	protected async getThrottlingState(): Promise<ThrottlingState | undefined> {
 		return undefined;
@@ -364,8 +372,13 @@ export abstract class LinuxSystemInfoProvider {
 		return out;
 	}
 
-	protected async getFanSpeeds(): Promise<FanSpeed[]> {
-		const out: FanSpeed[] = [];
+	/** Walk the hwmon sysfs entries: for every `hwmon*` chip, every entry
+	 * matching `pattern` with a readable value, call `onEntry` with the chip
+	 * name, the match and the raw file content. */
+	protected async walkHwmon(
+		pattern: RegExp,
+		onEntry: (chip: string, m: RegExpExecArray, raw: string) => void,
+	): Promise<void> {
 		const hwmons = (await listDir("/sys/class/hwmon")).filter((x) =>
 			/^hwmon\d+$/.test(x),
 		);
@@ -374,39 +387,31 @@ export abstract class LinuxSystemInfoProvider {
 			const chip = (await readFileSafe(`${base}/name`))?.trim() ?? hw;
 			const entries = await listDir(base);
 			for (const e of entries) {
-				const m = /^fan(\d+)_input$/.exec(e);
+				const m = pattern.exec(e);
 				if (!m) continue;
 				const raw = await readFileSafe(`${base}/${e}`);
 				if (!raw) continue;
-				const rpm = parseInt(raw, 10);
-				if (Number.isFinite(rpm)) out.push({ name: `${chip}:fan${m[1]}`, rpm });
+				onEntry(chip, m, raw);
 			}
 		}
+	}
+
+	protected async getFanSpeeds(): Promise<FanSpeed[]> {
+		const out: FanSpeed[] = [];
+		await this.walkHwmon(/^fan(\d+)_input$/, (chip, m, raw) => {
+			const rpm = parseInt(raw, 10);
+			if (Number.isFinite(rpm)) out.push({ name: `${chip}:fan${m[1]}`, rpm });
+		});
 		return out;
 	}
 
 	protected async getVoltages(): Promise<Voltage[]> {
 		const out: Voltage[] = [];
-		const hwmons = (await listDir("/sys/class/hwmon")).filter((x) =>
-			/^hwmon\d+$/.test(x),
-		);
-		for (const hw of hwmons) {
-			const base = `/sys/class/hwmon/${hw}`;
-			const chip = (await readFileSafe(`${base}/name`))?.trim() ?? hw;
-			const entries = await listDir(base);
-			for (const e of entries) {
-				const m = /^in(\d+)_input$/.exec(e);
-				if (!m) continue;
-				const raw = await readFileSafe(`${base}/${e}`);
-				if (!raw) continue;
-				const mv = parseInt(raw, 10);
-				if (Number.isFinite(mv))
-					out.push({
-						name: `${chip}:in${m[1]}`,
-						volts: Math.round(mv) / 1000,
-					});
-			}
-		}
+		await this.walkHwmon(/^in(\d+)_input$/, (chip, m, raw) => {
+			const mv = parseInt(raw, 10);
+			if (Number.isFinite(mv))
+				out.push({ name: `${chip}:in${m[1]}`, volts: Math.round(mv) / 1000 });
+		});
 		return out;
 	}
 
