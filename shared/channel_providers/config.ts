@@ -20,6 +20,16 @@ export const STATS_PLATFORMS: readonly ChannelPlatform[] = [
 	"kick",
 ];
 
+/** The spec of a platform and a handle, both taken as given. */
+export const channelSpec = (platform: string, channel: string): string =>
+	`${platform}:${channel}`;
+
+/** The spec of a channel definition, taken as given. */
+export const definitionSpec = (def: {
+	platform: string;
+	channel: string;
+}): string => channelSpec(def.platform, def.channel);
+
 /** Normalize one channel value per platform (YouTube keeps its case —
  * handles like `@Creator` are case-sensitive there; the rest lowercase). */
 export function normalizeChannel(
@@ -36,7 +46,7 @@ export function channelSpecFor(
 	value: string | undefined,
 ): string | null {
 	const channel = normalizeChannel(platform, value);
-	return channel ? `${platform}:${channel}` : null;
+	return channel ? channelSpec(platform, channel) : null;
 }
 
 /** One project-global channel definition (a row of the `project_channels`
@@ -98,7 +108,7 @@ export function definitionSpecs(
 		const platform = typeof def?.platform === "string" ? def.platform : "";
 		const handle = typeof def?.channel === "string" ? def.channel.trim() : "";
 		if (!platform || !handle) continue;
-		const spec = `${platform}:${handle}`;
+		const spec = channelSpec(platform, handle);
 		if (seen.has(spec)) continue;
 		seen.add(spec);
 		out.push(spec);

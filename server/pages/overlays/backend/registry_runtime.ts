@@ -4,6 +4,7 @@
  * variables, trigger events, read the live-map history — plus the uplink
  * its WebSocket sends when an event goes on air.
  */
+import { channelSpec } from "../../../../shared/channel_providers/config";
 import { ApiError } from "../../../../shared/params";
 import { parseVariableValueInput, type Variable } from "../overlay";
 import {
@@ -207,7 +208,7 @@ export function createOverlayRuntime(
 			const specs = new Set<string>();
 			for (const { platform, channel } of projectChannels?.list(project) ??
 				[]) {
-				if (platform && channel) specs.add(`${platform}:${channel}`);
+				if (platform && channel) specs.add(channelSpec(platform, channel));
 			}
 			return [...specs];
 		},

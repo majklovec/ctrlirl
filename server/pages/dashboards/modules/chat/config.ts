@@ -8,6 +8,7 @@
 import {
 	CHANNEL_PLATFORMS,
 	type ChannelPlatform,
+	channelSpec,
 } from "../../../../../shared/channel_providers/config";
 
 /** The chat platforms (the shared channel vocabulary). */
@@ -148,7 +149,7 @@ export function chatSpecsFromConfig(
 ): (string | null)[] {
 	return CHAT_PLATFORMS.map((platform) => {
 		const name = platformChannel(platform, config);
-		return name ? `${platform}:${name}` : null;
+		return name ? channelSpec(platform, name) : null;
 	});
 }
 

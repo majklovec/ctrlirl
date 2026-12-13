@@ -8,6 +8,7 @@
  * capability) — syncing the recorder's tracked set with them.
  */
 import { Elysia } from "elysia";
+import { definitionSpec } from "../../../../shared/channel_providers/config";
 import { apiGuard } from "../../../core/api";
 import {
 	authenticatedHandler,
@@ -42,9 +43,7 @@ export function mountStatisticsRoutes(
 	/** The request's project's channel definitions as provider specs
 	 * (`<platform>:<channel>`), with the recorder synced to that set. */
 	const channelsOf = (projectId: string): string[] => {
-		const specs = projectChannels
-			.list(projectId)
-			.map((c) => `${c.platform}:${c.channel}`);
+		const specs = projectChannels.list(projectId).map(definitionSpec);
 		store.sync(specs);
 		return specs;
 	};

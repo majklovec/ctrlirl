@@ -4,6 +4,7 @@
  * widget hubs and is announced on the project's live topic. The editor's
  * REST API over it is dash_api.ts; widget_input.ts parses what it is sent.
  */
+import { definitionSpec } from "../../../../shared/channel_providers/config";
 import type {
 	ServerDashboard,
 	ServerDashboardWidget,
@@ -134,9 +135,7 @@ export function createDashboards({
 
 	/** A project's channel definitions as hub specs (`<platform>:<channel>`). */
 	const specChannelsOf = (project: string): readonly string[] =>
-		(projectChannels?.list(project) ?? []).map(
-			(c) => `${c.platform}:${c.channel}`,
-		);
+		(projectChannels?.list(project) ?? []).map(definitionSpec);
 
 	/** Re-sync the channel hubs with the persisted dashboards (their channels
 	 * come from the projects' global channel definitions) and push the fresh
