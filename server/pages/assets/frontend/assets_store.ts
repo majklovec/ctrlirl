@@ -77,7 +77,6 @@ export const state = {
 	uploading: 0,
 	modal: null as ModalState,
 	modalValue: "",
-	modalFolders: null as FolderNode[] | null,
 	/** The in-app item being dragged (tree node or file row), if any. */
 	dragging: null as { kind: "folder" | "file"; id: string } | null,
 	/** The file row currently being dragged (dimmed while dragging). */
@@ -160,10 +159,6 @@ const findLoadedFolder = (id: string): FolderNode | null => {
 		if (Array.isArray(c)) for (const f of c) if (f.id === id) return f;
 	return null;
 };
-
-/** The folder currently on the keyboard focus line. */
-export const focusedFolder = (): FolderNode | null =>
-	state.focusId ? findLoadedFolder(state.focusId) : null;
 
 /** The page registers its toast here so store-level failures surface. */
 export const feedback = {
@@ -281,7 +276,7 @@ export function loadFiles(
 }
 
 /** Drop the file-list cache and refetch (retry button, post-mutation). */
-export function refreshFiles(folderId: string): void {
+function refreshFiles(folderId: string): void {
 	state.fileCache.delete(folderId);
 	loadFiles(folderId, { useCache: false });
 }
@@ -487,44 +482,6 @@ export async function deleteFile(file: AssetFile): Promise<boolean> {
 		notifyError(err);
 		return false;
 	}
-}
-
-/* ------------------------------------------------------------------ *
- *  Move-target picker (modal)
- * ------------------------------------------------------------------ */
-
-/** Every folder of the user, minus `excluded` and its descendants. */
-export async function loadMoveTargets(
-	excludedId: string | null,
-): Promise<FolderNode[]> {
-	state.modalFolders = null;
-	m.redraw();
-	let body: { folders: FolderNode[] } | null = null;
-	try {
-		body = await apiJson<{ folders: FolderNode[] }>("/api/assets/folders/all");
-	} catch (err) {
-		if (handleAuth(err)) return [];
-		console.error("GET /api/assets/folders/all:", err);
-	}
-	const all = body?.folders ?? [];
-	if (!excludedId) {
-		state.modalFolders = all;
-		m.redraw();
-		return all;
-	}
-	const blocked = new Set<string>([excludedId]);
-	let grew = true;
-	while (grew) {
-		grew = false;
-		for (const f of all)
-			if (f.parentId && blocked.has(f.parentId) && !blocked.has(f.id)) {
-				blocked.add(f.id);
-				grew = true;
-			}
-	}
-	state.modalFolders = all.filter((f) => !blocked.has(f.id));
-	m.redraw();
-	return state.modalFolders;
 }
 
 /** The currently selected folder object. */

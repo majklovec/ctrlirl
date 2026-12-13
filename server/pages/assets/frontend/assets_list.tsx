@@ -650,7 +650,7 @@ async function moveFileToFolder(
 }
 
 /* ------------------------------------------------------------------ *
- *  Modals (new folder / rename folder / move picker)
+ *  Modals (new folder / rename folder)
  * ------------------------------------------------------------------ */
 
 function openNewFolder(parentId: string): void {
