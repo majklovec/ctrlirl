@@ -3,15 +3,16 @@
  * `RunOpts` so the raw command log (and a test `fake`, if injected) is
  * observable from one place.
  */
-import type { InstallProvider } from "../provider";
+
 import type { RunOpts } from "../host";
-import { packagesProvider } from "./packages";
-import { overlayProvider } from "./overlay";
-import { udevProvider } from "./udev";
-import { sysctlProvider } from "./sysctl";
+import type { InstallProvider } from "../provider";
 import { firewallProvider } from "./firewall";
-import { systemdProvider } from "./systemd";
 import { hooksProvider } from "./hooks";
+import { overlayProvider } from "./overlay";
+import { packagesProvider } from "./packages";
+import { sysctlProvider } from "./sysctl";
+import { systemdProvider } from "./systemd";
+import { udevProvider } from "./udev";
 
 export function realProviderBundle(runOpts: RunOpts = {}): InstallProvider[] {
 	return [

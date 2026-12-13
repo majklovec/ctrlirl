@@ -6,8 +6,8 @@ import type {
 	InstallState,
 	ModuleInstallSpec,
 } from "../../shared/install/types";
-import { emptyModuleState } from "./state";
 import type { ModuleCtx, ProviderOpts } from "./provider";
+import { emptyModuleState } from "./state";
 
 export function makeCtx(
 	role: string,

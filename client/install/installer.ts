@@ -134,6 +134,17 @@ async function runStep(
 	return res.lines;
 }
 
+/** The provider options shared by every module of an install/uninstall run
+ * (the per-module `installDir` overrides the empty placeholder). */
+function baseProviderOpts(opts: InstallOpts): ProviderOpts {
+	return {
+		installDir: "",
+		installDeps: opts.installDeps ?? false,
+		purge: opts.purge ?? false,
+		root: opts.root ?? stateRoot(),
+	};
+}
+
 /**
  * Install every module in `plan`. Persists state after each module. On a
  * module failure, rolls back that module's applied steps and re-throws as an
@@ -145,12 +156,7 @@ export async function installPlan(
 ): Promise<InstallResult> {
 	const state = await loadState(plan.role);
 	state.board = plan.board;
-	const baseOpts: ProviderOpts = {
-		installDir: "",
-		installDeps: opts.installDeps ?? false,
-		purge: opts.purge ?? false,
-		root: opts.root ?? stateRoot(),
-	};
+	const baseOpts = baseProviderOpts(opts);
 	const results: ModuleResult[] = [];
 	for (const mod of plan.ordered) {
 		const entryBefore = state.modules[mod.name];
@@ -208,12 +214,7 @@ export async function uninstallRole(
 	opts: InstallOpts,
 ): Promise<InstallResult> {
 	const state = await loadState(role);
-	const baseOpts: ProviderOpts = {
-		installDir: "",
-		installDeps: opts.installDeps ?? false,
-		purge: opts.purge ?? false,
-		root: opts.root ?? stateRoot(),
-	};
+	const baseOpts = baseProviderOpts(opts);
 	const results: ModuleResult[] = [];
 	// Reverse of the install order; only modules that have a state entry.
 	const order = reverseOrder(plan).ordered.filter((m) => state.modules[m.name]);

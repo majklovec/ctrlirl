@@ -41,6 +41,16 @@ const needLogin = (req: Request): Response | undefined =>
 		? Response.redirect("/login/", 302)
 		: undefined;
 
+/** The canonical-URL wrapper for the fixed page routes: `/name` 308s to
+ * `/name/`, and only the trailing-slash form renders. */
+const slashGuarded =
+	(handler: (req: Request) => Response) =>
+	({ request }: { request: Request }): Response => {
+		const path = new URL(request.url).pathname;
+		if (!path.endsWith("/")) return Response.redirect(`${path}/`, 308);
+		return handler(request);
+	};
+
 export function devicePagesPlugin(frontend: Frontend) {
 	return (
 		new Elysia({ name: "device-api-pages" })
@@ -56,21 +66,20 @@ export function devicePagesPlugin(frontend: Frontend) {
 					frontend.assets.get(path.slice("/assets/".length)),
 				);
 			})
-			.get("/settings", ({ request }) =>
-				new URL(request.url).pathname.endsWith("/")
-					? (needLogin(request) ?? frontend.htmlResponse("settings"))
-					: Response.redirect("/settings/", 308),
+			.get(
+				"/settings",
+				slashGuarded(
+					(req) => needLogin(req) ?? frontend.htmlResponse("settings"),
+				),
 			)
-			.get("/setup", ({ request }) =>
-				new URL(request.url).pathname.endsWith("/")
-					? (needLogin(request) ?? frontend.htmlResponse("setup"))
-					: Response.redirect("/setup/", 308),
+			.get(
+				"/setup",
+				slashGuarded((req) => needLogin(req) ?? frontend.htmlResponse("setup")),
 			)
 			// Web login (single local account)
-			.get("/login", ({ request }) =>
-				new URL(request.url).pathname.endsWith("/")
-					? frontend.htmlResponse("signin")
-					: Response.redirect("/login/", 308),
+			.get(
+				"/login",
+				slashGuarded(() => frontend.htmlResponse("signin")),
 			)
 			.post("/login", ({ request }) => loginRoute(request))
 			.post("/logout", ({ request }) => logoutRoute(request))

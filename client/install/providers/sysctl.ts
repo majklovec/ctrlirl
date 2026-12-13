@@ -4,20 +4,21 @@
  * previous value of each key. Reversible: remove the file, restore recorded
  * prev values, re-apply. Never touches `/etc/sysctl.conf` (handoff §9.2).
  */
-import type {
-	DryArtifact,
-	InstallProvider,
-	ModuleCtx,
-	StepKey,
-	ProviderResult,
-} from "../provider";
+
 import {
+	type RunOpts,
 	removeHostFile,
 	resolvePath,
 	run,
 	writeManagedFile,
-	type RunOpts,
 } from "../host";
+import type {
+	DryArtifact,
+	InstallProvider,
+	ModuleCtx,
+	ProviderResult,
+	StepKey,
+} from "../provider";
 
 const confPath = (module: string): string =>
 	`/etc/sysctl.d/90-ctrlirl-${module}.conf`;

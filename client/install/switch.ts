@@ -7,11 +7,13 @@
  * modules).
  */
 import type { RoleDefinition } from "../../shared/contracts/roles";
-import type { ModuleInstallSpec } from "../../shared/install/types";
+import type {
+	InstallPlan,
+	ModuleInstallSpec,
+} from "../../shared/install/types";
+import { type InstallOpts, installPlan, uninstallRole } from "./installer";
 import { buildPlan } from "./plan";
-import { installPlan, uninstallRole, type InstallOpts } from "./installer";
 import { loadState, saveState } from "./state";
-import type { InstallPlan } from "../../shared/install/types";
 
 /** Deterministic identity for a resolved spec (deep, key-order independent). */
 export function specsEqual(
@@ -88,7 +90,7 @@ export async function switchRole(
 	const unchangedSet = new Set(unchanged);
 
 	const oldState = await loadState(oldRole);
-	let newState = await loadState(newRole);
+	const newState = await loadState(newRole);
 
 	// 1. Tear down everything old that is not shared.
 	const tearPlan: InstallPlan = filterPlan(oldPlan, unchanged);

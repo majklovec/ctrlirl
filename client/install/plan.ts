@@ -4,15 +4,16 @@
  * apply module-dependency ordering. Pure aside from reading the spec files —
  * no host mutation, so it's safe under dry-run and in tests.
  */
-import { installModuleRoot } from "../../shared/paths";
+
+import type { RoleDefinition } from "../../shared/contracts/roles";
+import { type BoardId, detectBoardId } from "../../shared/install/board";
 import { loadInstallSpec } from "../../shared/install/load";
-import { detectBoardId, type BoardId } from "../../shared/install/board";
 import type {
 	InstallPlan,
 	ModuleInstallSpec,
 	ModulePlan,
 } from "../../shared/install/types";
-import type { RoleDefinition } from "../../shared/contracts/roles";
+import { installModuleRoot } from "../../shared/paths";
 import { orderByModuleDependencies } from "./ordering";
 
 /**

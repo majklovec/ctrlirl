@@ -10,13 +10,13 @@
  */
 import { join } from "node:path";
 import type { HookCommand } from "../../../shared/install/types";
-import { run, type RunOpts } from "../host";
+import { type RunOpts, run } from "../host";
 import type {
 	DryArtifact,
 	InstallProvider,
 	ModuleCtx,
-	StepKey,
 	ProviderResult,
+	StepKey,
 } from "../provider";
 
 export function hooksProvider(runOpts: RunOpts = {}): InstallProvider {

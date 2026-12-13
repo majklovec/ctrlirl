@@ -23,6 +23,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { dirname, join, normalize, sep } from "node:path";
+import { type RunOpts, run } from "../host";
 import type {
 	DryArtifact,
 	InstallProvider,
@@ -30,7 +31,7 @@ import type {
 	ProviderResult,
 	StepKey,
 } from "../provider";
-import { run, type RunOpts } from "../host";
+import { forEachStagedOverlayFile, walkFiles } from "./walk_tree";
 
 /** Paths the overlay must never write by default (handoff §14.4). */
 export const PROTECTED_PREFIXES = [
@@ -89,10 +90,7 @@ const toHostRel = (absPath: string, root: string): string => {
 
 async function overlayDryInstall(ctx: ModuleCtx): Promise<DryArtifact[]> {
 	const out: DryArtifact[] = [];
-	const stage = join(ctx.opts.installDir, "overlay");
-	for (const rel of (await listStage(stage)).sort()) {
-		const hostRel = `/${rel}`;
-		const content = await readFile(join(stage, rel), "utf8");
+	await forEachStagedOverlayFile(ctx, async (hostRel, content, rel) => {
 		const { readFile: rf } = await import("node:fs/promises");
 		const destFull = join(ctx.opts.root, rel);
 		const existing = await rf(destFull, "utf8").catch(
@@ -106,7 +104,7 @@ async function overlayDryInstall(ctx: ModuleCtx): Promise<DryArtifact[]> {
 			target: hostRel,
 			detail,
 		});
-	}
+	});
 	return out;
 }
 
@@ -118,7 +116,7 @@ async function overlayInstall(
 	let any = false;
 	const stage = join(ctx.opts.installDir, "overlay");
 	const stageReal = await realpath(stage).catch((): string | null => null);
-	for (const rel of (await listStage(stage)).sort()) {
+	for (const rel of (await walkFiles(stage)).sort()) {
 		const hostRel = `/${rel}`;
 		// Traversal defense on the destination path.
 		if (normalize(hostRel).includes(".."))
@@ -224,21 +222,4 @@ async function overlayUninstall(
 	}
 	ctx.state.overlayDirs = [];
 	return { changed: any, lines: any ? ["    - overlay file(s) removed"] : [] };
-}
-
-/** Recursively list file paths (relative to `dir`) under the stage dir. */
-async function listStage(dir: string): Promise<string[]> {
-	const out: string[] = [];
-	const walk = async (d: string, rel: string): Promise<void> => {
-		const entries = await readdir(d, { withFileTypes: true }).catch(
-			(): [] => [],
-		);
-		for (const e of entries) {
-			const subRel = rel ? `${rel}/${e.name}` : e.name;
-			if (e.isDirectory()) await walk(join(d, e.name), subRel);
-			else out.push(subRel);
-		}
-	};
-	await walk(dir, "");
-	return out;
 }

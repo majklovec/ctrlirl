@@ -5,13 +5,14 @@
  * caller decides how to surface `lines` / `skipped` / `error` (console for
  * the CLI, event-log entries for the web UI).
  */
+
+import { type BoardId, detectBoardId } from "../../shared/install/board";
 import { ROLES } from "../../shared/registry";
-import { detectBoardId, type BoardId } from "../../shared/install/board";
-import type { InstallProvider, StepKey } from "./provider";
-import { buildPlan } from "./plan";
-import { installPlan } from "./installer";
-import { loadState } from "./state";
 import { isRoot } from "./host";
+import { installPlan } from "./installer";
+import { buildPlan } from "./plan";
+import type { InstallProvider, StepKey } from "./provider";
+import { loadState } from "./state";
 
 export interface AutoInstallOpts {
 	providers: InstallProvider[];

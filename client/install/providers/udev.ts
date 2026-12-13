@@ -10,21 +10,22 @@
  *  - skip-if-identical: no write, no reload, no trigger for that rule;
  *  - uninstall removes the recorded files and reloads only if ≥1 was removed.
  */
+
+import { rm } from "node:fs/promises";
 import {
 	fileExists,
+	type RunOpts,
 	readHostFile,
 	resolvePath,
 	run,
 	writeManagedFile,
-	type RunOpts,
 } from "../host";
-import { rm } from "node:fs/promises";
 import type {
 	DryArtifact,
 	InstallProvider,
 	ModuleCtx,
-	StepKey,
 	ProviderResult,
+	StepKey,
 } from "../provider";
 
 const RULES_DIR = "/etc/udev/rules.d";

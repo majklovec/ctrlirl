@@ -4,13 +4,13 @@
  * which packages *we* added (`packagesAdded`); `--purge` (or a rollback) removes
  * exactly those and never touches pre-existing packages.
  */
-import { run, type RunOpts } from "../host";
+import { type RunOpts, run } from "../host";
 import type {
 	DryArtifact,
 	InstallProvider,
 	ModuleCtx,
-	StepKey,
 	ProviderResult,
+	StepKey,
 } from "../provider";
 
 export function packagesProvider(runOpts: RunOpts = {}): InstallProvider {

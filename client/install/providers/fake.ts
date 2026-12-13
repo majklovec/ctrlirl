@@ -7,7 +7,7 @@
  * and reversal. The overlay is driven by real files staged under
  * `installDir/overlay/…` (mirrored onto the destination root).
  */
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type {
 	DryArtifact,
@@ -17,6 +17,7 @@ import type {
 	StepKey,
 } from "../provider";
 import { hookArgsDetail, hookParts } from "./hooks";
+import { forEachStagedOverlayFile } from "./walk_tree";
 
 export interface FakeLog {
 	calls: string[];
@@ -49,22 +50,6 @@ async function writeIfChanged(
 	if (existing === content) return false;
 	await writeFile(full, content);
 	return true;
-}
-
-async function listRel(dir: string): Promise<string[]> {
-	const out: string[] = [];
-	const walk = async (d: string, rel: string): Promise<void> => {
-		const entries = await readdir(d, { withFileTypes: true }).catch(
-			(): [] => [],
-		);
-		for (const e of entries) {
-			const subRel = rel ? `${rel}/${e.name}` : e.name;
-			if (e.isDirectory()) await walk(join(d, e.name), subRel);
-			else out.push(subRel);
-		}
-	};
-	await walk(dir, "");
-	return out;
 }
 
 const countLines = (s: string): number => (s ? s.split("\n").length : 0);
@@ -128,10 +113,7 @@ export function fakeOverlay(log: FakeLog): InstallProvider {
 			if (step === "overlayInstall") {
 				const lines: string[] = [];
 				let any = false;
-				const stage = join(ctx.opts.installDir, "overlay");
-				for (const rel of (await listRel(stage)).sort()) {
-					const hostRel = `/${rel}`;
-					const content = await readFile(join(stage, rel), "utf8");
+				await forEachStagedOverlayFile(ctx, async (hostRel, content) => {
 					const recordPath = abs(ctx, hostRel);
 					const changed = await writeIfChanged(ctx, hostRel, content);
 					if (!s.overlayFiles.includes(recordPath))
@@ -140,7 +122,7 @@ export function fakeOverlay(log: FakeLog): InstallProvider {
 						`    ${changed ? "+" : "~"} ${recordPath}  (${changed ? "write" : "unchanged, skip"})`,
 					);
 					any = true;
-				}
+				});
 				ctx.transient.overlayChanged = any;
 				return { changed: any, lines };
 			}
@@ -169,11 +151,8 @@ export function fakeOverlay(log: FakeLog): InstallProvider {
 					target: f,
 				}));
 			// install dry-run: walk the staged overlay tree, comparing to the dest.
-			const stage = join(ctx.opts.installDir, "overlay");
 			const out: DryArtifact[] = [];
-			for (const rel of (await listRel(stage)).sort()) {
-				const hostRel = `/${rel}`;
-				const content = await readFile(join(stage, rel), "utf8");
+			await forEachStagedOverlayFile(ctx, async (hostRel, content) => {
 				const destFull = abs(ctx, hostRel);
 				const existing = await readFile(destFull, "utf8").catch(
 					(): string | null => null,
@@ -183,7 +162,7 @@ export function fakeOverlay(log: FakeLog): InstallProvider {
 					target: hostRel,
 					detail: existing === content ? "unchanged, skip" : "write",
 				});
-			}
+			});
 			return out;
 		},
 	);
