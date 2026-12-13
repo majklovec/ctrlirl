@@ -24,9 +24,9 @@ import {
 	optionalStringList,
 	requireString,
 } from "../../../shared/params";
-import type { ModuleCore } from "../../backend/module_core";
 import { ROLES } from "../../../shared/registry";
 import { roleServesModule } from "../../../shared/roles";
+import type { ModuleCore } from "../../backend/module_core";
 import log from "./log";
 import {
 	bindRouting,

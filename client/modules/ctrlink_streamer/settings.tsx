@@ -56,6 +56,155 @@ async function save(ctx: ModuleContext): Promise<void> {
 	ctx.note(t("set.saved"));
 }
 
+/** The transport tuning fields: prefix length, MTU, keepalive,
+ * WS port and the announce token. Kept as its own builder so the settings
+ * form reads as one field per row. */
+function tuningFields(): m.Children {
+	return (
+		<>
+			<Field
+				key="prefix"
+				label={t("dev.mstream.prefix")}
+				control={
+					<Input
+						target={draft}
+						prop="prefixLength"
+						name="prefixLength"
+						type="number"
+						min={0}
+						max={32}
+					/>
+				}
+			/>
+			<Field
+				key="mtu"
+				label={t("dev.mstream.mtu")}
+				control={
+					<Input
+						target={draft}
+						prop="mtu"
+						name="mtu"
+						type="number"
+						min={1}
+						max={65535}
+					/>
+				}
+			/>
+			<Field
+				key="keepalive"
+				label={t("dev.mstream.keepalive")}
+				control={
+					<Input
+						target={draft}
+						prop="keepaliveIntervalMs"
+						name="keepaliveIntervalMs"
+						type="number"
+						min={1}
+					/>
+				}
+			/>
+			<Field
+				key="wsport"
+				label={t("dev.mstream.ws_port")}
+				control={
+					<Input
+						target={draft}
+						prop="wsPort"
+						name="wsPort"
+						type="number"
+						min={1}
+						max={65535}
+					/>
+				}
+			/>
+			<Field
+				key="token"
+				label={t("dev.mstream.announce_token")}
+				control={
+					<Input
+						target={draft}
+						prop="announceToken"
+						name="announceToken"
+						type="text"
+						placeholder="—"
+					/>
+				}
+			/>
+		</>
+	);
+}
+
+/** The auto-uplink checkbox plus its warning paragraph (keyed in both
+ * branches — see the note in the form). */
+function autoupFields(): m.Children {
+	return (
+		<>
+			<CheckField
+				key="autoup"
+				label={t("dev.mstream.autoup")}
+				control={
+					<Checkbox
+						target={draft}
+						prop="autoRegisterUplink"
+						name="autoRegisterUplink"
+					/>
+				}
+			/>
+			{/* Every Form child here is keyed, so the conditional must stay
+	                    keyed in both branches: `cond && <keyed>` leaves a keyless `false`
+	                    hole in the array, and a mixed fragment throws in Mithril 2.3.
+	                    Use a keyed empty fragment for the hidden branch. */}
+			{draft.autoRegisterUplink ? (
+				m.fragment({ key: "autoup-warn" }, [])
+			) : (
+				<p key="autoup-warn" class="muted">
+					{t("dev.mstream.autoup_off_warn")}
+				</p>
+			)}
+		</>
+	);
+}
+
+/** The runtime fields: status file path and log level. */
+function runtimeFields(): m.Children {
+	return (
+		<>
+			<Field
+				key="statusfile"
+				label={t("dev.mstream.status_file")}
+				control={
+					<Input
+						target={draft}
+						prop="runtimeStatusFile"
+						name="runtimeStatusFile"
+						placeholder="/tmp/ctrlink-status.json"
+					/>
+				}
+			/>
+			<Field
+				key="loglevel"
+				label={t("dev.mstream.log_level")}
+				control={
+					<select
+						name="logLevel"
+						value={draft.logLevel}
+						onchange={(e: Event) => {
+							draft.logLevel = (e.target as HTMLSelectElement).value;
+							m.redraw();
+						}}
+					>
+						{["trace", "debug", "info", "warn", "error"].map((l) => (
+							<option key={l} value={l}>
+								{l}
+							</option>
+						))}
+					</select>
+				}
+			/>
+		</>
+	);
+}
+
 const def: ModuleDef = {
 	id: "ctrlink_streamer",
 	titleKey: "dev.card.ctrlink_streamer",
@@ -80,128 +229,9 @@ const def: ModuleDef = {
 	render: (ctx) => {
 		return (
 			<Form onSubmit={() => void save(ctx)}>
-				<Field
-					key="prefix"
-					label={t("dev.mstream.prefix")}
-					control={
-						<Input
-							target={draft}
-							prop="prefixLength"
-							name="prefixLength"
-							type="number"
-							min={0}
-							max={32}
-						/>
-					}
-				/>
-				<Field
-					key="mtu"
-					label={t("dev.mstream.mtu")}
-					control={
-						<Input
-							target={draft}
-							prop="mtu"
-							name="mtu"
-							type="number"
-							min={1}
-							max={65535}
-						/>
-					}
-				/>
-				<Field
-					key="keepalive"
-					label={t("dev.mstream.keepalive")}
-					control={
-						<Input
-							target={draft}
-							prop="keepaliveIntervalMs"
-							name="keepaliveIntervalMs"
-							type="number"
-							min={1}
-						/>
-					}
-				/>
-				<Field
-					key="wsport"
-					label={t("dev.mstream.ws_port")}
-					control={
-						<Input
-							target={draft}
-							prop="wsPort"
-							name="wsPort"
-							type="number"
-							min={1}
-							max={65535}
-						/>
-					}
-				/>
-				<Field
-					key="token"
-					label={t("dev.mstream.announce_token")}
-					control={
-						<Input
-							target={draft}
-							prop="announceToken"
-							name="announceToken"
-							type="text"
-							placeholder="—"
-						/>
-					}
-				/>
-				<CheckField
-					key="autoup"
-					label={t("dev.mstream.autoup")}
-					control={
-						<Checkbox
-							target={draft}
-							prop="autoRegisterUplink"
-							name="autoRegisterUplink"
-						/>
-					}
-				/>
-				{/* Every Form child here is keyed, so the conditional must stay
-                    keyed in both branches: `cond && <keyed>` leaves a keyless `false`
-                    hole in the array, and a mixed fragment throws in Mithril 2.3.
-                    Use a keyed empty fragment for the hidden branch. */}
-				{draft.autoRegisterUplink ? (
-					m.fragment({ key: "autoup-warn" }, [])
-				) : (
-					<p key="autoup-warn" class="muted">
-						{t("dev.mstream.autoup_off_warn")}
-					</p>
-				)}
-				<Field
-					key="statusfile"
-					label={t("dev.mstream.status_file")}
-					control={
-						<Input
-							target={draft}
-							prop="runtimeStatusFile"
-							name="runtimeStatusFile"
-							placeholder="/tmp/ctrlink-status.json"
-						/>
-					}
-				/>
-				<Field
-					key="loglevel"
-					label={t("dev.mstream.log_level")}
-					control={
-						<select
-							name="logLevel"
-							value={draft.logLevel}
-							onchange={(e: Event) => {
-								draft.logLevel = (e.target as HTMLSelectElement).value;
-								m.redraw();
-							}}
-						>
-							{["trace", "debug", "info", "warn", "error"].map((l) => (
-								<option key={l} value={l}>
-									{l}
-								</option>
-							))}
-						</select>
-					}
-				/>
+				{tuningFields()}
+				{autoupFields()}
+				{runtimeFields()}
 				<Actions key="actions">
 					<Button type="submit" label={t("set.save")} disabled={ctx.busy} />
 				</Actions>

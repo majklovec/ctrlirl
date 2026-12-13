@@ -1,9 +1,9 @@
+import { isPlainObject } from "../../../shared/util";
 import {
 	SRTLA_CUSTOM_SERVICE,
 	srtlaService,
 	srtlaServiceForUrl,
 } from "./services";
-import { isPlainObject } from "../../../shared/util";
 
 export interface OutputMetadata {
 	service: string;

@@ -89,11 +89,84 @@ const ctrlinkRelayModule: FrontendModule = {
 	component: () => <Card>{ctrlinkCardBody(card)}</Card>,
 };
 
-function ctrlinkCardBody(host: DeviceCard): m.Children {
-	const s = ctrlinkRuntime(host);
-	// One row per shared interface: name, its IP, UDP port, its negotiated
-	// link speed (same as the encoder's interfaces card), and the uplink mark
-	// (protocol.md §1), colored by up/down state.
+/** The encoders this relay reached (discovery + live WS state): one tag each
+ * with the control-channel dot, the discovery methods that found it and the
+ * last-heartbeat age. Hidden entirely when no encoder has been seen. */
+function encoderLinks(s: CtrlinkRuntimeStatus): m.Children {
+	const encs = s.encoders ?? [];
+	if (encs.length === 0) return null;
+	return (
+		<p class="encoder-links">
+			<span class="muted">{t("dev.ctrlink.encoders")}</span>
+			<span class="encoder-links-list">
+				{encs.map((enc) => {
+					// Per-protocol last-discovery, in a stable
+					// order (object key order is not guaranteed).
+					const via = (["udp", "mdns", "control-server"] as const)
+						.flatMap((method) => {
+							const at = enc.discoveredAt?.[method];
+							return at === undefined
+								? []
+								: [[method, at] as [typeof method, number]];
+						})
+						.map(
+							([method, at]) =>
+								`${t(DISCOVERY_METHOD_KEYS[method])} ${since(at)}`,
+						)
+						.join(" · ");
+					return (
+						<span
+							class={`encoder-link${enc.connected ? " is-on" : ""}`}
+							key={`enc:${enc.id}`}
+							title={
+								enc.connected
+									? t("dev.ctrlink.encoder_connected")
+									: t("dev.ctrlink.encoder_offline")
+							}
+						>
+							<span class="ws-dot" aria-hidden="true" />
+							{enc.id}
+							{via ? (
+								<small class="muted enc-via">
+									{`${t("dev.ctrlink.via")} ${via}`}
+								</small>
+							) : null}
+							{enc.lastSeen ? (
+								<small class="muted"> · {since(enc.lastSeen)}</small>
+							) : null}
+						</span>
+					);
+				})}
+			</span>
+		</p>
+	);
+}
+
+/** How recently we announced ourselves on each path (mDNS / UDP / WS control
+ * channel). A live path keeps a fresh timestamp. */
+function announceTimes(s: CtrlinkRuntimeStatus): m.Children {
+	return (
+		<p class="muted announce-times">
+			{t("dev.ctrlink.last_self_announce")}:{" "}
+			<span title={t("dev.ctrlink.last_mdns")}>
+				{t("dev.ctrlink.last_mdns")} {since(s.lastMdnsAnnounceAt)}
+			</span>
+			{" · "}
+			<span title={t("dev.ctrlink.last_udp")}>
+				{t("dev.ctrlink.last_udp")} {since(s.lastUdpAnnounceAt)}
+			</span>
+			{" · "}
+			<span title={t("dev.ctrlink.last_ws")}>
+				{t("dev.ctrlink.last_ws")} {since(s.lastWsAdvertiseAt)}
+			</span>
+		</p>
+	);
+}
+
+/** One row per shared interface: name, its IP, UDP port, its negotiated
+ * link speed (same as the encoder's interfaces card), and the uplink mark
+ * (protocol.md §1), colored by up/down state. */
+function ifaceTable(s: CtrlinkRuntimeStatus): m.Children {
 	const columns = [
 		{ key: "iface", header: t("dev.ctrlink.col_iface") },
 		{ key: "ip", header: t("dev.ctrlink.col_ip") },
@@ -106,6 +179,35 @@ function ctrlinkCardBody(host: DeviceCard): m.Children {
 		{ key: "uplink", header: t("dev.ctrlink.uplink") },
 	];
 	return (
+		<Table columns={columns} actions={false}>
+			{s.availableInterfaces.map((i) => (
+				<tr key={i.name}>
+					<td>{i.name}</td>
+					<td>{i.address || "—"}</td>
+					<td>{i.listenPort}</td>
+					<td className="num">
+						{i.rxBytesPerSec !== undefined || i.txBytesPerSec !== undefined ? (
+							<span
+								title={`↑ ${formatBitrate(
+									i.txBytesPerSec ?? 0,
+								)} · ↓ ${formatBitrate(i.rxBytesPerSec ?? 0)}`}
+							>
+								{formatBitrate((i.rxBytesPerSec ?? 0) + (i.txBytesPerSec ?? 0))}
+							</span>
+						) : (
+							"—"
+						)}
+					</td>
+					<td>{uplinkIcon(i.state)}</td>
+				</tr>
+			))}
+		</Table>
+	);
+}
+
+function ctrlinkCardBody(host: DeviceCard): m.Children {
+	const s = ctrlinkRuntime(host);
+	return (
 		<div class="ctrlink-relay">
 			<p class="status" data-state={s.connected ? "online" : "offline"}>
 				{s.connected
@@ -116,32 +218,7 @@ function ctrlinkCardBody(host: DeviceCard): m.Children {
 						})
 					: t("dev.ctrlink.status_idle")}
 			</p>
-			<Table columns={columns} actions={false}>
-				{s.availableInterfaces.map((i) => (
-					<tr key={i.name}>
-						<td>{i.name}</td>
-						<td>{i.address || "—"}</td>
-						<td>{i.listenPort}</td>
-						<td className="num">
-							{i.rxBytesPerSec !== undefined ||
-							i.txBytesPerSec !== undefined ? (
-								<span
-									title={`↑ ${formatBitrate(
-										i.txBytesPerSec ?? 0,
-									)} · ↓ ${formatBitrate(i.rxBytesPerSec ?? 0)}`}
-								>
-									{formatBitrate(
-										(i.rxBytesPerSec ?? 0) + (i.txBytesPerSec ?? 0),
-									)}
-								</span>
-							) : (
-								"—"
-							)}
-						</td>
-						<td>{uplinkIcon(i.state)}</td>
-					</tr>
-				))}
-			</Table>
+			{ifaceTable(s)}
 			{s.availableInterfaces.length === 0 ? (
 				<p class="muted">{t("dev.ctrlink.no_interfaces")}</p>
 			) : null}
@@ -163,75 +240,14 @@ function ctrlinkCardBody(host: DeviceCard): m.Children {
 			</p>
 			{/* How recently we announced ourselves on each path (mDNS / UDP /
 			 * WS control channel). A live path keeps a fresh timestamp. */}
-			<p class="muted announce-times">
-				{t("dev.ctrlink.last_self_announce")}:{" "}
-				<span title={t("dev.ctrlink.last_mdns")}>
-					{t("dev.ctrlink.last_mdns")} {since(s.lastMdnsAnnounceAt)}
-				</span>
-				{" · "}
-				<span title={t("dev.ctrlink.last_udp")}>
-					{t("dev.ctrlink.last_udp")} {since(s.lastUdpAnnounceAt)}
-				</span>
-				{" · "}
-				<span title={t("dev.ctrlink.last_ws")}>
-					{t("dev.ctrlink.last_ws")} {since(s.lastWsAdvertiseAt)}
-				</span>
-			</p>
+			{announceTimes(s)}
 			{/* The encoders this relay reached (discovery + live WS state). A
 			 * green dot = the control-channel WebSocket to that encoder is
 			 * open (protocol.md §3); the "via" tag = the discovery method(s)
 			 * (UDP announce / mDNS / control server) that found the encoder
 			 * plus the last-discovery time per path; the trailing "ago" is
 			 * the heartbeat (lastSeen). */}
-			{(() => {
-				const encs = s.encoders ?? [];
-				if (encs.length === 0) return null;
-				return (
-					<p class="encoder-links">
-						<span class="muted">{t("dev.ctrlink.encoders")}</span>
-						<span class="encoder-links-list">
-							{encs.map((enc) => {
-								// Per-protocol last-discovery, in a stable
-								// order (object key order is not guaranteed).
-								const via = (["udp", "mdns", "control-server"] as const)
-									.flatMap((method) => {
-										const at = enc.discoveredAt?.[method];
-										return at === undefined
-											? []
-											: [[method, at] as [typeof method, number]];
-									})
-									.map(
-										([method, at]) =>
-											`${t(DISCOVERY_METHOD_KEYS[method])} ${since(at)}`,
-									)
-									.join(" · ");
-								return (
-									<span
-										class={`encoder-link${enc.connected ? " is-on" : ""}`}
-										key={`enc:${enc.id}`}
-										title={
-											enc.connected
-												? t("dev.ctrlink.encoder_connected")
-												: t("dev.ctrlink.encoder_offline")
-										}
-									>
-										<span class="ws-dot" aria-hidden="true" />
-										{enc.id}
-										{via ? (
-											<small class="muted enc-via">
-												{`${t("dev.ctrlink.via")} ${via}`}
-											</small>
-										) : null}
-										{enc.lastSeen ? (
-											<small class="muted"> · {since(enc.lastSeen)}</small>
-										) : null}
-									</span>
-								);
-							})}
-						</span>
-					</p>
-				);
-			})()}
+			{encoderLinks(s)}
 			<Form onSubmit={() => ctrlinkStart(host)}>
 				<Actions>
 					<Button

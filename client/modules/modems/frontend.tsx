@@ -251,30 +251,19 @@ function setupDirty(state: ModemNetState): boolean {
 }
 
 /** The network / band-mode / APN setup form under the modem's action buttons. */
-function netSetupRow(host: DeviceCard, modem: ModemInfo): m.Vnode {
-	const state = netStateOf(modem.index);
+/** The setup form fields: network pick, APN, autoconfig/roaming, band and
+ * preferred-band picks. */
+function netSetupFields(state: ModemNetState, modem: ModemInfo): m.Children {
 	const options = state.networks.map((n): readonly [string, string] => [
 		n.plmnId,
 		`${n.operatorName ?? t("dev.network_unknown")} (${n.plmn}${n.accessTech ? ` · ${n.accessTech}` : ""} · ${n.status})`,
 	]);
-	const applyDisabled =
-		host.busy.has(`modem:modems.setup:${modem.index}`) ||
-		state.profileLoading ||
-		!setupDirty(state);
 	// Placeholder shown in the empty slot of the network select.
 	const placeholder = state.scanning
 		? t("dev.scan_running")
 		: state.networks.length
 			? t("dev.network_auto")
 			: t("dev.network_no_scan");
-	// One line of feedback for the scan: in-progress, failed, or empty.
-	let status: { text: string; cls: string } | undefined;
-	if (state.scanning) status = { text: t("dev.scan_running"), cls: "" };
-	else if (state.scanError)
-		status = {
-			text: state.scanError,
-			cls: state.networks.length ? "warn" : "error",
-		};
 	// The RATs the band-mode checkboxes offer — the modem's supported set,
 	// falling back to the full ladder when ModemManager reports none.
 	const rats = modem.supportedModes?.length
@@ -292,7 +281,7 @@ function netSetupRow(host: DeviceCard, modem: ModemInfo): m.Vnode {
 		m.redraw();
 	};
 	return (
-		<div class="net">
+		<>
 			<Field
 				label={t("dev.network")}
 				control={
@@ -352,6 +341,19 @@ function netSetupRow(host: DeviceCard, modem: ModemInfo): m.Vnode {
 				}
 			/>
 			<Break />
+			{bandFields(state, rats, toggleRat)}
+		</>
+	);
+}
+
+/** Band pick (one checkbox per supported RAT) and the preferred-band select. */
+function bandFields(
+	state: ModemNetState,
+	rats: string[],
+	toggleRat: (rat: string) => void,
+): m.Children {
+	return (
+		<>
 			<Field
 				label={t("dev.bands")}
 				control={
@@ -386,6 +388,27 @@ function netSetupRow(host: DeviceCard, modem: ModemInfo): m.Vnode {
 					</Select>
 				}
 			/>
+		</>
+	);
+}
+
+function netSetupRow(host: DeviceCard, modem: ModemInfo): m.Vnode {
+	const state = netStateOf(modem.index);
+	const applyDisabled =
+		host.busy.has(`modem:modems.setup:${modem.index}`) ||
+		state.profileLoading ||
+		!setupDirty(state);
+	// One line of feedback for the scan: in-progress, failed, or empty.
+	let status: { text: string; cls: string } | undefined;
+	if (state.scanning) status = { text: t("dev.scan_running"), cls: "" };
+	else if (state.scanError)
+		status = {
+			text: state.scanError,
+			cls: state.networks.length ? "warn" : "error",
+		};
+	return (
+		<div class="net">
+			{netSetupFields(state, modem)}
 			<Break />
 			<Actions>
 				<Button

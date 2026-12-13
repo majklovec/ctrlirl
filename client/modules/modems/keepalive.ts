@@ -9,9 +9,8 @@ import { cli, integer } from "../../../shared/args";
 import type { Emit } from "../../../shared/contracts/backend_module";
 import { errorMessage } from "../../../shared/util";
 import { sendKeepalive } from "./keepalive_udp";
-import type { ModemInfo, ModemKeepalive, ModemKeepaliveEvent } from "./types";
-
 import { log } from "./log_client";
+import type { ModemInfo, ModemKeepalive, ModemKeepaliveEvent } from "./types";
 export const KEEPALIVE_EVENT = "modems.keepalive";
 const {
 	"modem-keepalive-ms": KEEPALIVE_INTERVAL_MS,

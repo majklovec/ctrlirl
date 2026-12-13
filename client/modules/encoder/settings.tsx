@@ -199,6 +199,149 @@ async function deletePipeline(
 	ctx.note(t("set.pipeline_deleted", { id: pipeline.id }));
 }
 
+/** The grouped pipeline list: one collapsible group header per group with
+ * its rows below. Pipelines arrive sorted (group, name); the map keeps that
+ * order. */
+function pipelineRows(ctx: ModuleContext): m.Children[] {
+	const groups = new Map<string, Pipeline[]>();
+	for (const pipeline of state.pipelines) {
+		const list = groups.get(pipeline.group) ?? [];
+		list.push(pipeline);
+		groups.set(pipeline.group, list);
+	}
+	// Group header + rows as one flat list.
+	return state.pipelines.length === 0
+		? [<p class="muted">{t("set.pipelines_none")}</p>]
+		: [...groups.entries()].flatMap(([group, pipelines]): m.Children[] => {
+				const expanded = state.expandedGroups[group] === true;
+				return [
+					<div class="pipe-group">
+						<button
+							type="button"
+							class={"pipe-group-toggle" + (expanded ? " open" : "")}
+							aria-expanded={expanded}
+							disabled={ctx.busy}
+							title={t(expanded ? "set.group_collapse" : "set.group_expand")}
+							aria-label={
+								t(expanded ? "set.group_collapse" : "set.group_expand") +
+								" " +
+								group
+							}
+							onclick={() => toggleGroup(group)}
+						>
+							<Icon name="chevron" class="role-icon" />
+							<span class="pipe-group-name">{group}</span>
+							<Badge
+								text={t("set.pipeline_count", {
+									count: pipelines.length,
+								})}
+							/>
+						</button>
+						{expanded
+							? pipelines.map((pipeline) => (
+									<div class="pipeline-item">
+										<code title={pipeline.id}>{pipeline.name}</code>
+										<div class="dash-row-actions">
+											<IconLink
+												href={pipelineEditUrl(pipeline.id)}
+												label={t("set.pipeline_edit")}
+												icon={<Icon name="edit" class="role-icon" />}
+											/>
+											<IconButton
+												danger
+												label={t("set.pipeline_delete")}
+												icon={<Icon name="delete" class="role-icon" />}
+												disabled={ctx.busy}
+												onclick={() => void deletePipeline(ctx, pipeline)}
+											/>
+										</div>
+									</div>
+								))
+							: null}
+					</div>,
+				];
+			});
+}
+
+/** One card-head per repository: name, pipeline count and the
+ * update/remove actions. */
+function repositoryRows(ctx: ModuleContext): m.Children[] {
+	return state.repositories.length
+		? state.repositories.map((repository) => (
+				<div class="card-head">
+					<code>{repository}</code>
+					<div class="dash-row-actions">
+						<Badge
+							text={t("set.pipeline_count", {
+								count: state.counts[repository] ?? 0,
+							})}
+						/>
+						<IconButton
+							label={t("set.repo_update")}
+							icon={<Icon name="sync" class="role-icon" />}
+							disabled={ctx.busy}
+							onclick={() => void updateRepository(ctx, repository)}
+						/>
+						<IconButton
+							danger
+							label={t("ui.remove")}
+							icon={<Icon name="delete" class="role-icon" />}
+							disabled={ctx.busy}
+							onclick={() => void removeRepository(ctx, repository)}
+						/>
+					</div>
+				</div>
+			))
+		: [<p></p>];
+}
+
+/** The repositories card body: description, the add/update form and the
+ * per-repository rows. */
+function repositoriesSection(ctx: ModuleContext): m.Children[] {
+	return [
+		<p class="muted">{t("set.repos_desc")}</p>,
+		<Form onSubmit={() => void addRepository(ctx)}>
+			<Field
+				label={t("set.repo_field")}
+				control={
+					<Input
+						target={state}
+						prop="repository"
+						required={true}
+						pattern={REPO_PATTERN}
+						placeholder="author/repository"
+					/>
+				}
+			/>
+			<Break />
+			<Actions>
+				<Button label={t("set.repo_add")} type="submit" disabled={ctx.busy} />
+				<Button
+					label={t("set.repo_update_all")}
+					class="secondary"
+					onclick={() => void updateAllRepositories(ctx)}
+					disabled={ctx.busy}
+				/>
+			</Actions>
+		</Form>,
+		...repositoryRows(ctx),
+	];
+}
+
+/** The pipelines card body: description, the grouped rows and the
+ * new-pipeline link. */
+function pipelinesSection(ctx: ModuleContext): m.Children[] {
+	return [
+		<p class="muted">{t("set.pipelines_desc")}</p>,
+		...pipelineRows(ctx),
+		<div class="actions pipeline-new">
+			<a href={PIPELINE_NEW_URL} class="link-button secondary">
+				{t("set.pipeline_new")}
+			</a>
+		</div>,
+	];
+}
+
 export const def: ModuleDef = {
 	id: "encoder",
 	// selfCards: the module renders its own two titled cards ("Pipeline
@@ -213,144 +356,10 @@ export const def: ModuleDef = {
 		);
 		void loadPipelines(ctx);
 	},
-	render: (ctx) => {
-		// Pipelines arrive sorted (group, name); the map keeps that order.
-		const groups = new Map<string, Pipeline[]>();
-		for (const pipeline of state.pipelines) {
-			const list = groups.get(pipeline.group) ?? [];
-			list.push(pipeline);
-			groups.set(pipeline.group, list);
-		}
-		// Group header + rows as one flat list.
-		const pipelineRows: m.Children[] =
-			state.pipelines.length === 0
-				? [<p class="muted">{t("set.pipelines_none")}</p>]
-				: [...groups.entries()].flatMap(([group, pipelines]): m.Children[] => {
-						const expanded = state.expandedGroups[group] === true;
-						return [
-							<div class="pipe-group">
-								<button
-									type="button"
-									class={"pipe-group-toggle" + (expanded ? " open" : "")}
-									aria-expanded={expanded}
-									disabled={ctx.busy}
-									title={t(
-										expanded ? "set.group_collapse" : "set.group_expand",
-									)}
-									aria-label={
-										t(expanded ? "set.group_collapse" : "set.group_expand") +
-										" " +
-										group
-									}
-									onclick={() => toggleGroup(group)}
-								>
-									<Icon name="chevron" class="role-icon" />
-									<span class="pipe-group-name">{group}</span>
-									<Badge
-										text={t("set.pipeline_count", {
-											count: pipelines.length,
-										})}
-									/>
-								</button>
-								{expanded
-									? pipelines.map((pipeline) => (
-											<div class="pipeline-item">
-												<code title={pipeline.id}>{pipeline.name}</code>
-												<div class="dash-row-actions">
-													<IconLink
-														href={pipelineEditUrl(pipeline.id)}
-														label={t("set.pipeline_edit")}
-														icon={<Icon name="edit" class="role-icon" />}
-													/>
-													<IconButton
-														danger
-														label={t("set.pipeline_delete")}
-														icon={<Icon name="delete" class="role-icon" />}
-														disabled={ctx.busy}
-														onclick={() => void deletePipeline(ctx, pipeline)}
-													/>
-												</div>
-											</div>
-										))
-									: null}
-							</div>,
-						];
-					});
-		const repositoryRows: m.Children[] = state.repositories.length
-			? state.repositories.map((repository) => (
-					<div class="card-head">
-						<code>{repository}</code>
-						<div class="dash-row-actions">
-							<Badge
-								text={t("set.pipeline_count", {
-									count: state.counts[repository] ?? 0,
-								})}
-							/>
-							<IconButton
-								label={t("set.repo_update")}
-								icon={<Icon name="sync" class="role-icon" />}
-								disabled={ctx.busy}
-								onclick={() => void updateRepository(ctx, repository)}
-							/>
-							<IconButton
-								danger
-								label={t("ui.remove")}
-								icon={<Icon name="delete" class="role-icon" />}
-								disabled={ctx.busy}
-								onclick={() => void removeRepository(ctx, repository)}
-							/>
-						</div>
-					</div>
-				))
-			: [<p></p>];
-		const repositoriesChildren: m.Children[] = [
-			<p class="muted">{t("set.repos_desc")}</p>,
-			<Form onSubmit={() => void addRepository(ctx)}>
-				<Field
-					label={t("set.repo_field")}
-					control={
-						<Input
-							target={state}
-							prop="repository"
-							required={true}
-							pattern={REPO_PATTERN}
-							placeholder="author/repository"
-						/>
-					}
-				/>
-				<Break />
-				<Actions>
-					<Button label={t("set.repo_add")} type="submit" disabled={ctx.busy} />
-					<Button
-						label={t("set.repo_update_all")}
-						class="secondary"
-						disabled={ctx.busy}
-						onclick={() => void updateAllRepositories(ctx)}
-					/>
-				</Actions>
-			</Form>,
-			...repositoryRows,
-		];
-		const addPipelineElement: m.Children = (
-			<div class="actions pipeline-new">
-				<a href={PIPELINE_NEW_URL} class="link-button secondary">
-					{t("set.pipeline_new")}
-				</a>
-			</div>
-		);
-		const pipelinesChildren: m.Children[] = [
-			<p class="muted">{t("set.pipelines_desc")}</p>,
-			...pipelineRows,
-			addPipelineElement,
-		];
-		// Two cards of the module's own (selfCards): repositories and
-		// pipelines. Card passes its children unchanged inside <section>, so
-		// the flat arrays built above can be used as-is.
-		return [
-			m(Card, { title: t("set.repos") }, repositoriesChildren),
-			m(Card, { title: t("set.pipelines") }, pipelinesChildren),
-		];
-	},
+	render: (ctx) => [
+		m(Card, { title: t("set.repos") }, repositoriesSection(ctx)),
+		m(Card, { title: t("set.pipelines") }, pipelinesSection(ctx)),
+	],
 };
 
 export default def;

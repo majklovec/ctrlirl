@@ -9,7 +9,6 @@ import {
 } from "@ui/components/";
 import { t } from "@ui/i18n";
 import { inRange } from "@ui/util";
-// biome-ignore lint/correctness/noUnusedImports: Mithril JSX factory
 import m from "mithril";
 import type { ModuleSetupStep } from "../../../shared/contracts/frontend_module";
 import { attemptedSteps } from "../../../shared/setup_progress";
@@ -45,6 +44,164 @@ function bitratesValid(): boolean {
 	);
 }
 
+/** The video fields of the setup step: transport, pipeline and bitrates. */
+function videoSetupFields(
+	info: EncoderSetupInfo,
+	attempted: boolean,
+	invalidBitrate: boolean,
+): m.Children {
+	return (
+		<>
+			<Field
+				label={t("dev.field.output_transport")}
+				control={
+					<Select target={setupFields} prop="sink">
+						<Options
+							pairs={[
+								["srt", "SRT"],
+								["srtla", "SRTLA"],
+							]}
+						/>
+					</Select>
+				}
+			/>
+			<Field
+				label={t("dev.row.pipeline")}
+				required={true}
+				invalid={attempted && !setupFields.pipeline}
+				control={
+					<Select target={setupFields} prop="pipeline" required={true}>
+						<Options pairs={(info.pipelines ?? []).map((p) => [p.id, p.id])} />
+					</Select>
+				}
+			/>
+			<Field
+				label={t("dev.field.min_bitrate")}
+				required={true}
+				invalid={invalidBitrate}
+				control={
+					<Input target={setupFields} prop="minBitrate" {...setupBitrate} />
+				}
+			/>
+			<Field
+				label={t("dev.field.max_bitrate")}
+				required={true}
+				invalid={invalidBitrate}
+				control={
+					<Input target={setupFields} prop="maxBitrate" {...setupBitrate} />
+				}
+			/>
+		</>
+	);
+}
+
+/** The audio fields of the setup step: source, codec and delay. */
+function audioSetupFields(
+	info: EncoderSetupInfo,
+	attempted: boolean,
+): m.Children {
+	return (
+		<>
+			<Field
+				label={t("dev.field.audio_source")}
+				required={true}
+				invalid={attempted && !setupFields.audioSource}
+				control={
+					<Select target={setupFields} prop="audioSource" required={true}>
+						<Options
+							pairs={(info.audioSources ?? []).map((a) => [a.id, a.name])}
+						/>
+					</Select>
+				}
+			/>
+			<Field
+				label={t("dev.field.audio_codec")}
+				control={
+					<Select target={setupFields} prop="audioCodec">
+						<Options
+							pairs={[
+								["aac", "AAC"],
+								["opus", "Opus"],
+							]}
+						/>
+					</Select>
+				}
+			/>
+			<Field
+				label={t("dev.field.audio_delay")}
+				control={
+					<Input
+						target={setupFields}
+						prop="delay"
+						{...numberAttrs(-2000, 2000)}
+					/>
+				}
+			/>
+		</>
+	);
+}
+
+/** The output fields of the setup step plus the bitrate-overlay checkbox. */
+function outputSetupFields(attempted: boolean): m.Children {
+	return (
+		<>
+			<Field
+				label={t("dev.field.stream_host")}
+				required={true}
+				invalid={attempted && !setupFields.encoderHost}
+				control={
+					<Input
+						target={setupFields}
+						prop="encoderHost"
+						placeholder="relay"
+						required={true}
+					/>
+				}
+			/>
+			<Field
+				label={t("dev.field.output_port")}
+				required={true}
+				invalid={attempted && !inRange(setupFields.encoderPort, 1, 65535)}
+				control={
+					<Input
+						target={setupFields}
+						prop="encoderPort"
+						{...setupPort}
+						required={true}
+					/>
+				}
+			/>
+			<Field
+				label={t("dev.field.srt_latency")}
+				required={true}
+				invalid={attempted && !inRange(setupFields.latency, 100, 10000)}
+				control={
+					<Input
+						target={setupFields}
+						prop="latency"
+						{...numberAttrs(100, 10000, undefined, 100)}
+						required={true}
+					/>
+				}
+			/>
+			<Field
+				label={t("dev.field.stream_id")}
+				control={
+					<Input
+						target={setupFields}
+						prop="streamid"
+						placeholder={t("ui.optional")}
+					/>
+				}
+			/>
+			<CheckField
+				label={t("dev.field.bitrate_overlay")}
+				control={<Checkbox target={setupFields} prop="bitrateOverlay" />}
+			/>
+		</>
+	);
+}
+
 const encoderSetupStep: ModuleSetupStep = {
 	id: "encoder",
 	title: "wtype.encoder",
@@ -65,135 +222,9 @@ const encoderSetupStep: ModuleSetupStep = {
 		const invalidBitrate = attempted && !bitratesValid();
 		return (
 			<>
-				<Field
-					label={t("dev.field.output_transport")}
-					control={
-						<Select target={setupFields} prop="sink">
-							<Options
-								pairs={[
-									["srt", "SRT"],
-									["srtla", "SRTLA"],
-								]}
-							/>
-						</Select>
-					}
-				/>
-				<Field
-					label={t("dev.row.pipeline")}
-					required={true}
-					invalid={attempted && !setupFields.pipeline}
-					control={
-						<Select target={setupFields} prop="pipeline" required={true}>
-							<Options
-								pairs={(info.pipelines ?? []).map((p) => [p.id, p.id])}
-							/>
-						</Select>
-					}
-				/>
-				<Field
-					label={t("dev.field.min_bitrate")}
-					required={true}
-					invalid={invalidBitrate}
-					control={
-						<Input target={setupFields} prop="minBitrate" {...setupBitrate} />
-					}
-				/>
-				<Field
-					label={t("dev.field.max_bitrate")}
-					required={true}
-					invalid={invalidBitrate}
-					control={
-						<Input target={setupFields} prop="maxBitrate" {...setupBitrate} />
-					}
-				/>
-				<Field
-					label={t("dev.field.audio_source")}
-					required={true}
-					invalid={attempted && !setupFields.audioSource}
-					control={
-						<Select target={setupFields} prop="audioSource" required={true}>
-							<Options
-								pairs={(info.audioSources ?? []).map((a) => [a.id, a.name])}
-							/>
-						</Select>
-					}
-				/>
-				<Field
-					label={t("dev.field.audio_codec")}
-					control={
-						<Select target={setupFields} prop="audioCodec">
-							<Options
-								pairs={[
-									["aac", "AAC"],
-									["opus", "Opus"],
-								]}
-							/>
-						</Select>
-					}
-				/>
-				<Field
-					label={t("dev.field.audio_delay")}
-					control={
-						<Input
-							target={setupFields}
-							prop="delay"
-							{...numberAttrs(-2000, 2000)}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.stream_host")}
-					required={true}
-					invalid={attempted && !setupFields.encoderHost}
-					control={
-						<Input
-							target={setupFields}
-							prop="encoderHost"
-							placeholder="relay"
-							required={true}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.output_port")}
-					required={true}
-					invalid={attempted && !inRange(setupFields.encoderPort, 1, 65535)}
-					control={
-						<Input
-							target={setupFields}
-							prop="encoderPort"
-							{...setupPort}
-							required={true}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.srt_latency")}
-					required={true}
-					invalid={attempted && !inRange(setupFields.latency, 100, 10000)}
-					control={
-						<Input
-							target={setupFields}
-							prop="latency"
-							{...numberAttrs(100, 10000, undefined, 100)}
-							required={true}
-						/>
-					}
-				/>
-				<Field
-					label={t("dev.field.stream_id")}
-					control={
-						<Input
-							target={setupFields}
-							prop="streamid"
-							placeholder={t("ui.optional")}
-						/>
-					}
-				/>
-				<CheckField
-					label={t("dev.field.bitrate_overlay")}
-					control={<Checkbox target={setupFields} prop="bitrateOverlay" />}
-				/>
+				{videoSetupFields(info, attempted, invalidBitrate)}
+				{audioSetupFields(info, attempted)}
+				{outputSetupFields(attempted)}
 			</>
 		);
 	},

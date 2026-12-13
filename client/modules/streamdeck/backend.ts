@@ -13,8 +13,8 @@
  */
 import type {
 	BackendModule,
-	ModuleDependencies,
 	Emit,
+	ModuleDependencies,
 } from "../../../shared/contracts/backend_module";
 import { errorMessage } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";

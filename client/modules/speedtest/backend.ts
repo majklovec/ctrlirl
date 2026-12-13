@@ -17,12 +17,12 @@ import type {
 } from "../../../shared/contracts/backend_module";
 import { ApiError } from "../../../shared/params";
 import type { ModuleCore } from "../../backend/module_core";
-import log from "./log";
-import { SPEEDTEST_CLI, SPEEDTEST_DIR } from "./config";
 import { CliResolver } from "./cli";
-import { ServerListCache } from "./server_list";
+import { SPEEDTEST_CLI, SPEEDTEST_DIR } from "./config";
 import { listInterfaces } from "./interfaces";
+import log from "./log";
 import { killStaleSpeedtestChildren, SpeedtestRunManager } from "./run";
+import { ServerListCache } from "./server_list";
 import type { SpeedtestInterface, SpeedtestServers } from "./types";
 
 let emit:

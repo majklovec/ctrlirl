@@ -10,6 +10,7 @@ import type {
 	NetworkInterfaces,
 	Uplinks,
 } from "../../../shared/contracts/module_capabilities";
+
 export type { Iface, Modem, ModemSource, NetworkInterfaces, Uplinks };
 
 /** The persisted bond selection. Exclusion model: every interface is bonded

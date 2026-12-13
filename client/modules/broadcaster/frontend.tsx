@@ -12,7 +12,93 @@ import { roleServes } from "../../../shared/ui/role_view";
 import log from "./log";
 import { SRTLA_CUSTOM_SERVICE, srtlaService } from "./services";
 import "./styles.css";
-import type { BroadcasterDeviceSummary, BroadcasterStatus } from "./types";
+import type {
+	BroadcasterDeviceSummary,
+	BroadcasterStatus,
+	SrtlaKeepalive,
+	SrtlaStreamStateFields,
+} from "./types";
+
+/** Per-connection SRTLA keepalive table (BW, Window, In flight, RTT, NAKs),
+ * rendered under the stream state: one row per bonded link plus a totals
+ * footer (a bond aggregates its links, so the per-link sum is the figure the
+ * operator reads off). No keepalives to show: the stream is up but srtla_rec
+ * has not reported a link yet (first ~1–2 s) — show a "waiting" hint;
+ * otherwise the stream is down and the section is omitted. */
+function keepalivesCell(ka: SrtlaKeepalive[], running: boolean): m.Children {
+	if (ka.length === 0)
+		return running ? (
+			<p class="broadcaster-links muted">{t("dev.kp_waiting")}</p>
+		) : null;
+	return (
+		<div class="broadcaster-links">
+			<h3>{t("dev.kp_links")}</h3>
+			<table class="dash-table">
+				<thead>
+					<tr>
+						<th class="right">{t("dev.kp_bw")}</th>
+						<th class="right">{t("dev.kp_window")}</th>
+						<th class="right">{t("dev.kp_inflight")}</th>
+						<th class="right">{t("dev.kp_rtt")}</th>
+						<th class="right">{t("dev.kp_naks")}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{ka.map((k, i) => (
+						<tr key={k.id ?? i}>
+							<td class="num right">{formatKbits(k.bwKbits)}</td>
+							<td class="num right">{k.window}</td>
+							<td class="num right">{k.inFlight}</td>
+							<td class="num right">{k.rttMs} ms</td>
+							<td class="num right">{k.naks}</td>
+						</tr>
+					))}
+					{ka.length > 1 ? (
+						<tr class="total">
+							<td>{t("dev.kp_total")}</td>
+							<td class="num">
+								{formatKbits(ka.reduce((sum, k) => sum + k.bwKbits, 0))}
+							</td>
+							<td class="num">{ka.reduce((s, k) => s + k.inFlight, 0)}</td>
+							<td class="num" />
+							<td class="num">{ka.reduce((s, k) => s + k.naks, 0)}</td>
+						</tr>
+					) : null}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
+/** The output destinations cell: catalog name (when known) + URL + key
+ * marker per destination. */
+function outputsCell(s: SrtlaStreamStateFields): m.Vnode {
+	if (s.outputs.length === 0)
+		return <span class="muted">{t("set.broadcaster_desc")}</span>;
+	return (
+		<ul>
+			{s.outputs.map((o) => {
+				// The catalog service name (Kick, Twitch, ...)
+				// leads each destination; custom shows only the
+				// URL.
+				const svc = srtlaService(o.service);
+				const label =
+					svc && svc.id !== SRTLA_CUSTOM_SERVICE ? svc.name : undefined;
+				return (
+					<li class="broadcaster-rtmp" key={o.url}>
+						{label !== undefined ? (
+							<>
+								<strong>{label}</strong> ·{" "}
+							</>
+						) : null}
+						<code>{o.url}</code>
+						<span class="muted">{!o.keyConfigured ? "" : " 🔑"}</span>
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
 
 /** kbits/s → "5946 kbits/s" above 1000, "6.05 Mbits/s" beyond. */
 function formatKbits(kbits: number): string {
@@ -28,57 +114,7 @@ function broadcasterCardBody(
 	const s = status.state;
 	const running = s.stream === "running";
 	const transitional = s.stream === "starting" || s.stream === "stopping";
-	const ka = s.keepalives;
-	// Per-connection SRTLA keepalive table (BW, Window, In flight, RTT, NAKs),
-	// rendered under the stream state. No keepalives to show: the stream is up
-	// but srtla_rec has not reported a link yet (first ~1–2 s), so show a
-	// "waiting" hint; otherwise the stream is down and the section is omitted.
-	const keepalivesSection =
-		ka.length === 0 ? (
-			running ? (
-				<p class="broadcaster-links muted">{t("dev.kp_waiting")}</p>
-			) : null
-		) : (
-			// One row per bonded link, plus a totals footer (combined
-			// bandwidth and NAK count) — a bond aggregates its links, so
-			// the per-link sum is the figure the operator reads off.
-			<div class="broadcaster-links">
-				<h3>{t("dev.kp_links")}</h3>
-				<table class="dash-table">
-					<thead>
-						<tr>
-							<th class="right">{t("dev.kp_bw")}</th>
-							<th class="right">{t("dev.kp_window")}</th>
-							<th class="right">{t("dev.kp_inflight")}</th>
-							<th class="right">{t("dev.kp_rtt")}</th>
-							<th class="right">{t("dev.kp_naks")}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{ka.map((k, i) => (
-							<tr key={k.id ?? i}>
-								<td class="num right">{formatKbits(k.bwKbits)}</td>
-								<td class="num right">{k.window}</td>
-								<td class="num right">{k.inFlight}</td>
-								<td class="num right">{k.rttMs} ms</td>
-								<td class="num right">{k.naks}</td>
-							</tr>
-						))}
-						{ka.length > 1 ? (
-							<tr class="total">
-								<td>{t("dev.kp_total")}</td>
-								<td class="num">
-									{formatKbits(ka.reduce((sum, k) => sum + k.bwKbits, 0))}
-								</td>
-								<td class="num">{ka.reduce((s, k) => s + k.inFlight, 0)}</td>
-								<td class="num" />
-								<td class="num">{ka.reduce((s, k) => s + k.naks, 0)}</td>
-							</tr>
-						) : null}
-					</tbody>
-				</table>
-			</div>
-		);
+	const keepalivesSection = keepalivesCell(s.keepalives, running);
 	return (
 		<Card title={t("dev.card.broadcaster")} class="mod-broadcaster">
 			<DefinitionList
@@ -93,36 +129,7 @@ function broadcasterCardBody(
 							<Badge text={t("dev.badge.stopped")} kind="off" />
 						),
 					],
-					[
-						t("dev.row.outputs"),
-						s.outputs.length > 0 ? (
-							<ul>
-								{s.outputs.map((o) => {
-									// The catalog service name (Kick, Twitch, ...)
-									// leads each destination; custom shows only the
-									// URL.
-									const svc = srtlaService(o.service);
-									const label =
-										svc && svc.id !== SRTLA_CUSTOM_SERVICE
-											? svc.name
-											: undefined;
-									return (
-										<li class="broadcaster-rtmp" key={o.url}>
-											{label !== undefined ? (
-												<>
-													<strong>{label}</strong> ·{" "}
-												</>
-											) : null}
-											<code>{o.url}</code>
-											<span class="muted">{!o.keyConfigured ? "" : " 🔑"}</span>
-										</li>
-									);
-								})}
-							</ul>
-						) : (
-							<span class="muted">{t("set.broadcaster_desc")}</span>
-						),
-					],
+					[t("dev.row.outputs"), outputsCell(s)],
 					// The selected ffmpeg output profile (always present;
 					// "copy" is the default stream-copy profile).
 					...(s.profile

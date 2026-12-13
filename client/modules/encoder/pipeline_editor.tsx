@@ -414,6 +414,28 @@ const pageTitle = () =>
 
 const App: m.Component = {
 	view() {
+		const pathField =
+			state.mode === "new" ? (
+				<Field
+					label={t("set.pipeline_path")}
+					control={
+						<Input
+							target={state}
+							prop="id"
+							required={true}
+							pattern={PIPELINE_PATH_PATTERN}
+							placeholder={t("set.pipeline_path_ph")}
+						/>
+					}
+				/>
+			) : (
+				<div class="pipeline-editor-head">
+					<span class="pipeline-editor-head-label">
+						{t("set.pipeline_path")}
+					</span>
+					<code class="pipeline-editor-id">{state.id}</code>
+				</div>
+			);
 		if (state.notFound)
 			return (
 				<Page
@@ -445,27 +467,7 @@ const App: m.Component = {
 				headerRight={<ConnectionBadge connected={state.connected} />}
 			>
 				<Form class="pipeline-editor" onSubmit={() => void save()}>
-					{state.mode === "new" ? (
-						<Field
-							label={t("set.pipeline_path")}
-							control={
-								<Input
-									target={state}
-									prop="id"
-									required={true}
-									pattern={PIPELINE_PATH_PATTERN}
-									placeholder={t("set.pipeline_path_ph")}
-								/>
-							}
-						/>
-					) : (
-						<div class="pipeline-editor-head">
-							<span class="pipeline-editor-head-label">
-								{t("set.pipeline_path")}
-							</span>
-							<code class="pipeline-editor-id">{state.id}</code>
-						</div>
-					)}
+					{pathField}
 					<Field
 						label={t("set.pipeline_content")}
 						control={

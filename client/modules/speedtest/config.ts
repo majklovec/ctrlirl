@@ -3,8 +3,9 @@
  * The data dir holds the server-list cache and the auto-downloaded binary;
  * results are never stored here (in-memory only).
  */
-import { join } from "node:path";
+
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { cli } from "../../../shared/args";
 
 const args = cli({

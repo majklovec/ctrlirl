@@ -8,8 +8,9 @@ import type {
 	NetworkInterfaces,
 	Uplinks,
 } from "../../../shared/contracts/module_capabilities";
-export type { Iface, NetworkInterfaces, Uplinks };
+
 export type { UplinkEntry } from "../../../shared/contracts/module_capabilities";
+export type { Iface, NetworkInterfaces, Uplinks };
 
 /** The result of a routing + uplinks-file reconfigure. */
 export interface ReconfigureResult {

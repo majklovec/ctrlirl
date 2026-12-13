@@ -6,17 +6,18 @@
  * No persistence: `lastResult` lives in this file's scope and is cleared on
  * process restart.
  */
-import { readdir, open } from "node:fs/promises";
+
 import { randomUUID } from "node:crypto";
+import { open, readdir } from "node:fs/promises";
 import { ApiError } from "../../../shared/params";
 import { buildSpeedtestArgv } from "./argv";
+import { NdjsonParser, type SpeedtestCliEvent } from "./parser";
+import type { ServerListCache } from "./server_list";
 import type {
 	SpeedtestLast,
 	SpeedtestReport,
 	SpeedtestRunEvent,
 } from "./types";
-import { NdjsonParser, type SpeedtestCliEvent } from "./parser";
-import type { ServerListCache } from "./server_list";
 
 /** Hard-kill the child if it has not exited (duration × 3 + 30 s, spec §5.3). */
 export const hardTimeoutMs = (durationSec: number | null): number =>

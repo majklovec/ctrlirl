@@ -672,6 +672,247 @@ function statusRows(
 	];
 }
 
+/** The video field group: pipeline pick, plus the overlay-bitrate toggle when the selected pipeline carries an overlay. */
+function videoGroup(
+	host: DeviceCard,
+	fields: EncoderFields,
+	touched: Set<string>,
+	pipeline: Pipeline | undefined,
+): m.Children {
+	return (
+		<FieldGroup legend={t("dev.group.video")}>
+			<Field
+				label={t("dev.row.pipeline")}
+				control={
+					<Select
+						target={fields}
+						prop="pipeline"
+						required={true}
+						onChange={() => touched.add("pipeline")}
+					>
+						{pipelineOptions(host)}
+					</Select>
+				}
+			/>
+			{pipeline?.overlay && (
+				<CheckField
+					label={t("dev.field.bitrate_overlay")}
+					control={
+						<Checkbox
+							target={fields}
+							prop="bitrateOverlay"
+							onChange={() => touched.add("bitrateOverlay")}
+						/>
+					}
+				/>
+			)}
+		</FieldGroup>
+	);
+}
+
+/** The bitrate field group: min/max picks and the apply-while-running button. */
+function bitrateGroup(
+	host: DeviceCard,
+	status: EncoderStatus,
+	fields: EncoderFields,
+): m.Children {
+	return (
+		<FieldGroup legend={t("dev.row.bitrate")}>
+			<Field
+				label={t("dev.field.min_bitrate")}
+				control={
+					<Input
+						target={fields}
+						prop="minBitrate"
+						{...BITRATE_ATTRS(String(BITRATE_KBPS.min))}
+					/>
+				}
+			/>
+			<Field
+				label={t("dev.field.max_bitrate")}
+				control={
+					<span class="actions">
+						<Input
+							target={fields}
+							prop="maxBitrate"
+							{...BITRATE_ATTRS("5000")}
+						/>
+						<Button
+							label={t("dev.apply_bitrate")}
+							class="secondary"
+							disabled={
+								!status.state.encoder.running || host.pending("encoder-bitrate")
+							}
+							onclick={() =>
+								host.press("encoder-bitrate", "encoder.bitrate", {
+									minBitrate: optionalNumber(fields.minBitrate),
+									maxBitrate: optionalNumber(fields.maxBitrate),
+								})
+							}
+						/>
+					</span>
+				}
+			/>
+		</FieldGroup>
+	);
+}
+
+/** The audio field group: source and codec picks when the pipeline has them, plus the delay field. */
+function audioGroup(
+	fields: EncoderFields,
+	touched: Set<string>,
+	pipeline: Pipeline | undefined,
+	sources: EncoderStatus["audioSources"],
+): m.Children {
+	return (
+		<FieldGroup legend={t("dev.row.audio")}>
+			{pipeline?.asrc && (
+				<Field
+					label={t("dev.field.audio_source")}
+					control={
+						<Select
+							target={fields}
+							prop="audioSource"
+							onChange={() => touched.add("audioSource")}
+						>
+							<Options pairs={sources.map((a) => [a.id, a.name])} />
+						</Select>
+					}
+				/>
+			)}
+			{pipeline?.acodec && (
+				<Field
+					label={t("dev.field.audio_codec")}
+					control={
+						<Select
+							target={fields}
+							prop="audioCodec"
+							onChange={() => touched.add("audioCodec")}
+						>
+							<Options
+								pairs={[
+									["aac", "AAC"],
+									["opus", "Opus"],
+								]}
+							/>
+						</Select>
+					}
+				/>
+			)}
+			<Field
+				label={t("dev.field.audio_delay")}
+				control={
+					<Input
+						target={fields}
+						prop="delay"
+						{...numberAttrs(-2000, 2000, "0")}
+					/>
+				}
+			/>
+		</FieldGroup>
+	);
+}
+
+/** The output field group: transport, destination picks, latency and the SRTLA scheduler. */
+function outputGroup(
+	host: DeviceCard,
+	status: EncoderStatus,
+	fields: EncoderFields,
+	touched: Set<string>,
+): m.Children {
+	return (
+		<FieldGroup legend={t("dev.group.output")}>
+			<Field
+				label={t("dev.field.output_transport")}
+				control={
+					<Select
+						target={fields}
+						prop="sink"
+						disabled={status.state.encoder.running}
+						onChange={() => touched.add("sink")}
+					>
+						<Options
+							pairs={[
+								["srt", "SRT"],
+								["srtla", "SRTLA"],
+							]}
+						/>
+					</Select>
+				}
+			/>
+			<Field
+				label={t("dev.field.stream_host")}
+				control={
+					<Input
+						target={fields}
+						prop="encHost"
+						placeholder="relay"
+						required={true}
+					/>
+				}
+			/>
+			<Field
+				label={t("dev.field.output_port")}
+				control={
+					<Input
+						target={fields}
+						prop="encPort"
+						placeholder="6000"
+						required={true}
+					/>
+				}
+			/>
+			<Break />
+			<Field
+				label={t("dev.field.srt_latency")}
+				control={
+					<Input
+						target={fields}
+						prop="latency"
+						{...numberAttrs(100, 10000, "2000", 100)}
+					/>
+				}
+			/>
+			<Field
+				label={t("dev.field.stream_id")}
+				control={
+					<Input
+						target={fields}
+						prop="streamid"
+						placeholder={t("ui.optional")}
+					/>
+				}
+			/>
+			<Break />
+			{fields.sink === "srtla" && (
+				<Field
+					label={t("dev.scheduler")}
+					control={
+						<select
+							disabled={host.pending("srtla-mode")}
+							value={modeValue(host)}
+							onchange={(e: Event) =>
+								void setOption(
+									host,
+									"mode",
+									(e.target as HTMLSelectElement).value,
+								)
+							}
+						>
+							<Options
+								pairs={[
+									["enhanced", t("dev.scheduler_enhanced")],
+									["classic", t("dev.scheduler_classic")],
+								]}
+							/>
+						</select>
+					}
+				/>
+			)}
+		</FieldGroup>
+	);
+}
+
 export function encoderCardBody(
 	host: DeviceCard,
 	status: EncoderStatus,
@@ -682,208 +923,11 @@ export function encoderCardBody(
 		<Card title={t("wtype.encoder")} class="mod-encoder">
 			<DefinitionList rows={statusRows(host, status)} />
 			<Form onSubmit={() => encoderStart(host)}>
-				<FieldGroup legend={t("dev.group.video")}>
-					<Field
-						label={t("dev.row.pipeline")}
-						control={
-							<Select
-								target={fields}
-								prop="pipeline"
-								required={true}
-								onChange={() => touched.add("pipeline")}
-							>
-								{pipelineOptions(host)}
-							</Select>
-						}
-					/>
-					{pipeline?.overlay && (
-						<CheckField
-							label={t("dev.field.bitrate_overlay")}
-							control={
-								<Checkbox
-									target={fields}
-									prop="bitrateOverlay"
-									onChange={() => touched.add("bitrateOverlay")}
-								/>
-							}
-						/>
-					)}
-				</FieldGroup>
-				<FieldGroup legend={t("dev.row.bitrate")}>
-					<Field
-						label={t("dev.field.min_bitrate")}
-						control={
-							<Input
-								target={fields}
-								prop="minBitrate"
-								{...BITRATE_ATTRS(String(BITRATE_KBPS.min))}
-							/>
-						}
-					/>
-					<Field
-						label={t("dev.field.max_bitrate")}
-						control={
-							<span class="actions">
-								<Input
-									target={fields}
-									prop="maxBitrate"
-									{...BITRATE_ATTRS("5000")}
-								/>
-								<Button
-									label={t("dev.apply_bitrate")}
-									class="secondary"
-									disabled={
-										!status.state.encoder.running ||
-										host.pending("encoder-bitrate")
-									}
-									onclick={() =>
-										host.press("encoder-bitrate", "encoder.bitrate", {
-											minBitrate: optionalNumber(fields.minBitrate),
-											maxBitrate: optionalNumber(fields.maxBitrate),
-										})
-									}
-								/>
-							</span>
-						}
-					/>
-				</FieldGroup>
+				{videoGroup(host, fields, touched, pipeline)}
+				{bitrateGroup(host, status, fields)}
 				{status.ceracoder && ceracoderControls(host)}
-				<FieldGroup legend={t("dev.row.audio")}>
-					{pipeline?.asrc && (
-						<Field
-							label={t("dev.field.audio_source")}
-							control={
-								<Select
-									target={fields}
-									prop="audioSource"
-									onChange={() => touched.add("audioSource")}
-								>
-									<Options
-										pairs={status.audioSources.map((a) => [a.id, a.name])}
-									/>
-								</Select>
-							}
-						/>
-					)}
-					{pipeline?.acodec && (
-						<Field
-							label={t("dev.field.audio_codec")}
-							control={
-								<Select
-									target={fields}
-									prop="audioCodec"
-									onChange={() => touched.add("audioCodec")}
-								>
-									<Options
-										pairs={[
-											["aac", "AAC"],
-											["opus", "Opus"],
-										]}
-									/>
-								</Select>
-							}
-						/>
-					)}
-					<Field
-						label={t("dev.field.audio_delay")}
-						control={
-							<Input
-								target={fields}
-								prop="delay"
-								{...numberAttrs(-2000, 2000, "0")}
-							/>
-						}
-					/>
-				</FieldGroup>
-				<FieldGroup legend={t("dev.group.output")}>
-					<Field
-						label={t("dev.field.output_transport")}
-						control={
-							<Select
-								target={fields}
-								prop="sink"
-								disabled={status.state.encoder.running}
-								onChange={() => touched.add("sink")}
-							>
-								<Options
-									pairs={[
-										["srt", "SRT"],
-										["srtla", "SRTLA"],
-									]}
-								/>
-							</Select>
-						}
-					/>
-					<Field
-						label={t("dev.field.stream_host")}
-						control={
-							<Input
-								target={fields}
-								prop="encHost"
-								placeholder="relay"
-								required={true}
-							/>
-						}
-					/>
-					<Field
-						label={t("dev.field.output_port")}
-						control={
-							<Input
-								target={fields}
-								prop="encPort"
-								placeholder="6000"
-								required={true}
-							/>
-						}
-					/>
-					<Break />
-					<Field
-						label={t("dev.field.srt_latency")}
-						control={
-							<Input
-								target={fields}
-								prop="latency"
-								{...numberAttrs(100, 10000, "2000", 100)}
-							/>
-						}
-					/>
-					<Field
-						label={t("dev.field.stream_id")}
-						control={
-							<Input
-								target={fields}
-								prop="streamid"
-								placeholder={t("ui.optional")}
-							/>
-						}
-					/>
-					<Break />
-					{fields.sink === "srtla" && (
-						<Field
-							label={t("dev.scheduler")}
-							control={
-								<select
-									disabled={host.pending("srtla-mode")}
-									value={modeValue(host)}
-									onchange={(e: Event) =>
-										void setOption(
-											host,
-											"mode",
-											(e.target as HTMLSelectElement).value,
-										)
-									}
-								>
-									<Options
-										pairs={[
-											["enhanced", t("dev.scheduler_enhanced")],
-											["classic", t("dev.scheduler_classic")],
-										]}
-									/>
-								</select>
-							}
-						/>
-					)}
-				</FieldGroup>
+				{audioGroup(fields, touched, pipeline, status.audioSources)}
+				{outputGroup(host, status, fields, touched)}
 				<Break />
 				{streamButtons(host)}
 			</Form>
