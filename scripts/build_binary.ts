@@ -15,7 +15,11 @@ const which = process.argv[2];
 const targets: Record<string, Job[]> = {
 	client: [
 		{ entrypoint: "./client/backend/client.ts", outfile: "dist/client" },
-		{ entrypoint: "./client/backend/client.ts", outfile: "dist/client-arm", target: "bun-linux-arm64" },
+		{
+			entrypoint: "./client/backend/client.ts",
+			outfile: "dist/client-arm",
+			target: "bun-linux-arm64",
+		},
 	],
 	server: [{ entrypoint: "./server/main.ts", outfile: "dist/server" }],
 };

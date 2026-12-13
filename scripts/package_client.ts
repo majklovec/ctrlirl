@@ -31,18 +31,18 @@ const bundlesRoot = join(distDir, "bundles");
 const TARGETS = ["client", "client-arm"] as const;
 
 async function isFile(p: string): Promise<boolean> {
-    try {
-        return (await lstat(p)).isFile();
-    } catch {
-        return false;
-    }
+	try {
+		return (await lstat(p)).isFile();
+	} catch {
+		return false;
+	}
 }
 async function isDir(p: string): Promise<boolean> {
-    try {
-        return (await lstat(p)).isDirectory();
-    } catch {
-        return false;
-    }
+	try {
+		return (await lstat(p)).isDirectory();
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -51,84 +51,84 @@ async function isDir(p: string): Promise<boolean> {
  * Returns the list of shipped module ids.
  */
 async function packageTarget(
-    target: (typeof TARGETS)[number],
+	target: (typeof TARGETS)[number],
 ): Promise<{ deployName: string; modules: string[] }> {
-    const binPath = join(distDir, target);
-    if (!(await isFile(binPath))) {
-        throw new Error(
-            `missing built binary ${binPath} — run \`bun run build:client\` first`,
-        );
-    }
+	const binPath = join(distDir, target);
+	if (!(await isFile(binPath))) {
+		throw new Error(
+			`missing built binary ${binPath} — run \`bun run build:client\` first`,
+		);
+	}
 
-    // Rebuild the bundle from scratch so a stale layout never lingers.
-    // The payload lives under app/ so the binary dir (app/) holds the binary
-    // and the client/modules/install sidecar trees as siblings — the layout
-    // the runtime reads from `<binaryDir>/client/modules/<id>/install/`.
-    //
-    // The amd64 build is named `client`, which would collide with the required
-    // `client/` tree root in the same dir; deploy it as `ctrlirl` instead. The
-    // ARM build (`client-arm`) — the one the live devices run — keeps its name.
-    const deployName = target === "client" ? "ctrlirl" : target;
-    const bundleDir = join(bundlesRoot, target);
-    const appDir = join(bundleDir, "app");
-    await rm(bundleDir, { recursive: true, force: true });
-    await mkdir(appDir, { recursive: true });
+	// Rebuild the bundle from scratch so a stale layout never lingers.
+	// The payload lives under app/ so the binary dir (app/) holds the binary
+	// and the client/modules/install sidecar trees as siblings — the layout
+	// the runtime reads from `<binaryDir>/client/modules/<id>/install/`.
+	//
+	// The amd64 build is named `client`, which would collide with the required
+	// `client/` tree root in the same dir; deploy it as `ctrlirl` instead. The
+	// ARM build (`client-arm`) — the one the live devices run — keeps its name.
+	const deployName = target === "client" ? "ctrlirl" : target;
+	const bundleDir = join(bundlesRoot, target);
+	const appDir = join(bundleDir, "app");
+	await rm(bundleDir, { recursive: true, force: true });
+	await mkdir(appDir, { recursive: true });
 
-    // 1. The binary, at the app/ root (the binary dir the installer reads).
-    const binDest = join(appDir, deployName);
-    await cp(binPath, binDest, { force: true });
-    await chmod(binDest, 0o755);
+	// 1. The binary, at the app/ root (the binary dir the installer reads).
+	const binDest = join(appDir, deployName);
+	await cp(binPath, binDest, { force: true });
+	await chmod(binDest, 0o755);
 
-    // 2. The pipeline tree — the encoder's default PIPELINES_DIR is now the
-    // user's config dir (~/.config/ctrlirl/pipeline), which the first run seeds by
-    // copying this bundled tree into it. Ship the repo's tree under app/
-    // so the bundled binary has it beside the binary to seed from.
-    const pipelinesSrc = join(repoRoot, "pipeline");
-    if (await isDir(pipelinesSrc)) {
-        await cp(pipelinesSrc, join(appDir, "pipeline"), {
-            recursive: true,
-            force: true,
-        });
-    }
+	// 2. The pipeline tree — the encoder's default PIPELINES_DIR is now the
+	// user's config dir (~/.config/ctrlirl/pipeline), which the first run seeds by
+	// copying this bundled tree into it. Ship the repo's tree under app/
+	// so the bundled binary has it beside the binary to seed from.
+	const pipelinesSrc = join(repoRoot, "pipeline");
+	if (await isDir(pipelinesSrc)) {
+		await cp(pipelinesSrc, join(appDir, "pipeline"), {
+			recursive: true,
+			force: true,
+		});
+	}
 
-    // 3. Every module that ships an install/ tree, under client/modules/<id>/.
-    const withInstall = (
-        await Promise.all(
-            (await readdir(modulesRoot, { withFileTypes: true }))
-                .filter((e) => e.isDirectory())
-                .map(async (e) => ({
-                    id: e.name,
-                    hasInstall: await isDir(
-                        join(modulesRoot, e.name, "install"),
-                    ),
-                })),
-        )
-    )
-        .filter((m) => m.hasInstall)
-        .sort((a, b) => a.id.localeCompare(b.id));
+	// 3. Every module that ships an install/ tree, under client/modules/<id>/.
+	const withInstall = (
+		await Promise.all(
+			(
+				await readdir(modulesRoot, { withFileTypes: true })
+			)
+				.filter((e) => e.isDirectory())
+				.map(async (e) => ({
+					id: e.name,
+					hasInstall: await isDir(join(modulesRoot, e.name, "install")),
+				})),
+		)
+	)
+		.filter((m) => m.hasInstall)
+		.sort((a, b) => a.id.localeCompare(b.id));
 
-    for (const { id } of withInstall) {
-        const src = join(modulesRoot, id, "install");
-        const dest = join(appDir, "client", "modules", id, "install");
-        await mkdir(dirname(dest), { recursive: true });
-        await cp(src, dest, { recursive: true, force: true });
-        // The .sh hooks are exec'd by the installer — make sure they're +x.
-        for (const name of ["install.sh", "uninstall.sh"]) {
-            const hook = join(dest, name);
-            if (await isFile(hook)) await chmod(hook, 0o755);
-        }
-    }
-    return { deployName, modules: withInstall.map((m) => m.id) };
+	for (const { id } of withInstall) {
+		const src = join(modulesRoot, id, "install");
+		const dest = join(appDir, "client", "modules", id, "install");
+		await mkdir(dirname(dest), { recursive: true });
+		await cp(src, dest, { recursive: true, force: true });
+		// The .sh hooks are exec'd by the installer — make sure they're +x.
+		for (const name of ["install.sh", "uninstall.sh"]) {
+			const hook = join(dest, name);
+			if (await isFile(hook)) await chmod(hook, 0o755);
+		}
+	}
+	return { deployName, modules: withInstall.map((m) => m.id) };
 }
 
 // --- main -----------------------------------------------------------------
 await mkdir(bundlesRoot, { recursive: true });
 for (const target of TARGETS) {
-    const { deployName, modules } = await packageTarget(target);
-    console.log(
-        `dist/bundles/${target}/app  →  ${deployName} + ${modules.length} install/ tree(s) [${modules.join(", ")}]`,
-    );
+	const { deployName, modules } = await packageTarget(target);
+	console.log(
+		`dist/bundles/${target}/app  →  ${deployName} + ${modules.length} install/ tree(s) [${modules.join(", ")}]`,
+	);
 }
 console.log(
-    "\nDeploy: scp -r dist/bundles/client-arm/app <host>:~  then run ./app/client-arm",
+	"\nDeploy: scp -r dist/bundles/client-arm/app <host>:~  then run ./app/client-arm",
 );
