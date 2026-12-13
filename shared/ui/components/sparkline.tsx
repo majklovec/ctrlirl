@@ -6,6 +6,7 @@
  * 1px stroke (`vector-effect: non-scaling-stroke`), so a viewBox of 100x28
  * scales to whatever size the surrounding box gives it.
  */
+// biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import type { MithrilJSXComponent } from "../jsx";
 import type { ChartSample } from "./linechart";

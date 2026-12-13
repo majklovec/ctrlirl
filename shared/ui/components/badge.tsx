@@ -1,4 +1,5 @@
 /** @jsx m */
+// biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import { t } from "../i18n";
 import type { MithrilJSXComponent } from "../jsx";

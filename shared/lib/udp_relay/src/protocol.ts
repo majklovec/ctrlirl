@@ -24,7 +24,7 @@
  */
 
 import type { DecodedFrame } from "./frame_types";
-import { bytesToIp, ipToBytes, ipToU32 } from "./ip";
+import { bytesToIp, ipToU32 } from "./ip";
 
 export const DATA_FRAME_TYPE = 0x01;
 export const KEEPALIVE_FRAME_TYPE = 0x02;

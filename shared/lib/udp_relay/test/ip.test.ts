@@ -5,7 +5,6 @@ import {
 	internetChecksum,
 	ipToBytes,
 	parseUdpPacket,
-	udpChecksum,
 } from "../src/ip";
 import {
 	decodeFrame,

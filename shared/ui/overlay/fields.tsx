@@ -15,7 +15,6 @@
 
 import type { Vnode, VnodeDOM } from "mithril";
 import m from "mithril";
-import type { Variable } from "../../../server/pages/overlays/overlay";
 import type { ControlOption, FieldType } from "../components/dynamic_form";
 import { makeControl } from "../components/dynamic_form";
 import { Icon } from "../components/icons";

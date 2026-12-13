@@ -1,5 +1,6 @@
 /** @jsx m */
 /* Read-only data display: definition lists and compact widget tables. */
+// biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import type { MithrilJSXComponent } from "../jsx";
 import type { Child } from "../util";

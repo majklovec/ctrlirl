@@ -15,5 +15,3 @@ export const PASSWORD_MAX = 128;
 export type { Role } from "./contracts/roles";
 
 export const DEFAULT_COLOR = "#3b82f6";
-
-import type { Role } from "./contracts/roles";

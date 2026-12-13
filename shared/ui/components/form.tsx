@@ -3,7 +3,6 @@
  * bound controls (`Input` / `Select` / `Checkbox` write straight into a state
  * object). */
 import m from "mithril";
-import { t } from "../i18n";
 import type { MithrilJSXComponent } from "../jsx";
 import type { Child } from "../util";
 
@@ -13,7 +12,7 @@ export const Field = {
 	view: ({
 		attrs: { label, control, required, invalid, class: extraClass, ...extra },
 	}) => (
-		// biome-ignore lint/a11y/noLabelWithoutControl: <explanation>
+		// biome-ignore lint/a11y/noLabelWithoutControl: the control is rendered inside the label
 		<label
 			{...extra}
 			class={
@@ -72,7 +71,7 @@ export const NumberField = {
 /** A checkbox (or radios) with its caption after it. */
 export const CheckField = {
 	view: ({ attrs: { label, control, class: extraClass, ...extra } }) => (
-		// biome-ignore lint/a11y/noLabelWithoutControl: <explanation>
+		// biome-ignore lint/a11y/noLabelWithoutControl: the control is rendered inside the label
 		<label {...extra} class={extraClass ? `${extraClass} check` : "check"}>
 			{control}
 			{label}

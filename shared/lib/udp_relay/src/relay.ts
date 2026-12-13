@@ -26,7 +26,7 @@ import {
 	sniffFrameKind,
 	writeDataHeader,
 } from "./protocol";
-import { newRelayStats, noteError } from "./stats";
+import { newRelayStats } from "./stats";
 import { openTun, type TunDevice, type TunFactory } from "./tun_linux";
 import type { CommandRunner, RelayStats } from "./types";
 

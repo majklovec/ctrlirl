@@ -1,6 +1,7 @@
 /** @jsx m */
 /* Generic role marker with the translated role as tooltip; the pictogram is
  * owned by the role itself (client/roles/<id>/icon.svg). */
+// biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import type { Role } from "../../contracts/roles";
 import { t } from "../i18n";
