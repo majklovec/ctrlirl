@@ -1,3 +1,17 @@
+# [15.0.0](https://github.com/majklovec/ctrlirl/compare/v14.4.1...v15.0.0) (2026-12-13)
+
+
+### Code Refactoring
+
+* **statistics:** read project channel defs ([2363f94](https://github.com/majklovec/ctrlirl/commit/2363f9492d296515c8921f5cfd5d774c283863ca))
+
+
+### BREAKING CHANGES
+
+* **statistics:** GET /api/statistics and GET /api/statistics/calendar
+ignore a `channels` query param; they resolve the requesting project
+(`?project=`) and use its channel definitions.
+
 ## [14.4.1](https://github.com/majklovec/ctrlirl/compare/v14.4.0...v14.4.1) (2026-12-12)
 
 
