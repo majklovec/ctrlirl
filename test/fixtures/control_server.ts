@@ -251,7 +251,7 @@ export function connectDevice(
 	baseUrl: string,
 	token: string,
 	deviceId: string,
-	role = "relay",
+	role = "ctrlink_relay",
 ): Promise<WebSocket> {
 	return openSocket(baseUrl, "/device", {
 		authorization: `Bearer ${token}`,

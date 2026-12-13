@@ -102,7 +102,7 @@ describe("page route contracts", () => {
 			baseUrl,
 			sharedToken,
 			"fresh-1",
-			"streamer",
+			"encoder",
 		);
 		const foreign = await connectDevice(
 			baseUrl,
