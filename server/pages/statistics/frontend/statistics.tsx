@@ -79,10 +79,10 @@ interface StatisticsPayload {
 }
 
 const RANGES = [
-	{ key: "15m", label: "last 15 min", ms: 15 * 60 * 1000 },
-	{ key: "1h", label: "last 1 h", ms: 60 * 60 * 1000 },
-	{ key: "6h", label: "last 6 h", ms: 6 * 60 * 60 * 1000 },
-	{ key: "24h", label: "last 24 h", ms: 24 * 60 * 60 * 1000 },
+	{ key: "15m", labelKey: "statistics.range_15m", ms: 15 * 60 * 1000 },
+	{ key: "1h", labelKey: "statistics.range_1h", ms: 60 * 60 * 1000 },
+	{ key: "6h", labelKey: "statistics.range_6h", ms: 6 * 60 * 60 * 1000 },
+	{ key: "24h", labelKey: "statistics.range_24h", ms: 24 * 60 * 60 * 1000 },
 ] as const;
 
 const state = {
@@ -163,7 +163,7 @@ function toSeries<T extends { channelId: string }>(
 function chartCard(
 	title: string,
 	series: ChartSeries[],
-	hint = "No data for the selected range yet.",
+	hint = t("statistics.no_data_range"),
 ): m.Children {
 	return (
 		<Card title={title} class="stat-chart-card">
@@ -186,10 +186,7 @@ function channelControls(): m.Children {
 		<div class="stat-controls">
 			<div class="stat-channel-list">
 				{list.length === 0 ? (
-					<span class="muted">
-						No channels defined for this project — add them on the Projects
-						page.
-					</span>
+					<span class="muted">{t("statistics.no_channels_hint")}</span>
 				) : (
 					list.map((ref) => {
 						const spec = `${ref.platform}:${ref.channel}`;
@@ -223,10 +220,10 @@ function rangeControls(): m.Children {
 						void refresh();
 					}}
 				>
-					{range.label}
+					{t(range.labelKey)}
 				</button>
 			))}
-			<Button label="Refresh" onclick={() => void refresh()} />
+			<Button label={t("statistics.refresh")} onclick={() => void refresh()} />
 		</div>
 	);
 }
@@ -256,16 +253,17 @@ function statCards(): m.Children {
 
 function summaryTable(): m.Children {
 	const summary = state.payload?.summary ?? [];
-	if (!summary.length) return <p class="muted">Nothing recorded yet.</p>;
+	if (!summary.length)
+		return <p class="muted">{t("statistics.nothing_recorded")}</p>;
 	return (
 		<table class="stat-summary">
 			<thead>
 				<tr>
-					<th>Channel</th>
-					<th>Messages</th>
-					<th>Chatters</th>
-					<th>Peak viewers</th>
-					<th>Latest stream</th>
+					<th>{t("statistics.table_channel")}</th>
+					<th>{t("statistics.table_messages")}</th>
+					<th>{t("statistics.table_chatters")}</th>
+					<th>{t("statistics.table_peak")}</th>
+					<th>{t("statistics.table_latest")}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -320,21 +318,21 @@ const statisticsPage: m.Component = {
 							).checked;
 						}}
 					/>
-					total series
+					{t("statistics.total_series")}
 				</label>
 			</Card>
 			{state.error ? <p class="stat-error">{state.error}</p> : null}
 			{specs().length === 0 ? (
-				<EmptyState message="No channels defined for this project — add them on the Projects page to see statistics." />
+				<EmptyState message={t("statistics.no_channels_empty")} />
 			) : state.loading ? (
-				<p class="muted">Loading…</p>
+				<p class="muted">{t("statistics.loading")}</p>
 			) : (
 				<>
 					{state.payload ? statCards() : null}
 					<StreamingCalendar specs={specs()} />
 					<div class="stat-grid">
 						{chartCard(
-							"Viewers",
+							t("statistics.chart_viewers"),
 							mergeChartSeries(
 								toSeries(
 									state.payload?.viewers ?? [],
@@ -346,37 +344,35 @@ const statisticsPage: m.Component = {
 							),
 						)}
 						{chartCard(
-							"Active chatters",
+							t("statistics.chart_chatters"),
 							toSeries(
 								state.payload?.chatters ?? [],
 								(p) => p.bucket,
 								(p) => p.chatters,
 							),
-							"No chat recorded for the selected range yet.",
+							t("statistics.no_chat_range"),
 						)}
 						{chartCard(
-							"Messages",
+							t("statistics.chart_messages"),
 							toSeries(
 								state.payload?.messageRate ?? [],
 								(p) => p.bucket,
 								(p) => p.msgs,
 							),
-							"No chat recorded for the selected range yet.",
+							t("statistics.no_chat_range"),
 						)}
-						<Card title="Per-stream summary">{summaryTable()}</Card>
-						<Card title="Top users by channel" class="stat-sankey-card">
-							{state.payload && state.payload.sankey.links.length ? (
+						<Card title={t("statistics.summary_title")}>{summaryTable()}</Card>
+						<Card title={t("statistics.sankey_title")} class="stat-sankey-card">
+							{state.payload?.sankey.links.length ? (
 								<div class="stat-sankey">
 									<SanChart
 										nodes={state.payload.sankey.nodes}
 										links={state.payload.sankey.links}
-										title="Users by channel"
+										title={t("statistics.sankey_chart")}
 									/>
 								</div>
 							) : (
-								<p class="muted">
-									No chat recorded for the selected range yet.
-								</p>
+								<p class="muted">{t("statistics.no_chat_range")}</p>
 							)}
 						</Card>
 					</div>

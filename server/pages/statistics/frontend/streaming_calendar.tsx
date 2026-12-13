@@ -1,16 +1,17 @@
 /*
  * The streaming calendar (stats handoff §7): a GitHub-style year grid with
- * per-day stream hours, the pink intensity scale and the weekly goal
- * circles. Data comes from GET /api/statistics/calendar for the active
- * project's channel definitions; refetched when the channel set or the year
- * changes. Plain CSS grid — no chart library.
+ * per-day stream hours and the pink intensity scale; weekend columns get a
+ * distinct background and the hours only show on hover. Data comes from
+ * GET /api/statistics/calendar for the active project's channel definitions;
+ * refetched when the channel set or the year changes. Plain CSS grid — no
+ * chart library.
  */
 
 /** @jsx m */
 import { apiJson } from "@ui/api_client";
 import { Card } from "@ui/components/";
 import { inputValue } from "@ui/dom";
-import { t } from "@ui/i18n";
+import { currentLanguage, t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 // biome-ignore lint/style/useImportType: used in JSX
 import m from "mithril";
@@ -45,21 +46,23 @@ function intensity(hours: number): number {
 	return 5;
 }
 
-/** Short month labels; English standalones, matching the rest of the UI. */
-const MONTHS = [
-	"Jan",
-	"Feb",
-	"Mar",
-	"Apr",
-	"May",
-	"Jun",
-	"Jul",
-	"Aug",
-	"Sep",
-	"Oct",
-	"Nov",
-	"Dec",
-] as const;
+/** Locale-aware short month names for the tooltips — the UI language picks
+ * the Intl locale, so each one gets its own abbreviations. */
+const MONTH_CACHE = new Map<string, string[]>();
+function shortMonths(): string[] {
+	const lang = currentLanguage();
+	const cached = MONTH_CACHE.get(lang);
+	if (cached) return cached;
+	const names: string[] = [];
+	for (let month = 0; month < 12; month++) {
+		const label = new Date(2020, month, 1).toLocaleString(lang, {
+			month: "short",
+		});
+		names.push(label.replace(/\.$/, ""));
+	}
+	MONTH_CACHE.set(lang, names);
+	return names;
+}
 
 const state = {
 	year: new Date().getFullYear(),
@@ -93,55 +96,46 @@ function dateKey(year: number, month: number, day: number): string {
 	return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-/** Monday (epoch ms) of the week containing this local date. */
-function mondayOf(year: number, month: number, day: number): number {
-	const d = new Date(year, month, day);
-	d.setHours(0, 0, 0, 0);
-	d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-	return d.getTime();
-}
-
-/** One day cell; the day's hours replace the dot when something streamed. */
+/** One day cell; the day's hours only show in the cell's hover tooltip. */
 function dayCell(
 	day: CalendarDay | undefined,
 	tooltip: string,
 	future: boolean,
 	isToday: boolean,
+	weekend: boolean,
 ): m.Children {
+	const weekendClass = weekend ? " stat-cal-weekend" : "";
 	if (future)
 		return (
-			<span class="stat-cal-cell stat-cal-future" title={tooltip}>
-				·
-			</span>
+			<span
+				class={`stat-cal-cell stat-cal-future${weekendClass}`}
+				title={tooltip}
+			/>
 		);
 	if (!day)
 		return (
 			<span
-				class={`stat-cal-cell stat-cal-level-0${isToday ? " stat-cal-today" : ""}`}
+				class={`stat-cal-cell stat-cal-level-0${weekendClass}${isToday ? " stat-cal-today" : ""}`}
 				title={tooltip}
-			>
-				·
-			</span>
+			/>
 		);
 	return (
 		<span
-			class={`stat-cal-cell stat-cal-level-${intensity(day.hours)}${isToday ? " stat-cal-today" : ""}`}
+			class={`stat-cal-cell stat-cal-level-${intensity(day.hours)}${weekendClass}${isToday ? " stat-cal-today" : ""}`}
 			title={tooltip}
-		>
-			{day.hours}
-		</span>
+		/>
 	);
 }
 
-/** One month: header, leading pads, day cells and a week circle drawn
- * above the first day of each week the month touches. */
+/** One month: header, leading pads and the day cells (Monday is the first
+ * column). */
 function monthGrid(
 	year: number,
 	month: number,
 	byDate: Map<string, CalendarDay>,
-	doneWeeks: Set<number>,
 	today: Date,
 ): m.Children {
+	const months = shortMonths();
 	const daysInMonth = new Date(year, month + 1, 0).getDate();
 	const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // Monday = 0
 	const todayMs = new Date(
@@ -152,53 +146,30 @@ function monthGrid(
 	const cells: m.Children[] = [];
 	for (let i = 0; i < firstWeekday; i++)
 		cells.push(<span class="stat-cal-pad" key={`pad-${i}`} />);
-	const seenWeeks = new Set<number>();
 	for (let day = 1; day <= daysInMonth; day++) {
 		const date = new Date(year, month, day);
 		const key = dateKey(year, month, day);
-		const tooltip = `${day}. ${MONTHS[month]} ${year}`;
-		const monday = mondayOf(year, month, day);
-		if (!seenWeeks.has(monday)) {
-			seenWeeks.add(monday);
-			const done = doneWeeks.has(monday);
-			cells.push(
-				<span
-					class="stat-cal-weekpad"
-					key={`week-${monday}`}
-					title={
-						done
-							? t("statistics.calendar_week_done")
-							: monday === todayMs
-								? t("statistics.calendar_week_open")
-								: ""
-					}
-				>
-					<span
-						class={
-							done
-								? "stat-cal-week stat-cal-week-done"
-								: monday === todayMs
-									? "stat-cal-week stat-cal-week-current"
-									: "stat-cal-week"
-						}
-					/>
-				</span>,
-			);
-		}
+		const weekday = date.getDay();
+		const entry = byDate.get(key);
+		const tooltip =
+			entry && entry.hours > 0
+				? `${day}. ${months[month]} ${year} — ${entry.hours} h`
+				: `${day}. ${months[month]} ${year}`;
 		cells.push(
-			<span key={key}>
+			<span class="stat-cal-daycell" key={key}>
 				{dayCell(
-					byDate.get(key),
+					entry,
 					tooltip,
 					date.getTime() > todayMs,
 					date.getTime() === todayMs,
+					weekday === 0 || weekday === 6,
 				)}
 			</span>,
 		);
 	}
 	return (
 		<div class="stat-cal-month" key={month}>
-			<span class="stat-cal-month-head">{MONTHS[month]}</span>
+			<span class="stat-cal-month-head">{months[month]}</span>
 			<span class="stat-cal-grid">{cells}</span>
 		</div>
 	);
@@ -245,27 +216,21 @@ export const StreamingCalendar = {
 						/>
 					))}
 					<span class="muted">{t("statistics.calendar_more_tip")}</span>
-					<span class="stat-cal-legend-week">
-						<span class="stat-cal-week stat-cal-week-done" />
-						{t("statistics.calendar_week_done")}
+					<span class="stat-cal-legend-extra">
+						<span class="stat-cal-swatch stat-cal-weekend" />
+						{t("statistics.calendar_weekend_tip")}
 					</span>
 				</div>
 				{specs.length === 0 ? (
-					<p class="muted">
-						No channels defined for this project — add them on the Projects page
-						to see the calendar.
-					</p>
+					<p class="muted">{t("statistics.no_channels_calendar")}</p>
 				) : (
 					<div class="stat-cal-months">
 						{(() => {
 							const byDate = new Map(
 								(payload?.days ?? []).map((day) => [day.date, day]),
 							);
-							const doneWeeks = new Set(
-								(payload?.weeks ?? []).map((week) => week.weekIndex),
-							);
-							return MONTHS.map((_, month) =>
-								monthGrid(state.year, month, byDate, doneWeeks, today),
+							return Array.from({ length: 12 }, (_, month) =>
+								monthGrid(state.year, month, byDate, today),
 							);
 						})()}
 					</div>
