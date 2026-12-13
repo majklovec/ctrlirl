@@ -37,6 +37,59 @@ import type { createDevices } from "./registry";
 
 type Devices = ReturnType<typeof createDevices>;
 
+/** The device id of a path segment, or the 400 for one that is not an id. */
+function parseDeviceId(rawId: string): string | Response {
+	let id: string;
+	try {
+		id = decodeURIComponent(rawId);
+	} catch {
+		return text("Invalid device id", 400);
+	}
+	return ID_RE.test(id) ? id : text("Invalid device id", 400);
+}
+
+/** A socket whose plugin derived its connection, or the refusal, per request. */
+interface ConnectionSocket {
+	data: { connection: WsData | Response };
+	raw: {
+		readyState: number;
+		send(message: string): number;
+		close(code?: number, reason?: string): void;
+		subscribe(topic: string): void;
+	};
+	close(code?: number, reason?: string): void;
+}
+
+/**
+ * The socket handlers of a route that serves connections of one `kind`:
+ * each hands the registry the adapter of the socket's derived connection.
+ */
+function socketHandlers(devices: Devices, kind: "device" | "viewer") {
+	const connectionOf = (ws: ConnectionSocket): WsData | null => {
+		const { connection } = ws.data;
+		return connection instanceof Response || connection.kind !== kind
+			? null
+			: connection;
+	};
+	return {
+		open(ws: ConnectionSocket) {
+			const connection = connectionOf(ws);
+			if (!connection) return ws.close(1011, `Missing ${kind} connection data`);
+			devices.open(socketAdapter(ws, connection));
+		},
+		message(ws: ConnectionSocket, message: unknown) {
+			const connection = connectionOf(ws);
+			if (connection)
+				devices.message(socketAdapter(ws, connection), socketMessage(message));
+		},
+		close(ws: ConnectionSocket, code: number, reason: string) {
+			const connection = connectionOf(ws);
+			if (connection)
+				devices.close(socketAdapter(ws, connection), code, reason);
+		},
+	};
+}
+
 /**
  * `GET /metrics` — the Prometheus scrape endpoint. Auth is the project's
  * token (Bearer header or `?token=`), which also scopes the body: the
@@ -114,26 +167,7 @@ function deviceConnectionRoutes(devices: Devices) {
 			connection instanceof Response ? connection : undefined,
 		)
 		.get("/device", () => upgradeRequired())
-		.ws("/device", {
-			open(ws) {
-				const connection = ws.data.connection;
-				if (connection instanceof Response || connection.kind !== "device")
-					return ws.close(1011, "Missing device connection data");
-				devices.open(socketAdapter(ws, connection));
-			},
-			message(ws, message) {
-				const connection = ws.data.connection;
-				if (connection instanceof Response || connection.kind !== "device")
-					return;
-				devices.message(socketAdapter(ws, connection), socketMessage(message));
-			},
-			close(ws, code, reason) {
-				const connection = ws.data.connection;
-				if (connection instanceof Response || connection.kind !== "device")
-					return;
-				devices.close(socketAdapter(ws, connection), code, reason);
-			},
-		});
+		.ws("/device", socketHandlers(devices, "device"));
 }
 
 function devicePageRoutes(s: PageServices, devices: Devices) {
@@ -143,16 +177,6 @@ function devicePageRoutes(s: PageServices, devices: Devices) {
 		/^\/d\/([^/]+)(?:(\/)(?:(ws)|(settings|setup)(\/)?)?)?$/;
 	/** `/d/<id>/<rest>` — `rest` is matched against the module-declared page routes. */
 	const DEVICE_SUBPATH_RE = /^\/d\/([^/]+)(\/.+)$/;
-
-	function deviceId(rawId: string): string | Response {
-		let id: string;
-		try {
-			id = decodeURIComponent(rawId);
-		} catch {
-			return text("Invalid device id", 400);
-		}
-		return ID_RE.test(id) ? id : text("Invalid device id", 400);
-	}
 
 	return new Elysia({ name: "control-device-pages" }).all(
 		"/d/*",
@@ -164,22 +188,19 @@ function devicePageRoutes(s: PageServices, devices: Devices) {
 				const sub = path.match(DEVICE_SUBPATH_RE);
 				const modulePageName = sub ? modulePage(sub[2]) : undefined;
 				if (sub && modulePageName) {
-					const id = deviceId(sub[1]);
+					const id = parseDeviceId(sub[1]);
 					if (id instanceof Response) return id;
-					const device = devices.getDevice(id);
-					if (!device || (device.project ?? LOCAL_PROJECT_ID) !== projectId)
-						return notFound();
+					if (!devices.deviceIn(projectId, id)) return notFound();
 					return frontend.htmlResponse(modulePageName);
 				}
 
 				const match = path.match(DEVICE_PATH_RE);
 				if (!match) return notFound();
 				const [, rawId, slash, ws, page, pageSlash] = match;
-				const id = deviceId(rawId);
+				const id = parseDeviceId(rawId);
 				if (id instanceof Response) return id;
-				const device = devices.getDevice(id);
-				if (!device || (device.project ?? LOCAL_PROJECT_ID) !== projectId)
-					return notFound();
+				const device = devices.deviceIn(projectId, id);
+				if (!device) return notFound();
 
 				const base = `/d/${encodeURIComponent(id)}/`;
 				if (ws) {
@@ -205,17 +226,6 @@ function deviceViewerRoutes(s: PageServices, devices: Devices) {
 	const VIEWER_PATH_RE = /^\/d\/([^/]+)\/ws\/?$/;
 	type ViewerData = Extract<WsData, { kind: "viewer" }>;
 
-	interface ViewerSocket {
-		data: { connection: ViewerData | Response };
-		raw: {
-			readyState: number;
-			send(message: string): number;
-			close(code?: number, reason?: string): void;
-			subscribe(topic: string): void;
-		};
-		close(code?: number, reason?: string): void;
-	}
-
 	function viewerConnection(
 		request: Request,
 		user: string,
@@ -229,38 +239,14 @@ function deviceViewerRoutes(s: PageServices, devices: Devices) {
 		}
 		const match = url.pathname.match(VIEWER_PATH_RE);
 		if (!match) return notFound();
-		let id: string;
-		try {
-			id = decodeURIComponent(match[1]);
-		} catch {
-			return text("Invalid device id", 400);
-		}
-		if (!ID_RE.test(id)) return text("Invalid device id", 400);
-		const device = devices.getDevice(id);
-		if (!device || (device.project ?? LOCAL_PROJECT_ID) !== projectId)
-			return notFound();
+		const id = parseDeviceId(match[1]);
+		if (id instanceof Response) return id;
+		if (!devices.deviceIn(projectId, id)) return notFound();
 		if (!originAllowed(request)) return text("Origin not allowed", 403);
 		return { kind: "viewer", id, user };
 	}
 
-	const socketHandlers = {
-		open(ws: ViewerSocket) {
-			const connection = ws.data.connection;
-			if (connection instanceof Response)
-				return ws.close(1011, "Missing viewer connection data");
-			devices.open(socketAdapter(ws, connection));
-		},
-		message(ws: ViewerSocket, message: unknown) {
-			const connection = ws.data.connection;
-			if (connection instanceof Response) return;
-			devices.message(socketAdapter(ws, connection), socketMessage(message));
-		},
-		close(ws: ViewerSocket, code: number, reason: string) {
-			const connection = ws.data.connection;
-			if (connection instanceof Response) return;
-			devices.close(socketAdapter(ws, connection), code, reason);
-		},
-	};
+	const viewerSocket = socketHandlers(devices, "viewer");
 
 	return new Elysia({ name: "control-device-viewers" })
 		.derive(({ request }) => {
@@ -275,8 +261,8 @@ function deviceViewerRoutes(s: PageServices, devices: Devices) {
 		)
 		.all("/d/:id/ws", () => upgradeRequired())
 		.all("/d/:id/ws/", () => upgradeRequired())
-		.ws("/d/:id/ws", socketHandlers)
-		.ws("/d/:id/ws/", socketHandlers);
+		.ws("/d/:id/ws", viewerSocket)
+		.ws("/d/:id/ws/", viewerSocket);
 }
 
 /** Compose the groups onto the page's plugin (init-time). */

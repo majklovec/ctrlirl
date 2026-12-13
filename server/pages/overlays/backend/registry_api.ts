@@ -3,6 +3,8 @@
  * per resource over the registry. A refusal is an `ApiError`, answered with
  * its code as the status; anything else thrown is a 500.
  */
+
+import { randomUUID } from "node:crypto";
 import { ApiError } from "../../../../shared/params";
 import { isPlainObject as isRecord } from "../../../../shared/util";
 import {
@@ -15,7 +17,6 @@ import {
 	parseVariableValueInput,
 	type Variable,
 } from "../overlay";
-import { randomUUID } from "node:crypto";
 import type { OverlayRegistry } from "./registry_store";
 
 const API_PATH_RE =

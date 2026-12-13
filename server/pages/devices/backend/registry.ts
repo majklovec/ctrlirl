@@ -67,6 +67,9 @@ interface Device {
 	serverLog: LogEntry[]; // online / offline entries added here
 }
 
+/** The project a device belongs to; one that never named a project is local. */
+const projectOf = (d: Device): string => d.project ?? LOCAL_PROJECT_ID;
+
 interface Pending {
 	deviceId: string;
 	viewer: Socket;
@@ -272,120 +275,134 @@ export function createDevices({
 		return changed;
 	}
 
+	/** The device's answer to a request the server forwarded: back to the
+	 * viewer (or device) that asked, under the id it used. */
+	function onDeviceResponse(
+		d: Device,
+		msg: Record<string, unknown> & { id: number },
+	): void {
+		const p = pending.get(msg.id);
+		if (!p || p.deviceId !== d.id) return;
+		clearTimeout(p.timer);
+		pending.delete(msg.id);
+		if (p.method === "log.clear" && msg.ok === true) {
+			d.log = [];
+			d.serverLog = [];
+			publishToDevice(d, logEvent({ reset: true, cleared: true, entries: [] }));
+		}
+		sendToViewer(p.viewer, JSON.stringify({ ...msg, id: p.clientId }));
+	}
+
+	/**
+	 * Cache a `status` event (with the dashboard actions merged in) and
+	 * return the frame to forward. A status that changes the device's role is
+	 * structural: the device event and the list go out at once instead, and
+	 * `null` is returned — that status frame is not forwarded.
+	 */
+	function onDeviceStatus(
+		d: Device,
+		msg: Record<string, unknown>,
+	): string | null {
+		const status = msg.data as Status;
+		// The Buttons widget's catalogue rides on the cached status: the
+		// actions of every module enabled on the device, from the
+		// registrations (the device itself does not know the dashboard).
+		if (status && typeof status === "object")
+			status.actions = dashboardActionsFor(status);
+		d.status = status;
+		d.statusMsg = JSON.stringify({ ...msg, data: status });
+		d.statusAt = Date.now();
+		const role = d.status?.role;
+		if (updateDevice(d, { role: isRegisteredRole(role) ? role : undefined })) {
+			publishToDevice(d, deviceEvent(d));
+			publishDeviceList(true);
+			return null;
+		}
+		publishDeviceList();
+		return d.statusMsg;
+	}
+
+	/** A device event: cached where the registry keeps state (status, log,
+	 * retained frames, list summaries), then forwarded to the viewers. */
+	function onDeviceEvent(
+		d: Device,
+		msg: Record<string, unknown>,
+		text: string,
+	): void {
+		if (msg.event === "log") {
+			const forward = updateDeviceLog(
+				d,
+				msg.data as LogEvent | undefined,
+				text,
+			);
+			if (forward) publishToDevice(d, forward);
+			return;
+		}
+		let forward: string | null = text;
+		if (msg.event === "status") {
+			forward = onDeviceStatus(d, msg);
+			if (forward === null) return;
+		}
+		if (typeof msg.event === "string") {
+			if (msg.retain === true) d.retained.set(msg.event, forward);
+			const summary = msg.summary;
+			if (summary && typeof summary === "object") {
+				d.liveSummary.set(
+					String(msg.module ?? ""),
+					summary as Record<string, unknown>,
+				);
+				publishDeviceList();
+			}
+		}
+		publishToDevice(d, forward);
+	}
+
+	/** The per-uuid parameters the device reports about itself; a color change
+	 * re-themes the list dot, a hostname change the display name. */
+	function onDeviceHello(d: Device, msg: Record<string, unknown>): void {
+		if (msg.id !== d.id)
+			logger.warn(
+				{ deviceId: d.id, announced: String(msg.id) },
+				"hello announced a different id — ignored",
+			);
+		const changed = updateDevice(d, {
+			role: isRegisteredRole(msg.role) ? msg.role : undefined,
+			hostname:
+				typeof msg.hostname === "string" && msg.hostname !== ""
+					? msg.hostname
+					: undefined,
+			color:
+				typeof msg.color === "string" && COLOR_RE.test(msg.color)
+					? msg.color
+					: undefined,
+			language: isLanguage(msg.language) ? msg.language : undefined,
+			// Absent on builds that predate version reporting — stays undefined, which the UI flags as "old app"
+			version:
+				typeof msg.version === "string" && msg.version !== ""
+					? msg.version
+					: undefined,
+		});
+		if (changed) {
+			publishToDevice(d, deviceEvent(d));
+			publishDeviceList(true);
+		}
+	}
+
 	function onDeviceMessage(d: Device, raw: unknown): void {
 		d.lastSeen = Date.now();
 		const text = textOf(raw);
 		const msg = parseJsonObject(text);
 		if (!msg) return;
 
-		// Metrics snapshots go to the store, not the viewer feed — handled
-		// before any event logic. Validation/limits live in the store.
-		if (msg.type === "metrics.report") {
-			onMetricsReport?.(msg, d.id, d.project ?? LOCAL_PROJECT_ID);
-			return;
-		}
-
-		if (msg.type === "response" && typeof msg.id === "number") {
-			const p = pending.get(msg.id);
-			if (!p || p.deviceId !== d.id) return;
-			clearTimeout(p.timer);
-			pending.delete(msg.id);
-			if (p.method === "log.clear" && msg.ok === true) {
-				d.log = [];
-				d.serverLog = [];
-				publishToDevice(
-					d,
-					logEvent({ reset: true, cleared: true, entries: [] }),
-				);
-			}
-			sendToViewer(p.viewer, JSON.stringify({ ...msg, id: p.clientId }));
-			return;
-		}
-
-		if (msg.type === "request") {
-			onDeviceRequest(d, msg);
-			return;
-		}
-
-		if (msg.type === "event") {
-			let forward = text;
-			if (msg.event === "status") {
-				const status = msg.data as Status;
-				// The Buttons widget's catalogue rides on the cached status: the
-				// actions of every module enabled on the device, from the
-				// registrations (the device itself does not know the dashboard).
-				if (status && typeof status === "object")
-					status.actions = dashboardActionsFor(status);
-				d.status = status;
-				d.statusMsg = forward = JSON.stringify({
-					...msg,
-					data: status,
-				});
-				d.statusAt = Date.now();
-				const role = d.status?.role;
-				// A role change is structural — refresh the list at once for it
-				if (
-					updateDevice(d, { role: isRegisteredRole(role) ? role : undefined })
-				) {
-					publishToDevice(d, deviceEvent(d));
-					publishDeviceList(true);
-					return;
-				}
-				publishDeviceList();
-			} else if (msg.event === "log") {
-				const forward = updateDeviceLog(
-					d,
-					msg.data as LogEvent | undefined,
-					text,
-				);
-				if (forward) publishToDevice(d, forward);
-				return;
-			}
-			if (typeof msg.event === "string") {
-				if (msg.retain === true) d.retained.set(msg.event, forward);
-				const summary = msg.summary;
-				if (summary && typeof summary === "object") {
-					d.liveSummary.set(
-						String(msg.module ?? ""),
-						summary as Record<string, unknown>,
-					);
-					publishDeviceList();
-				}
-			}
-			publishToDevice(d, forward);
-			return;
-		}
-
-		if (msg.type === "hello") {
-			if (msg.id !== d.id)
-				logger.warn(
-					{ deviceId: d.id, announced: String(msg.id) },
-					"hello announced a different id — ignored",
-				);
-			// The per-uuid parameters the device reports about itself; a color change
-			// re-themes the list dot, a hostname change the display name
-			const changed = updateDevice(d, {
-				role: isRegisteredRole(msg.role) ? msg.role : undefined,
-				hostname:
-					typeof msg.hostname === "string" && msg.hostname !== ""
-						? msg.hostname
-						: undefined,
-				color:
-					typeof msg.color === "string" && COLOR_RE.test(msg.color)
-						? msg.color
-						: undefined,
-				language: isLanguage(msg.language) ? msg.language : undefined,
-				// Absent on builds that predate version reporting — stays undefined, which the UI flags as "old app"
-				version:
-					typeof msg.version === "string" && msg.version !== ""
-						? msg.version
-						: undefined,
-			});
-			if (changed) {
-				publishToDevice(d, deviceEvent(d));
-				publishDeviceList(true);
-			}
-		}
+		// Metrics snapshots go to the store, not the viewer feed. Validation
+		// and limits live in the store.
+		if (msg.type === "metrics.report")
+			onMetricsReport?.(msg, d.id, projectOf(d));
+		else if (msg.type === "response" && typeof msg.id === "number")
+			onDeviceResponse(d, msg as typeof msg & { id: number });
+		else if (msg.type === "request") onDeviceRequest(d, msg);
+		else if (msg.type === "event") onDeviceEvent(d, msg, text);
+		else if (msg.type === "hello") onDeviceHello(d, msg);
 	}
 
 	/** Device-initiated request: `devices.list` is answered by the server itself
@@ -409,7 +426,7 @@ export function createDevices({
 					id,
 					method,
 					ok: true,
-					result: summaries(origin.project ?? LOCAL_PROJECT_ID),
+					result: summaries(projectOf(origin)),
 				}),
 			);
 			return;
@@ -475,7 +492,7 @@ export function createDevices({
 	/** Device list scoped to one user's assignments. */
 	function summaries(project: string): DeviceSummary[] {
 		return [...devices.values()]
-			.filter((d) => (d.project ?? LOCAL_PROJECT_ID) === project)
+			.filter((d) => projectOf(d) === project)
 			.map(deviceSummary)
 			.sort(
 				(a, b) =>
@@ -486,8 +503,7 @@ export function createDevices({
 	/** The set of projects with at least one registered device. */
 	const deviceProjects = (): string[] => {
 		const projects = new Set<string>();
-		for (const d of devices.values())
-			projects.add(d.project ?? LOCAL_PROJECT_ID);
+		for (const d of devices.values()) projects.add(projectOf(d));
 		return [...projects];
 	};
 
@@ -568,7 +584,7 @@ export function createDevices({
 			return text("Unauthorized", 401);
 		}
 		const existing = devices.get(id);
-		if (existing && (existing.project ?? LOCAL_PROJECT_ID) !== project) {
+		if (existing && projectOf(existing) !== project) {
 			logger.warn(
 				{ deviceId: id, address: address || "?" },
 				"Rejected: assigned to a different project",
@@ -675,12 +691,17 @@ export function createDevices({
 		}, PRUNE_INTERVAL_MS);
 	}
 
+	/** The device, when it belongs to the project. */
+	const deviceIn = (project: string, id: string): Device | undefined => {
+		const d = devices.get(id);
+		return d && projectOf(d) === project ? d : undefined;
+	};
+
 	return {
 		getDevice: (id: string) => devices.get(id),
-		ownsDevice: (id: string, project: string): boolean => {
-			const d = devices.get(id);
-			return !!d && (d.project ?? LOCAL_PROJECT_ID) === project;
-		},
+		deviceIn,
+		ownsDevice: (id: string, project: string): boolean =>
+			deviceIn(project, id) !== undefined,
 		summaries,
 		deviceConnection,
 		open,
