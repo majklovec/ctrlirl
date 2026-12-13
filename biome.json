@@ -1,15 +1,22 @@
 {
-    "linter": {
-        "rules": {
-            "style": {
-                "useConsistentCurlyBraces": "error",
-                "useImportType": "off"
-            }
-        }
-    },
-    "vcs": {
-        "enabled": true,
-        "clientKind": "git",
-        "useIgnoreFile": true
-    }
+	"files": {
+		"includes": ["**", "!shared/assets"]
+	},
+	"formatter": {
+		"indentStyle": "tab",
+		"includes": ["**/*.ts", "**/*.tsx", "**/*.css"]
+	},
+	"linter": {
+		"rules": {
+			"style": {
+				"useConsistentCurlyBraces": "error",
+				"useImportType": "off"
+			}
+		}
+	},
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	}
 }
