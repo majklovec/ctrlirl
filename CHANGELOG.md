@@ -1,3 +1,18 @@
+## [15.0.1](https://github.com/majklovec/ctrlirl/compare/v15.0.0...v15.0.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **projects:** require membership to read members and channels ([85ec11e](https://github.com/majklovec/ctrlirl/commit/85ec11e06b00350c35e1c93388a0cefcef8f94a7))
+* **srtla:** withhold uplinks no interface holds ([608cb00](https://github.com/majklovec/ctrlirl/commit/608cb00efbfd71496a19d1439aab9c8b57b13395))
+
+
+### Performance Improvements
+
+* **assets:** stop running statements per folder ([3feaa82](https://github.com/majklovec/ctrlirl/commit/3feaa82e49e943d6c71dd0f0ef131f9bbdf51089))
+* **devices:** build each project's list once per publish ([a8bfd32](https://github.com/majklovec/ctrlirl/commit/a8bfd3272673456413942a0fe00a669ce1084f45))
+* **metrics:** hold request start times weakly ([d7809c9](https://github.com/majklovec/ctrlirl/commit/d7809c9bf9bdfde8ab090d6f13e8b6b996aca9db))
+
 # [15.0.0](https://github.com/majklovec/ctrlirl/compare/v14.4.1...v15.0.0) (2026-12-13)
 
 
