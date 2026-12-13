@@ -1,10 +1,13 @@
-import type {
-	DeviceInfo,
-	DeviceSummary,
-	Status,
-} from "../../../../shared/contracts/wire";
+/*
+ * The device registry: every device the server knows, with its socket while
+ * it is connected. It applies what a device sends (hello, status, logs,
+ * module frames) and forwards it to the device's viewers, relays viewer and
+ * device requests (request_relay.ts) and keeps the project lists current
+ * (list_feed.ts).
+ */
+import type { Status } from "../../../../shared/contracts/wire";
 import { bearerToken, text } from "../../../../shared/http";
-import { isLanguage, type Language, translate } from "../../../../shared/i18n";
+import { isLanguage, translate } from "../../../../shared/i18n";
 import {
 	LOG_MAX,
 	type LogEntry,
@@ -16,67 +19,27 @@ import {
 	isRegisteredRole,
 } from "../../../../shared/registry";
 import { parseJsonObject, textOf } from "../../../../shared/util";
-import { COLOR_RE, type Role } from "../../../../shared/validate";
+import { COLOR_RE } from "../../../../shared/validate";
 import { serverMetrics } from "../../../core/metrics";
 import {
-	devicesTopic,
 	event,
 	ID_RE,
-	LOCAL_PROJECT_ID,
 	type Publish,
 	type Socket,
 	viewersTopic,
 	type WsData,
 } from "../../../core/runtime";
 import { logger } from "../../../logger";
+import { type Device, deviceInfo, newDevice, projectOf } from "./device";
+import { createDeviceListFeed, LIST_SLOW_PASS_MS } from "./list_feed";
+import {
+	createRequestRelay,
+	errorResponse,
+	sendToViewer,
+} from "./request_relay";
 
 const STALE_DEVICE_MS = 5 * 60 * 1000;
 const PRUNE_INTERVAL_MS = 30 * 1000;
-// Default forward timeout for a request relayed to a device. A flapping device
-// link loses forwarded requests; fail before the client's 30 s default so the
-// page surfaces the error and retries promptly.
-const REQUEST_TIMEOUT_MS = 20_000;
-// A caller (e.g. a 3GPP network scan, whose worst case is ~12 min) may ask the
-// proxy to wait longer by carrying a `timeoutMs` on the request. Cap it at the
-// 15 min the frontend budgets so the proxy never cuts a call off before the
-// client would, while a single slow call still cannot pin a slot indefinitely.
-const MAX_REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
-
-interface Device {
-	/** Stable uuid; the key of this entry. Hostnames change, so the id does not */
-	id: string;
-	/** Project this device is assigned to (derived from the connect token) */
-	project?: string;
-	hostname?: string; // display name, from the device's hello
-	color?: string; // the device's header color, from the device's hello
-	language?: Language; // UI language, from the device's hello
-	role?: Role; // device type, from the upgrade header / hello / status
-	version?: string; // app build stamp, from the device's hello (absent on pre-version builds)
-	ws: Socket | null;
-	address?: string;
-	connectedAt?: number;
-	lastSeen?: number;
-	statusMsg?: string; // last serialized status event, replayed to new viewers
-	/** Last retained module frame per event (`retain: true`), replayed to new viewers */
-	retained: Map<string, string>;
-	/** Device-list summary fields carried by module frames (`summary`), per module, live only */
-	liveSummary: Map<string, Record<string, unknown>>;
-	status?: Status;
-	statusAt?: number;
-	log: LogEntry[]; // the device's own event log, as last pushed
-	serverLog: LogEntry[]; // online / offline entries added here
-}
-
-/** The project a device belongs to; one that never named a project is local. */
-const projectOf = (d: Device): string => d.project ?? LOCAL_PROJECT_ID;
-
-interface Pending {
-	deviceId: string;
-	viewer: Socket;
-	clientId: unknown;
-	method: string;
-	timer: ReturnType<typeof setTimeout>;
-}
 
 export function createDevices({
 	publish,
@@ -97,37 +60,15 @@ export function createDevices({
 	) => void;
 }) {
 	const devices = new Map<string, Device>();
-	const pending = new Map<number, Pending>();
-	let nextRequestId = 1;
+	const requests = createRequestRelay();
+	const list = createDeviceListFeed(devices, publish);
 	let nextServerLogId = 1;
-
-	const newDevice = (id: string): Device => ({
-		id,
-		ws: null,
-		retained: new Map(),
-		liveSummary: new Map(),
-		log: [],
-		serverLog: [],
-	});
 
 	const deviceFor = (id: string): Device => {
 		let d = devices.get(id);
 		if (!d) devices.set(id, (d = newDevice(id)));
 		return d;
 	};
-
-	const deviceInfo = (d: Device): DeviceInfo => ({
-		id: d.id,
-		hostname: d.hostname,
-		color: d.color,
-		language: d.language,
-		role: d.role,
-		version: d.version,
-		online: d.ws !== null,
-		connectedAt: d.connectedAt,
-		lastSeen: d.lastSeen,
-		address: d.address,
-	});
 
 	const deviceEvent = (d: Device) => event("device", deviceInfo(d));
 	const logEvent = (data: LogEvent) => event("log", data);
@@ -183,79 +124,6 @@ export function createDevices({
 		return raw;
 	}
 
-	const errorResponse = (
-		id: unknown,
-		method: string,
-		error: string,
-		code: number,
-	) =>
-		JSON.stringify({
-			type: "response",
-			id,
-			method,
-			ok: false,
-			error,
-			code,
-		});
-
-	function sendToViewer(viewer: Socket, msg: string): void {
-		if (viewer.readyState === WebSocket.OPEN) viewer.send(msg);
-	}
-
-	function failPending(
-		predicate: (p: Pending) => boolean,
-		error: string,
-		code: number,
-		notify = true,
-	): void {
-		for (const [sid, p] of pending) {
-			if (!predicate(p)) continue;
-			clearTimeout(p.timer);
-			pending.delete(sid);
-			if (notify)
-				sendToViewer(
-					p.viewer,
-					errorResponse(p.clientId, p.method, error, code),
-				);
-		}
-	}
-
-	function forwardRequest(
-		device: Device,
-		deviceSocket: Socket,
-		viewer: Socket,
-		clientId: unknown,
-		method: string,
-		params: unknown,
-		/** How long to wait for the device to answer. Defaults to the 20 s
-		 * flapping-link guard; a long-running call (e.g. a 3GPP scan) may carry
-		 * a larger `timeoutMs` on the request. */
-		timeoutMs?: number,
-	): void {
-		const timeout =
-			typeof timeoutMs === "number" &&
-			Number.isFinite(timeoutMs) &&
-			timeoutMs > 0
-				? Math.min(timeoutMs, MAX_REQUEST_TIMEOUT_MS)
-				: REQUEST_TIMEOUT_MS;
-		const sid = nextRequestId++;
-		const timer = setTimeout(() => {
-			pending.delete(sid);
-			sendToViewer(
-				viewer,
-				errorResponse(clientId, method, "device did not respond", 504),
-			);
-		}, timeout);
-		pending.set(sid, {
-			deviceId: device.id,
-			viewer,
-			clientId,
-			method,
-			timer,
-		});
-		deviceSocket.send(JSON.stringify({ id: sid, method, params }));
-	}
-
 	/** Apply the device's self-reported parameters (hello / status); returns whether any changed. */
 	function updateDevice(
 		d: Device,
@@ -281,10 +149,8 @@ export function createDevices({
 		d: Device,
 		msg: Record<string, unknown> & { id: number },
 	): void {
-		const p = pending.get(msg.id);
-		if (!p || p.deviceId !== d.id) return;
-		clearTimeout(p.timer);
-		pending.delete(msg.id);
+		const p = requests.settle(d, msg.id);
+		if (!p) return;
 		if (p.method === "log.clear" && msg.ok === true) {
 			d.log = [];
 			d.serverLog = [];
@@ -315,10 +181,10 @@ export function createDevices({
 		const role = d.status?.role;
 		if (updateDevice(d, { role: isRegisteredRole(role) ? role : undefined })) {
 			publishToDevice(d, deviceEvent(d));
-			publishDeviceList(true);
+			list.publish(true);
 			return null;
 		}
-		publishDeviceList();
+		list.publish();
 		return d.statusMsg;
 	}
 
@@ -351,7 +217,7 @@ export function createDevices({
 					String(msg.module ?? ""),
 					summary as Record<string, unknown>,
 				);
-				publishDeviceList();
+				list.publish();
 			}
 		}
 		publishToDevice(d, forward);
@@ -384,7 +250,7 @@ export function createDevices({
 		});
 		if (changed) {
 			publishToDevice(d, deviceEvent(d));
-			publishDeviceList(true);
+			list.publish(true);
 		}
 	}
 
@@ -426,7 +292,7 @@ export function createDevices({
 					id,
 					method,
 					ok: true,
-					result: summaries(projectOf(origin)),
+					result: list.summaries(projectOf(origin)),
 				}),
 			);
 			return;
@@ -448,7 +314,7 @@ export function createDevices({
 			msg.params && typeof msg.params === "object" && !Array.isArray(msg.params)
 				? msg.params
 				: {};
-		forwardRequest(target, target.ws, originWs, id, method, params);
+		requests.forward(target, target.ws, originWs, id, method, params);
 	}
 
 	function onViewerMessage(
@@ -476,104 +342,7 @@ export function createDevices({
 
 		const timeoutMs =
 			typeof msg.timeoutMs === "number" ? msg.timeoutMs : undefined;
-		forwardRequest(d, d.ws, ws, clientId, method, msg.params, timeoutMs);
-	}
-
-	const deviceSummary = (d: Device): DeviceSummary => ({
-		...deviceInfo(d),
-		statusAt: d.statusAt,
-		modules: d.status?.modules,
-		// Module-contributed summary fields: from the status (`summary`) and
-		// from live module frames (`summary` on the frame)
-		...(d.status?.summary ?? {}),
-		...Object.assign({}, ...d.liveSummary.values()),
-	});
-
-	/** The list order: online devices first, then by id. */
-	const listOrder = (a: DeviceSummary, b: DeviceSummary): number =>
-		Number(b.online) - Number(a.online) || a.id.localeCompare(b.id);
-
-	/** Device list scoped to one user's assignments. */
-	function summaries(project: string): DeviceSummary[] {
-		return [...devices.values()]
-			.filter((d) => projectOf(d) === project)
-			.map(deviceSummary)
-			.sort(listOrder);
-	}
-
-	// The per-device push cadence (2 s stats × N devices + 30 s status) would
-	// flood the dashboard feed with a full-list re-broadcast even when nothing
-	// visible changed — so the list is throttled: at most once per tick (2 s),
-	// and only when a visible summary field changed (timestamps excluded —
-	// they are refreshed by the slow pass below).
-	const LIST_TICK_MS = 2_000;
-	const LIST_SLOW_PASS_MS = 30_000;
-	const VOLATILE_KEYS = new Set<PropertyKey>(["lastSeen", "statusAt"]);
-	/** JSON of the summary without the per-push volatile timestamps. */
-	const stableFingerprint = (list: DeviceSummary[]): string =>
-		JSON.stringify(
-			list.map((d) =>
-				Object.fromEntries(
-					Object.entries(d).filter(([k]) => !VOLATILE_KEYS.has(k)),
-				),
-			),
-		);
-
-	// Per-project fingerprints: a change to project A's devices must not
-	// re-kick project B's (unchanged) list feed.
-	const listFingerprints = new Map<string, string>();
-	let lastListsFingerprint = "";
-	let listPublishedAt = 0;
-
-	interface ProjectList {
-		list: DeviceSummary[];
-		fingerprint: string;
-	}
-
-	/** Every project's current list with its fingerprint, from one pass over
-	 * the devices; the projects are in the order their first device is in. */
-	function currentLists(): Map<string, ProjectList> {
-		const byProject = Map.groupBy(devices.values(), projectOf);
-		const lists = new Map<string, ProjectList>();
-		for (const [project, members] of byProject) {
-			const list = members.map(deviceSummary).sort(listOrder);
-			lists.set(project, { list, fingerprint: stableFingerprint(list) });
-		}
-		return lists;
-	}
-
-	/** One stable fingerprint over every project's list. */
-	const listsFingerprint = (lists: Map<string, ProjectList>): string =>
-		[...lists.keys()]
-			.sort()
-			.map((project) => `${project}:${lists.get(project)?.fingerprint}`)
-			.join("|");
-
-	/** Publish the lists that differ from what their project last heard. */
-	function publishLists(lists: Map<string, ProjectList>): void {
-		listPublishedAt = Date.now();
-		lastListsFingerprint = listsFingerprint(lists);
-		// Publish per project so each client only hears about its own devices.
-		for (const [project, { list, fingerprint }] of lists) {
-			if (listFingerprints.get(project) === fingerprint) continue;
-			listFingerprints.set(project, fingerprint);
-			publish(devicesTopic(project), event("devices.changed", list));
-		}
-	}
-
-	const publishDeviceListNow = (): void => publishLists(currentLists());
-
-	/** Re-broadcast the per-project lists to the live-feed subscribers; each
-	 * is identical to what the pages fetch from /api/devices. Throttled to at
-	 * most one broadcast per tick and skipped when nothing visible changed —
-	 * except structural events (connect / disconnect / identity), which pass
-	 * immediate. */
-	function publishDeviceList(immediate = false): void {
-		const now = Date.now();
-		if (!immediate && now - listPublishedAt < LIST_TICK_MS) return;
-		const lists = currentLists();
-		if (immediate || listsFingerprint(lists) !== lastListsFingerprint)
-			publishLists(lists);
+		requests.forward(d, d.ws, ws, clientId, method, msg.params, timeoutMs);
 	}
 
 	/** Device connection (`/device`): authenticate and describe the socket context. */
@@ -634,7 +403,7 @@ export function createDevices({
 					address: data.address,
 				}),
 			);
-			publishDeviceList(true);
+			list.publish(true);
 			return;
 		}
 		// Viewers of never-seen devices must not grow the registry
@@ -660,7 +429,7 @@ export function createDevices({
 		if (data.kind === "dashboards") return;
 		serverMetrics()?.wsConnections.dec(1, { kind: data.kind });
 		if (data.kind === "viewer") {
-			failPending((p) => p.viewer === ws, "", 0, false);
+			requests.fail((p) => p.viewer === ws, "", 0, false);
 			return;
 		}
 		const d = devices.get(data.id);
@@ -670,19 +439,19 @@ export function createDevices({
 		d.liveSummary.clear();
 		const why = `${code}${reason ? `: ${reason}` : ""}`;
 		logger.info({ deviceId: d.id, reason: why }, "Disconnected");
-		failPending((p) => p.deviceId === d.id, "device disconnected", 503);
+		requests.fail((p) => p.deviceId === d.id, "device disconnected", 503);
 		publishToDevice(d, deviceEvent(d));
 		addServerLog(
 			d,
 			"warn",
 			translate(d.language, "srv.offline", { reason: why }),
 		);
-		publishDeviceList(true);
+		list.publish(true);
 	}
 
 	function startMaintenance(): void {
 		// A slow pass keeps the volatile time columns accurate while devices idle.
-		setInterval(publishDeviceListNow, LIST_SLOW_PASS_MS);
+		setInterval(list.publishNow, LIST_SLOW_PASS_MS);
 
 		// A device entry is dropped once it has been silent for this long.
 		setInterval(() => {
@@ -692,9 +461,9 @@ export function createDevices({
 				if (now - seen <= STALE_DEVICE_MS) continue;
 				d.ws?.close(4000, "removed after inactivity");
 				devices.delete(d.id);
-				failPending((p) => p.deviceId === d.id, "device disconnected", 503);
+				requests.fail((p) => p.deviceId === d.id, "device disconnected", 503);
 				publishToDevice(d, deviceEvent(d));
-				publishDeviceList(true);
+				list.publish(true);
 				logger.info(
 					{ deviceId: d.id, staleAfterMs: STALE_DEVICE_MS },
 					"Removed: no heartbeat",
@@ -714,7 +483,7 @@ export function createDevices({
 		deviceIn,
 		ownsDevice: (id: string, project: string): boolean =>
 			deviceIn(project, id) !== undefined,
-		summaries,
+		summaries: list.summaries,
 		deviceConnection,
 		open,
 		message,
