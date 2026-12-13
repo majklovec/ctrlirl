@@ -26,6 +26,7 @@ import {
 	removeVifSourceRoute,
 	vifSourceTable,
 } from "@ctrlirl/udp-relay";
+import { routeSrc } from "../../../shared/lib/ip_route";
 import { sectionLogger } from "../../../shared/logger";
 
 const log = sectionLogger("ctrlink_streamer");
@@ -246,8 +247,7 @@ async function transportSourceIp(
 ): Promise<string | undefined> {
 	try {
 		const { stdout } = await commandRunner("ip", "route", "get", endpoint);
-		const m = stdout.match(/\bsrc (\d+\.\d+\.\d+\.\d+)/);
-		return m?.[1];
+		return routeSrc(stdout);
 	} catch {
 		return undefined;
 	}

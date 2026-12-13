@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { faviconResponse, notFound, text } from "../../../shared/http";
+import { assetResponse, faviconResponse, text } from "../../../shared/http";
 import type { Auth, Frontend } from "../contracts";
 
 export function publicRoutes(auth: Auth, frontend: Frontend) {
@@ -15,14 +15,9 @@ export function publicRoutes(auth: Auth, frontend: Frontend) {
 			.get("/register", () => frontend.htmlResponse("register"))
 			.get("/assets/*", ({ request }) => {
 				const path = new URL(request.url).pathname;
-				const asset = frontend.assets.get(path.slice("/assets/".length));
-				return asset
-					? new Response(asset, {
-							headers: {
-								"cache-control": "public, max-age=31536000, immutable",
-							},
-						})
-					: notFound();
+				return assetResponse(
+					frontend.assets.get(path.slice("/assets/".length)),
+				);
 			})
 			.post("/api/login", ({ request }) => auth.loginResponse(request))
 			.post("/api/register", ({ request }) => auth.registerResponse(request))

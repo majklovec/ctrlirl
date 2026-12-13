@@ -4,18 +4,21 @@
  * cookie automatically. Sessions live in memory only.
  */
 import { randomUUID } from "node:crypto";
-import { cookieValue, SESSION_COOKIE } from "../../../shared/auth";
+import {
+	cookieValue,
+	SESSION_COOKIE,
+	sessionClearCookie,
+	sessionSetCookie,
+} from "../../../shared/auth";
 import { LOCAL_USER } from "../runtime";
-
-const COOKIE_ATTRIBUTES = "Path=/; HttpOnly; SameSite=Lax";
 
 /** The `Set-Cookie` value that stores session `id` in the browser. */
 export const sessionCookie = (id: string): string =>
-	`${SESSION_COOKIE}=${id}; ${COOKIE_ATTRIBUTES}`;
+	sessionSetCookie(SESSION_COOKIE, id);
 
 /** The `Set-Cookie` value that removes the session cookie. */
 export const clearedSessionCookie = (): string =>
-	`${SESSION_COOKIE}=; ${COOKIE_ATTRIBUTES}; Max-Age=0`;
+	sessionClearCookie(SESSION_COOKIE);
 
 export interface Sessions {
 	/** The user behind the request's session cookie (the local user in

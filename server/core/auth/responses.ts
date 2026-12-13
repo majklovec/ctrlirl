@@ -12,15 +12,7 @@ export const invalidJson = (): Response => fail("Invalid JSON", 400);
 /**
  * The fields of a JSON request body; `null` when the body is not JSON or is
  * the JSON `null`. Any other non-object value (a number, a string, an array)
- * simply has none of the expected fields.
+ * simply has none of the expected fields. Implemented in `shared/auth` so
+ * the device client's credential reader stays byte-identical.
  */
-export async function jsonFields(
-	req: Request,
-): Promise<Record<string, unknown> | null> {
-	try {
-		const body: unknown = await req.json();
-		return body === null ? null : (Object(body) as Record<string, unknown>);
-	} catch {
-		return null;
-	}
-}
+export { jsonBodyFields as jsonFields } from "../../../shared/auth";

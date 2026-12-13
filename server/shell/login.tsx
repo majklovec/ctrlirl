@@ -3,6 +3,7 @@
 import { apiJson } from "@ui/api_client";
 import { Card, Footer, LoginForm } from "@ui/components/";
 import { i18nReady, t } from "@ui/i18n";
+import { submitLogin } from "@ui/login";
 import { mountPage } from "@ui/util";
 import m from "mithril";
 import logoUrl from "../../shared/assets/img/logo-ctrlirl.png";
@@ -47,21 +48,7 @@ const providers: string[] = [];
 /** POST the credentials to /api/login; on success the server sets the
  * session cookie and we return to the original route (or the device list). */
 async function attemptLogin(): Promise<void> {
-	if (state.busy) return;
-	state.busy = true;
-	state.error = false;
-	m.redraw();
-	try {
-		await apiJson("/api/login", {
-			body: { username: state.username, password: state.password },
-		});
-		location.replace(nextTarget);
-	} catch {
-		state.error = true;
-	} finally {
-		state.busy = false;
-		m.redraw();
-	}
+	await submitLogin(state, "/api/login", nextTarget);
 }
 
 const App: m.Component = {

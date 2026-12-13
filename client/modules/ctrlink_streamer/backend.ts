@@ -91,6 +91,7 @@ import type {
 	CtrlinkRelayIface,
 	CtrlinkTunnelSpec,
 } from "../../../shared/ctrlink_discovery";
+import { routeDev, routeOnLink } from "../../../shared/lib/ip_route";
 import {
 	configureEncoderTunnels,
 	type EncoderTunnelOffer,
@@ -256,9 +257,9 @@ async function isLocallyOnLink(destIp: string): Promise<boolean> {
 		return false;
 	}
 	if (!out) return false;
-	if (/\bvia\s/.test(out)) return false; // routed via a gateway, not on-link.
-	const m = out.match(/\bdev\s+([A-Za-z0-9_.-]+)/);
-	return !!m && m[1] !== "lo" && !/^br-/.test(m[1]);
+	if (!routeOnLink(out)) return false; // routed via a gateway, not on-link.
+	const dev = routeDev(out);
+	return !!dev && dev !== "lo" && !/^br-/.test(dev);
 }
 
 /**
@@ -779,8 +780,8 @@ async function learnTunnelTransportDev(relayHost: string): Promise<void> {
 		const out = (
 			await core.run("ip", ["route", "get", relayHost], true)
 		).trim();
-		const m = out.match(/\bdev\s+([A-Za-z0-9_.-]+)/);
-		if (m && m[1] !== "lo") tunnelTransportDev = m[1];
+		const dev = routeDev(out);
+		if (dev && dev !== "lo") tunnelTransportDev = dev;
 	} catch {
 		/* keep the default */
 	}

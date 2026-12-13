@@ -3,6 +3,32 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 /** The browser session cookie (account login and OAuth sign-in share it). */
 export const SESSION_COOKIE = "srtla_session";
 
+/** Cookie attributes shared by every session `Set-Cookie` (control server
+ * and device web login alike). */
+export const SESSION_COOKIE_ATTRIBUTES = "Path=/; HttpOnly; SameSite=Lax";
+
+/** The `Set-Cookie` value that stores session `id` under cookie `name`. */
+export const sessionSetCookie = (name: string, id: string): string =>
+	`${name}=${id}; ${SESSION_COOKIE_ATTRIBUTES}`;
+
+/** The `Set-Cookie` value that drops the named session cookie. */
+export const sessionClearCookie = (name: string): string =>
+	`${name}=; ${SESSION_COOKIE_ATTRIBUTES}; Max-Age=0`;
+
+/** The fields of a JSON request body; `null` when the body is not JSON or
+ * is the JSON `null`. Any other non-object value (a number, a string, an
+ * array) simply has none of the expected fields. */
+export async function jsonBodyFields(
+	req: Request,
+): Promise<Record<string, unknown> | null> {
+	try {
+		const body: unknown = await req.json();
+		return body === null ? null : (Object(body) as Record<string, unknown>);
+	} catch {
+		return null;
+	}
+}
+
 /** Create a salted scrypt password hash. */
 export function hashPassword(password: string): string {
 	const salt = randomBytes(16).toString("hex");

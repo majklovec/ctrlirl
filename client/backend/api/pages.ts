@@ -22,7 +22,7 @@
  */
 import { Elysia } from "elysia";
 import type { createFrontend } from "../../../shared/frontend";
-import { i18nResponse, notFound } from "../../../shared/http";
+import { assetResponse, i18nResponse, notFound } from "../../../shared/http";
 import { catalog } from "../../../shared/i18n";
 import { modulePage } from "../../../shared/registry";
 import {
@@ -52,14 +52,9 @@ export function devicePagesPlugin(frontend: Frontend) {
 			})
 			.get("/assets/*", ({ request }) => {
 				const path = new URL(request.url).pathname;
-				const asset = frontend.assets.get(path.slice("/assets/".length));
-				return asset
-					? new Response(asset, {
-							headers: {
-								"cache-control": "public, max-age=31536000, immutable",
-							},
-						})
-					: notFound();
+				return assetResponse(
+					frontend.assets.get(path.slice("/assets/".length)),
+				);
 			})
 			.get("/settings", ({ request }) =>
 				new URL(request.url).pathname.endsWith("/")

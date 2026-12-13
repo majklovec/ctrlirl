@@ -107,6 +107,7 @@ import logWording from "./log";
 
 const log = sectionLogger("ctrlink_relay");
 
+import { routeDev, routeOnLink } from "../../../shared/lib/ip_route";
 import { createRelayRateSampler } from "./rate_sampler";
 import { carrierUp, ifaceNetdevExists, linkSpeed } from "./sysfs";
 import type {
@@ -299,8 +300,8 @@ export async function refreshDirectIfaces(): Promise<void> {
 			if (!e.ip) continue;
 			sawEncoder = true;
 			const out = await core.run("ip", ["route", "get", e.ip], true);
-			const m = out.match(/\bdev ([\w.-]+)\b/);
-			if (m && !/\bvia\s/.test(out)) next.add(m[1]);
+			const dev = routeDev(out);
+			if (dev && routeOnLink(out)) next.add(dev);
 		}
 		// No encoder currently known (all TTL-expired) — keep the previous
 		// mapping. Collapsing to an empty set would let a directly-connected

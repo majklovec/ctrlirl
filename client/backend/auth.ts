@@ -12,7 +12,14 @@
  * the wizard already requires.
  */
 import { randomUUID } from "node:crypto";
-import { cookieValue, hashPassword, verifyPassword } from "../../shared/auth";
+import {
+	cookieValue,
+	hashPassword,
+	jsonBodyFields,
+	sessionClearCookie,
+	sessionSetCookie,
+	verifyPassword,
+} from "../../shared/auth";
 import { text } from "../../shared/http";
 import { INITIAL_CONFIG } from "./config";
 
@@ -61,18 +68,9 @@ export function sessionFromRequest(req: Request): boolean {
 /** POST /login — exchange username + password for the session cookie. */
 export async function loginRoute(req: Request): Promise<Response> {
 	if (!authEnabled) return text("Authentication disabled", 404);
-	let username: unknown;
-	let password: unknown;
-	try {
-		const body = (await req.json()) as {
-			username?: unknown;
-			password?: unknown;
-		};
-		username = body.username;
-		password = body.password;
-	} catch {
-		return text("Invalid JSON", 400);
-	}
+	const body = await jsonBodyFields(req);
+	if (!body) return text("Invalid JSON", 400);
+	const { username, password } = body;
 	if (
 		typeof username !== "string" ||
 		typeof password !== "string" ||
@@ -83,11 +81,7 @@ export async function loginRoute(req: Request): Promise<Response> {
 	sessions.add(id);
 	return Response.json(
 		{ ok: true },
-		{
-			headers: {
-				"set-cookie": `${SESSION_COOKIE}=${id}; Path=/; HttpOnly; SameSite=Lax`,
-			},
-		},
+		{ headers: { "set-cookie": sessionSetCookie(SESSION_COOKIE, id) } },
 	);
 }
 
@@ -97,10 +91,6 @@ export function logoutRoute(req: Request): Response {
 	if (id) sessions.delete(id);
 	return Response.json(
 		{ ok: true },
-		{
-			headers: {
-				"set-cookie": `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`,
-			},
-		},
+		{ headers: { "set-cookie": sessionClearCookie(SESSION_COOKIE) } },
 	);
 }

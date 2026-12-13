@@ -1,9 +1,9 @@
 /* Device sign-in page: exchanges the username + password registered in the
  * setup wizard for the session cookie, then lands on the main page. */
 
-import { apiJson } from "@ui/api_client";
 import { Card, LoginForm } from "@ui/components/";
 import { i18nReady, t } from "@ui/i18n";
+import { submitLogin } from "@ui/login";
 import { mountPage } from "@ui/util";
 import m from "mithril";
 import logoUrl from "../../shared/assets/img/logo-ctrlirl.png";
@@ -18,21 +18,7 @@ const state = {
 /** POST the credentials to /login; on success the server sets the
  * session cookie and we land on the main page. */
 async function attemptLogin(): Promise<void> {
-	if (state.busy) return;
-	state.busy = true;
-	state.error = false;
-	m.redraw();
-	try {
-		await apiJson("/login", {
-			body: { username: state.username, password: state.password },
-		});
-		location.replace("/");
-	} catch {
-		state.error = true;
-	} finally {
-		state.busy = false;
-		m.redraw();
-	}
+	await submitLogin(state, "/login", "/");
 }
 
 const App: m.Component = {

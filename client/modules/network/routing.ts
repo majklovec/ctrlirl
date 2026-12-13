@@ -21,6 +21,7 @@ import { join } from "node:path";
 import { cli, integer } from "../../../shared/args";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 import { ipQuery } from "../../../shared/ip";
+import { routeDev, routeSrc } from "../../../shared/lib/ip_route";
 import { sectionLogger } from "../../../shared/logger";
 import { errorMessage, readLines } from "../../../shared/util";
 import type { ModuleCore } from "../../backend/module_core";
@@ -140,11 +141,11 @@ export async function defaultRouteDetails(): Promise<{
 	ip: string | null;
 } | null> {
 	const route = await ipQuery(["-4", "route", "get", "1.1.1.1"]);
-	const iface = route.match(/\bdev\s+(\S+)/)?.[1];
+	const iface = routeDev(route);
 	if (!iface) return null;
 	return {
 		iface,
-		ip: route.match(/\bsrc\s+(\S+)/)?.[1] ?? null,
+		ip: routeSrc(route) ?? null,
 	};
 }
 

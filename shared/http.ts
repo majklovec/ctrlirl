@@ -11,6 +11,15 @@ export const text = (
 
 export const notFound = (): Response => text("Not found", 404);
 
+/** The reply for one bundled `/assets/*` file: content-hashed chunks are
+ * cached immutably; a missing name is a plain 404. */
+export const assetResponse = (asset: Blob | undefined): Response =>
+	asset
+		? new Response(asset, {
+				headers: { "cache-control": "public, max-age=31536000, immutable" },
+			})
+		: notFound();
+
 export const upgradeRequired = (): Response =>
 	text("Expected a WebSocket upgrade", 426, { upgrade: "websocket" });
 
