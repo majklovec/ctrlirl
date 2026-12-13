@@ -11,7 +11,7 @@ import type { MithrilJSXComponent } from "../jsx";
  * in client/roles/<id>/icon.svg (emitted to
  * generated/role_icons.ts) and components/role_tag.tsx resolves them through
  * the module registry's role icon map. */
-export const SHAPES = {
+const SHAPES = {
 	info: (
 		<>
 			<circle cx="12" cy="12" r="10" />
@@ -243,9 +243,6 @@ export const SHAPES = {
 } as const;
 
 export type IconName = keyof typeof SHAPES;
-
-export const isIconName = (name: string): name is IconName =>
-	Object.hasOwn(SHAPES, name);
 
 /** Log severity; the names match the icon entries (and the shared `LogLevel`). */
 export type Level = "info" | "warn" | "error";

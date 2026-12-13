@@ -17,7 +17,7 @@ import {
 } from "./types";
 
 /** Rolling history size per channel (newest first). */
-export const HISTORY_CAP = 500;
+const HISTORY_CAP = 500;
 export const RECONNECT_BASE_MS = 1_000;
 export const RECONNECT_MAX_MS = 30_000;
 

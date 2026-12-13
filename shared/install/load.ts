@@ -10,9 +10,10 @@
  * Returns `null` when the module has no `install/` directory — modules
  * without install rules keep working as before.
  */
-import type { ModuleInstallSpec } from "./types";
+
 import { mergeSpec } from "./merge";
 import { resolveSpec } from "./resolve";
+import type { ModuleInstallSpec } from "./types";
 import { validateSpec } from "./validate";
 
 const readJsonIfExists = async (

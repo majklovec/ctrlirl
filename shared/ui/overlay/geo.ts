@@ -25,14 +25,6 @@ export function parsePosition(raw: unknown): Position | null {
 	return { lat, lon };
 }
 
-/** Format a position back to the `"lon,lat"` wire string (6 decimal places,
- * trailing zeros trimmed). */
-export function formatPosition(lon: number, lat: number): string {
-	const f = (n: number): string =>
-		n.toLocaleString("en", { maximumFractionDigits: 6 }).replace(/,/g, "");
-	return `${f(lon)},${f(lat)}`;
-}
-
 /** Parse a `";"`-separated position list; empty/invalid entries are
  * dropped, so the result only ever contains usable positions. */
 export function parsePositions(raw: unknown): Position[] {

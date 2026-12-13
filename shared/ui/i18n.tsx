@@ -115,7 +115,7 @@ export const currentLanguage = (): Language => current;
 if (isBrowser) setLogTranslator(t);
 
 /** "🇨🇿 Čeština": flag and native name, the same whatever the UI language. */
-export const languageLabel = (l: Language): string => {
+const languageLabel = (l: Language): string => {
 	const info = LANGUAGE_INFO.find((i) => i.code === l);
 	return info ? `${info.flag} ${info.name}` : l;
 };

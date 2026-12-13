@@ -34,11 +34,11 @@ import { YoutubeChatProvider } from "./youtube/provider";
 
 /** How often the registry republishes the chatter lists even without chat
  * traffic, so widgets can age entries out of their windows. */
-export const CHATTER_POLL_MS = 15_000;
+const CHATTER_POLL_MS = 15_000;
 
 /** Trailing throttle: after a chat message the lists republish at most once
  * per second, so busy chats stay near-realtime without frame floods. */
-export const CHATTER_FLUSH_MS = 1_000;
+const CHATTER_FLUSH_MS = 1_000;
 
 /** One persisted chatter-history sample: the raw activity list as of a whole
  * minute (epoch ms aligned to the minute boundary), oldest first in the

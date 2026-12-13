@@ -20,7 +20,7 @@ export class ApiError extends Error {
 	}
 }
 
-export interface ApiInit {
+interface ApiInit {
 	method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 	/** JSON-serialised into the request body. */
 	body?: unknown;

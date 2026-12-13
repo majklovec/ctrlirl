@@ -86,16 +86,13 @@ const BOARD_MATCHERS = [
 /** The closed set of board ids a module may key a delta on. */
 export type BoardId = (typeof BOARD_MATCHERS)[number]["id"] | "generic";
 
-/** A board id, or `undefined` to auto-detect. The CLI `--board` may pass any of `BOARD_IDS`. */
-export type BoardIdOrUndefined = BoardId | undefined;
-
 /** Every known board id, including the `"generic"` fallback. Derived from `BOARD_MATCHERS`. */
 export const BOARD_IDS: readonly BoardId[] = [
 	...BOARD_MATCHERS.map((m) => m.id),
 	"generic",
 ];
 
-export interface DetectBoardOpts {
+interface DetectBoardOpts {
 	/** Override the device-tree `model` string (tests). */
 	deviceTree?: string | null;
 	/** Override the `/proc/cpuinfo` text (tests). */
@@ -137,13 +134,4 @@ export async function detectBoardId(
 	}
 
 	return "generic";
-}
-
-/**
- * True when `value` is a known board id. Used by the CLI to validate an
- * explicit `--board`. (Free-form values are rejected so a typo can't silently
- * disable board deltas.)
- */
-export function isBoardId(value: unknown): value is BoardId {
-	return typeof value === "string" && BOARD_IDS.some((id) => id === value);
 }

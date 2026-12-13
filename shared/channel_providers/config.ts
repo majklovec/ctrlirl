@@ -32,7 +32,7 @@ export const definitionSpec = (def: {
 
 /** Normalize one channel value per platform (YouTube keeps its case —
  * handles like `@Creator` are case-sensitive there; the rest lowercase). */
-export function normalizeChannel(
+function normalizeChannel(
 	platform: ChannelPlatform,
 	value: string | undefined,
 ): string {
@@ -51,7 +51,7 @@ export function channelSpecFor(
 
 /** One project-global channel definition (a row of the `project_channels`
  * table): a platform plus its handle. */
-export interface ChannelDefinition {
+interface ChannelDefinition {
 	platform: ChannelPlatform;
 	channel: string;
 }
@@ -112,17 +112,6 @@ export function definitionSpecs(
 		if (seen.has(spec)) continue;
 		seen.add(spec);
 		out.push(spec);
-	}
-	return out;
-}
-
-/** The `<platform>:<channel>` specs of a channel-definition list (empty
- * handles produce no spec). */
-export function channelSpecsOf(defs: readonly ChannelDefinition[]): string[] {
-	const out: string[] = [];
-	for (const def of defs) {
-		const spec = channelSpecFor(def.platform, def.channel);
-		if (spec) out.push(spec);
 	}
 	return out;
 }

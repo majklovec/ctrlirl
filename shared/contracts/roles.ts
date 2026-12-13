@@ -8,10 +8,7 @@ export type Role = string;
  * Any `ModuleInstallSpec` field except `services` and `hooks`, which are
  * strictly module-scoped. Merged into a synthetic `__role__` plan entry.
  */
-export type RoleInstallSpec = Omit<
-	Partial<ModuleInstallSpec>,
-	"services" | "hooks"
->;
+type RoleInstallSpec = Omit<Partial<ModuleInstallSpec>, "services" | "hooks">;
 
 /**
  * A module's default state on a role:
@@ -20,7 +17,7 @@ export type RoleInstallSpec = Omit<
  * - `optional-off` — disabled by default (opt-in from the Modules panel /
  *   setup wizard)
  */
-export type RoleModuleEnabled = "on" | "optional-on" | "optional-off";
+type RoleModuleEnabled = "on" | "optional-on" | "optional-off";
 
 /** One module a role runs, with its default enabled state. */
 export interface RoleModule {

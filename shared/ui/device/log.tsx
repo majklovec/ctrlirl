@@ -34,7 +34,7 @@ export function applyLog(data: LogEvent): void {
 	m.redraw();
 }
 
-export interface LogCardProps {
+interface LogCardProps {
 	clear: () => Promise<unknown>;
 }
 

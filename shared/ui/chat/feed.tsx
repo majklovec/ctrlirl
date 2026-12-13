@@ -4,9 +4,9 @@ import m from "mithril";
 import { decorateText, parseSegments, upgradeEmoteUrl } from "../../chat";
 import { currentLanguage } from "../i18n";
 
-export type ChatRenderPlatform = "youtube" | "twitch" | "tiktok" | "kick";
+type ChatRenderPlatform = "youtube" | "twitch" | "tiktok" | "kick";
 
-export interface ChatRenderBadge {
+interface ChatRenderBadge {
 	type?: string;
 	text?: string;
 	count?: number;

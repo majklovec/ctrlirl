@@ -216,7 +216,7 @@ export interface Uplinks {
 }
 
 /** A UVC (USB Video Class) camera the uvc module can drive. */
-export interface UvcDevice {
+interface UvcDevice {
 	/** The USB device address — the stable identifier of this device. */
 	deviceAddress: number;
 	/** The vendor id (`vid:pid` as reported by the device). */
@@ -230,7 +230,7 @@ export interface UvcDevice {
 }
 
 /** One field of a UVC control (the wire form of the spec's field entries). */
-export interface UvcControlField {
+interface UvcControlField {
 	/** The field name (e.g. `wBrightness`, `bPan`, `bTilt`). */
 	name: string;
 	/** The spec field type — NUMBER, BITMAP or BOOLEAN. */

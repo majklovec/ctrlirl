@@ -223,7 +223,7 @@ const isEmpty = (v: unknown): boolean =>
  * labels to plain strings, and supplies the single write path. This keeps the
  * builder (shared by `DynamicForm` and `overlay/fields.tsx`'s `bindableForm`)
  * free of both. */
-export interface ControlValue {
+interface ControlValue {
 	type: FieldType;
 	/** Control identity (html `name`); also the key the control is bound to. */
 	name: string;

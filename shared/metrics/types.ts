@@ -8,9 +8,7 @@
  * a metrics HTTP port.
  */
 
-export type MetricType = "counter" | "gauge" | "histogram" | "summary";
-
-export interface MetricDefinitionBase {
+interface MetricDefinitionBase {
 	/** MUST match `/^ctrlirl_[a-z0-9]+_[a-z0-9_]+$/` (enforced by the registry). */
 	name: string;
 	help: string;
@@ -24,7 +22,7 @@ export type MetricDefinition =
 	| (MetricDefinitionBase & { type: "histogram"; buckets?: readonly number[] })
 	| (MetricDefinitionBase & { type: "summary"; quantiles?: readonly number[] });
 
-export interface ScalarSample {
+interface ScalarSample {
 	type: "counter" | "gauge";
 	name: string;
 	help: string;

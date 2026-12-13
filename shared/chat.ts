@@ -121,7 +121,7 @@ const YOUTUBE_EMOJI: Record<string, string> = {
 };
 
 /** A text, inline emote, or recognized YouTube emoji segment. */
-export type ChatSegment =
+type ChatSegment =
 	| { kind: "text"; value: string }
 	| { kind: "emote"; id: string; name: string; url?: string }
 	| { kind: "emoji"; name: string; value: string };

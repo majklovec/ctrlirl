@@ -38,7 +38,7 @@ export const APP_ROOT = new URL("../", import.meta.url);
  * client.ts) ships each module's `install/` tree under that directory, which
  * is what the declarative installer reads.
  */
-export const APP_BASE = isCompiledBinary()
+const APP_BASE = isCompiledBinary()
 	? dirname(process.execPath)
 	: fileURLToPath(APP_ROOT);
 
@@ -97,12 +97,6 @@ export const PIPELINES_DIR = "pipeline";
 
 /** The core translation catalogs (`i18n/<lang>.json`). */
 export const CORE_I18N_DIR = "i18n";
-
-/** Static assets shared by both web UIs (images, PWA files). */
-export const ASSETS_DIR = "shared/assets";
-
-/** Build-time generated manifests (gitignored). */
-export const GENERATED_DIR = "generated";
 
 /** Absolute filesystem path of a repository-relative directory or file. */
 export const appPath = (relative: string): string =>

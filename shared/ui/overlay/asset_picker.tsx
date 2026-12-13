@@ -22,7 +22,7 @@ import m from "mithril";
  * closures per render, so a view-local flag would reset on every redraw). */
 const pickerOpen = new Set<string>();
 
-export interface LibraryAsset {
+interface LibraryAsset {
 	id: string;
 	name: string;
 	mimeType: string;
@@ -41,7 +41,7 @@ const cache: Record<AssetKind, ListState | undefined> = {} as Record<
 >;
 
 /** The media kinds the library browse endpoint serves. */
-export type AssetKind = "image" | "video" | "audio";
+type AssetKind = "image" | "video" | "audio";
 
 /** Fetch (once) the library files of one kind. */
 export async function loadLibraryFiles(kind: AssetKind): Promise<void> {
@@ -57,7 +57,7 @@ export async function loadLibraryFiles(kind: AssetKind): Promise<void> {
 	m.redraw();
 }
 
-export interface assetLibraryPickerProps {
+interface assetLibraryPickerProps {
 	kind: AssetKind;
 	/** The file id currently selected on the element (highlighted). */
 	selectedId: string;
@@ -139,7 +139,7 @@ export function libraryAssetField(
 }
 
 /** The picker modal. Mount it conditionally (a module-scoped flag decides). */
-export function assetLibraryPicker({
+function assetLibraryPicker({
 	kind,
 	selectedId,
 	onPick,

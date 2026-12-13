@@ -7,13 +7,13 @@
 
 import { describe, expect, test } from "bun:test";
 import {
+	buildUdpIpPacket,
 	createUdpRelay,
 	encodeDataFrame,
 	encodeKeepaliveFrame,
-	buildUdpIpPacket,
 } from "../src/index";
-import { makeMockTunDevice } from "../src/tun_linux";
 import type { UdpRelayOptions } from "../src/relay";
+import { makeMockTunDevice } from "../src/tun_linux";
 
 const VIF = "192.168.77.13";
 

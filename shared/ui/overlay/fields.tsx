@@ -220,14 +220,7 @@ export function bindField(
 /** Control types `bindableForm` knows how to build — the full `makeControl`
  * vocabulary (text/textarea/number/range/select/checkbox/color/asset/
  * iso-datetime), so every DynamicForm control type is directly usable. */
-export type FormFieldType = FieldType;
-
-/** One choice of a `select` field. */
-export interface FormFieldOption {
-	value: string;
-	/** Display text (already translated by the caller). */
-	label: string;
-}
+type FormFieldType = FieldType;
 
 /** One data-driven inspector field.
  * `path` is the full binding key the schema accepts (`props.<name>`); the

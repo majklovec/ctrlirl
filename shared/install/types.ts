@@ -12,12 +12,6 @@
  * file so uninstall is exact.
  */
 
-/** The only supported spec version. Bump on a breaking schema change. */
-export const INSTALL_SPEC_VERSION = 1 as const;
-
-/** What the module needs present before install can succeed (package names). */
-export type DependencyList = readonly string[];
-
 /**
  * One systemd unit the module wants installed.
  *
@@ -72,7 +66,7 @@ export interface UdevRule {
  * Filesystem overlay: the module's `install/overlay/` tree mirrors the
  * destination root (default `/`; tests override it via `CTRLIRL_ROOT_OVERRIDE`).
  */
-export interface OverlaySpec {
+interface OverlaySpec {
 	/** Relative paths (under `overlay/`) to leave in place with a warning if the destination was modified by the operator. */
 	preserve?: string[];
 	/** Commands run after install/uninstall, only if the overlay actually wrote or removed something. */

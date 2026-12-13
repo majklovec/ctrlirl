@@ -43,11 +43,11 @@ export function collectFrontendRegistrations(
 
 export const FRONTS = collectFrontendRegistrations(MANIFEST);
 
-export const FRONTEND_MODULES: FrontendModule[] = FRONTS.filter(
+const FRONTEND_MODULES: FrontendModule[] = FRONTS.filter(
 	(mod): mod is FrontendModule => mod.kind === "device-card",
 );
 
-export function frontendModulesForStatus(status: Status): FrontendModule[] {
+function frontendModulesForStatus(status: Status): FrontendModule[] {
 	return FRONTEND_MODULES.filter((mod) => mod.available?.(status) ?? true);
 }
 

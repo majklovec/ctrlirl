@@ -1,14 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
+	buildUdpIpPacket,
+	bytesToU32,
 	createUdpRelay,
 	decideEncoderFrame,
 	encodeDataFrame,
 	encodeKeepaliveFrame,
-	bytesToU32,
 	ipToU32,
-	buildUdpIpPacket,
 } from "../src/index";
-import { makeMockTunDevice } from "../src/tun_linux";
 import type {
 	RelaySocket,
 	RelaySocketFactory,
@@ -16,6 +15,7 @@ import type {
 	UdpRelay,
 	UdpRelayOptions,
 } from "../src/relay";
+import { makeMockTunDevice } from "../src/tun_linux";
 
 const VIF = "192.168.77.13";
 

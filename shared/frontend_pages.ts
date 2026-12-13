@@ -7,7 +7,3 @@
 export const CLIENT_PAGES = ["index", "signin", "settings", "setup"] as const;
 
 export const SERVER_PAGES = ["login", "register", "profile"] as const;
-
-export const PAGES = [...CLIENT_PAGES, ...SERVER_PAGES] as const;
-
-export type PageName = (typeof PAGES)[number];

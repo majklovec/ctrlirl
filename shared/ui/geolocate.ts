@@ -18,7 +18,7 @@ export type { GeoResult };
 export { countryToTimezone, isPlaceholderZone, isValidTimeZone, regionFromTag };
 
 /** The browser's own timezone setting — the strongest local signal. */
-export function browserTimezone(): string | null {
+function browserTimezone(): string | null {
 	try {
 		const tz = new Intl.DateTimeFormat().resolvedOptions().timeZone;
 		return isValidTimeZone(tz) ? tz : null;

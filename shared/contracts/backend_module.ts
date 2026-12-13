@@ -81,7 +81,7 @@ export interface ModuleStartContext<TCore = unknown> {
 }
 
 /** Log wording a module contributes (merged into shared/log_messages). */
-export type ModuleLogWording = LogWording;
+type ModuleLogWording = LogWording;
 
 /** A module-owned page route: `match` tests the request path (device-relative). */
 export interface ModulePage {
@@ -147,7 +147,7 @@ export interface ModuleWidget {
 }
 
 /** Channel-widget hub (device-independent dashboard widgets: stats, chat). */
-export interface ModuleHub {
+interface ModuleHub {
 	widgetType: string;
 	snapshotKey: string;
 	defaultSize: { w: number; h: number };
@@ -183,7 +183,7 @@ export interface ModuleSlice {
 }
 
 /** A serializable settings-field descriptor: the shared vocabulary of the web UI's schema-driven config forms. */
-export interface ModuleConfigField {
+interface ModuleConfigField {
 	/** The config-key this field writes into the module's slice. */
 	name: string;
 	/** i18n key of the field label. */

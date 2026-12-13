@@ -8,10 +8,10 @@
  */
 import type { MetricSample } from "./types";
 
-export const METRICS_PROTOCOL_VERSION = 1 as const;
+const METRICS_PROTOCOL_VERSION = 1 as const;
 
 /** The device-link frame type for a metrics snapshot. */
-export const METRICS_FRAME_TYPE = "metrics.report" as const;
+const METRICS_FRAME_TYPE = "metrics.report" as const;
 
 export interface MetricsSnapshot {
 	protocol: typeof METRICS_PROTOCOL_VERSION;
@@ -23,7 +23,7 @@ export interface MetricsSnapshot {
 }
 
 /** The `metrics.report` frame. */
-export interface MetricsReportFrame {
+interface MetricsReportFrame {
 	type: typeof METRICS_FRAME_TYPE;
 	data: MetricsSnapshot;
 }

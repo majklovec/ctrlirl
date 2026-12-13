@@ -101,15 +101,15 @@ export const subscribeLoggerOutput = (
  * `setLogCapture` when a capture is installed (tests), otherwise straight
  * to pino. The cached map keeps a stable identity per section.
  */
-export type SectionLevel = "debug" | "info" | "warn" | "error";
+type SectionLevel = "debug" | "info" | "warn" | "error";
 type SectionEmit = (msg: string, ...args: unknown[]) => void;
-export type SectionLogger = {
+type SectionLogger = {
 	debug: SectionEmit;
 	info: SectionEmit;
 	warn: SectionEmit;
 	error: SectionEmit;
 };
-export type LogCapture = (
+type LogCapture = (
 	section: string,
 	level: SectionLevel,
 	msg: string,

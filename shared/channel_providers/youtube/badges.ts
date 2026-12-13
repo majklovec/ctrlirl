@@ -18,11 +18,11 @@
 // (membership) + booleans, so we read the raw renderers instead to keep every
 // badge and its order.
 
-import type { ChatBadge } from "../types";
 import type {
 	Action,
 	AuthorBadge,
 } from "youtube-chat-next/dist/types/yt-response";
+import type { ChatBadge } from "../types";
 
 const utf8Svg = (markup: string): string =>
 	`data:image/svg+xml;utf8,${encodeURIComponent(markup)}`;

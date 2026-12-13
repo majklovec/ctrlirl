@@ -63,14 +63,14 @@ export interface ObsRequest {
 	requestData?: Record<string, unknown>;
 }
 
-export interface ObsRequestStatus {
+interface ObsRequestStatus {
 	result: boolean;
 	/** 100 = success, 2xx = protocol error, 4xx = request error. Do NOT remap. */
 	code: number;
 	comment?: string;
 }
 
-export interface ObsRequestResponse {
+interface ObsRequestResponse {
 	requestType: string;
 	requestId: string;
 	requestStatus: ObsRequestStatus;
@@ -85,7 +85,7 @@ export interface ObsRequestBatch {
 	executionType?: 0 | 1 | 2;
 }
 
-export interface ObsRequestBatchResponse {
+interface ObsRequestBatchResponse {
 	requestId: string;
 	results: ObsRequestResponse[];
 }
@@ -99,7 +99,7 @@ export interface ObsEvent {
 /** Synthetic event type emitted by this client only. Not part of obs-websocket. */
 export const OBS_DISCONNECTED_EVENT = "ObsDisconnected";
 
-export interface ObsClientOptions {
+interface ObsClientOptions {
 	url: string;
 	password?: string;
 	eventSubscriptions?: number;

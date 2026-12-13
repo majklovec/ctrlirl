@@ -23,7 +23,7 @@ const BADGE_CDN = "https://static-cdn.jtvnw.net/badges/v1";
 
 /** Build the badge CDN url for one `(set_id, version)` pair, looked up in the
  * catalog. Returns `undefined` when the pair has no known art. */
-export function twitchBadgeUrl(
+function twitchBadgeUrl(
 	setId: string,
 	version: string,
 ): { url: string; title: string } | undefined {

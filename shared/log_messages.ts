@@ -47,7 +47,7 @@ export interface LogEvent {
 
 type Params = Record<string, unknown>;
 
-export interface MethodLog {
+interface MethodLog {
 	section: string;
 	action: string; // canonical English, for `<action> failed: <reason>`
 	done: (p: Params) => string; // resolves the current language at call time

@@ -57,12 +57,6 @@ export function optionalInt(
 	return n;
 }
 
-export function requirePort(p: Params, key: string): string {
-	if (p[key] === undefined || p[key] === "")
-		throw new ApiError(`${key} is required`);
-	return String(optionalInt(p, key, 0, 1, 65535));
-}
-
 /** Hostnames / IPs only — anything else could be mistaken for a CLI flag by the child process. */
 export function requireHost(p: Params, key: string): string {
 	const v = requireString(p, key);
@@ -174,9 +168,7 @@ export function optionalBoolean(p: Params, key: string): boolean | undefined {
 }
 
 /** ModemManager RATs — the bands `--set-allowed-modes`/`preferred` accept. */
-export const RAT_MODES = ["gsm", "umts", "lte", "nr5g"] as const;
-export type RatMode = (typeof RAT_MODES)[number];
-
+const RAT_MODES = ["gsm", "umts", "lte", "nr5g"] as const;
 /** A list of RATs for `--set-allowed-modes`; `undefined` when absent. */
 export function optionalRatList(
 	p: Params,

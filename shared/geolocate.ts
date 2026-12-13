@@ -23,7 +23,7 @@ export function isValidTimeZone(tz: unknown): tz is string {
 }
 
 /** The ISO-3166 alpha-2 shape. */
-export const isCountryCode = (cc: unknown): cc is string =>
+const isCountryCode = (cc: unknown): cc is string =>
 	typeof cc === "string" && /^[A-Z]{2}$/.test(cc);
 
 /**

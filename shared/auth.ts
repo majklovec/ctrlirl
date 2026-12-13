@@ -5,7 +5,7 @@ export const SESSION_COOKIE = "srtla_session";
 
 /** Cookie attributes shared by every session `Set-Cookie` (control server
  * and device web login alike). */
-export const SESSION_COOKIE_ATTRIBUTES = "Path=/; HttpOnly; SameSite=Lax";
+const SESSION_COOKIE_ATTRIBUTES = "Path=/; HttpOnly; SameSite=Lax";
 
 /** The `Set-Cookie` value that stores session `id` under cookie `name`. */
 export const sessionSetCookie = (name: string, id: string): string =>

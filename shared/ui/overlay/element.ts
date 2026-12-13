@@ -39,7 +39,7 @@ export interface TriggerState {
 
 /** Intro window of a trigger-driven element: the first moments after a
  * trigger, during which the element's intro animation plays. */
-export const TRIGGER_INTRO_MS = 400;
+const TRIGGER_INTRO_MS = 400;
 /** Outro window: the final moments before expiry, during which the element's
  * outro animation plays. The runtime page redraws at the window's start. */
 export const TRIGGER_OUTRO_MS = 400;
@@ -47,7 +47,7 @@ export const TRIGGER_OUTRO_MS = 400;
 /** The visual phase of a trigger-driven element at a point in time:
  * `design` = not triggered (editor), then `in` (intro window), `show`
  * (main display), `out` (outro window before removal). */
-export type TriggerPhase = "design" | "in" | "show" | "out";
+type TriggerPhase = "design" | "in" | "show" | "out";
 
 export function triggerPhase(
 	active: TriggerState | undefined,
@@ -84,7 +84,7 @@ export interface ElementContext {
 /** A CSS style object (a subset of mithril's CSSObject). */
 export type CSS = Record<string, string | number | undefined>;
 
-export interface ResolvedElement {
+interface ResolvedElement {
 	props: Record<string, unknown>;
 	transform: Transform;
 	visible: boolean;
@@ -275,7 +275,7 @@ export interface ElementProps {
 /** Which editing affordance an element shows when selected on the canvas.
  * A line is `endpoints` (2 handles) and can therefore never present the
  * rectangle's box editing — the mode is structural, not a prop check. */
-export type HandleMode = "box" | "endpoints" | "none";
+type HandleMode = "box" | "endpoints" | "none";
 
 /** One selectable variant of an element in the add-element catalog (e.g. a
  * ready-made template): a card that inserts the element with `props`

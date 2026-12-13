@@ -30,14 +30,14 @@ const log = {
 	warn: (msg: string) => logToSink("ctrlink_mdns", "warn", msg),
 };
 
-export const MDNS_ADDR = "224.0.0.251";
-export const MDNS_PORT_DEFAULT = 5_353;
+const MDNS_ADDR = "224.0.0.251";
+const MDNS_PORT_DEFAULT = 5_353;
 export const MDNS_RELAY_SERVICE = "_ctrlirl-relay._udp.local";
 export const MDNS_ENCODER_SERVICE = "_ctrlirl-encoder._udp.local";
 /** Re-advertise / re-query cadence (well under the 15 s registry TTL). */
-export const MDNS_REFRESH_MS = 10_000;
+const MDNS_REFRESH_MS = 10_000;
 /** TXT record data ceiling (DNS). */
-export const MDNS_TXT_MAX_BYTES = 255;
+const MDNS_TXT_MAX_BYTES = 255;
 
 // ----------------------------------------------------------------------
 // DNS wire format (just enough for PTR / SRV / TXT)
@@ -82,7 +82,7 @@ function nameAt(buf: Buffer, offset: number): [string, number] {
 }
 
 /** A resource record parsed from a response (answer + authority). */
-export interface MdnsRecord {
+interface MdnsRecord {
 	name: string;
 	type: number;
 	rdata: Buffer;
@@ -118,7 +118,7 @@ export function parseRecords(buf: Buffer): MdnsRecord[] {
 }
 
 /** Decode an SRV rdata: priority / port / target. */
-export function decodeSrv(rdata: Buffer): {
+function decodeSrv(rdata: Buffer): {
 	priority: number;
 	port: number;
 	target: string;
@@ -132,7 +132,7 @@ export function decodeSrv(rdata: Buffer): {
 }
 
 /** Decode a TXT rdata into ordered `key → value` fields. */
-export function decodeTxt(rdata: Buffer): Map<string, string> {
+function decodeTxt(rdata: Buffer): Map<string, string> {
 	const out = new Map<string, string>();
 	let pos = 0;
 	while (pos < rdata.length) {
@@ -149,7 +149,7 @@ export function decodeTxt(rdata: Buffer): Map<string, string> {
 
 /** Encode TXT fields as rdata, keeping the longest prefix that fits the
  * 255-byte ceiling (order preserved; over-long fields dropped). */
-export function encodeTxt(fields: string[]): Buffer {
+function encodeTxt(fields: string[]): Buffer {
 	const chunks: Buffer[] = [];
 	let size = 0;
 	for (const f of fields) {
@@ -163,7 +163,7 @@ export function encodeTxt(fields: string[]): Buffer {
 }
 
 /** A service instance id (hostname) as a safe first DNS label. */
-export function mdnsInstanceLabel(id: string): string {
+function mdnsInstanceLabel(id: string): string {
 	const s = id
 		.trim()
 		.replace(/[^A-Za-z0-9._-]/g, "-")
@@ -173,7 +173,7 @@ export function mdnsInstanceLabel(id: string): string {
 }
 
 /** Build a standard PTR query datagram for a service type. */
-export function buildPtrQuery(service: string): Buffer {
+function buildPtrQuery(service: string): Buffer {
 	const head = Buffer.alloc(12);
 	head.writeUInt16BE(0, 0); // id
 	head.writeUInt16BE(0, 2); // flags: standard query
@@ -197,7 +197,7 @@ function record(name: Buffer, type: number, rd: Buffer): Buffer {
 // ----------------------------------------------------------------------
 // Advertiser
 // ----------------------------------------------------------------------
-export interface MdnsAdvertiserOptions {
+interface MdnsAdvertiserOptions {
 	/** Instance id (e.g. the box hostname) — the DNS label. */
 	instance: string;
 	/** Service type (`MDNS_RELAY_SERVICE` / `MDNS_ENCODER_SERVICE`). */
@@ -348,7 +348,7 @@ export interface MdnsFound {
 	srvPort?: number;
 }
 
-export interface MdnsBrowserOptions {
+interface MdnsBrowserOptions {
 	service: string;
 	/** Every (re)seen instance of the service (re-fires each query round). */
 	onFound: (found: MdnsFound) => void;

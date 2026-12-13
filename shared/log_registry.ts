@@ -10,11 +10,7 @@
  * start (client + server entry points, test setup) — never from a
  * browser-target entry.
  */
-export type LogSink = (
-	section: string,
-	level: "info" | "warn",
-	msg: string,
-) => void;
+type LogSink = (section: string, level: "info" | "warn", msg: string) => void;
 let logSink: LogSink | undefined;
 export function setLogSink(sink: LogSink): void {
 	logSink = sink;

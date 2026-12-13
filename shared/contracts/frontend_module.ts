@@ -6,18 +6,18 @@
  */
 import type m from "mithril";
 import type { LogWording } from "../log_messages";
+import type { DeviceCard } from "../ui/device/store";
+import type { RpcClient } from "../ui/services/rpc";
 import type {
 	DeviceSummary,
+	ModulesView,
 	Role,
 	ServerDashboardWidget,
 	Settings,
 	SetupInfo,
 	Status,
-	ModulesView,
 	WidgetConfigField,
 } from "./wire";
-import type { DeviceCard } from "../ui/device/store";
-import type { RpcClient } from "../ui/services/rpc";
 
 /** The step runs on every role whose module set includes the module that
  * contributes it — the step never names a role. */
@@ -86,7 +86,7 @@ export interface DeviceSummaryColumn {
 	cell(device: DeviceSummary): m.Children;
 }
 
-export interface FrontendModuleContributions {
+interface FrontendModuleContributions {
 	order?: number;
 	available?(status: Status): boolean;
 	dashboardWidgets?: readonly DeviceDashboardWidget[];

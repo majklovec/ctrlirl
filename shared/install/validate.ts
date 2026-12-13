@@ -37,7 +37,7 @@ const KEYWORDS = new Set([
 ]);
 
 /** The result of a single spec validation: issues with JSON paths. */
-export interface ValidationIssue {
+interface ValidationIssue {
 	path: string;
 	message: string;
 }

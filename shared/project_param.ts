@@ -6,7 +6,7 @@
  */
 
 /** The charset a project id may use (mirrors the route `:id` segments). */
-export const PROJECT_ID_RE = /^[\w.-]{1,64}$/;
+const PROJECT_ID_RE = /^[\w.-]{1,64}$/;
 
 /**
  * Read the `?project=<id>` parameter. `null` when absent or malformed — the

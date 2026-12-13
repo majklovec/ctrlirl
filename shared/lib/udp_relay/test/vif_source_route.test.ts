@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { CommandRunner } from "../src/types";
 import {
 	applyVifSourceRoute,
 	planVifSourceRoute,
@@ -7,10 +8,9 @@ import {
 	VIF_SOURCE_RULE_PRIORITY,
 	VIF_SOURCE_TABLE_BASE,
 	VIF_SOURCE_TABLE_MAX_ORDINAL,
-	vifSourceTable,
 	type VifSourceRoute,
+	vifSourceTable,
 } from "../src/vif_source_route";
-import type { CommandRunner } from "../src/types";
 
 const vif: VifSourceRoute = {
 	name: "rltun0_enx76ae2",

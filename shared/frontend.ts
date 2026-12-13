@@ -5,7 +5,7 @@ import { CLIENT_PAGES, SERVER_PAGES } from "./frontend_pages";
 import { appPath, MODULE_ROOTS, PAGE_DIRS, PAGES_ROOT } from "./paths";
 import { isCompiledBinary } from "./util";
 
-export interface FrontendPageEntry {
+interface FrontendPageEntry {
 	name: string;
 	path: string;
 }
@@ -25,7 +25,7 @@ const VENDOR_MIME: Record<string, string> = {
 	".png": "image/png",
 };
 
-export interface VendorAsset {
+interface VendorAsset {
 	/** Path under `/assets/` (e.g. `vendor/leaflet/leaflet.js`). */
 	path: string;
 	type: string;
