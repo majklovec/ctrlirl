@@ -1,6 +1,7 @@
 /*
  * The control server's request-duration recording (server/core/metrics.ts):
- * which requests are observed and how they are labelled.
+ * which requests are observed, how they are labelled, and that a request the
+ * hooks never finish is not kept alive.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { Elysia } from "elysia";
@@ -78,5 +79,24 @@ describe("request durations", () => {
 		expect((await get(app, "/skipped/missing")).status).toBe(404);
 
 		expect(observed("/skipped/")).toEqual([]);
+	});
+
+	test("do not keep a request alive when its handler throws", async () => {
+		const app = instrumentedApp().get("/retained/boom", () => {
+			throw new Error("boom");
+		});
+		const requests: WeakRef<Request>[] = [];
+		for (let i = 0; i < 200; i++) {
+			const request = new Request("http://localhost/retained/boom");
+			requests.push(new WeakRef(request));
+			await (await app.handle(request)).text();
+		}
+
+		// A WeakRef's target survives the job that created it.
+		await Bun.sleep(1);
+		Bun.gc(true);
+
+		const alive = requests.filter((ref) => ref.deref() !== undefined).length;
+		expect(alive).toBeLessThan(requests.length / 2);
 	});
 });

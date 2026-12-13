@@ -110,9 +110,9 @@ function routeTemplate(path: string): string {
  * bodies below are braced and never return.
  */
 export function instrumentServerApp(app: Elysia): void {
-	// Started at onRequest; the request object is alive for exactly one
-	// request, so a map keyed by it cannot leak past the response.
-	const starts = new Map<Request, number>();
+	// Started at onRequest. A handler that throws skips onAfterHandle, so the
+	// entry is never deleted: the keys are held weakly and go with the request.
+	const starts = new WeakMap<Request, number>();
 	app.onRequest(({ request }) => {
 		starts.set(request, performance.now());
 	});
