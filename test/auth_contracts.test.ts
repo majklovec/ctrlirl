@@ -29,8 +29,9 @@ const post = (
 		body: JSON.stringify(body),
 	});
 
-const malformed = (path: string): Request =>
-	new Request(`${ORIGIN}${path}`, { method: "POST", body: "{" });
+/** A POST whose body is the given raw text (unparsable by default). */
+const malformed = (path: string, text = "{"): Request =>
+	new Request(`${ORIGIN}${path}`, { method: "POST", body: text });
 
 const get = (path: string, cookie?: string): Request =>
 	new Request(`${ORIGIN}${path}`, cookie ? { headers: { cookie } } : undefined);
@@ -66,11 +67,21 @@ async function invite(auth: Auth, adminCookie: string): Promise<string> {
 }
 
 describe("login", () => {
-	test("malformed JSON is a 400", async () => {
+	test("malformed JSON and a JSON null are a 400", async () => {
 		const auth = await newAuth();
-		const res = await auth.loginResponse(malformed("/api/login"));
-		expect(res.status).toBe(400);
-		expect(await res.json()).toEqual({ ok: false, error: "Invalid JSON" });
+		for (const text of ["{", "null"]) {
+			const res = await auth.loginResponse(malformed("/api/login", text));
+			expect(res.status).toBe(400);
+			expect(await res.json()).toEqual({ ok: false, error: "Invalid JSON" });
+		}
+	});
+
+	test("a JSON body that is not an object carries no credentials", async () => {
+		const auth = await newAuth();
+		for (const text of ["42", '"alice"', "[]", "true"]) {
+			const res = await auth.loginResponse(malformed("/api/login", text));
+			expect(res.status).toBe(401);
+		}
 	});
 
 	test("unknown users, wrong passwords and non-string fields share one 401", async () => {
@@ -125,11 +136,25 @@ describe("login", () => {
 });
 
 describe("registration", () => {
-	test("malformed JSON is a 400", async () => {
+	test("malformed JSON and a JSON null are a 400", async () => {
 		const auth = await newAuth();
-		const res = await auth.registerResponse(malformed("/api/register"));
-		expect(res.status).toBe(400);
-		expect(await res.json()).toEqual({ ok: false, error: "Invalid JSON" });
+		for (const text of ["{", "null"]) {
+			const res = await auth.registerResponse(malformed("/api/register", text));
+			expect(res.status).toBe(400);
+			expect(await res.json()).toEqual({ ok: false, error: "Invalid JSON" });
+		}
+	});
+
+	test("a JSON body that is not an object fails field validation", async () => {
+		const auth = await newAuth();
+		for (const text of ["42", '"alice"', "[]", "true"]) {
+			const res = await auth.registerResponse(malformed("/api/register", text));
+			expect(res.status).toBe(400);
+			expect(await res.json()).toEqual({
+				ok: false,
+				error: "Username and an 8+ character password are required",
+			});
+		}
 	});
 
 	test("a blank username, a short password and non-strings are a 400", async () => {
@@ -280,12 +305,23 @@ describe("profile and password", () => {
 		const auth = await newAuth();
 		await register(auth, "alice");
 
-		const bad = await auth.changePasswordResponse(
-			malformed("/api/profile/password"),
+		for (const text of ["{", "null"]) {
+			const bad = await auth.changePasswordResponse(
+				malformed("/api/profile/password", text),
+				"alice",
+			);
+			expect(bad.status).toBe(400);
+			expect(await bad.json()).toEqual({ ok: false, error: "Invalid JSON" });
+		}
+		const primitive = await auth.changePasswordResponse(
+			malformed("/api/profile/password", "42"),
 			"alice",
 		);
-		expect(bad.status).toBe(400);
-		expect(await bad.json()).toEqual({ ok: false, error: "Invalid JSON" });
+		expect(primitive.status).toBe(400);
+		expect(await primitive.json()).toEqual({
+			ok: false,
+			error: "A current password and a non-empty new password are required",
+		});
 
 		for (const body of [
 			{ current: PASSWORD },
