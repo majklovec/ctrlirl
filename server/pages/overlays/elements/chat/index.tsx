@@ -25,7 +25,7 @@ import type {
 	OverlayElement,
 	OverlayElementDef,
 } from "@ui/overlay/element";
-import { bindableForm } from "@ui/overlay/fields";
+import { bindableForm, type FormRow } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
@@ -189,6 +189,174 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	);
 }
 
+// The form rows, grouped per setting (all static descriptors).
+const chatFormRows = (p: ChatProps): FormRow[] => [
+	[
+		{
+			path: "props.order",
+			labelKey: "dash.widget_order",
+			type: "select",
+			value: p.order,
+			options: [
+				{ value: "top", label: t("dash.widget_order.top") },
+				{ value: "bottom", label: t("dash.widget_order.bottom") },
+			],
+		},
+	],
+	[
+		{
+			path: "props.bannedMessages",
+			labelKey: "dash.widget_bannedMessages",
+			type: "select",
+			value: p.bannedMessages,
+			options: [
+				{
+					value: "strike",
+					label: t("dash.widget_bannedMessages.strike"),
+				},
+				{
+					value: "hide",
+					label: t("dash.widget_bannedMessages.hide"),
+				},
+			],
+		},
+	],
+	[
+		{
+			path: "props.timestamps",
+			labelKey: "dash.widget_timestamps",
+			type: "select",
+			value: p.timestamps,
+			options: [
+				{ value: "off", label: t("dash.widget_timestamps.off") },
+				{ value: "on", label: t("dash.widget_timestamps.on") },
+			],
+		},
+	],
+	[
+		{
+			path: "props.badges",
+			labelKey: "dash.widget_badges",
+			type: "select",
+			value: p.badges,
+			options: [
+				{ value: "on", label: t("dash.widget_badges.on") },
+				{ value: "off", label: t("dash.widget_badges.off") },
+			],
+		},
+	],
+	[
+		{
+			path: "props.platformIcons",
+			labelKey: "dash.widget_platformIcons",
+			type: "select",
+			value: p.platformIcons,
+			options: [
+				{
+					value: "auto",
+					label: t("dash.widget_platformIcons.auto"),
+				},
+				{ value: "on", label: t("dash.widget_platformIcons.on") },
+				{ value: "off", label: t("dash.widget_platformIcons.off") },
+			],
+		},
+	],
+	[
+		{
+			path: "props.fontSize",
+			labelKey: "overlay.font_size",
+			type: "number",
+			value: p.fontSize,
+			min: 8,
+		},
+	],
+	[
+		{
+			path: "props.fontWeight",
+			labelKey: "overlay.font_weight",
+			type: "select",
+			value: p.fontWeight,
+			options: [
+				{ value: "400", label: "400" },
+				{ value: "500", label: "500" },
+				{ value: "700", label: "700" },
+			],
+		},
+	],
+	[
+		{
+			path: "props.color",
+			labelKey: "overlay.color",
+			type: "color",
+			value: p.color,
+		},
+	],
+	[
+		{
+			path: "props.lineHeight",
+			labelKey: "overlay.line_height",
+			type: "number",
+			value: p.lineHeight,
+			min: 0.5,
+			step: 0.1,
+		},
+	],
+	[
+		{
+			path: "props.messageSpacing",
+			labelKey: "overlay.message_spacing",
+			type: "number",
+			value: p.messageSpacing,
+			min: 0,
+		},
+	],
+	[
+		{
+			path: "props.fadeDirection",
+			labelKey: "overlay.fade_direction",
+			type: "select",
+			value: p.fadeDirection,
+			options: [
+				{
+					value: "off",
+					label: t("overlay.fade_direction.off"),
+				},
+				{
+					value: "top",
+					label: t("overlay.fade_direction.top"),
+				},
+				{
+					value: "bottom",
+					label: t("overlay.fade_direction.bottom"),
+				},
+			],
+		},
+	],
+	[
+		{
+			path: "props.fadeSize",
+			labelKey: "overlay.fade_size",
+			type: "number",
+			value: p.fadeSize,
+			min: 0,
+		},
+	],
+	[
+		{
+			path: "props.textAlign",
+			labelKey: "overlay.text_align",
+			type: "select",
+			value: p.textAlign,
+			options: [
+				{ value: "left", label: t("overlay.text_align.left") },
+				{ value: "center", label: t("overlay.text_align.center") },
+				{ value: "right", label: t("overlay.text_align.right") },
+				{ value: "justify", label: t("overlay.text_align.justify") },
+			],
+		},
+	],
+];
+
 function editForm({
 	element: e,
 	mutate,
@@ -202,172 +370,7 @@ function editForm({
 		mutate,
 		variables,
 		variableUrl,
-		rows: [
-			[
-				{
-					path: "props.order",
-					labelKey: "dash.widget_order",
-					type: "select",
-					value: p.order,
-					options: [
-						{ value: "top", label: t("dash.widget_order.top") },
-						{ value: "bottom", label: t("dash.widget_order.bottom") },
-					],
-				},
-			],
-			[
-				{
-					path: "props.bannedMessages",
-					labelKey: "dash.widget_bannedMessages",
-					type: "select",
-					value: p.bannedMessages,
-					options: [
-						{
-							value: "strike",
-							label: t("dash.widget_bannedMessages.strike"),
-						},
-						{
-							value: "hide",
-							label: t("dash.widget_bannedMessages.hide"),
-						},
-					],
-				},
-			],
-			[
-				{
-					path: "props.timestamps",
-					labelKey: "dash.widget_timestamps",
-					type: "select",
-					value: p.timestamps,
-					options: [
-						{ value: "off", label: t("dash.widget_timestamps.off") },
-						{ value: "on", label: t("dash.widget_timestamps.on") },
-					],
-				},
-			],
-			[
-				{
-					path: "props.badges",
-					labelKey: "dash.widget_badges",
-					type: "select",
-					value: p.badges,
-					options: [
-						{ value: "on", label: t("dash.widget_badges.on") },
-						{ value: "off", label: t("dash.widget_badges.off") },
-					],
-				},
-			],
-			[
-				{
-					path: "props.platformIcons",
-					labelKey: "dash.widget_platformIcons",
-					type: "select",
-					value: p.platformIcons,
-					options: [
-						{
-							value: "auto",
-							label: t("dash.widget_platformIcons.auto"),
-						},
-						{ value: "on", label: t("dash.widget_platformIcons.on") },
-						{ value: "off", label: t("dash.widget_platformIcons.off") },
-					],
-				},
-			],
-			[
-				{
-					path: "props.fontSize",
-					labelKey: "overlay.font_size",
-					type: "number",
-					value: p.fontSize,
-					min: 8,
-				},
-			],
-			[
-				{
-					path: "props.fontWeight",
-					labelKey: "overlay.font_weight",
-					type: "select",
-					value: p.fontWeight,
-					options: [
-						{ value: "400", label: "400" },
-						{ value: "500", label: "500" },
-						{ value: "700", label: "700" },
-					],
-				},
-			],
-			[
-				{
-					path: "props.color",
-					labelKey: "overlay.color",
-					type: "color",
-					value: p.color,
-				},
-			],
-			[
-				{
-					path: "props.lineHeight",
-					labelKey: "overlay.line_height",
-					type: "number",
-					value: p.lineHeight,
-					min: 0.5,
-					step: 0.1,
-				},
-			],
-			[
-				{
-					path: "props.messageSpacing",
-					labelKey: "overlay.message_spacing",
-					type: "number",
-					value: p.messageSpacing,
-					min: 0,
-				},
-			],
-			[
-				{
-					path: "props.fadeDirection",
-					labelKey: "overlay.fade_direction",
-					type: "select",
-					value: p.fadeDirection,
-					options: [
-						{
-							value: "off",
-							label: t("overlay.fade_direction.off"),
-						},
-						{
-							value: "top",
-							label: t("overlay.fade_direction.top"),
-						},
-						{
-							value: "bottom",
-							label: t("overlay.fade_direction.bottom"),
-						},
-					],
-				},
-			],
-			[
-				{
-					path: "props.fadeSize",
-					labelKey: "overlay.fade_size",
-					type: "number",
-					value: p.fadeSize,
-					min: 0,
-				},
-			],
-			[
-				{
-					path: "props.textAlign",
-					labelKey: "overlay.text_align",
-					type: "select",
-					value: p.textAlign,
-					options: [
-						{ value: "left", label: t("overlay.text_align.left") },
-						{ value: "center", label: t("overlay.text_align.center") },
-						{ value: "right", label: t("overlay.text_align.right") },
-						{ value: "justify", label: t("overlay.text_align.justify") },
-					],
-				},
-			],
-		],
+		rows: chatFormRows(p),
 	});
 }
 

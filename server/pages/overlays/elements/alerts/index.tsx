@@ -25,7 +25,7 @@ import type {
 	OverlayElementDef,
 } from "@ui/overlay/element";
 import { numProp, strProp, triggerPhase } from "@ui/overlay/element";
-import { bindableForm, fontSizeField } from "@ui/overlay/fields";
+import { bindableForm, type FormRow, fontSizeField } from "@ui/overlay/fields";
 import type { Vnode } from "mithril";
 import m from "mithril";
 
@@ -409,6 +409,270 @@ function onTrigger(
 
 // ── inspector ────────────────────────────────────────────────────────────
 
+// The form rows grouped by the sections of the card's comments; editForm only
+// wires them into `bindableForm` in order.
+
+const structureRows = (p: Record<string, unknown>): FormRow[] => [
+	[
+		{
+			path: "props.event",
+			labelKey: "overlay.alert_event",
+			type: "text",
+			value: strProp(p, "event", ""),
+		},
+	],
+	[
+		{
+			path: "props.duration",
+			labelKey: "overlay.alert_duration",
+			type: "number",
+			value: numProp(p, "duration", DEFAULT_ALERT_PROPS.duration),
+			min: 500,
+			max: 60000,
+			step: 100,
+		},
+		{
+			path: "props.layoutType",
+			labelKey: "overlay.alert_layout",
+			type: "select",
+			value: strProp(p, "layoutType", DEFAULT_ALERT_PROPS.layoutType),
+			options: [
+				{ value: "stack", label: "stack" },
+				{ value: "row", label: "row" },
+				{ value: "overlay", label: "overlay" },
+			],
+		},
+	],
+];
+
+/** Media, audio sting and its volumes. */
+const mediaRows = (
+	e: OverlayElement,
+	p: Record<string, unknown>,
+	mutate: (fn: (el: OverlayElement) => void) => void,
+): FormRow[] => [
+	[
+		{
+			path: "props.assetType",
+			labelKey: "overlay.alert_media_type",
+			type: "select",
+			value: strProp(p, "assetType", DEFAULT_ALERT_PROPS.assetType),
+			options: [
+				{ value: "image", label: "image" },
+				{ value: "video", label: "video" },
+			],
+		},
+	],
+	libraryAssetField(
+		e,
+		mutate,
+		strProp(p, "assetType", DEFAULT_ALERT_PROPS.assetType) === "video"
+			? "video"
+			: "image",
+		"mediaAssetId",
+	),
+	[
+		{
+			path: "props.videoVolume",
+			labelKey: "overlay.alert_video_volume",
+			type: "number",
+			value: numProp(p, "videoVolume", DEFAULT_ALERT_PROPS.videoVolume),
+			min: 0,
+			max: 1,
+			step: 0.05,
+		},
+	],
+	// 3. audio sting
+	libraryAssetField(e, mutate, "audio", "audioAssetId"),
+	[
+		{
+			path: "props.audioVolume",
+			labelKey: "overlay.alert_audio_volume",
+			type: "number",
+			value: numProp(p, "audioVolume", DEFAULT_ALERT_PROPS.audioVolume),
+			min: 0,
+			max: 1,
+			step: 0.05,
+		},
+	],
+];
+
+/** Text, fonts and colours. */
+const textRows2 = (p: Record<string, unknown>): FormRow[] => [
+	[
+		{
+			path: "props.titleTemplate",
+			labelKey: "overlay.ft_title",
+			type: "text",
+			value: strProp(p, "titleTemplate", DEFAULT_ALERT_PROPS.titleTemplate),
+		},
+	],
+	[
+		{
+			path: "props.messageTemplate",
+			labelKey: "overlay.alert_message",
+			type: "text",
+			value: strProp(p, "messageTemplate", DEFAULT_ALERT_PROPS.messageTemplate),
+		},
+	],
+	[
+		{
+			path: "props.fontFamily",
+			labelKey: "overlay.alert_font_family",
+			type: "text",
+			value: strProp(p, "fontFamily", "system-ui, sans-serif"),
+		},
+	],
+	[
+		fontSizeField(p, 28, {
+			max: 400,
+			labelKey: "overlay.alert_font_size",
+		}),
+		{
+			path: "props.fontWeight",
+			labelKey: "overlay.font_weight",
+			type: "number",
+			value: numProp(p, "fontWeight", DEFAULT_ALERT_PROPS.fontWeight),
+			min: 100,
+			max: 900,
+			step: 100,
+		},
+	],
+	[
+		{
+			path: "props.fontColor",
+			labelKey: "overlay.alert_font_color",
+			type: "color",
+			value: strProp(p, "fontColor", DEFAULT_ALERT_PROPS.fontColor),
+		},
+		{
+			path: "props.accentColor",
+			labelKey: "overlay.alert_accent_color",
+			type: "color",
+			value: strProp(p, "accentColor", DEFAULT_ALERT_PROPS.accentColor),
+		},
+	],
+];
+
+const animationRows = (p: Record<string, unknown>): FormRow[] => [
+	[
+		{
+			path: "props.introAnimation",
+			labelKey: "overlay.alert_intro_animation",
+			type: "select",
+			value: strProp(p, "introAnimation", DEFAULT_ALERT_PROPS.introAnimation),
+			options: ALERT_INTRO_ANIMATIONS.map((name) => ({
+				value: name,
+				label: name,
+			})),
+		},
+		{
+			path: "props.outroAnimation",
+			labelKey: "overlay.alert_outro_animation",
+			type: "select",
+			value: strProp(p, "outroAnimation", DEFAULT_ALERT_PROPS.outroAnimation),
+			options: ALERT_OUTRO_ANIMATIONS.map((name) => ({
+				value: name,
+				label: name,
+			})),
+		},
+	],
+	[
+		{
+			path: "props.textAnimation",
+			labelKey: "overlay.alert_text_animation",
+			type: "select",
+			value: strProp(p, "textAnimation", DEFAULT_ALERT_PROPS.textAnimation),
+			options: ALERT_TEXT_ANIMATIONS.map((name) => ({
+				value: name,
+				label: name,
+			})),
+		},
+	],
+];
+
+const variationRows = (p: Record<string, unknown>): FormRow[] => [
+	[
+		{
+			path: "props.isVariation",
+			labelKey: "overlay.alert_variation",
+			type: "checkbox",
+			value: p.isVariation === true,
+		},
+		{
+			path: "props.conditionType",
+			labelKey: "overlay.alert_condition",
+			type: "select",
+			value: strProp(p, "conditionType", DEFAULT_ALERT_PROPS.conditionType),
+			options: [
+				{ value: "exact", label: "exact" },
+				{ value: "min", label: "min" },
+			],
+		},
+		{
+			path: "props.conditionValue",
+			labelKey: "overlay.alert_condition_value",
+			type: "number",
+			value: numProp(p, "conditionValue", DEFAULT_ALERT_PROPS.conditionValue),
+			min: 0,
+		},
+	],
+];
+
+/** TTS switch, async voice list and volumes. */
+const ttsRows = (
+	p: Record<string, unknown>,
+	set: (key: string) => (ev: Event) => void,
+): FormRow[] => [
+	[
+		{
+			path: "props.ttsEnabled",
+			labelKey: "overlay.alert_tts",
+			type: "checkbox",
+			value: p.ttsEnabled === true,
+		},
+	],
+	// the voice list builds from the async `speechSynthesis.getVoices()`
+	// (loaded by the oncreate hook in editForm), so it stays a raw widget —
+	// it can't be expressed as a static descriptor `options`
+	<div class="ov-field">
+		<span class="ov-lbl">{t("overlay.alert_tts_voice")}</span>
+		<select
+			value={strProp(p, "ttsVoice", DEFAULT_ALERT_PROPS.ttsVoice)}
+			onchange={set("ttsVoice")}
+		>
+			<option value="">{t("overlay.alert_tts_default_voice")}</option>
+			{typeof window !== "undefined" && "speechSynthesis" in window
+				? window.speechSynthesis.getVoices().map((v) => (
+						<option value={v.name}>
+							{v.name} ({v.lang})
+						</option>
+					))
+				: []}
+		</select>
+	</div>,
+	[
+		{
+			path: "props.ttsVolume",
+			labelKey: "overlay.alert_tts_volume",
+			type: "number",
+			value: numProp(p, "ttsVolume", DEFAULT_ALERT_PROPS.ttsVolume),
+			min: 0,
+			max: 1,
+			step: 0.05,
+		},
+	],
+	[
+		{
+			path: "props.ttsMinAmount",
+			labelKey: "overlay.alert_tts_min_amount",
+			type: "number",
+			value: numProp(p, "ttsMinAmount", DEFAULT_ALERT_PROPS.ttsMinAmount),
+			min: 0,
+		},
+	],
+];
+
 function editForm({
 	element: e,
 	mutate,
@@ -436,276 +700,17 @@ function editForm({
 				variableUrl,
 				rows: [
 					// 1. structure & trigger
-					[
-						{
-							path: "props.event",
-							labelKey: "overlay.alert_event",
-							type: "text",
-							value: strProp(p, "event", ""),
-						},
-					],
-					[
-						{
-							path: "props.duration",
-							labelKey: "overlay.alert_duration",
-							type: "number",
-							value: numProp(p, "duration", DEFAULT_ALERT_PROPS.duration),
-							min: 500,
-							max: 60000,
-							step: 100,
-						},
-						{
-							path: "props.layoutType",
-							labelKey: "overlay.alert_layout",
-							type: "select",
-							value: strProp(p, "layoutType", DEFAULT_ALERT_PROPS.layoutType),
-							options: [
-								{ value: "stack", label: "stack" },
-								{ value: "row", label: "row" },
-								{ value: "overlay", label: "overlay" },
-							],
-						},
-					],
+					...structureRows(p),
 					// 2. media
-					[
-						{
-							path: "props.assetType",
-							labelKey: "overlay.alert_media_type",
-							type: "select",
-							value: strProp(p, "assetType", DEFAULT_ALERT_PROPS.assetType),
-							options: [
-								{ value: "image", label: "image" },
-								{ value: "video", label: "video" },
-							],
-						},
-					],
-					libraryAssetField(
-						e,
-						mutate,
-						strProp(p, "assetType", DEFAULT_ALERT_PROPS.assetType) === "video"
-							? "video"
-							: "image",
-						"mediaAssetId",
-					),
-					[
-						{
-							path: "props.videoVolume",
-							labelKey: "overlay.alert_video_volume",
-							type: "number",
-							value: numProp(p, "videoVolume", DEFAULT_ALERT_PROPS.videoVolume),
-							min: 0,
-							max: 1,
-							step: 0.05,
-						},
-					],
-					// 3. audio sting
-					libraryAssetField(e, mutate, "audio", "audioAssetId"),
-					[
-						{
-							path: "props.audioVolume",
-							labelKey: "overlay.alert_audio_volume",
-							type: "number",
-							value: numProp(p, "audioVolume", DEFAULT_ALERT_PROPS.audioVolume),
-							min: 0,
-							max: 1,
-							step: 0.05,
-						},
-					],
+					...mediaRows(e, p, mutate),
 					// 4. text
-					[
-						{
-							path: "props.titleTemplate",
-							labelKey: "overlay.ft_title",
-							type: "text",
-							value: strProp(
-								p,
-								"titleTemplate",
-								DEFAULT_ALERT_PROPS.titleTemplate,
-							),
-						},
-					],
-					[
-						{
-							path: "props.messageTemplate",
-							labelKey: "overlay.alert_message",
-							type: "text",
-							value: strProp(
-								p,
-								"messageTemplate",
-								DEFAULT_ALERT_PROPS.messageTemplate,
-							),
-						},
-					],
-					[
-						{
-							path: "props.fontFamily",
-							labelKey: "overlay.alert_font_family",
-							type: "text",
-							value: strProp(p, "fontFamily", "system-ui, sans-serif"),
-						},
-					],
-					[
-						fontSizeField(p, 28, {
-							max: 400,
-							labelKey: "overlay.alert_font_size",
-						}),
-						{
-							path: "props.fontWeight",
-							labelKey: "overlay.font_weight",
-							type: "number",
-							value: numProp(p, "fontWeight", DEFAULT_ALERT_PROPS.fontWeight),
-							min: 100,
-							max: 900,
-							step: 100,
-						},
-					],
-					[
-						{
-							path: "props.fontColor",
-							labelKey: "overlay.alert_font_color",
-							type: "color",
-							value: strProp(p, "fontColor", DEFAULT_ALERT_PROPS.fontColor),
-						},
-						{
-							path: "props.accentColor",
-							labelKey: "overlay.alert_accent_color",
-							type: "color",
-							value: strProp(p, "accentColor", DEFAULT_ALERT_PROPS.accentColor),
-						},
-					],
+					...textRows2(p),
 					// 5. animations
-					[
-						{
-							path: "props.introAnimation",
-							labelKey: "overlay.alert_intro_animation",
-							type: "select",
-							value: strProp(
-								p,
-								"introAnimation",
-								DEFAULT_ALERT_PROPS.introAnimation,
-							),
-							options: ALERT_INTRO_ANIMATIONS.map((name) => ({
-								value: name,
-								label: name,
-							})),
-						},
-						{
-							path: "props.outroAnimation",
-							labelKey: "overlay.alert_outro_animation",
-							type: "select",
-							value: strProp(
-								p,
-								"outroAnimation",
-								DEFAULT_ALERT_PROPS.outroAnimation,
-							),
-							options: ALERT_OUTRO_ANIMATIONS.map((name) => ({
-								value: name,
-								label: name,
-							})),
-						},
-					],
-					[
-						{
-							path: "props.textAnimation",
-							labelKey: "overlay.alert_text_animation",
-							type: "select",
-							value: strProp(
-								p,
-								"textAnimation",
-								DEFAULT_ALERT_PROPS.textAnimation,
-							),
-							options: ALERT_TEXT_ANIMATIONS.map((name) => ({
-								value: name,
-								label: name,
-							})),
-						},
-					],
+					...animationRows(p),
 					// 6. variation
-					[
-						{
-							path: "props.isVariation",
-							labelKey: "overlay.alert_variation",
-							type: "checkbox",
-							value: p.isVariation === true,
-						},
-						{
-							path: "props.conditionType",
-							labelKey: "overlay.alert_condition",
-							type: "select",
-							value: strProp(
-								p,
-								"conditionType",
-								DEFAULT_ALERT_PROPS.conditionType,
-							),
-							options: [
-								{ value: "exact", label: "exact" },
-								{ value: "min", label: "min" },
-							],
-						},
-						{
-							path: "props.conditionValue",
-							labelKey: "overlay.alert_condition_value",
-							type: "number",
-							value: numProp(
-								p,
-								"conditionValue",
-								DEFAULT_ALERT_PROPS.conditionValue,
-							),
-							min: 0,
-						},
-					],
+					...variationRows(p),
 					// 7. TTS
-					[
-						{
-							path: "props.ttsEnabled",
-							labelKey: "overlay.alert_tts",
-							type: "checkbox",
-							value: p.ttsEnabled === true,
-						},
-					],
-					// the voice list builds from the async `speechSynthesis.getVoices()`
-					// (loaded by the oncreate hook above), so it stays a raw widget —
-					// it can't be expressed as a static descriptor `options`
-					<div class="ov-field">
-						<span class="ov-lbl">{t("overlay.alert_tts_voice")}</span>
-						<select
-							value={strProp(p, "ttsVoice", DEFAULT_ALERT_PROPS.ttsVoice)}
-							onchange={set("ttsVoice")}
-						>
-							<option value="">{t("overlay.alert_tts_default_voice")}</option>
-							{typeof window !== "undefined" && "speechSynthesis" in window
-								? window.speechSynthesis.getVoices().map((v) => (
-										<option value={v.name}>
-											{v.name} ({v.lang})
-										</option>
-									))
-								: []}
-						</select>
-					</div>,
-					[
-						{
-							path: "props.ttsVolume",
-							labelKey: "overlay.alert_tts_volume",
-							type: "number",
-							value: numProp(p, "ttsVolume", DEFAULT_ALERT_PROPS.ttsVolume),
-							min: 0,
-							max: 1,
-							step: 0.05,
-						},
-					],
-					[
-						{
-							path: "props.ttsMinAmount",
-							labelKey: "overlay.alert_tts_min_amount",
-							type: "number",
-							value: numProp(
-								p,
-								"ttsMinAmount",
-								DEFAULT_ALERT_PROPS.ttsMinAmount,
-							),
-							min: 0,
-						},
-					],
+					...ttsRows(p, set),
 				],
 			})}
 		</div>

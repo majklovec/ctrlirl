@@ -207,6 +207,175 @@ function resolveHighlight(dom: Element | Text | null): HTMLElement | null {
 	);
 }
 
+/** Wheel geometry: the segment count (a prize list below 2 still gets a 2-
+ * segment wheel) and the conic-gradient's one bright palette colour per
+ * prize segment (starts at 12 o'clock, clockwise — the same geometry the
+ * labels and spokes use). */
+function wheelGeometry(prizeCount: number): {
+	n: number;
+	seg: number;
+	stops: string[];
+} {
+	const n = Math.max(prizeCount, 2);
+	const seg = 360 / n;
+	const stops: string[] = [];
+	for (let i = 0; i < n; i++) {
+		const tone = SEGMENT_PALETTE[i % SEGMENT_PALETTE.length];
+		stops.push(`${tone} ${i * seg}deg ${(i + 1) * seg}deg`);
+	}
+	return { n, seg, stops };
+}
+
+/** Winning-segment highlight: a translucent wedge drawn for the current
+ * `s.winner`. It lives INSIDE the rotating disc, so once the wheel stops it
+ * sits on the segment under the pointer. Base opacity is Mithril-driven:
+ * 0 while spinning / in the design state (no winner), 0.5 at rest with a
+ * winner; `startSpin`'s `onfinish` layers a WAAPI "win pulse" (0.2→0.55) on
+ * top. */
+const highlightWedge = (s: SpinState, seg: number): Vnode =>
+	m("div", {
+		"data-highlight": "1",
+		style: {
+			position: "absolute",
+			inset: 0,
+			borderRadius: "50%",
+			background:
+				s.winner !== undefined
+					? `conic-gradient(from ${s.winner * seg}deg, rgba(255,255,255,0.75) 0deg ${seg}deg, transparent ${seg}deg 360deg)`
+					: "transparent",
+			opacity: s.spinning || s.winner === undefined ? 0 : 0.5,
+			pointerEvents: "none",
+		},
+	});
+
+/** The thin cream spokes on the segment boundaries. */
+const spokeNodes = (n: number, seg: number): Vnode[] =>
+	Array.from({ length: n }, (_, i) => (
+		<div
+			key={`spoke-${i}`}
+			style={{
+				position: "absolute",
+				left: "50%",
+				top: "0",
+				width: "calc(100cqi * 0.012)",
+				height: "50%",
+				marginLeft: "calc(100cqi * -0.006)",
+				background: CREAM,
+				transform: `rotate(${i * seg}deg)`,
+				transformOrigin: "50% 100%",
+			}}
+		/>
+	));
+
+/** The cream rim studs on the segment boundaries. */
+const studNodes = (n: number, seg: number): Vnode[] =>
+	Array.from({ length: n }, (_, i) => (
+		<div
+			key={`stud-${i}`}
+			style={{
+				position: "absolute",
+				left: "50%",
+				top: "50%",
+				width: "calc(100cqi * 0.03)",
+				height: "calc(100cqi * 0.03)",
+				marginLeft: "calc(100cqi * -0.015)",
+				marginTop: "calc(100cqi * -0.015)",
+				borderRadius: "50%",
+				background: CREAM,
+				// circle: rotating about its own centre is a
+				// no-op, so this lands the stud on the rim
+				// at the boundary angle
+				transform: `rotate(${i * seg}deg) translateY(calc(100cqi * -0.47))`,
+			}}
+		/>
+	));
+
+/** The prize labels: each sits in the middle of its OWN segment, running
+ * along the radius with the text pointing INWARD (toward the hub); spokes
+ * and rim studs sit on the segment BOUNDARIES (`i * seg`). */
+const labelNodes = (
+	prizes: string[],
+	seg: number,
+	fontSize: number,
+): Vnode[] => {
+	// Segment-center angle, deg clockwise from the top.
+	const midOf = (i: number) => i * seg + seg / 2;
+	return prizes.map((prize, i) =>
+		m(
+			"div",
+			{
+				key: `label-${i}`,
+				style: {
+					position: "absolute",
+					left: "50%",
+					top: "50%",
+					// transform-origin is the div's top-left, which
+					// sits on the wheel centre: rotate to the
+					// segment's centre angle, hop out along that
+					// radius, then rotate the TEXT 90° so it runs
+					// along the radius pointing at the wheel
+					// centre, and centre it on the spoke point.
+					transformOrigin: "0 0",
+					transform: `rotate(${midOf(i)}deg) translateY(calc(100cqi * -0.33)) rotate(90deg) translate(-50%, -50%)`,
+					fontSize: `${fontSize}px`,
+					fontWeight: "800",
+					whiteSpace: "nowrap",
+					textShadow: "0 1px 2px rgba(0,0,0,0.65)",
+				},
+			},
+			prize,
+		),
+	);
+};
+
+/** The centre hub: black disc, accent ring, accent cap. */
+const hubNodes = (accent: string): Vnode => (
+	<div
+		style={{
+			position: "absolute",
+			left: "50%",
+			top: "50%",
+			transform: "translate(-50%, -50%)",
+			width: "calc(100cqi * 0.2)",
+			height: "calc(100cqi * 0.2)",
+			borderRadius: "50%",
+			background: "#14161a",
+			border: `calc(100cqi * 0.016) solid ${accent}`,
+			boxShadow: "0 2px 8px rgba(0,0,0,0.55)",
+			zIndex: 2,
+		}}
+	>
+		<div
+			style={{
+				position: "absolute",
+				inset: "34%",
+				borderRadius: "50%",
+				background: accent,
+			}}
+		/>
+	</div>
+);
+
+/** Top pointer: dark red, always over the wheel (top: 0 —
+ * it must not overflow the element box, which clips). */
+const pointerNode = (): Vnode => (
+	<div
+		style={{
+			position: "absolute",
+			top: "calc(100cqi * 0.02)",
+			left: "50%",
+			transform: "translateX(-50%)",
+			width: 0,
+			height: 0,
+			borderLeft: "calc(100cqi * 0.04) solid transparent",
+			borderRight: "calc(100cqi * 0.04) solid transparent",
+			borderTop: "calc(100cqi * 0.06) solid #b91c1c",
+			filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.4))",
+			zIndex: 3,
+		}}
+	/>
+);
+
 const SpinWheelBox: m.Component<SpinAttrs, SpinState> = {
 	oncreate(vnode) {
 		vnode.state.rotation = 0;
@@ -258,23 +427,7 @@ const SpinWheelBox: m.Component<SpinAttrs, SpinState> = {
 			DEFAULT_SPIN_WHEEL_PROPS.fontFamily,
 		);
 
-		const n = Math.max(prizes.length, 2);
-		const seg = 360 / n;
-
-		// The conic-gradient: one bright palette colour per prize segment
-		// (starts at 12 o'clock, clockwise — the same geometry the labels
-		// and spokes use).
-		const stops: string[] = [];
-		for (let i = 0; i < n; i++) {
-			const tone = SEGMENT_PALETTE[i % SEGMENT_PALETTE.length];
-			stops.push(`${tone} ${i * seg}deg ${(i + 1) * seg}deg`);
-		}
-
-		// Segment-center angle, deg clockwise from the top. Each label sits
-		// in the middle of its OWN segment, running along the radius with
-		// the text pointing INWARD (toward the hub); spokes and rim studs
-		// sit on the segment BOUNDARIES (`i * seg`).
-		const midOf = (i: number) => i * seg + seg / 2;
+		const { n, seg, stops } = wheelGeometry(prizes.length);
 
 		return (
 			<div
@@ -335,134 +488,13 @@ const SpinWheelBox: m.Component<SpinAttrs, SpinState> = {
 							transition: "none",
 						}}
 					>
-						{/* Winning-segment highlight: a translucent wedge drawn for
-						 * the current `s.winner`. It lives INSIDE the rotating
-						 * disc, so once the wheel stops it sits on the segment
-						 * under the pointer. Base opacity is Mithril-driven:
-						 * 0 while spinning / in the design state (no winner),
-						 * 0.5 at rest with a winner; `startSpin`'s `onfinish`
-						 * layers a WAAPI "win pulse" (0.2→0.55) on top.
-						 * Rendered below the spokes/labels so text stays readable
-						 * over it. */}
-						<div
-							data-highlight="1"
-							style={{
-								position: "absolute",
-								inset: 0,
-								borderRadius: "50%",
-								background:
-									s.winner !== undefined
-										? `conic-gradient(from ${s.winner * seg}deg, rgba(255,255,255,0.75) 0deg ${seg}deg, transparent ${seg}deg 360deg)`
-										: "transparent",
-								opacity: s.spinning || s.winner === undefined ? 0 : 0.5,
-								pointerEvents: "none",
-							}}
-						/>
-						{Array.from({ length: n }, (_, i) => (
-							<div
-								key={`spoke-${i}`}
-								style={{
-									position: "absolute",
-									left: "50%",
-									top: "0",
-									width: "calc(100cqi * 0.012)",
-									height: "50%",
-									marginLeft: "calc(100cqi * -0.006)",
-									background: CREAM,
-									transform: `rotate(${i * seg}deg)`,
-									transformOrigin: "50% 100%",
-								}}
-							/>
-						))}
-						{Array.from({ length: n }, (_, i) => (
-							<div
-								key={`stud-${i}`}
-								style={{
-									position: "absolute",
-									left: "50%",
-									top: "50%",
-									width: "calc(100cqi * 0.03)",
-									height: "calc(100cqi * 0.03)",
-									marginLeft: "calc(100cqi * -0.015)",
-									marginTop: "calc(100cqi * -0.015)",
-									borderRadius: "50%",
-									background: CREAM,
-									// circle: rotating about its own centre is a
-									// no-op, so this lands the stud on the rim
-									// at the boundary angle
-									transform: `rotate(${i * seg}deg) translateY(calc(100cqi * -0.47))`,
-								}}
-							/>
-						))}
-						{prizes.map((prize, i) =>
-							m(
-								"div",
-								{
-									key: `label-${i}`,
-									style: {
-										position: "absolute",
-										left: "50%",
-										top: "50%",
-										// transform-origin is the div's top-left, which
-										// sits on the wheel centre: rotate to the
-										// segment's centre angle, hop out along that
-										// radius, then rotate the TEXT 90° so it runs
-										// along the radius pointing at the wheel
-										// centre, and centre it on the spoke point.
-										transformOrigin: "0 0",
-										transform: `rotate(${midOf(i)}deg) translateY(calc(100cqi * -0.33)) rotate(90deg) translate(-50%, -50%)`,
-										fontSize: `${fontSize}px`,
-										fontWeight: "800",
-										whiteSpace: "nowrap",
-										textShadow: "0 1px 2px rgba(0,0,0,0.65)",
-									},
-								},
-								prize,
-							),
-						)}
+						{highlightWedge(s, seg)}
+						{spokeNodes(n, seg)}
+						{studNodes(n, seg)}
+						{labelNodes(prizes, seg, fontSize)}
 					</div>
-					{/* centre hub: black disc, accent ring, accent cap */}
-					<div
-						style={{
-							position: "absolute",
-							left: "50%",
-							top: "50%",
-							transform: "translate(-50%, -50%)",
-							width: "calc(100cqi * 0.2)",
-							height: "calc(100cqi * 0.2)",
-							borderRadius: "50%",
-							background: "#14161a",
-							border: `calc(100cqi * 0.016) solid ${accent}`,
-							boxShadow: "0 2px 8px rgba(0,0,0,0.55)",
-							zIndex: 2,
-						}}
-					>
-						<div
-							style={{
-								position: "absolute",
-								inset: "34%",
-								borderRadius: "50%",
-								background: accent,
-							}}
-						/>
-					</div>
-					{/* top pointer: dark red, always over the wheel (top: 0 —
-					 * it must not overflow the element box, which clips) */}
-					<div
-						style={{
-							position: "absolute",
-							top: "calc(100cqi * 0.02)",
-							left: "50%",
-							transform: "translateX(-50%)",
-							width: 0,
-							height: 0,
-							borderLeft: "calc(100cqi * 0.04) solid transparent",
-							borderRight: "calc(100cqi * 0.04) solid transparent",
-							borderTop: "calc(100cqi * 0.06) solid #b91c1c",
-							filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.4))",
-							zIndex: 3,
-						}}
-					/>
+					{hubNodes(accent)}
+					{pointerNode()}
 				</div>
 			</div>
 		);

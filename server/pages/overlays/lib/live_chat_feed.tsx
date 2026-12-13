@@ -175,6 +175,70 @@ export const LiveChatFeed: m.Component<LiveChatFeedAttrs, LiveChatFeedState> = {
 /** Open the element's feed socket (see `LiveChatFeed`). Same origin, ws(s)
  * scheme, the scene token in the query string (the browser WebSocket API can't
  * set the Authorization header). */
+
+/** The `chat.overlay.snapshot` payload: rolling history per `platform:channel`
+ * spec, NEWEST first. */
+type SnapshotChat = Record<string, { messages?: ChatMessage[] }>;
+
+/** The buffer keys the frame handlers touch (a subset of the component state,
+ * so the frame parsing stays testable away from the socket). */
+interface FeedBuffer {
+	specs: Set<string>;
+	seen: Set<string>;
+	/** Monotonic counter minting each line's unique vnode key. */
+	seq: number;
+	lines: ChatLine[];
+}
+
+/** The narrow to an `event` frame (everything else — and anything unparseable
+ * — drops silently). */
+const parseEventFrame = (
+	data: unknown,
+): { event: string; data: unknown } | null => {
+	let frame: { type?: string; event?: string; data?: unknown };
+	try {
+		frame = JSON.parse(String(data)) as typeof frame;
+	} catch {
+		return null;
+	}
+	if (frame.type !== "event" || !frame.event) return null;
+	return { event: frame.event, data: frame.data };
+};
+
+/** Seeds the buffer (`specs`/`seen`/`seq`) with the rolling history for this
+ * element's channels and returns the seeded lines oldest→newest — the server
+ * sends each channel's history NEWEST first; the widgets read the tail of
+ * `lines` as "most recent". */
+const seedLinesFromSnapshot = (
+	s: FeedBuffer,
+	chat: SnapshotChat | undefined,
+): ChatLine[] => {
+	const seeded: ChatLine[] = [];
+	for (const [spec, entry] of Object.entries(chat ?? {})) {
+		if (!s.specs.has(spec)) continue;
+		const colon = spec.indexOf(":");
+		const platform = spec.slice(0, colon).toLowerCase() as ChatPlatform;
+		const channel = spec.slice(colon + 1).toLowerCase();
+		for (const msg of entry.messages ?? []) {
+			s.seq += 1;
+			const line: ChatLine = {
+				spec,
+				platform,
+				channel,
+				msg,
+				// Stamp every line — id-less ones included — with a
+				// unique vnode key.
+				key: `${spec}:${String(msg.id)}#${s.seq}`,
+			};
+			seeded.push(line);
+			const dedupeKey = lineKey(spec, msg);
+			if (dedupeKey != null) s.seen.add(dedupeKey);
+		}
+	}
+	seeded.sort((a, b) => (a.msg.ts ?? 0) - (b.msg.ts ?? 0));
+	return seeded;
+};
+
 function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 	const s = vnode.state;
 	if (s.stopped) return;
@@ -200,49 +264,17 @@ function connect(vnode: m.Vnode<LiveChatFeedAttrs, LiveChatFeedState>): void {
 
 	socket.onmessage = (event) => {
 		if (!isActive()) return;
-		let frame: { type?: string; event?: string; data?: unknown };
-		try {
-			frame = JSON.parse(String(event.data)) as typeof frame;
-		} catch {
-			return;
-		}
-		if (frame.type !== "event" || !frame.event) return;
+		const frame = parseEventFrame(event.data);
+		if (!frame) return;
 		if (frame.event === "chat.overlay.snapshot") {
-			const snap = frame.data as {
-				chat?: Record<string, { messages?: ChatMessage[] }>;
-			};
+			const snap = frame.data as { chat?: SnapshotChat };
 			// When no explicit channel list is configured, adopt whatever specs
 			// the server snapshot contains (project-global channels).
 			if (s.specs.size === 0) {
 				for (const spec of Object.keys(snap.chat ?? {})) s.specs.add(spec);
 			}
-			// Seed the buffer with the rolling history for our channels. The
-			// server sends each channel's history NEWEST first; the widgets
-			// read the tail of `lines` as "most recent", so sort oldest→newest.
-			const seeded: ChatLine[] = [];
-			for (const [spec, entry] of Object.entries(snap.chat ?? {})) {
-				if (!s.specs.has(spec)) continue;
-				const colon = spec.indexOf(":");
-				const platform = spec.slice(0, colon).toLowerCase() as ChatPlatform;
-				const channel = spec.slice(colon + 1).toLowerCase();
-				for (const msg of entry.messages ?? []) {
-					s.seq += 1;
-					const line: ChatLine = {
-						spec,
-						platform,
-						channel,
-						msg,
-						// Stamp every line — id-less ones included — with a
-						// unique vnode key.
-						key: `${spec}:${String(msg.id)}#${s.seq}`,
-					};
-					seeded.push(line);
-					const dedupeKey = lineKey(spec, msg);
-					if (dedupeKey != null) s.seen.add(dedupeKey);
-				}
-			}
-			seeded.sort((a, b) => (a.msg.ts ?? 0) - (b.msg.ts ?? 0));
-			s.lines = seeded;
+			// Seed the buffer with the rolling history for our channels.
+			s.lines = seedLinesFromSnapshot(s, snap.chat);
 			s.ready = true;
 			m.redraw();
 			return;

@@ -8,7 +8,7 @@
  * dependencies.
  */
 import m from "mithril";
-import { WEBRTC_STREAM_ID_RE } from "../webrtc_protocol";
+import { parseSignalingFrame, WEBRTC_STREAM_ID_RE } from "../webrtc_protocol";
 import "./styles.css";
 
 type StatusKind = "idle" | "waiting" | "live" | "error";
@@ -364,12 +364,9 @@ function connect(): void {
 		ws.send(JSON.stringify({ type: "sync" }));
 	};
 	ws.onmessage = async (event: MessageEvent) => {
-		let msg: ServerMessage;
-		try {
-			msg = JSON.parse(String(event.data));
-		} catch {
-			return;
-		}
+		// parseSignalingFrame drops frames that are not valid JSON.
+		const msg = await parseSignalingFrame<ServerMessage>(event.data);
+		if (!msg) return;
 		// offer/answer/ice are relayed between the two peers; room-state gives
 		// a trustworthy snapshot of who is present (authoritative over
 		// peer-joined, which can be missed during connection setup).

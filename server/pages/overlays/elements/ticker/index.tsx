@@ -243,6 +243,95 @@ export const TickerItemsField = {
 
 // ── the element ──────────────────────────────────────────────────────────
 
+/** The scrolling track's children: each item spans (plus a separator span
+ * between horizontal items), repeated TWICE — the track scrolls exactly half
+ * its length, so the loop is seamless. */
+function tickerTrackChildren(a: {
+	items: string[];
+	horizontal: boolean;
+	color: string;
+	accent: string;
+	fontFamily: string;
+	fontSize: number;
+	rowHeight: number;
+	padding: number;
+	separator: string;
+}): Vnode[] {
+	const children: Vnode[] = [];
+	for (const copy of [0, 1])
+		for (let i = 0; i < a.items.length; i++) {
+			children.push(
+				m(
+					"span",
+					{
+						key: `${copy}:${i}`,
+						style: a.horizontal
+							? {
+									color: a.color,
+									fontFamily: a.fontFamily,
+									fontSize: `${a.fontSize}px`,
+									fontWeight: "600",
+								}
+							: {
+									color: a.color,
+									fontFamily: a.fontFamily,
+									fontSize: `${a.fontSize}px`,
+									fontWeight: "600",
+									height: `${a.rowHeight}px`,
+									lineHeight: `${a.rowHeight}px`,
+									padding: `0 ${a.padding}px`,
+									overflow: "hidden",
+									textOverflow: "ellipsis",
+								},
+					},
+					a.items[i],
+				),
+			);
+			if (a.horizontal)
+				children.push(
+					m(
+						"span",
+						{
+							key: `${copy}:sep:${i}`,
+							style: {
+								color: a.accent,
+								fontSize: `${Math.round(a.fontSize * 1.3)}px`,
+								padding: `0 ${a.padding}px`,
+							},
+						},
+						a.separator,
+					),
+				);
+		}
+	return children;
+}
+
+/** The fixed label at the left edge of the horizontal ticker. */
+function tickerLabelNode(
+	label: string,
+	accent: string,
+	color: string,
+	fontSize: number,
+): Vnode | null {
+	return m(
+		"span",
+		{
+			style: {
+				flex: "none",
+				display: "flex",
+				alignItems: "center",
+				padding: "0 12px",
+				background: `linear-gradient(180deg, rgba(255,255,255,0.14), rgba(0,0,0,0.16)), ${accent}`,
+				color,
+				fontSize: `${fontSize}px`,
+				fontWeight: "800",
+				letterSpacing: "0.16em",
+			},
+		},
+		label,
+	);
+}
+
 function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	const p = element.props;
 	const direction = tickerDirection(p);
@@ -267,53 +356,18 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 		: undefined;
 
 	// The item sequence, TWICE — the track scrolls exactly half its length,
-	// so the loop is seamless.
-	const trackChildren: Vnode[] = [];
-	for (const copy of [0, 1])
-		for (let i = 0; i < items.length; i++) {
-			trackChildren.push(
-				m(
-					"span",
-					{
-						key: `${copy}:${i}`,
-						style: horizontal
-							? {
-									color,
-									fontFamily,
-									fontSize: `${fontSize}px`,
-									fontWeight: "600",
-								}
-							: {
-									color,
-									fontFamily,
-									fontSize: `${fontSize}px`,
-									fontWeight: "600",
-									height: `${rowHeight}px`,
-									lineHeight: `${rowHeight}px`,
-									padding: `0 ${padding}px`,
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-								},
-					},
-					items[i],
-				),
-			);
-			if (horizontal)
-				trackChildren.push(
-					m(
-						"span",
-						{
-							key: `${copy}:sep:${i}`,
-							style: {
-								color: accent,
-								fontSize: `${Math.round(fontSize * 1.3)}px`,
-								padding: `0 ${padding}px`,
-							},
-						},
-						separator,
-					),
-				);
-		}
+	// so the loop is seamless (built by `tickerTrackChildren`).
+	const trackChildren = tickerTrackChildren({
+		items,
+		horizontal,
+		color,
+		accent,
+		fontFamily,
+		fontSize,
+		rowHeight,
+		padding,
+		separator,
+	});
 	const measureKey = [
 		direction,
 		speed,
@@ -336,25 +390,7 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 				overflow: "hidden",
 			}}
 		>
-			{horizontal && label
-				? m(
-						"span",
-						{
-							style: {
-								flex: "none",
-								display: "flex",
-								alignItems: "center",
-								padding: "0 12px",
-								background: `linear-gradient(180deg, rgba(255,255,255,0.14), rgba(0,0,0,0.16)), ${accent}`,
-								color,
-								fontSize: `${fontSize}px`,
-								fontWeight: "800",
-								letterSpacing: "0.16em",
-							},
-						},
-						label,
-					)
-				: null}
+			{horizontal && label && tickerLabelNode(label, accent, color, fontSize)}
 			<div
 				style={{
 					position: "relative",

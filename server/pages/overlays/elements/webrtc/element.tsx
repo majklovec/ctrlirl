@@ -31,6 +31,7 @@ import type { Vnode } from "mithril";
 import m from "mithril";
 import QRCode from "qrcode";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
+import { parseSignalingFrame } from "./webrtc_protocol";
 
 export interface WebrtcProps {
 	/** Auto-generated per instance; not user-editable. Seeds the sender URL. */
@@ -88,6 +89,19 @@ function signalingUrl(streamId: string, priority: boolean): string {
 }
 
 /** Open the signaling socket and drive the answerer / shadow state machine. */
+/** A signaling frame as the receiver sees it (room-state/offer/ice/peer-left). */
+interface ReceiverFrame {
+	type?: string;
+	sdp?: RTCSessionDescriptionInit;
+	candidate?: RTCIceCandidateInit;
+	state?: {
+		sender?: boolean;
+		receiver?: boolean;
+		active?: boolean;
+		iceServers?: RTCIceServer[];
+	};
+}
+
 function attachReceiver(
 	streamId: string,
 	video: HTMLVideoElement,
@@ -229,28 +243,13 @@ function attachReceiver(
 		ws.send(JSON.stringify({ type: "sync" }));
 	};
 	ws.onmessage = async (ev) => {
-		// SDP frames are large; a WebSocket client may hand us a `Blob` for
-		// them, so normalise to text before parsing.
-		const raw = ev.data as string | Blob;
-		const text = raw instanceof Blob ? await raw.text() : String(raw);
-		let msg: {
-			type?: string;
-			sdp?: RTCSessionDescriptionInit;
-			candidate?: RTCIceCandidateInit;
-			state?: {
-				sender?: boolean;
-				receiver?: boolean;
-				active?: boolean;
-				iceServers?: RTCIceServer[];
-			};
-		};
-		try {
-			msg = JSON.parse(text);
-		} catch {
-			return;
-		}
+		// parseSignalingFrame normalises Blob frames and drops unparseable ones.
+		const msg = await parseSignalingFrame<ReceiverFrame>(
+			ev.data as string | Blob,
+		);
+		if (!msg) return;
 		switch (msg.type) {
-			case "room-state":
+			case "room-state": {
 				// Adopt the room's ICE servers (STUN + the server's minted TURN,
 				// when configured). A changed set that a live peer was already
 				// negotiating with forces a fresh peer — the sender re-offers
@@ -264,6 +263,7 @@ function attachReceiver(
 				// receiver carries the live media now.
 				applyLayout(!!msg.state?.active, !!msg.state?.sender);
 				break;
+			}
 			case "offer": {
 				// Only the primary ever receives offers; a shadow ignores any.
 				const sdp = msg.sdp;

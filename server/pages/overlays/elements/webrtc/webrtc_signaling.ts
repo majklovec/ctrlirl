@@ -18,8 +18,8 @@
 import { type AnyElysia, Elysia } from "elysia";
 import { upgradeRequired } from "../../../../../shared/http";
 import {
-	parseWebrtcClientMessage,
 	type IceServers,
+	parseWebrtcClientMessage,
 	type RoomState,
 	WEBRTC_STREAM_ID_RE,
 	type WebrtcClientMessage,

@@ -93,6 +93,21 @@ export type WebrtcServerMessage =
 	| { type: "ice"; candidate: RTCIceCandidateInit };
 
 /** Parse an incoming signaling frame, narrowing it to a valid client message. */
+/** Decode + parse a signaling WebSocket frame: a client may hand a large SDP
+ * frame over as a `Blob`, so the payload is normalised to text first; a frame
+ * that is not valid JSON drops silently (both sides `return` on it). */
+export const parseSignalingFrame = async <T = Record<string, unknown>>(
+	data: string | Blob,
+): Promise<T | null> => {
+	try {
+		return JSON.parse(
+			data instanceof Blob ? await data.text() : String(data),
+		) as T;
+	} catch {
+		return null;
+	}
+};
+
 export function parseWebrtcClientMessage(
 	value: unknown,
 ): WebrtcClientMessage | null {

@@ -153,6 +153,170 @@ const MarkerSlots: m.Component<MarkerSlotsAttrs> = {
 	},
 };
 
+/** Map basics: provider, zoom and the center pin's position/icon/color/size. */
+function mapBasicsRows(
+	p: LiveMapProps,
+	groups: ReturnType<typeof iconOptionGroups>,
+): FormRow[] {
+	return [
+		[
+			{
+				path: "props.provider",
+				labelKey: "overlay.live_map_provider",
+				type: "select",
+				value: p.provider,
+				options: [
+					{ value: "osm", label: t("overlay.live_map_provider.osm") },
+					{ value: "arcgis", label: t("overlay.live_map_provider.arcgis") },
+					{ value: "mapy", label: t("overlay.live_map_provider.mapy") },
+				],
+			},
+			{
+				path: "props.zoom",
+				labelKey: "overlay.live_map_zoom",
+				type: "number",
+				value: p.zoom,
+				min: 0,
+				max: 25,
+				step: 1,
+			},
+		],
+		[
+			{
+				path: "props.centerPosition",
+				labelKey: "overlay.live_map_center_position",
+				type: "text",
+				value: p.centerPosition,
+			},
+		],
+		[
+			{
+				path: "props.centerIcon",
+				labelKey: "overlay.live_map_center_icon",
+				type: "select",
+				value: p.centerIcon,
+				options: groups,
+			},
+			{
+				path: "props.centerColor",
+				labelKey: "overlay.live_map_center_color",
+				type: "color",
+				value: p.centerColor,
+			},
+			{
+				path: "props.centerSize",
+				labelKey: "overlay.live_map_center_size",
+				type: "number",
+				value: p.centerSize,
+				min: 8,
+				max: 96,
+				step: 1,
+			},
+		],
+	];
+}
+
+/** The info box rows, only when `showInfo` is on. */
+function mapInfoRows(p: LiveMapProps): FormRow[] {
+	if (!p.showInfo) return [];
+	return [
+		[
+			{
+				path: "props.infoTemplate",
+				labelKey: "overlay.live_map_info_template",
+				type: "text",
+				value: p.infoTemplate,
+			},
+		],
+		[
+			{
+				path: "props.infoFontSize",
+				labelKey: "overlay.live_map_info_font_size",
+				type: "number",
+				value: p.infoFontSize,
+				min: 8,
+				max: 96,
+				step: 1,
+			},
+			{
+				path: "props.infoPadding",
+				labelKey: "overlay.live_map_info_padding",
+				type: "number",
+				value: p.infoPadding,
+				min: 0,
+				max: 48,
+				step: 1,
+			},
+		],
+		[
+			{
+				path: "props.infoColor",
+				labelKey: "overlay.live_map_info_color",
+				type: "color",
+				value: p.infoColor,
+			},
+			{
+				path: "props.infoBackground",
+				labelKey: "overlay.live_map_info_background",
+				type: "color",
+				value: p.infoBackground,
+			},
+		],
+	];
+}
+
+/** Status text + live threshold, the history toggle and its colour row, and
+ * the Mapy.cz key. */
+function mapFooterRows(p: LiveMapProps): FormRow[] {
+	return [
+		[
+			{
+				path: "props.status",
+				labelKey: "overlay.live_map_status",
+				type: "text",
+				value: p.status,
+			},
+			{
+				path: "props.liveThreshold",
+				labelKey: "overlay.live_map_live_threshold",
+				type: "number",
+				value: p.liveThreshold,
+				min: 0,
+				max: 3600,
+				step: 1,
+			},
+		],
+		[
+			{
+				path: "props.keepHistory",
+				labelKey: "overlay.live_map_keep_history",
+				type: "checkbox",
+				value: p.keepHistory === true,
+			},
+		],
+		...(p.keepHistory
+			? ([
+					[
+						{
+							path: "props.historyColor",
+							labelKey: "overlay.live_map_history_color",
+							type: "color",
+							value: p.historyColor,
+						},
+					],
+				] as FormRow[])
+			: ([] as FormRow[])),
+		[
+			{
+				path: "props.mapyKey",
+				labelKey: "overlay.live_map_mapy_key",
+				type: "text",
+				value: p.mapyKey,
+			},
+		],
+	];
+}
+
 export function editForm({
 	element: e,
 	mutate,
@@ -189,60 +353,7 @@ export function editForm({
 		variables,
 		variableUrl,
 		rows: [
-			[
-				{
-					path: "props.provider",
-					labelKey: "overlay.live_map_provider",
-					type: "select",
-					value: p.provider,
-					options: [
-						{ value: "osm", label: t("overlay.live_map_provider.osm") },
-						{ value: "arcgis", label: t("overlay.live_map_provider.arcgis") },
-						{ value: "mapy", label: t("overlay.live_map_provider.mapy") },
-					],
-				},
-				{
-					path: "props.zoom",
-					labelKey: "overlay.live_map_zoom",
-					type: "number",
-					value: p.zoom,
-					min: 0,
-					max: 25,
-					step: 1,
-				},
-			],
-			[
-				{
-					path: "props.centerPosition",
-					labelKey: "overlay.live_map_center_position",
-					type: "text",
-					value: p.centerPosition,
-				},
-			],
-			[
-				{
-					path: "props.centerIcon",
-					labelKey: "overlay.live_map_center_icon",
-					type: "select",
-					value: p.centerIcon,
-					options: groups,
-				},
-				{
-					path: "props.centerColor",
-					labelKey: "overlay.live_map_center_color",
-					type: "color",
-					value: p.centerColor,
-				},
-				{
-					path: "props.centerSize",
-					labelKey: "overlay.live_map_center_size",
-					type: "number",
-					value: p.centerSize,
-					min: 8,
-					max: 96,
-					step: 1,
-				},
-			],
+			...mapBasicsRows(p, groups),
 			markerPositionsField,
 			// biome-ignore lint/complexity/noUselessFragments: Adapt the typed component vnode to an untyped form row.
 			<>{m(MarkerSlots, { p, mutate })}</>,
@@ -265,97 +376,8 @@ export function editForm({
 					value: p.showInfo === true,
 				},
 			],
-			...(p.showInfo
-				? ([
-						[
-							{
-								path: "props.infoTemplate",
-								labelKey: "overlay.live_map_info_template",
-								type: "text",
-								value: p.infoTemplate,
-							},
-						],
-						[
-							{
-								path: "props.infoFontSize",
-								labelKey: "overlay.live_map_info_font_size",
-								type: "number",
-								value: p.infoFontSize,
-								min: 8,
-								max: 96,
-								step: 1,
-							},
-							{
-								path: "props.infoPadding",
-								labelKey: "overlay.live_map_info_padding",
-								type: "number",
-								value: p.infoPadding,
-								min: 0,
-								max: 48,
-								step: 1,
-							},
-						],
-						[
-							{
-								path: "props.infoColor",
-								labelKey: "overlay.live_map_info_color",
-								type: "color",
-								value: p.infoColor,
-							},
-							{
-								path: "props.infoBackground",
-								labelKey: "overlay.live_map_info_background",
-								type: "color",
-								value: p.infoBackground,
-							},
-						],
-					] as FormRow[])
-				: ([] as FormRow[])),
-			[
-				{
-					path: "props.status",
-					labelKey: "overlay.live_map_status",
-					type: "text",
-					value: p.status,
-				},
-				{
-					path: "props.liveThreshold",
-					labelKey: "overlay.live_map_live_threshold",
-					type: "number",
-					value: p.liveThreshold,
-					min: 0,
-					max: 3600,
-					step: 1,
-				},
-			],
-			[
-				{
-					path: "props.keepHistory",
-					labelKey: "overlay.live_map_keep_history",
-					type: "checkbox",
-					value: p.keepHistory === true,
-				},
-			],
-			...(p.keepHistory
-				? ([
-						[
-							{
-								path: "props.historyColor",
-								labelKey: "overlay.live_map_history_color",
-								type: "color",
-								value: p.historyColor,
-							},
-						],
-					] as FormRow[])
-				: ([] as FormRow[])),
-			[
-				{
-					path: "props.mapyKey",
-					labelKey: "overlay.live_map_mapy_key",
-					type: "text",
-					value: p.mapyKey,
-				},
-			],
+			...mapInfoRows(p),
+			...mapFooterRows(p),
 		],
 	});
 }
