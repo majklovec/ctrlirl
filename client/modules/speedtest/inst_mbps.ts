@@ -5,18 +5,15 @@
  */
 
 export interface CumFrame {
-    mbps: number;
-    seconds: number;
+	mbps: number;
+	seconds: number;
 }
 
 /** Instant Mbps between two cumulative frames; clamps negative/NaN → 0. */
-export function instantMbps(
-    prev: CumFrame | null,
-    cur: CumFrame,
-): number {
-    if (!prev) return 0;
-    const dt = cur.seconds - prev.seconds;
-    if (dt <= 0) return 0;
-    const inst = (cur.mbps * cur.seconds - prev.mbps * prev.seconds) / dt;
-    return Number.isFinite(inst) && inst > 0 ? inst : 0;
+export function instantMbps(prev: CumFrame | null, cur: CumFrame): number {
+	if (!prev) return 0;
+	const dt = cur.seconds - prev.seconds;
+	if (dt <= 0) return 0;
+	const inst = (cur.mbps * cur.seconds - prev.mbps * prev.seconds) / dt;
+	return Number.isFinite(inst) && inst > 0 ? inst : 0;
 }

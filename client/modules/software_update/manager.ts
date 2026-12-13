@@ -46,11 +46,7 @@ export function parseUpgradePackageCount(output: string): number | undefined {
 	for (let i = 0; i < lines.length; i++) {
 		if (lines[i].includes("The following packages will be upgraded:")) {
 			let count = 0;
-			for (
-				let j = i + 1;
-				j < lines.length && lines[j].trim() !== "";
-				j++
-			)
+			for (let j = i + 1; j < lines.length && lines[j].trim() !== ""; j++)
 				count += lines[j].trim().split(/\s+/).length;
 			return count;
 		}
@@ -261,9 +257,9 @@ export class SoftwareUpdateManager {
 		const verb = this.opts.aptHeldBackPackages
 			? [
 					"install",
-					...Array.isArray(this.opts.aptHeldBackPackages)
+					...(Array.isArray(this.opts.aptHeldBackPackages)
 						? this.opts.aptHeldBackPackages
-						: this.opts.aptHeldBackPackages.split(/\s+/).filter(Boolean),
+						: this.opts.aptHeldBackPackages.split(/\s+/).filter(Boolean)),
 				]
 			: ["dist-upgrade"];
 

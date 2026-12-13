@@ -12,16 +12,16 @@ import { OrangePi5PlusSystemInfo } from "./providers/orange_pi_5_plus";
 import { RaspberryPiSystemInfo } from "./providers/raspberry_pi";
 
 export async function createSystemInfoProvider(): Promise<LinuxSystemInfoProvider> {
-    // Board detection lives in shared/install/board.ts so the systeminfo and
-    // install-spec per-board deltas never drift apart.
-    switch (await detectBoardId()) {
-        case "orange_pi_5_plus":
-            return new OrangePi5PlusSystemInfo();
-        case "raspberry_pi":
-            return new RaspberryPiSystemInfo();
-        default:
-            // Unknown board: the generic provider reads the standard /proc
-            // and /sys interfaces (x86 and ARM alike).
-            return new LinuxGenericSystemInfo();
-    }
+	// Board detection lives in shared/install/board.ts so the systeminfo and
+	// install-spec per-board deltas never drift apart.
+	switch (await detectBoardId()) {
+		case "orange_pi_5_plus":
+			return new OrangePi5PlusSystemInfo();
+		case "raspberry_pi":
+			return new RaspberryPiSystemInfo();
+		default:
+			// Unknown board: the generic provider reads the standard /proc
+			// and /sys interfaces (x86 and ARM alike).
+			return new LinuxGenericSystemInfo();
+	}
 }

@@ -2,180 +2,180 @@
 /* One modem = one full-width row: status info on the left, the network
  * setup form on the right half. */
 .mod-modems-card .modem {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 0.9rem 1rem;
-    background: var(--card-subtle);
-    transition:
-        border-color var(--t),
-        background var(--t);
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0 1.25rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	padding: 0.9rem 1rem;
+	background: var(--card-subtle);
+	transition:
+		border-color var(--t),
+		background var(--t);
 }
 @media (max-width: 640px) {
-    .mod-modems-card .modem {
-        grid-template-columns: 1fr;
-    }
+	.mod-modems-card .modem {
+		grid-template-columns: 1fr;
+	}
 }
 .mod-modems-card .modem:hover {
-    border-color: var(--border-strong);
+	border-color: var(--border-strong);
 }
 .mod-modems-card .modem h3 {
-    font-size: 0.95rem;
-    margin: 0 0 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
+	font-size: 0.95rem;
+	margin: 0 0 0.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
 }
 .mod-modems-card .modem dl {
-    font-size: 0.85rem;
-    margin-bottom: 0.75rem;
+	font-size: 0.85rem;
+	margin-bottom: 0.75rem;
 }
 /* The Scan / Reset actions sit on their own full-width row under the
  * info column and the network setup form. */
 .mod-modems-card .modem .actions {
-    grid-column: 1 / -1;
+	grid-column: 1 / -1;
 }
 .mod-modems-card .modem .actions button {
-    padding: 0.35rem 0.6rem;
-    font-size: 0.8rem;
+	padding: 0.35rem 0.6rem;
+	font-size: 0.8rem;
 }
 /* Network scan / PLMN / APN form in the right half of the modem row. */
 .mod-modems-card .modem .net {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0.2rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.2rem;
 }
 .mod-modems-card .modem .net label {
-    flex: 1 1 8rem;
-    min-width: 8rem;
+	flex: 1 1 8rem;
+	min-width: 8rem;
 }
 .mod-modems-card .modem .net button {
-    padding: 0.35rem 0.6rem;
-    font-size: 0.8rem;
+	padding: 0.35rem 0.6rem;
+	font-size: 0.8rem;
 }
 /* The Apply button sits on its own full-width row at the bottom of the form. */
 .mod-modems-card .modem .net .actions {
-    flex-basis: 100%;
+	flex-basis: 100%;
 }
 /* Scan feedback line under the network/APN fields (spans the whole row). */
 .mod-modems-card .modem .net .scan-status {
-    flex-basis: 100%;
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--muted);
+	flex-basis: 100%;
+	margin: 0;
+	font-size: 0.8rem;
+	color: var(--muted);
 }
 .mod-modems-card .modem .net .scan-status.error {
-    color: var(--danger);
+	color: var(--danger);
 }
 .mod-modems-card .modem .net .scan-status.warn {
-    color: var(--warn);
+	color: var(--warn);
 }
 /* Boolean switches (roaming / auto-config) sit inline in the .net row. */
 .mod-modems-card .modem .net label.check {
-    flex: 0 0 auto;
-    min-width: 0;
-    display: inline-flex;
-    align-items: flex-start;
-    gap: 0.4rem;
-    font-size: 0.85rem;
-    cursor: pointer;
-    user-select: none;
-    margin-right: 1rem;
+	flex: 0 0 auto;
+	min-width: 0;
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 0.4rem;
+	font-size: 0.85rem;
+	cursor: pointer;
+	user-select: none;
+	margin-right: 1rem;
 }
 /* Band-mode checkbox group: a grid of compact 2G/3G/4G/5G toggles under the
  * field's own caption (the "Bands" label sits on its own row). */
 .mod-modems-card .modem .net .band {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
-    padding: 0.45rem 0.55rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--card-subtle, transparent);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.5rem;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--card-subtle, transparent);
 }
 .mod-modems-card .modem .break {
-    clear: both;
-    width: 100%;
+	clear: both;
+	width: 100%;
 }
 
 .mod-modems-card .modem .net .options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
-    justify-content: flex-start;
-    padding: 0.45rem 0.55rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--card-subtle, transparent);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.5rem;
+	justify-content: flex-start;
+	padding: 0.45rem 0.55rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--card-subtle, transparent);
 }
 .mod-modems-card .modem .net .band label.band-opt {
-    min-width: 0;
+	min-width: 0;
 }
 
 .mod-modems-card .modem .net input,
 .mod-modems-card .modem .net select {
-    width: 100%;
+	width: 100%;
 }
 .mod-modems-card .modem .net input[type="checkbox"] {
-    width: auto;
+	width: auto;
 }
 /* Badge + keepalive dot on the right of the modem heading. */
 .mod-modems-card .modem .modem-state {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
 }
 /* User-plane keepalive dot: flashes green, then fades until the next send. */
 .mod-modems-card .keepalive {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    align-self: center;
-    flex-shrink: 0;
-    cursor: help;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	align-self: center;
+	flex-shrink: 0;
+	cursor: help;
 }
 .mod-modems-card .keepalive-dot {
-    width: 0.6rem;
-    height: 0.6rem;
-    /* Override the global .ok status margin. */
-    margin: 0;
-    border-radius: 50%;
-    background: var(--muted);
+	width: 0.6rem;
+	height: 0.6rem;
+	/* Override the global .ok status margin. */
+	margin: 0;
+	border-radius: 50%;
+	background: var(--muted);
 }
 .mod-modems-card .keepalive-dot.ok {
-    animation:
-        modem-ka-flash 1.2s ease-out,
-        modem-ka-fade var(--keepalive-interval, 50s) linear forwards;
+	animation:
+		modem-ka-flash 1.2s ease-out,
+		modem-ka-fade var(--keepalive-interval, 50s) linear forwards;
 }
 .mod-modems-card .keepalive-dot.bad {
-    background: var(--bad);
+	background: var(--bad);
 }
 @keyframes modem-ka-flash {
-    0% {
-        transform: scale(1.6);
-        box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent);
-        filter: brightness(1.6);
-    }
-    100% {
-        transform: scale(1);
-        box-shadow: 0 0 0 0.5rem transparent;
-        filter: none;
-    }
+	0% {
+		transform: scale(1.6);
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent);
+		filter: brightness(1.6);
+	}
+	100% {
+		transform: scale(1);
+		box-shadow: 0 0 0 0.5rem transparent;
+		filter: none;
+	}
 }
 @keyframes modem-ka-fade {
-    from {
-        background: var(--ok);
-    }
-    to {
-        background: var(--muted);
-    }
+	from {
+		background: var(--ok);
+	}
+	to {
+		background: var(--muted);
+	}
 }
 @media (prefers-reduced-motion: reduce) {
-    .mod-modems-card .keepalive-dot.ok {
-        animation: modem-ka-fade var(--keepalive-interval, 50s) linear forwards;
-    }
+	.mod-modems-card .keepalive-dot.ok {
+		animation: modem-ka-fade var(--keepalive-interval, 50s) linear forwards;
+	}
 }

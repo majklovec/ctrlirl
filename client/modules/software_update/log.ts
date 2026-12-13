@@ -7,10 +7,8 @@ import {
 
 const log: LogWording = {
 	methods: {
-		"update.start": wording(
-			"Software Update",
-			"Run",
-			() => logTranslate("update.log.started"),
+		"update.start": wording("Software Update", "Run", () =>
+			logTranslate("update.log.started"),
 		),
 	},
 	reads: {

@@ -14,13 +14,13 @@ import { systemdProvider } from "./systemd";
 import { hooksProvider } from "./hooks";
 
 export function realProviderBundle(runOpts: RunOpts = {}): InstallProvider[] {
-    return [
-        packagesProvider(runOpts),
-        overlayProvider(runOpts),
-        udevProvider(runOpts),
-        sysctlProvider(runOpts),
-        firewallProvider(runOpts),
-        systemdProvider(runOpts),
-        hooksProvider(runOpts),
-    ];
+	return [
+		packagesProvider(runOpts),
+		overlayProvider(runOpts),
+		udevProvider(runOpts),
+		sysctlProvider(runOpts),
+		firewallProvider(runOpts),
+		systemdProvider(runOpts),
+		hooksProvider(runOpts),
+	];
 }

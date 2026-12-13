@@ -1,30 +1,30 @@
 .mod-wifi {
-    margin-top: 1rem;
+	margin-top: 1rem;
 }
 
 /* The scanned-networks list: compact rows the operator can tap. */
 .mod-wifi .wifi-networks {
-    list-style: none;
-    margin: 0.5rem 0;
-    padding: 0;
-    max-height: 12rem;
-    overflow-y: auto;
+	list-style: none;
+	margin: 0.5rem 0;
+	padding: 0;
+	max-height: 12rem;
+	overflow-y: auto;
 }
 
 .mod-wifi .wifi-networks li button {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.25rem 0.5rem;
-    cursor: pointer;
-    border-radius: 0.25rem;
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+	width: 100%;
+	padding: 0.25rem 0.5rem;
+	cursor: pointer;
+	border-radius: 0.25rem;
 }
 
 .mod-wifi .wifi-networks li button:hover {
-    background: var(--bg-glow-2);
+	background: var(--bg-glow-2);
 }
 
 .mod-wifi .wifi-networks li.in-use {
-    font-weight: bold;
+	font-weight: bold;
 }

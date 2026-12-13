@@ -6,10 +6,7 @@
  * *suggestion*: it prefills the wizard's timezone select, which the operator
  * confirms (VPNs, corp egress and cloud hosts routinely land wrong). */
 
-import {
-	type GeoResult,
-	normalizeGeoResult,
-} from "../../shared/geolocate";
+import { type GeoResult, normalizeGeoResult } from "../../shared/geolocate";
 
 interface ProviderSpec {
 	url: string;

@@ -128,13 +128,10 @@ function ctrlinkCardBody(host: DeviceCard): m.Children {
 								<span
 									title={`↑ ${formatBitrate(
 										i.txBytesPerSec ?? 0,
-									)} · ↓ ${formatBitrate(
-										i.rxBytesPerSec ?? 0,
-									)}`}
+									)} · ↓ ${formatBitrate(i.rxBytesPerSec ?? 0)}`}
 								>
 									{formatBitrate(
-										(i.rxBytesPerSec ?? 0) +
-											(i.txBytesPerSec ?? 0),
+										(i.rxBytesPerSec ?? 0) + (i.txBytesPerSec ?? 0),
 									)}
 								</span>
 							) : (
@@ -196,16 +193,17 @@ function ctrlinkCardBody(host: DeviceCard): m.Children {
 							{encs.map((enc) => {
 								// Per-protocol last-discovery, in a stable
 								// order (object key order is not guaranteed).
-								const via = (
-									["udp", "mdns", "control-server"] as const
-								)
+								const via = (["udp", "mdns", "control-server"] as const)
 									.flatMap((method) => {
 										const at = enc.discoveredAt?.[method];
 										return at === undefined
 											? []
 											: [[method, at] as [typeof method, number]];
 									})
-									.map(([method, at]) => `${t(DISCOVERY_METHOD_KEYS[method])} ${since(at)}`)
+									.map(
+										([method, at]) =>
+											`${t(DISCOVERY_METHOD_KEYS[method])} ${since(at)}`,
+									)
 									.join(" · ");
 								return (
 									<span

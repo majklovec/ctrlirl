@@ -1,167 +1,167 @@
 /* GStreamer pipeline syntax palette. */
 .pipe-code {
-    --hl-source: #3fb950;
-    --hl-sink: #f85149;
-    --hl-parser: #a371f7;
-    --hl-demuxer: #bc8cff;
-    --hl-muxer: #58a6ff;
-    --hl-decoder: #f0883e;
-    --hl-encoder: #db61a2;
-    --hl-converter: #79c0ff;
-    --hl-filter: #8b949e;
-    --hl-other: #6e7681;
-    --hl-caps: #d29922;
-    --hl-link: #39c5cf;
-    --hl-value: #c9d1d9;
+	--hl-source: #3fb950;
+	--hl-sink: #f85149;
+	--hl-parser: #a371f7;
+	--hl-demuxer: #bc8cff;
+	--hl-muxer: #58a6ff;
+	--hl-decoder: #f0883e;
+	--hl-encoder: #db61a2;
+	--hl-converter: #79c0ff;
+	--hl-filter: #8b949e;
+	--hl-other: #6e7681;
+	--hl-caps: #d29922;
+	--hl-link: #39c5cf;
+	--hl-value: #c9d1d9;
 }
 
 /* Pipeline editor panel — every block on its own full-width row. */
 .pipeline-editor {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    margin: 0.5rem 0 0.75rem;
-    padding: 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--accent) 5%, transparent);
+	flex-direction: column;
+	flex-wrap: nowrap;
+	margin: 0.5rem 0 0.75rem;
+	padding: 0.75rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
 .pipeline-editor-head {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	flex-wrap: wrap;
 }
 .pipeline-editor-head-label {
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--muted);
+	font-size: 0.85rem;
+	font-weight: 500;
+	color: var(--muted);
 }
 .pipeline-editor-title {
-    font-weight: 600;
+	font-weight: 600;
 }
 .pipeline-editor-id {
-    padding: 0.25rem 0.65rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--card-subtle);
-    color: var(--text);
-    font-size: 0.9rem;
-    word-break: break-all;
+	padding: 0.25rem 0.65rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--card-subtle);
+	color: var(--text);
+	font-size: 0.9rem;
+	word-break: break-all;
 }
 .pipeline-editor-text {
-    width: 100%;
-    min-height: 14rem;
-    resize: vertical;
-    font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo,
-        Consolas, monospace;
-    font-size: 0.9em;
-    line-height: 1.5;
-    tab-size: 4;
+	width: 100%;
+	min-height: 14rem;
+	resize: vertical;
+	font-family:
+		ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+	font-size: 0.9em;
+	line-height: 1.5;
+	tab-size: 4;
 }
 .pipeline-editor-actions {
-    align-self: stretch;
-    display: flex;
-    gap: 0.5rem;
-    margin-top: auto;
+	align-self: stretch;
+	display: flex;
+	gap: 0.5rem;
+	margin-top: auto;
 }
 .pipe-code-wrap {
-    position: relative;
+	position: relative;
 }
 .pipe-code-wrap .pipeline-editor-text {
-    position: relative;
-    z-index: 1;
-    background: transparent;
-    border-color: transparent;
-    color: transparent;
-    caret-color: var(--text);
+	position: relative;
+	z-index: 1;
+	background: transparent;
+	border-color: transparent;
+	color: transparent;
+	caret-color: var(--text);
 }
 .pipe-code {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--bg) 80%, var(--card-solid));
-    font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo,
-        Consolas, monospace;
-    font-size: 0.9em;
-    line-height: 1.5;
-    tab-size: 4;
-    white-space: pre;
-    overflow: hidden;
-    color: var(--text);
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+	margin: 0;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: color-mix(in srgb, var(--bg) 80%, var(--card-solid));
+	font-family:
+		ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+	font-size: 0.9em;
+	line-height: 1.5;
+	tab-size: 4;
+	white-space: pre;
+	overflow: hidden;
+	color: var(--text);
 }
 .pipe-code .hl-source {
-    color: var(--hl-source);
+	color: var(--hl-source);
 }
 .pipe-code .hl-sink {
-    color: var(--hl-sink);
+	color: var(--hl-sink);
 }
 .pipe-code .hl-parser {
-    color: var(--hl-parser);
+	color: var(--hl-parser);
 }
 .pipe-code .hl-demuxer {
-    color: var(--hl-demuxer);
+	color: var(--hl-demuxer);
 }
 .pipe-code .hl-muxer {
-    color: var(--hl-muxer);
+	color: var(--hl-muxer);
 }
 .pipe-code .hl-decoder {
-    color: var(--hl-decoder);
+	color: var(--hl-decoder);
 }
 .pipe-code .hl-encoder {
-    color: var(--hl-encoder);
+	color: var(--hl-encoder);
 }
 .pipe-code .hl-converter {
-    color: var(--hl-converter);
+	color: var(--hl-converter);
 }
 .pipe-code .hl-filter {
-    color: var(--hl-filter);
+	color: var(--hl-filter);
 }
 .pipe-code .hl-other {
-    color: var(--hl-other);
+	color: var(--hl-other);
 }
 .pipe-code .hl-caps {
-    color: var(--hl-caps);
+	color: var(--hl-caps);
 }
 .pipe-code .hl-link {
-    color: var(--hl-link);
+	color: var(--hl-link);
 }
 .pipe-code .hl-value {
-    color: var(--hl-value);
+	color: var(--hl-value);
 }
 .pipe-legend-box {
-    padding: 0.5rem 0.75rem 0.65rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--bg) 60%, transparent);
+	padding: 0.5rem 0.75rem 0.65rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: color-mix(in srgb, var(--bg) 60%, transparent);
 }
 .pipe-legend-title {
-    margin-bottom: 0.45rem;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--muted);
+	margin-bottom: 0.45rem;
+	font-size: 0.8rem;
+	font-weight: 500;
+	color: var(--muted);
 }
 .pipe-legend {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-    gap: 0.3rem 0.6rem;
-    font-size: 0.75rem;
-    color: var(--muted);
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	gap: 0.3rem 0.6rem;
+	font-size: 0.75rem;
+	color: var(--muted);
 }
 .pipe-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
 }
 .pipe-legend-swatch {
-    flex: none;
-    inline-size: 0.65rem;
-    block-size: 0.65rem;
-    border-radius: 2px;
-    background: var(--swatch, var(--muted));
+	flex: none;
+	inline-size: 0.65rem;
+	block-size: 0.65rem;
+	border-radius: 2px;
+	background: var(--swatch, var(--muted));
 }

@@ -2,8 +2,8 @@
 import type { LogWording } from "../../../shared/log_messages";
 
 const log: LogWording = {
-    sections: { streamdeck: "Stream Deck" },
-    labels: { "Stream Deck": "streamdeck.title" },
+	sections: { streamdeck: "Stream Deck" },
+	labels: { "Stream Deck": "streamdeck.title" },
 };
 
 export default log;

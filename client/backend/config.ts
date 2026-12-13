@@ -13,8 +13,8 @@ import { coreOptions } from "./options";
 export { argv, type Role };
 
 const { config: CONFIG_PATH, "state-file": STATE_PATH } = cli({
-    config: coreOptions.config,
-    "state-file": coreOptions["state-file"],
+	config: coreOptions.config,
+	"state-file": coreOptions["state-file"],
 }).parseSync();
 
 // Device config: the permanent parameters (core settings + per-module config
@@ -33,33 +33,33 @@ export const CONFIG_EXISTS = await Bun.file(CONFIG_FILE).exists();
 export const STATE_EXISTS = await Bun.file(STATE_FILE).exists();
 /** Config file contents at startup (null when missing or unreadable); state.ts builds on it. */
 export const INITIAL_CONFIG = CONFIG_EXISTS
-    ? ((await Bun.file(CONFIG_FILE)
-          .json()
-          .catch(() => null)) as Record<string, unknown> | null)
-    : null;
+	? ((await Bun.file(CONFIG_FILE)
+			.json()
+			.catch(() => null)) as Record<string, unknown> | null)
+	: null;
 /** State file contents at startup (null when missing/unreadable): the module data sections. */
 export const INITIAL_STATE = STATE_EXISTS
-    ? ((await Bun.file(STATE_FILE)
-          .json()
-          .catch(() => null)) as Record<string, unknown> | null)
-    : null;
+	? ((await Bun.file(STATE_FILE)
+			.json()
+			.catch(() => null)) as Record<string, unknown> | null)
+	: null;
 
 // The config file ranks between the env vars and the defaults. No role is a
 // valid state: a fresh device (no config file) opens the setup wizard with no
 // role selected and runs no modules until one is picked — the default role is
 // only a CLI/install convenience, never a silent device role.
 const persisted = Object.fromEntries(
-    (
-        [
-            ["role", "role"],
-            ["remote", "remoteUrl"],
-            ["remote-token", "remoteToken"],
-        ] as const
-    ).flatMap(([option, key]) =>
-        typeof INITIAL_CONFIG?.[key] === "string"
-            ? [[option, INITIAL_CONFIG[key]]]
-            : [],
-    ),
+	(
+		[
+			["role", "role"],
+			["remote", "remoteUrl"],
+			["remote-token", "remoteToken"],
+		] as const
+	).flatMap(([option, key]) =>
+		typeof INITIAL_CONFIG?.[key] === "string"
+			? [[option, INITIAL_CONFIG[key]]]
+			: [],
+	),
 );
 
 const args = cli(coreOptions).config(persisted).parseSync();
@@ -71,9 +71,9 @@ export const API_PORT = args.port;
 export const API_HOST = args.host;
 // Extra browser origins allowed to open the WebSocket (comma-separated, `*` = any)
 export const ALLOWED_ORIGINS = args["allow-origin"]
-    .split(",")
-    .map((o) => o.trim())
-    .filter(Boolean);
+	.split(",")
+	.map((o) => o.trim())
+	.filter(Boolean);
 // Outbound control connection: status is pushed to and requests accepted from this server.
 export const REMOTE_URL = args.remote;
 export const REMOTE_TOKEN = args["remote-token"];

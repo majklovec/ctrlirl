@@ -88,7 +88,10 @@ export async function keepaliveTick(deps: KeepaliveDeps): Promise<void> {
 				// (CGNAT IPv4 + global IPv6) keeps both flows alive. A
 				// failure here only means the v6 flow is down — not fatal
 				// for the modem's keepalive.
-				if (iface && (await (deps.hasGlobalIpv6 ?? (async () => false))(iface))) {
+				if (
+					iface &&
+					(await (deps.hasGlobalIpv6 ?? (async () => false))(iface))
+				) {
 					probe6Armed = true;
 					try {
 						await send(iface, target6, port6);

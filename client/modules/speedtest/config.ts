@@ -8,16 +8,16 @@ import { tmpdir } from "node:os";
 import { cli } from "../../../shared/args";
 
 const args = cli({
-    "speedtest-dir": {
-        type: "string",
-        env: "SPEEDTEST_DIR",
-        default: join(tmpdir(), "librespeed"),
-    },
-    "speedtest-cli": {
-        type: "string",
-        env: "LIBRESPEED_CLI_PATH",
-        default: "",
-    },
+	"speedtest-dir": {
+		type: "string",
+		env: "SPEEDTEST_DIR",
+		default: join(tmpdir(), "librespeed"),
+	},
+	"speedtest-cli": {
+		type: "string",
+		env: "LIBRESPEED_CLI_PATH",
+		default: "",
+	},
 }).parseSync();
 
 /** Where servers.json + the downloaded binary live. */

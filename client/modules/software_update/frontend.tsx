@@ -17,11 +17,7 @@ import m from "mithril";
 import type { FrontendModule } from "../../../shared/contracts/frontend_module";
 import type { Status } from "../../../shared/contracts/wire";
 import log from "./log";
-import type {
-	UpdateCheckResult,
-	UpdateProgress,
-	UpdateStatus,
-} from "./types";
+import type { UpdateCheckResult, UpdateProgress, UpdateStatus } from "./types";
 
 interface UiState {
 	loaded: boolean;

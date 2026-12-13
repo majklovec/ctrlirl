@@ -8,9 +8,9 @@ import { installModuleRoot } from "../../shared/paths";
 import { loadInstallSpec } from "../../shared/install/load";
 import { detectBoardId, type BoardId } from "../../shared/install/board";
 import type {
-    InstallPlan,
-    ModuleInstallSpec,
-    ModulePlan,
+	InstallPlan,
+	ModuleInstallSpec,
+	ModulePlan,
 } from "../../shared/install/types";
 import type { RoleDefinition } from "../../shared/contracts/roles";
 import { orderByModuleDependencies } from "./ordering";
@@ -26,28 +26,28 @@ import { orderByModuleDependencies } from "./ordering";
  *   deltas are applied for matching modules. Defaults to auto-detection.
  */
 export async function buildPlan(
-    roleDef: RoleDefinition,
-    cfg: Record<string, unknown>,
-    opts: { moduleRoot?: string; boardId?: BoardId } = {},
+	roleDef: RoleDefinition,
+	cfg: Record<string, unknown>,
+	opts: { moduleRoot?: string; boardId?: BoardId } = {},
 ): Promise<InstallPlan> {
-    const board = opts.boardId ?? (await detectBoardId());
-    const ordered: ModulePlan[] = [];
+	const board = opts.boardId ?? (await detectBoardId());
+	const ordered: ModulePlan[] = [];
 
-    // 1. Every module the role declares (in its default-enabled order).
-    const moduleIds = roleDef.requires.modules.map((m) => m.name);
-    const deviceRoot = opts.moduleRoot ?? installModuleRoot();
-    for (const id of moduleIds) {
-        const moduleDir = `${deviceRoot}/${id}`;
-        const spec = await loadInstallSpec(moduleDir, roleDef.id, cfg, board);
-        if (spec === null) continue; // no install/ → nothing to install
-        ordered.push({ name: id, spec, installDir: `${moduleDir}/install` });
-    }
+	// 1. Every module the role declares (in its default-enabled order).
+	const moduleIds = roleDef.requires.modules.map((m) => m.name);
+	const deviceRoot = opts.moduleRoot ?? installModuleRoot();
+	for (const id of moduleIds) {
+		const moduleDir = `${deviceRoot}/${id}`;
+		const spec = await loadInstallSpec(moduleDir, roleDef.id, cfg, board);
+		if (spec === null) continue; // no install/ → nothing to install
+		ordered.push({ name: id, spec, installDir: `${moduleDir}/install` });
+	}
 
-    // 2. The synthetic `__role__` entry for the role-wide `install` field.
-    const roleSpec = buildRoleSpec(roleDef);
-    if (roleSpec !== null) ordered.push({ name: "__role__", spec: roleSpec });
+	// 2. The synthetic `__role__` entry for the role-wide `install` field.
+	const roleSpec = buildRoleSpec(roleDef);
+	if (roleSpec !== null) ordered.push({ name: "__role__", spec: roleSpec });
 
-    return orderByModuleDependencies({ role: roleDef.id, board, ordered });
+	return orderByModuleDependencies({ role: roleDef.id, board, ordered });
 }
 
 /**
@@ -56,14 +56,14 @@ export async function buildPlan(
  * `null` when the role declares no install rules.
  */
 function buildRoleSpec(roleDef: RoleDefinition): ModuleInstallSpec | null {
-    const r = roleDef.install;
-    if (r === undefined) return null;
-    const out: ModuleInstallSpec = { version: 1 };
-    if (r.dependencies) out.dependencies = [...r.dependencies];
-    if (r.capabilities) out.capabilities = r.capabilities;
-    if (r.sysctl) out.sysctl = { ...r.sysctl };
-    if (r.firewall) out.firewall = [...r.firewall];
-    if (r.udev) out.udev = [...r.udev];
-    if (r.overlay) out.overlay = r.overlay;
-    return Object.keys(out).length > 1 ? out : null; // only version → nothing
+	const r = roleDef.install;
+	if (r === undefined) return null;
+	const out: ModuleInstallSpec = { version: 1 };
+	if (r.dependencies) out.dependencies = [...r.dependencies];
+	if (r.capabilities) out.capabilities = r.capabilities;
+	if (r.sysctl) out.sysctl = { ...r.sysctl };
+	if (r.firewall) out.firewall = [...r.firewall];
+	if (r.udev) out.udev = [...r.udev];
+	if (r.overlay) out.overlay = r.overlay;
+	return Object.keys(out).length > 1 ? out : null; // only version → nothing
 }

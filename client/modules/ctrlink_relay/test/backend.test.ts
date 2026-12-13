@@ -821,11 +821,10 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 		await startModule(live, { enabled: false, listenPortBase: 45950 });
 		await cfg.stop?.();
 		await startModule(live, { enabled: true, listenPortBase: 45950 });
-		await until(
-			() =>
-				mod
-					.relayIfaceList()
-					.some((i) => i.iface_name === "eth0" && i.tunnel !== undefined),
+		await until(() =>
+			mod
+				.relayIfaceList()
+				.some((i) => i.iface_name === "eth0" && i.tunnel !== undefined),
 		);
 		const iface = mod.relayIfaceList().find((i) => i.iface_name === "eth0");
 		expect(iface?.tunnel).toBeDefined();
@@ -865,10 +864,10 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 			}
 		} as unknown as typeof WebSocket;
 		try {
-			await startModule(
-				[{ name: "eth0", addresses: ["127.0.0.1"] }],
-				{ enabled: true, listenPortBase: 45955 },
-			);
+			await startModule([{ name: "eth0", addresses: ["127.0.0.1"] }], {
+				enabled: true,
+				listenPortBase: 45955,
+			});
 			const enc = {
 				encoderId: "enc-force",
 				ip: "127.0.0.1",
@@ -880,7 +879,9 @@ describe("immediate interface-change push via the encoder WS (protocol.md §4)",
 			noteEncoder(enc);
 			mod.onEncoderAnnounced(enc);
 			await until(() =>
-				frames.some((f) => (JSON.parse(f) as { type: string }).type === "hello"),
+				frames.some(
+					(f) => (JSON.parse(f) as { type: string }).type === "hello",
+				),
 			);
 			const hellos = () =>
 				frames

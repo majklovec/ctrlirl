@@ -12,7 +12,9 @@ import type {
 } from "./types";
 
 /** Build a delegate set wired to the box's real apt / reboot. */
-export function aptDelegates(log?: (message: string) => void): SoftwareUpdateDelegates {
+export function aptDelegates(
+	log?: (message: string) => void,
+): SoftwareUpdateDelegates {
 	return {
 		runAptUpdate: async (): Promise<AptUpdateResult> => {
 			try {
@@ -41,7 +43,11 @@ export function aptDelegates(log?: (message: string) => void): SoftwareUpdateDel
 				stderr: "pipe",
 				env: { ...process.env, DEBIAN_FRONTEND: "noninteractive" },
 			});
-			return { stdout: proc.stdout, stderr: proc.stderr, exitCode: proc.exited };
+			return {
+				stdout: proc.stdout,
+				stderr: proc.stderr,
+				exitCode: proc.exited,
+			};
 		},
 		// Count the `/`-separated lines of `apt list --upgradable` (the spec's
 		// placeholder count).

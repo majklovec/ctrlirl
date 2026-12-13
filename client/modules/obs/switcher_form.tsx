@@ -14,7 +14,10 @@ import type { ObsModuleView, ObsStatus, SwitcherStatus } from "./types";
  * themselves, plus an empty "—" entry for optional fields — no placeholder
  * defaults.
  */
-export const nameOptions = (names: string[], optional = false): [string, string][] => {
+export const nameOptions = (
+	names: string[],
+	optional = false,
+): [string, string][] => {
 	const out: [string, string][] = names.map((name): [string, string] => [
 		name,
 		name,

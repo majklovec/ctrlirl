@@ -64,5 +64,5 @@ export interface ModemKeepaliveEvent {
 
 /** The modems module's status fragment (deep-merged into the device status). */
 export interface ModemsStatus {
-    modems: ModemInfo[];
+	modems: ModemInfo[];
 }

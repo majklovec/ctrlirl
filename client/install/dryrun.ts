@@ -6,10 +6,7 @@
 import type { InstallPlan } from "../../shared/install/types";
 import { makeCtx } from "./ctx";
 import { DRY_ORDER, type DryGroup } from "./dry_order";
-import type {
-	InstallProvider,
-	ProviderOpts,
-} from "./provider";
+import type { InstallProvider, ProviderOpts } from "./provider";
 import { loadState, stateRoot } from "./state";
 
 export interface DryRunOpts {

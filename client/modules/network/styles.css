@@ -7,69 +7,69 @@
  * signal/network tiers apply there. Ignored outside .dash-widget (e.g. the
  * full-width device page). */
 @container dash-widget (max-width: 920px) {
-    th.is-inflight,
-    td.is-inflight,
-    th.is-naks,
-    td.is-naks,
-    th.is-loss,
-    td.is-loss,
-    th.is-quality,
-    td.is-quality {
-        display: none;
-    }
+	th.is-inflight,
+	td.is-inflight,
+	th.is-naks,
+	td.is-naks,
+	th.is-loss,
+	td.is-loss,
+	th.is-quality,
+	td.is-quality {
+		display: none;
+	}
 }
 @container dash-widget (max-width: 660px) {
-    th.is-rtt,
-    td.is-rtt,
-    th.is-network,
-    td.is-network {
-        display: none;
-    }
+	th.is-rtt,
+	td.is-rtt,
+	th.is-network,
+	td.is-network {
+		display: none;
+	}
 }
 @container dash-widget (max-width: 486px) {
-    th.is-signal,
-    td.is-signal,
-    th.traffic-col,
-    td.traffic-col {
-        display: none;
-    }
-    /* Compact: small padding/font and a wrapping interface name keep the
+	th.is-signal,
+	td.is-signal,
+	th.traffic-col,
+	td.traffic-col {
+		display: none;
+	}
+	/* Compact: small padding/font and a wrapping interface name keep the
      * 4-column table inside very narrow cells (fits down to ~260px). */
-    .mod-network table {
-        font-size: 0.8rem;
-    }
-    .mod-network th,
-    .mod-network td {
-        padding: 0.35rem 0.4rem;
-    }
-    .mod-network th.is-iface,
-    .mod-network td.is-iface {
-        white-space: normal;
-        overflow-wrap: break-word;
-    }
+	.mod-network table {
+		font-size: 0.8rem;
+	}
+	.mod-network th,
+	.mod-network td {
+		padding: 0.35rem 0.4rem;
+	}
+	.mod-network th.is-iface,
+	.mod-network td.is-iface {
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
 }
 
 /* SRTLA link telemetry */
 .iface-sub {
-    display: block;
-    font-size: 0.8rem;
+	display: block;
+	font-size: 0.8rem;
 }
 tr.default-route td {
-    background: color-mix(in srgb, var(--ok) 12%, transparent);
+	background: color-mix(in srgb, var(--ok) 12%, transparent);
 }
 .default-route-label {
-    display: inline-block;
-    margin-left: 0.45rem;
-    padding: 0.1rem 0.4rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--ok) 20%, transparent);
-    color: var(--ok);
-    font-size: 0.75em;
-    font-weight: 600;
-    white-space: nowrap;
+	display: inline-block;
+	margin-left: 0.45rem;
+	padding: 0.1rem 0.4rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--ok) 20%, transparent);
+	color: var(--ok);
+	font-size: 0.75em;
+	font-weight: 600;
+	white-space: nowrap;
 }
 .no-stats .link-col {
-    display: none;
+	display: none;
 }
 
 /* Trend cells: a compact sparkline of the metric's recent samples (the small
@@ -77,49 +77,49 @@ tr.default-route td {
  * signal columns. Text aligns with the cell (right for the .num columns), the
  * svg fills its .spark box (see sparkline.css) and is sized here. */
 .spark-cell {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    line-height: 1.1;
+	display: inline-flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 2px;
+	line-height: 1.1;
 }
 .spark-cell .spark {
-    width: 64px;
-    height: 18px;
+	width: 64px;
+	height: 18px;
 }
 
 /* Group-header rows ("Own interfaces", one per relay) inside the single
  * interfaces table: a full-width section label that splits the rows. */
 tr.iface-group-header th {
-    padding-top: 0.6rem;
-    padding-bottom: 0.2rem;
-    text-align: left;
-    font-size: 0.8em;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--muted, var(--fg));
-    background: color-mix(in srgb, var(--fg) 6%, transparent);
-    border-top: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+	padding-top: 0.6rem;
+	padding-bottom: 0.2rem;
+	text-align: left;
+	font-size: 0.8em;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--muted, var(--fg));
+	background: color-mix(in srgb, var(--fg) 6%, transparent);
+	border-top: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
 }
 tr.iface-group-header th .muted {
-    text-transform: none;
-    letter-spacing: 0;
+	text-transform: none;
+	letter-spacing: 0;
 }
 
 /* Live-connection dot next to a relay name in the group header (protocol.md
  * §3): green while the relay's control-channel WebSocket is open, muted gray
  * when it was last heard only by UDP announce. */
 .ws-dot {
-    display: inline-block;
-    width: 0.6em;
-    height: 0.6em;
-    margin-right: 0.4rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--muted) 55%, transparent);
-    vertical-align: 0.02em;
+	display: inline-block;
+	width: 0.6em;
+	height: 0.6em;
+	margin-right: 0.4rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--muted) 55%, transparent);
+	vertical-align: 0.02em;
 }
 .ws-dot.is-on {
-    background: var(--ok);
-    box-shadow: 0 0 0 0.28em color-mix(in srgb, var(--ok) 22%, transparent);
+	background: var(--ok);
+	box-shadow: 0 0 0 0.28em color-mix(in srgb, var(--ok) 22%, transparent);
 }

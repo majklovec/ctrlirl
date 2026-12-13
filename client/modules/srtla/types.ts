@@ -4,31 +4,27 @@
  * module-internal imports can stay on `./types`. */
 
 import type {
-    Iface,
-    NetworkInterfaces,
-    Uplinks,
+	Iface,
+	NetworkInterfaces,
+	Uplinks,
 } from "../../../shared/contracts/module_capabilities";
-export type {
-    Iface,
-    NetworkInterfaces,
-    Uplinks,
-};
+export type { Iface, NetworkInterfaces, Uplinks };
 export type { UplinkEntry } from "../../../shared/contracts/module_capabilities";
 
 /** The result of a routing + uplinks-file reconfigure. */
 export interface ReconfigureResult {
-    ok: boolean;
-    selected: Iface[];
-    uplinksFile: string;
-    ips: string[];
-    changed: boolean;
-    error?: string;
+	ok: boolean;
+	selected: Iface[];
+	uplinksFile: string;
+	ips: string[];
+	changed: boolean;
+	error?: string;
 }
 
 /** The srtla module's status fragment (deep-merged into the device status). */
 export interface SrtlaStatus {
-    /** The SRTLA uplinks file (the bond source IPs it dials). */
-    uplinksFile: string;
-    /** Main-table default-route failover state. */
-    failover: { running: boolean };
+	/** The SRTLA uplinks file (the bond source IPs it dials). */
+	uplinksFile: string;
+	/** Main-table default-route failover state. */
+	failover: { running: boolean };
 }

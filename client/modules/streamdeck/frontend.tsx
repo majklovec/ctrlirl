@@ -70,13 +70,21 @@ function streamdeckBody(status: Status): m.Vnode {
 			</div>
 			<div class="streamdeck-last">
 				<span class="streamdeck-label">{t("streamdeck.last_pressed")}</span>
-				<span class={pressed !== null ? "streamdeck-value streamdeck-pressed" : "streamdeck-value"}>
+				<span
+					class={
+						pressed !== null
+							? "streamdeck-value streamdeck-pressed"
+							: "streamdeck-value"
+					}
+				>
 					{pressed !== null ? pressed.key : "—"}
 				</span>
 				<span class="streamdeck-label streamdeck-release">
 					{t("streamdeck.last_released")}
 				</span>
-				<span class="streamdeck-value">{released !== null ? released.key : "—"}</span>
+				<span class="streamdeck-value">
+					{released !== null ? released.key : "—"}
+				</span>
 			</div>
 		</Card>
 	);

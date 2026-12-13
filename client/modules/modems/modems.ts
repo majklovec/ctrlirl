@@ -131,9 +131,7 @@ export async function bearerGateways(detail: Record<string, string>): Promise<{
 		/Bearer\/(\d+)\s*$/,
 	)?.[1];
 	if (!bearer) return {};
-	const kv = parseKeyvalue(
-		await mmcli("-b", bearer, "--output-keyvalue"),
-	);
+	const kv = parseKeyvalue(await mmcli("-b", bearer, "--output-keyvalue"));
 	return {
 		gateway: pickField(kv, "bearer.ipv4-config.gateway"),
 		gateway6: pickField(kv, "bearer.ipv6-config.gateway"),

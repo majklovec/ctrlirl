@@ -13,15 +13,15 @@ import type { RunOpts } from "./host";
 export const runLog: string[] = [];
 
 export const resetRunLog = (): void => {
-    runLog.length = 0;
+	runLog.length = 0;
 };
 
 /** A `RunOpts` whose `fake` records the invocation and reports success. */
 export function fake(): RunOpts {
-    return {
-        fake: (cmd, args) => {
-            runLog.push(`${cmd} ${args.join(" ")}`);
-            return { exitCode: 0, stdout: "", stderr: "" };
-        },
-    };
+	return {
+		fake: (cmd, args) => {
+			runLog.push(`${cmd} ${args.join(" ")}`);
+			return { exitCode: 0, stdout: "", stderr: "" };
+		},
+	};
 }

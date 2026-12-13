@@ -1,10 +1,10 @@
 /* CLI arguments of the encoder module (env fallbacks as before). */
 import {
-    cpSync,
-    existsSync,
-    mkdirSync,
-    readdirSync,
-    writeFileSync,
+	cpSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
@@ -16,14 +16,14 @@ import { BUILTIN_PIPELINES } from "../../../shared/pipelines";
 const log = sectionLogger("encoder");
 
 const args = cli({
-    encoder: { type: "string", env: "ENCODER_BIN", default: "" },
-    pipelines: { type: "string", env: "PIPELINES_DIR", default: "" },
-    "encoder-conf": { type: "string", env: "ENCODER_CONF", default: "" },
-    "coder-api": {
-        type: "string",
-        env: "CTRLIRL_CODER_API",
-        default: "127.0.0.1:8899",
-    },
+	encoder: { type: "string", env: "ENCODER_BIN", default: "" },
+	pipelines: { type: "string", env: "PIPELINES_DIR", default: "" },
+	"encoder-conf": { type: "string", env: "ENCODER_CONF", default: "" },
+	"coder-api": {
+		type: "string",
+		env: "CTRLIRL_CODER_API",
+		default: "127.0.0.1:8899",
+	},
 }).parseSync();
 
 /**
@@ -43,37 +43,37 @@ export const DEFAULT_PIPELINES_DIR = join(CTRLIRL_CONFIG_DIR, "pipeline");
  * the user doesn't have yet.
  */
 function seedDefaultPipelines(dir: string): void {
-    const source = appBasePath("pipeline");
-    const fromDisk = existsSync(source);
-    let seeded = 0;
-    if (fromDisk) {
-        for (const entry of readdirSync(source)) {
-            const dest = join(dir, entry);
-            if (!existsSync(dest)) {
-                cpSync(join(source, entry), dest, { recursive: true });
-                seeded++;
-            }
-        }
-    } else {
-        for (const [rel, content] of Object.entries(BUILTIN_PIPELINES)) {
-            const dest = join(dir, rel);
-            if (!existsSync(dest)) {
-                mkdirSync(dirname(dest), { recursive: true });
-                writeFileSync(dest, content);
-                seeded++;
-            }
-        }
-    }
-    // debug: stdout must stay clean for subprocess consumers (tests).
-    log.debug(
-        `Pipelines dir ${dir}${
-            seeded
-                ? fromDisk
-                    ? `: seeded ${seeded} pipeline group(s) from the tree beside the build`
-                    : `: seeded ${seeded} pipeline(s) from the binary`
-                : ""
-        }`,
-    );
+	const source = appBasePath("pipeline");
+	const fromDisk = existsSync(source);
+	let seeded = 0;
+	if (fromDisk) {
+		for (const entry of readdirSync(source)) {
+			const dest = join(dir, entry);
+			if (!existsSync(dest)) {
+				cpSync(join(source, entry), dest, { recursive: true });
+				seeded++;
+			}
+		}
+	} else {
+		for (const [rel, content] of Object.entries(BUILTIN_PIPELINES)) {
+			const dest = join(dir, rel);
+			if (!existsSync(dest)) {
+				mkdirSync(dirname(dest), { recursive: true });
+				writeFileSync(dest, content);
+				seeded++;
+			}
+		}
+	}
+	// debug: stdout must stay clean for subprocess consumers (tests).
+	log.debug(
+		`Pipelines dir ${dir}${
+			seeded
+				? fromDisk
+					? `: seeded ${seeded} pipeline group(s) from the tree beside the build`
+					: `: seeded ${seeded} pipeline(s) from the binary`
+				: ""
+		}`,
+	);
 }
 
 /**
@@ -83,22 +83,22 @@ function seedDefaultPipelines(dir: string): void {
  * default (unset) is `DEFAULT_PIPELINES_DIR`, seeded on first run.
  */
 function resolvePipelinesDir(configured: string): string {
-    if (configured && isAbsolute(configured)) return configured;
-    if (configured) {
-        const cwdPath = join(process.cwd(), configured);
-        return existsSync(cwdPath) ? cwdPath : appBasePath(configured);
-    }
-    if (!existsSync(DEFAULT_PIPELINES_DIR)) {
-        mkdirSync(DEFAULT_PIPELINES_DIR, { recursive: true });
-    }
-    seedDefaultPipelines(DEFAULT_PIPELINES_DIR);
-    return DEFAULT_PIPELINES_DIR;
+	if (configured && isAbsolute(configured)) return configured;
+	if (configured) {
+		const cwdPath = join(process.cwd(), configured);
+		return existsSync(cwdPath) ? cwdPath : appBasePath(configured);
+	}
+	if (!existsSync(DEFAULT_PIPELINES_DIR)) {
+		mkdirSync(DEFAULT_PIPELINES_DIR, { recursive: true });
+	}
+	seedDefaultPipelines(DEFAULT_PIPELINES_DIR);
+	return DEFAULT_PIPELINES_DIR;
 }
 
 // An empty value (e.g. `ENCODER_BIN=` from compose) also selects the default.
 export const ENCODER_BIN = args.encoder || "ctrlirl-coder";
 export const PIPELINES_DIR = resolvePipelinesDir(args.pipelines);
 export const ENCODER_CONF =
-    args["encoder-conf"] || join(tmpdir(), "ctrlirl-coder.toml");
+	args["encoder-conf"] || join(tmpdir(), "ctrlirl-coder.toml");
 /** ctrlirl-coder's HTTP API (SRTLA telemetry at `/srtla`); "" disables it. */
 export const CODER_API = args["coder-api"];

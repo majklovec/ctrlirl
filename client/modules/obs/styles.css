@@ -1,172 +1,172 @@
 /* OBS Studio card (modules/obs) — everything scoped under the card's class. */
 .mod-obs .obs-preview-stage {
-    /* video backing: black regardless of theme */
-    --video-bg: #000;
-    position: relative;
-    aspect-ratio: 16 / 9;
-    background: var(--video-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
+	/* video backing: black regardless of theme */
+	--video-bg: #000;
+	position: relative;
+	aspect-ratio: 16 / 9;
+	background: var(--video-bg);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	overflow: hidden;
 }
 .mod-obs .obs-preview-stage img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
 }
 .mod-obs .obs-overlay {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    color: var(--muted);
-    font-size: 0.8rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: var(--muted);
+	font-size: 0.8rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 }
 .mod-obs .obs-preview-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-    margin-top: 0.6rem;
-    font-size: small;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-top: 0.6rem;
+	font-size: small;
 }
 .mod-obs .obs-meta {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 0.78rem;
-    white-space: nowrap;
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 0.78rem;
+	white-space: nowrap;
 }
 .mod-obs .obs-meta .stale {
-    color: var(--warn);
-    margin-left: 0.4rem;
+	color: var(--warn);
+	margin-left: 0.4rem;
 }
 
 /* Action row */
 .mod-obs .obs-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
 }
 /* Toggled-on actions (inactive ones are plain .secondary) */
 .mod-obs button.accent.active {
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
-    border-color: var(--accent);
-    color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 16%, transparent);
+	border-color: var(--accent);
+	color: var(--accent);
 }
 .mod-obs button.warn.active {
-    background: color-mix(in srgb, var(--warn) 18%, transparent);
-    border-color: var(--warn);
-    color: var(--warn);
+	background: color-mix(in srgb, var(--warn) 18%, transparent);
+	border-color: var(--warn);
+	color: var(--warn);
 }
 /* Stream/record stay .danger in both states; the lit one just glows a bit harder */
 .mod-obs button.danger.active {
-    box-shadow:
-        0 6px 16px color-mix(in srgb, var(--bad) 30%, transparent),
-        inset 0 0 0 1px color-mix(in srgb, white 40%, transparent);
+	box-shadow:
+		0 6px 16px color-mix(in srgb, var(--bad) 30%, transparent),
+		inset 0 0 0 1px color-mix(in srgb, white 40%, transparent);
 }
 
 /* Section headings */
 .mod-obs .obs-section {
-    margin: 1rem 0 0.4rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
+	margin: 1rem 0 0.4rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
 }
 
 /* Scene deck */
 .mod-obs .obs-deck-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 0.5rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 0.5rem;
 }
 .mod-obs .obs-deck-grid .scene {
-    font-size: 0.85rem;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+	font-size: 0.85rem;
+	text-align: left;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .mod-obs .obs-deck-grid .scene.active {
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-    border-color: var(--accent);
-    color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+	border-color: var(--accent);
+	color: var(--accent);
+	box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* Audio / VU meters — one row per input: mic mute toggle, source name, meter */
 .mod-obs .obs-audio {
-    display: grid;
-    gap: 0.4rem;
-    margin-top: 0.1rem;
+	display: grid;
+	gap: 0.4rem;
+	margin-top: 0.1rem;
 }
 .mod-obs .obs-audio-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 }
 .mod-obs .obs-mic {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
 }
 .mod-obs .obs-mic .obs-mic-icon {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 .mod-obs .obs-mic.muted {
-    background: color-mix(in srgb, var(--warn) 18%, transparent);
-    border-color: var(--warn);
-    color: var(--warn);
+	background: color-mix(in srgb, var(--warn) 18%, transparent);
+	border-color: var(--warn);
+	color: var(--warn);
 }
 .mod-obs .obs-audio-name {
-    flex: 0 1 auto;
-    min-width: 100px;
-    max-width: 10rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 0.82rem;
-    color: var(--muted);
+	flex: 0 1 auto;
+	min-width: 100px;
+	max-width: 10rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.82rem;
+	color: var(--muted);
 }
 .mod-obs .obs-vu {
-    display: block;
-    width: 100%;
-    height: 34px;
-    flex: 1 1 auto;
+	display: block;
+	width: 100%;
+	height: 34px;
+	flex: 1 1 auto;
 }
 
 .mod-obs .lbs-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 0.5rem 1rem;
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr;
+	gap: 0.5rem 1rem;
 }
 /* Narrow dashboard cell: collapse the layout grid */
 @container dash-widget (max-width: 620px) {
-    .mod-obs .lbs-grid {
-        grid-template-columns: 1fr 1fr;
-    }
+	.mod-obs .lbs-grid {
+		grid-template-columns: 1fr 1fr;
+	}
 }
 @container dash-widget (max-width: 420px) {
-    .mod-obs .lbs-grid {
-        grid-template-columns: 1fr;
-    }
+	.mod-obs .lbs-grid {
+		grid-template-columns: 1fr;
+	}
 }
 .mod-obs .lbs-select {
-    margin-left: 0.5rem;
-    flex: 1;
+	margin-left: 0.5rem;
+	flex: 1;
 }

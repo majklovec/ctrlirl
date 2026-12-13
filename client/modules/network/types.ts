@@ -4,19 +4,13 @@
  * imports can stay on `./types`. */
 
 import type {
-    Iface,
-    Modem,
-    ModemSource,
-    NetworkInterfaces,
-    Uplinks,
+	Iface,
+	Modem,
+	ModemSource,
+	NetworkInterfaces,
+	Uplinks,
 } from "../../../shared/contracts/module_capabilities";
-export type {
-    Iface,
-    Modem,
-    ModemSource,
-    NetworkInterfaces,
-    Uplinks,
-};
+export type { Iface, Modem, ModemSource, NetworkInterfaces, Uplinks };
 
 /** The persisted bond selection. Exclusion model: every interface is bonded
  * by default; `excluded` names the interfaces the user opted OUT of. A
@@ -28,12 +22,12 @@ export type {
  * converted once (see `migrateSelection`). A freshly-persisted selection is
  * always `{excluded: [...]}` (an empty/absent list = bond everything). */
 export interface ModemConfig {
-    /** Interface names removed from the bond. Absent/empty = bond all. */
-    excluded?: string[];
-    /** @deprecated Legacy include list (by name); migrated to `excluded`. */
-    modems?: string[];
-    /** @deprecated Legacy include list (by IP); migrated to `excluded`. */
-    ips?: string[];
+	/** Interface names removed from the bond. Absent/empty = bond all. */
+	excluded?: string[];
+	/** @deprecated Legacy include list (by name); migrated to `excluded`. */
+	modems?: string[];
+	/** @deprecated Legacy include list (by IP); migrated to `excluded`. */
+	ips?: string[];
 }
 
 /**

@@ -43,10 +43,8 @@ export function configuredOutputs(
 	const outputs: OutputSecret[] = [];
 	for (const [index, raw] of value.entries()) {
 		if (!isRecord(raw)) continue;
-		const service =
-			typeof raw.service === "string" ? raw.service.trim() : "";
-		const submittedUrl =
-			typeof raw.url === "string" ? raw.url.trim() : "";
+		const service = typeof raw.service === "string" ? raw.service.trim() : "";
+		const submittedUrl = typeof raw.url === "string" ? raw.url.trim() : "";
 		const url = urlForService(service, submittedUrl);
 		const submittedKey = typeof raw.key === "string" ? raw.key.trim() : "";
 		if (url === "") continue;

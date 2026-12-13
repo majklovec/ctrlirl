@@ -23,37 +23,37 @@ let exitHookInstalled = false;
 
 /** Remove in-flight tmps on exit (synchronous — the `exit` hook allows no I/O promises). */
 function installExitHook(): void {
-    if (exitHookInstalled) return;
-    exitHookInstalled = true;
-    process.on("exit", () => {
-        for (const tmp of [...activeTmps])
-            try {
-                unlinkSync(tmp);
-            } catch {
-                // already gone
-            }
-        activeTmps.clear();
-    });
+	if (exitHookInstalled) return;
+	exitHookInstalled = true;
+	process.on("exit", () => {
+		for (const tmp of [...activeTmps])
+			try {
+				unlinkSync(tmp);
+			} catch {
+				// already gone
+			}
+		activeTmps.clear();
+	});
 }
 
 export async function writeFileAtomic(
-    path: string,
-    data: string,
-    mode?: number,
+	path: string,
+	data: string,
+	mode?: number,
 ): Promise<void> {
-    installExitHook();
-    await mkdir(dirname(path), { recursive: true });
-    const tmp = `${path}.${randomBytes(6).toString("hex")}.tmp`;
-    activeTmps.add(tmp);
-    try {
-        await writeFile(tmp, data, { flag: "wx", mode });
-        await rename(tmp, path);
-        activeTmps.delete(tmp);
-    } catch (err: unknown) {
-        activeTmps.delete(tmp);
-        await unlink(tmp).catch(() => {});
-        throw err;
-    }
+	installExitHook();
+	await mkdir(dirname(path), { recursive: true });
+	const tmp = `${path}.${randomBytes(6).toString("hex")}.tmp`;
+	activeTmps.add(tmp);
+	try {
+		await writeFile(tmp, data, { flag: "wx", mode });
+		await rename(tmp, path);
+		activeTmps.delete(tmp);
+	} catch (err: unknown) {
+		activeTmps.delete(tmp);
+		await unlink(tmp).catch(() => {});
+		throw err;
+	}
 }
 
 /**
@@ -64,16 +64,16 @@ export async function writeFileAtomic(
  * no other process is mid-save for a config a single device owns.
  */
 export async function removeStaleTmps(path: string): Promise<void> {
-    const dir = dirname(path);
-    const prefix = `${basename(path)}`;
-    const files = await readdir(dir).catch(() => [] as string[]);
-    for (const name of files) {
-        if (
-            name.startsWith(prefix + ".") &&
-            name.endsWith(".tmp") &&
-            name !== basename(path)
-        ) {
-            await unlink(join(dir, name)).catch(() => {});
-        }
-    }
+	const dir = dirname(path);
+	const prefix = `${basename(path)}`;
+	const files = await readdir(dir).catch(() => [] as string[]);
+	for (const name of files) {
+		if (
+			name.startsWith(prefix + ".") &&
+			name.endsWith(".tmp") &&
+			name !== basename(path)
+		) {
+			await unlink(join(dir, name)).catch(() => {});
+		}
+	}
 }
