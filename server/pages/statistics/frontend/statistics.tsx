@@ -306,7 +306,7 @@ const statisticsPage: m.Component = {
 		offProjectChanged = null;
 	},
 	view: () => (
-		<Page nav={<ServerNav active="statistics" />} title={t("statistics.title")}>
+		<Page nav={<ServerNav active="statistics" />}>
 			<Card title={t("statistics.title")} class="stat-controls-card">
 				{channelControls()}
 				{rangeControls()}
