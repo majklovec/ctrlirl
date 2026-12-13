@@ -142,29 +142,39 @@ export class SwitcherEngine {
 		}
 	}
 
+	/** Go idle without touching the retry counter's log noise; the SRT sample
+	 * keeps flowing for display when asked (monitor-only modes). */
+	private async monitorOnly(): Promise<void> {
+		this.sampleObs();
+		this.active = false;
+		this.resetRetry();
+		await this.sampleSrtForDisplay();
+	}
+
+	/** Step out of the active state without a retry buildup. */
+	private pause(): void {
+		this.active = false;
+		this.resetRetry();
+	}
+
 	private async runPoll(): Promise<void> {
 		// Engine master switch off: never switch scenes, but keep sampling SRT
 		// so the card can still show the live bitrate / RTT (monitor-only).
 		if (!this.config.autoSwitch) {
-			this.sampleObs();
-			this.active = false;
-			this.resetRetry();
-			await this.sampleSrtForDisplay();
+			await this.monitorOnly();
 			return;
 		}
 
 		const obs = this.sampleObs();
 		if (!obs) {
-			this.active = false;
-			this.resetRetry();
+			this.pause();
 			this.deps.log("error", "the OBS connection is unavailable; module idle");
 			return;
 		}
 
 		if (!obs.connected) {
 			if (this.config.failBehaviour === "pause") {
-				this.active = false;
-				this.resetRetry();
+				this.pause();
 				return;
 			}
 			// "ignore": keep evaluating, but scene switches are off the table below.
@@ -172,9 +182,7 @@ export class SwitcherEngine {
 			// No scene switching while the program is off, but the SRT *receive*
 			// keeps flowing (SRTLA is an in-bound source) — keep showing its
 			// live bitrate / RTT so the card is useful before the stream starts.
-			this.active = false;
-			this.resetRetry();
-			await this.sampleSrtForDisplay();
+			await this.monitorOnly();
 			return;
 		}
 
@@ -190,11 +198,20 @@ export class SwitcherEngine {
 
 		const metrics = await this.deps.metrics();
 		if (metrics === null) {
-			this.active = false;
-			this.resetRetry();
+			this.pause();
 			this.deps.log("warn", "no SRT sample is available from OBS");
 			return;
 		}
+		await this.applyMetrics(obs, onOptionalScene, metrics);
+	}
+
+	/** Publish the SRT sample, then evaluate the desired state and switch
+	 * scenes when the guards allow it. */
+	private async applyMetrics(
+		obs: ObsSnapshot,
+		onOptionalScene: boolean,
+		metrics: NonNullable<Awaited<ReturnType<SwitcherDeps["metrics"]>>>,
+	): Promise<void> {
 		this.active = true;
 		this.updatedAt = this.deps.now();
 		this.srt = {
