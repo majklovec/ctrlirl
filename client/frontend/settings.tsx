@@ -20,6 +20,7 @@ import {
 	TitleWithBack,
 } from "@ui/components/";
 import { LanguageSelect, t } from "@ui/i18n";
+import { installLogBlock } from "@ui/install_log";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
 import m, { type Vnode } from "mithril";
@@ -222,12 +223,41 @@ async function save(): Promise<void> {
 	}
 }
 
-function settingsCard(): Vnode {
+/** Remote-connection pair fields: URL plus the token, whose placeholder
+ * reflects whether a token is set on the device. */
+function remoteFields(): m.Children {
 	const tokenPlaceholder = !state.settings
 		? t("set.token_ph_unchanged")
 		: state.settings.hasRemoteToken
 			? t("set.token_ph_configured")
 			: t("set.token_ph_missing");
+	return [
+		<Field
+			label={t("set.remote_url")}
+			control={
+				<Input
+					target={draft}
+					prop="remoteUrl"
+					placeholder="wss://control.example/device"
+				/>
+			}
+		/>,
+		<Field
+			label={t("set.remote_token")}
+			control={
+				<Input
+					target={draft}
+					prop="remoteToken"
+					type="password"
+					autocomplete="off"
+					placeholder={tokenPlaceholder}
+				/>
+			}
+		/>,
+	];
+}
+
+function settingsCard(): Vnode {
 	return (
 		// Keyed: the device card shares the page fragment with the (keyed)
 		// module cards — a mixed keyed/unkeyed fragment throws in Mithril 2.3.
@@ -271,28 +301,7 @@ function settingsCard(): Vnode {
 				<Break />
 				<Field label={t("ui.language_label")} control={<LanguageSelect />} />
 				<Break />
-				<Field
-					label={t("set.remote_url")}
-					control={
-						<Input
-							target={draft}
-							prop="remoteUrl"
-							placeholder="wss://control.example/device"
-						/>
-					}
-				/>
-				<Field
-					label={t("set.remote_token")}
-					control={
-						<Input
-							target={draft}
-							prop="remoteToken"
-							type="password"
-							autocomplete="off"
-							placeholder={tokenPlaceholder}
-						/>
-					}
-				/>
+				{remoteFields()}
 				<Break />
 				<Actions>
 					<Button label={t("set.save")} type="submit" disabled={state.saving} />
@@ -303,21 +312,7 @@ function settingsCard(): Vnode {
 			</p>
 			{/* Role-change install progress (the modules panel is blurred and
 			 * locked under its timer overlay while this runs). */}
-			{state.install === null ? null : (
-				<div class="install-log">
-					<span class="install-log-title">{t("setup.install_log")}</span>
-					<code class="install-log-entries">
-						{state.install.log.length
-							? state.install.log.map((entry) => (
-									<li key={entry.id} class={`install-log-${entry.level}`}>
-										{entry.message}
-										{(entry.count ?? 1) > 1 ? ` ×${entry.count}` : null}
-									</li>
-								))
-							: t("setup.install_wait")}
-					</code>
-				</div>
-			)}
+			{state.install === null ? null : installLogBlock(state.install.log)}
 			{state.auth ? (
 				<Actions>
 					<Button

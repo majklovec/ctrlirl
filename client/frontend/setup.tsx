@@ -21,6 +21,7 @@ import {
 	suggestTimezone,
 } from "@ui/geolocate";
 import { currentLanguage, languageOptions, setLanguage, t } from "@ui/i18n";
+import { installLogBlock } from "@ui/install_log";
 import { roleIcon } from "@ui/role_icon";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
@@ -257,231 +258,236 @@ function moduleStep(step: ModuleSetupStep, role: Role): WizardStep {
 	};
 }
 
+/** What still blocks a core step, `null` when it is complete. */
+function coreProblem(step: CoreStep): string | null {
+	switch (step.id) {
+		case "role":
+			return f.role ? null : t("setup.err_role");
+		case "install":
+			// Blocked while the install runs; a failed install shows
+			// its error in the log and may be retried.
+			return state.install.status === "running"
+				? t("setup.install_wait")
+				: null;
+		case "access":
+			if (!USERNAME_RE.test(f.username)) return t("setup.err_username");
+			if (f.password.length < PASSWORD_MIN) {
+				return t("setup.err_password_short", {
+					min: String(PASSWORD_MIN),
+				});
+			}
+			if (f.password !== f.passwordRepeat) return t("setup.err_password_match");
+			return null;
+		case "identity":
+			return HOSTNAME_RE.test(f.hostname) ? null : t("setup.hostname_title");
+		default:
+			return null;
+	}
+}
+
+const languageStep = (step: CoreStep): m.Children =>
+	stepFrame(
+		step.id,
+		t("ui.language_label"),
+		t("setup.language_desc"),
+		{},
+		<Field
+			label={t("ui.language_label")}
+			control={
+				<Select target={f} prop="language" onChange={(v) => setLanguage(v)}>
+					{languageOptions()}
+				</Select>
+			}
+		/>,
+		<Field
+			label={t("setup.timezone")}
+			control={
+				<Select target={f} prop="timezone">
+					{timezoneOptions()}
+				</Select>
+			}
+		/>,
+	);
+
+const roleStep = (step: CoreStep): m.Children => {
+	const roleInvalid = attemptedSteps.has("role") && !f.role;
+	return stepFrame(
+		step.id,
+		t("set.role"),
+		t("setup.step.role_sub"),
+		{ required: true },
+		...(state.info?.roleDefinitions ?? []).map((definition) =>
+			roleCard(
+				definition.id,
+				t(definition.titleKey),
+				definition.taglineKey ? t(definition.taglineKey) : undefined,
+				roleInvalid,
+			),
+		),
+		optionalModuleSelect(),
+	);
+};
+
+const identityStep = (step: CoreStep): m.Children => {
+	const identityInvalid =
+		attemptedSteps.has("identity") && !HOSTNAME_RE.test(f.hostname);
+	return stepFrame(
+		step.id,
+		t("setup.identity"),
+		t("setup.identity_desc"),
+		{ required: true },
+		<Field
+			label={t("setup.hostname")}
+			required={true}
+			invalid={identityInvalid}
+			control={
+				<Input
+					target={f}
+					prop="hostname"
+					required={true}
+					pattern={HOSTNAME_PATTERN}
+					title={t("setup.hostname_title")}
+				/>
+			}
+		/>,
+		<Field
+			label={t("set.color")}
+			control={
+				<Input
+					target={f}
+					prop="color"
+					type="color"
+					onChange={(v) => setHeaderColor(v)}
+				/>
+			}
+		/>,
+	);
+};
+
+const accessStep = (step: CoreStep): m.Children => {
+	const attempted = attemptedSteps.has("access");
+	const usernameInvalid = attempted && !USERNAME_RE.test(f.username);
+	const passwordInvalid = attempted && f.password.length < PASSWORD_MIN;
+	const repeatInvalid = attempted && f.password !== f.passwordRepeat;
+	return stepFrame(
+		step.id,
+		t("setup.step.access"),
+		t("setup.step.access_sub"),
+		{ required: true },
+		<Field
+			label={t("setup.username_title")}
+			required={true}
+			invalid={usernameInvalid}
+			control={
+				<Input
+					target={f}
+					prop="username"
+					required={true}
+					autocomplete="username"
+				/>
+			}
+		/>,
+		<Field
+			label={t("setup.password_title")}
+			required={true}
+			invalid={passwordInvalid}
+			control={
+				<Input
+					target={f}
+					prop="password"
+					type="password"
+					required={true}
+					autocomplete="new-password"
+				/>
+			}
+		/>,
+		<Field
+			label={t("setup.password_repeat")}
+			required={true}
+			invalid={repeatInvalid}
+			control={
+				<Input
+					target={f}
+					prop="passwordRepeat"
+					type="password"
+					required={true}
+					autocomplete="new-password"
+				/>
+			}
+		/>,
+	);
+};
+
+const controlStep = (step: CoreStep): m.Children =>
+	stepFrame(
+		step.id,
+		t("setup.step.control"),
+		t("setup.control_desc"),
+		{},
+		<Field
+			label={t("set.remote_url")}
+			control={
+				<Input
+					target={f}
+					prop="remoteUrl"
+					placeholder="wss://control.example/device"
+				/>
+			}
+		/>,
+		<Field
+			label={t("setup.control_token")}
+			control={
+				<Input
+					target={f}
+					prop="remoteToken"
+					type="password"
+					autocomplete="off"
+				/>
+			}
+		/>,
+	);
+
+const installStep = (step: CoreStep): m.Children =>
+	stepFrame(
+		step.id,
+		t("setup.step.install"),
+		t("setup.step.install_sub"),
+		{},
+		installLogBlock(state.installLog),
+	);
+
+const finishStep = (step: CoreStep): m.Children =>
+	stepFrame(
+		step.id,
+		t("setup.step.review"),
+		t("setup.review_desc"),
+		{},
+		<CheckField
+			label={t("setup.autostart")}
+			control={<Checkbox target={f} prop="autostart" />}
+		/>,
+	);
+
 function coreStep(step: CoreStep): WizardStep {
 	return {
 		...step,
-		problem: () => {
-			switch (step.id) {
-				case "role":
-					return f.role ? null : t("setup.err_role");
-				case "install":
-					// Blocked while the install runs; a failed install shows
-					// its error in the log and may be retried.
-					return state.install.status === "running"
-						? t("setup.install_wait")
-						: null;
-				case "access":
-					if (!USERNAME_RE.test(f.username)) return t("setup.err_username");
-					if (f.password.length < PASSWORD_MIN) {
-						return t("setup.err_password_short", {
-							min: String(PASSWORD_MIN),
-						});
-					}
-					if (f.password !== f.passwordRepeat)
-						return t("setup.err_password_match");
-					return null;
-				case "identity":
-					return HOSTNAME_RE.test(f.hostname)
-						? null
-						: t("setup.hostname_title");
-				default:
-					return null;
-			}
-		},
+		problem: () => coreProblem(step),
 		render: () => {
 			switch (step.id) {
 				case "language":
-					return stepFrame(
-						step.id,
-						t("ui.language_label"),
-						t("setup.language_desc"),
-						{},
-						<Field
-							label={t("ui.language_label")}
-							control={
-								<Select
-									target={f}
-									prop="language"
-									onChange={(v) => setLanguage(v)}
-								>
-									{languageOptions()}
-								</Select>
-							}
-						/>,
-						<Field
-							label={t("setup.timezone")}
-							control={
-								<Select target={f} prop="timezone">
-									{timezoneOptions()}
-								</Select>
-							}
-						/>,
-					);
-				case "role": {
-					const roleInvalid = attemptedSteps.has("role") && !f.role;
-					return stepFrame(
-						step.id,
-						t("set.role"),
-						t("setup.step.role_sub"),
-						{ required: true },
-						...(state.info?.roleDefinitions ?? []).map((definition) =>
-							roleCard(
-								definition.id,
-								t(definition.titleKey),
-								definition.taglineKey ? t(definition.taglineKey) : undefined,
-								roleInvalid,
-							),
-						),
-						optionalModuleSelect(),
-					);
-				}
-				case "identity": {
-					const identityInvalid =
-						attemptedSteps.has("identity") && !HOSTNAME_RE.test(f.hostname);
-					return stepFrame(
-						step.id,
-						t("setup.identity"),
-						t("setup.identity_desc"),
-						{ required: true },
-						<Field
-							label={t("setup.hostname")}
-							required={true}
-							invalid={identityInvalid}
-							control={
-								<Input
-									target={f}
-									prop="hostname"
-									required={true}
-									pattern={HOSTNAME_PATTERN}
-									title={t("setup.hostname_title")}
-								/>
-							}
-						/>,
-						<Field
-							label={t("set.color")}
-							control={
-								<Input
-									target={f}
-									prop="color"
-									type="color"
-									onChange={(v) => setHeaderColor(v)}
-								/>
-							}
-						/>,
-					);
-				}
-				case "access": {
-					const attempted = attemptedSteps.has("access");
-					const usernameInvalid = attempted && !USERNAME_RE.test(f.username);
-					const passwordInvalid = attempted && f.password.length < PASSWORD_MIN;
-					const repeatInvalid = attempted && f.password !== f.passwordRepeat;
-					return stepFrame(
-						step.id,
-						t("setup.step.access"),
-						t("setup.step.access_sub"),
-						{ required: true },
-						<Field
-							label={t("setup.username_title")}
-							required={true}
-							invalid={usernameInvalid}
-							control={
-								<Input
-									target={f}
-									prop="username"
-									required={true}
-									autocomplete="username"
-								/>
-							}
-						/>,
-						<Field
-							label={t("setup.password_title")}
-							required={true}
-							invalid={passwordInvalid}
-							control={
-								<Input
-									target={f}
-									prop="password"
-									type="password"
-									required={true}
-									autocomplete="new-password"
-								/>
-							}
-						/>,
-						<Field
-							label={t("setup.password_repeat")}
-							required={true}
-							invalid={repeatInvalid}
-							control={
-								<Input
-									target={f}
-									prop="passwordRepeat"
-									type="password"
-									required={true}
-									autocomplete="new-password"
-								/>
-							}
-						/>,
-					);
-				}
+					return languageStep(step);
+				case "role":
+					return roleStep(step);
+				case "identity":
+					return identityStep(step);
+				case "access":
+					return accessStep(step);
 				case "control":
-					return stepFrame(
-						step.id,
-						t("setup.step.control"),
-						t("setup.control_desc"),
-						{},
-						<Field
-							label={t("set.remote_url")}
-							control={
-								<Input
-									target={f}
-									prop="remoteUrl"
-									placeholder="wss://control.example/device"
-								/>
-							}
-						/>,
-						<Field
-							label={t("setup.control_token")}
-							control={
-								<Input
-									target={f}
-									prop="remoteToken"
-									type="password"
-									autocomplete="off"
-								/>
-							}
-						/>,
-					);
+					return controlStep(step);
 				case "install":
-					return stepFrame(
-						step.id,
-						t("setup.step.install"),
-						t("setup.step.install_sub"),
-						{},
-						<div class="install-log">
-							<span class="install-log-title">{t("setup.install_log")}</span>
-							<code class="install-log-entries">
-								{state.installLog.length
-									? state.installLog.map((entry) => (
-											<li key={entry.id} class={`install-log-${entry.level}`}>
-												{entry.message}
-												{(entry.count ?? 1) > 1 ? ` ×${entry.count}` : null}
-											</li>
-										))
-									: t("setup.install_wait")}
-							</code>
-						</div>,
-					);
+					return installStep(step);
 				case "finish":
-					return stepFrame(
-						step.id,
-						t("setup.step.review"),
-						t("setup.review_desc"),
-						{},
-						<CheckField
-							label={t("setup.autostart")}
-							control={<Checkbox target={f} prop="autostart" />}
-						/>,
-					);
+					return finishStep(step);
 			}
 		},
 	};
