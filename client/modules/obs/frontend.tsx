@@ -138,6 +138,141 @@ function micIcon(muted: boolean): m.Vnode {
 	);
 }
 
+/** The low-bitrate-switcher section under the OBS controls: live status rows
+ * plus the save form. Only rendered when the module is switcher-enabled. */
+function switcherSection(
+	switcher: ObsSwitcherContext,
+	f: SwitcherForm,
+	inputs: string[],
+	scenes: string[],
+	s: SwitcherStatus | null,
+): m.Children {
+	return (
+		<div class="mod-switcher">
+			<h3 class="obs-section">{t("lowbs.title")}</h3>
+			<DefinitionList
+				rows={[
+					[
+						t("lowbs.row_state"),
+						s ? (
+							<StateBadge state={s.state} />
+						) : (
+							<span>
+								<Badge
+									text={t("lowbs.idle")}
+									kind="off"
+									label={t("lowbs.idle_hint")}
+								/>
+							</span>
+						),
+					],
+					[
+						t("lowbs.row_desired"),
+						s ? (
+							<span>
+								{[
+									<StateBadge state={s.desiredState} />,
+									s.desiredState !== s.state && (
+										<span class="muted">{` · ${t("lowbs.row_retries")} ${s.retryCount}/${f.retryAttempts}`}</span>
+									),
+								]}
+							</span>
+						) : null,
+					],
+					[t("lowbs.row_scene"), s?.currentScene ?? null],
+					[
+						t("lowbs.row_srt_bitrate"),
+						s?.srt?.bitrateKbps !== null && s?.srt?.bitrateKbps !== undefined
+							? `${s.srt.bitrateKbps} kbps`
+							: null,
+					],
+					[
+						t("lowbs.row_srt_rtt"),
+						s?.srt?.rttMs !== null && s?.srt?.rttMs !== undefined
+							? `${s.srt.rttMs} ms`
+							: null,
+					],
+					[t("lowbs.row_updated"), s ? since(s.updatedAt) : null],
+				]}
+			/>
+			<Form
+				onSubmit={async () => {
+					await switcher.host.act("switcher-save", "lowBitrateSwitcher.save", {
+						config: toConfig(f),
+					});
+				}}
+			>
+				<CheckField
+					label={t("lowbs.auto_switch")}
+					control={<Checkbox target={f} prop="autoSwitch" />}
+				/>
+				<Break />
+				<Field
+					label={t("lowbs.obs_source")}
+					control={
+						<Select target={f} prop="obsSourceName" class="lbs-select">
+							<Options pairs={nameOptions(inputs, true)} />
+						</Select>
+					}
+				/>
+				<FieldGroup legend={t("lowbs.group_triggers")}>
+					<div class="lbs-grid">
+						{SWITCHER_NUMBER_FIELDS.map(
+							([label, prop, min, max, placeholder]) => (
+								<NumberField
+									key={prop}
+									label={t(label)}
+									target={f}
+									prop={prop}
+									min={min}
+									max={max}
+									placeholder={placeholder}
+								/>
+							),
+						)}
+					</div>
+				</FieldGroup>
+				<FieldGroup legend={t("obs.scenes")}>
+					<div class="lbs-grid">
+						{SWITCHER_SCENE_FIELDS.map(([label, prop, optional]) => (
+							<Field
+								key={prop}
+								label={t(label)}
+								control={
+									<Select target={f} prop={prop} class="lbs-select">
+										<Options pairs={nameOptions(scenes, optional)} />
+									</Select>
+								}
+							/>
+						))}
+					</div>
+				</FieldGroup>
+				<Break />
+				<CheckField
+					label={t("lowbs.instantly_recover")}
+					control={<Checkbox target={f} prop="instantlyRecover" />}
+				/>
+				<CheckField
+					label={t("lowbs.only_streaming")}
+					control={<Checkbox target={f} prop="onlySwitchWhenStreaming" />}
+				/>
+				<CheckField
+					label={t("lowbs.log_to_file")}
+					control={<Checkbox target={f} prop="logToFile" />}
+				/>
+				<Break />
+				<Actions>
+					<Button
+						label={t("ui.save")}
+						type="submit"
+						disabled={switcher.host.busy.has("switcher-save")}
+					/>
+				</Actions>
+			</Form>
+		</div>
+	);
+}
+
 /**
  * Build the panel. `component()` renders OBS controls and the optional switcher
  * section; `head()` adds connection status; `handleEvent` feeds pushes.
@@ -477,6 +612,50 @@ export function createObsPanel({
 		m.redraw();
 	};
 
+	/** Feed one InputVolumeMeters push: adopt the metering row set and update
+	 * each input's channel levels. Returns true when the row list changed and
+	 * the view must re-render.
+	 *
+	 * obs-websocket v5 delivers a per-bus `inputLevelsMul` array — typically
+	 * 2D `[[L,R,M],[L,R,M]]` for the two buses; flatten to per-channel levels.
+	 * Each channel is [magnitude, peak, input-peak] (or a bare magnitude). While
+	 * muted obs-websocket zeroes the first two but still reports the
+	 * unscaled input-peak, so fall back to it to keep the meter moving. */
+	function applyMeters(d: Record<string, unknown>): boolean {
+		const inputs = d.inputs as
+			| Array<{
+					inputName: string;
+					inputLevelsMul: number[] | number[][];
+			  }>
+			| undefined;
+		if (!inputs?.length) return false;
+		// The row list follows the sources that are actually metering: a scene
+		// change swaps them, so adopt the incoming set — keep current order for
+		// sources still present, append new ones in arrival order, drop the rest.
+		const incoming = inputs.map((i) => i.inputName);
+		const dropped = ui.vuInputs.filter((n) => !incoming.includes(n));
+		const fresh = incoming.filter((n) => !ui.vuInputs.includes(n));
+		if (dropped.length || fresh.length) {
+			ui.vuInputs = [
+				...ui.vuInputs.filter((n) => incoming.includes(n)),
+				...fresh,
+			];
+			for (const n of dropped) vuLevels.delete(n);
+			for (const n of fresh) ensureMute(n);
+		}
+		for (const inp of inputs) {
+			getVuLevels(inp.inputName).channels = (inp.inputLevelsMul ?? []).map(
+				(c) => {
+					const [mag = 0, peak = mag, inPeak = 0] = Array.isArray(c) ? c : [c];
+					return mag === 0 && peak === 0 && inPeak > 0
+						? { mag: inPeak, peak: inPeak }
+						: { mag, peak };
+				},
+			);
+		}
+		return dropped.length > 0 || fresh.length > 0;
+	}
+
 	function handleEvent(event: string, data: unknown): void {
 		if (event === "lowBitrateSwitcher.state") {
 			switcherLive = (data as SwitcherStatus) ?? null;
@@ -518,46 +697,7 @@ export function createObsPanel({
 				}
 				break;
 			case "InputVolumeMeters": {
-				// obs-websocket v5 delivers a per-bus `inputLevelsMul` array — typically
-				// 2D `[[L,R,M],[L,R,M]]` for the two buses; flatten to per-channel levels.
-				const inputs = d.inputs as
-					| Array<{
-							inputName: string;
-							inputLevelsMul: number[] | number[][];
-					  }>
-					| undefined;
-				if (inputs?.length) {
-					// The row list follows the sources that are actually metering: a scene
-					// change swaps them, so adopt the incoming set — keep current order for
-					// sources still present, append new ones in arrival order, drop the rest.
-					const incoming = inputs.map((i) => i.inputName);
-					const dropped = ui.vuInputs.filter((n) => !incoming.includes(n));
-					const fresh = incoming.filter((n) => !ui.vuInputs.includes(n));
-					if (dropped.length || fresh.length) {
-						ui.vuInputs = [
-							...ui.vuInputs.filter((n) => incoming.includes(n)),
-							...fresh,
-						];
-						for (const n of dropped) vuLevels.delete(n);
-						for (const n of fresh) ensureMute(n);
-						dirty = true; // the row set changed — re-render the list
-					}
-					for (const inp of inputs) {
-						// Each channel is [magnitude, peak, input-peak] (or a bare magnitude). While
-						// muted obs-websocket zeroes the first two but still reports the
-						// unscaled input-peak, so fall back to it to keep the meter moving.
-						getVuLevels(inp.inputName).channels = (
-							inp.inputLevelsMul ?? []
-						).map((c) => {
-							const [mag = 0, peak = mag, inPeak = 0] = Array.isArray(c)
-								? c
-								: [c];
-							return mag === 0 && peak === 0 && inPeak > 0
-								? { mag: inPeak, peak: inPeak }
-								: { mag, peak };
-						});
-					}
-				}
+				dirty = applyMeters(d) || dirty;
 				// The first event after a drop is what proves the link is back up
 				if (!ui.connected) {
 					ui.connected = true;
@@ -584,6 +724,169 @@ export function createObsPanel({
 		];
 	}
 
+	/** Live preview: the last screenshot, the interval select and the
+	 * capture-now / pause controls. */
+	const previewBlock = (): m.Children => {
+		const meta = (): string => {
+			if (!ui.connected) return t("obs.offline");
+			if (ui.previewPaused) return t("obs.paused");
+			if (ui.previewInterval === 0) return t("obs.manual");
+			const remaining = Math.max(
+				0,
+				Math.ceil((ui.lastAttempt + ui.previewInterval - Date.now()) / 1000),
+			);
+			return t("obs.next", { seconds: remaining });
+		};
+		return (
+			<div class="obs-preview-block">
+				<div class="obs-preview-stage">
+					{ui.previewData ? (
+						<img alt={t("obs.preview")} src={ui.previewData} />
+					) : (
+						<div class="obs-preview-empty">
+							{ui.previewFailed ? t("obs.preview_failed") : t("obs.waiting")}
+						</div>
+					)}
+				</div>
+				<div class="obs-preview-bar">
+					<select
+						disabled={!ui.connected}
+						value={String(ui.previewInterval)}
+						onchange={(e: Event) =>
+							(ui.previewInterval = Number(
+								(e.target as HTMLSelectElement).value,
+							))
+						}
+					>
+						{[
+							[5_000, "5s"],
+							[10_000, "10s"],
+							[30_000, "30s"],
+							[0, t("obs.manual")],
+						].map(([ms, label]) => (
+							<option key={String(ms)} value={String(ms)}>
+								{label}
+							</option>
+						))}
+					</select>
+					{ui.previewInterval > 0 && !ui.previewPaused ? (
+						<span class="obs-preview-meta">{meta()}</span>
+					) : null}
+					<Button
+						label={ui.previewPaused ? t("obs.resume") : t("obs.pause")}
+						class="secondary"
+						onclick={() => (ui.previewPaused = !ui.previewPaused)}
+					/>
+					<Button
+						label={t("obs.preview_now")}
+						class="secondary"
+						disabled={ui.inFlight || ui.previewPaused}
+						onclick={() => void capturePreview()}
+					/>
+				</div>
+			</div>
+		);
+	};
+
+	/** Scene deck plus the stream/record output actions. */
+	const controlDeck = (): m.Children => (
+		<div class="obs-deck">
+			<div class="obs-deck-col">
+				<h3 class="obs-section">{t("obs.scenes")}</h3>
+				<div class="obs-scene-deck">
+					{ui.scenes.length ? (
+						ui.scenes.map((name) => (
+							<Button
+								key={name}
+								label={name}
+								class={ui.scene === name ? "active" : "secondary"}
+								disabled={!ui.connected || pending.has("obs.scene")}
+								onclick={() =>
+									press("obs.scene", "SetCurrentProgramScene", {
+										sceneName: name,
+									})
+								}
+							/>
+						))
+					) : (
+						<span class="muted">{t("obs.no_scenes")}</span>
+					)}
+				</div>
+			</div>
+			<div class="obs-deck-col">
+				<h3 class="obs-section">{t("obs.output")}</h3>
+				<div class="obs-actions">
+					<ActionButton
+						key="obs.stream"
+						pendingKey="obs.stream"
+						label={ui.streaming ? t("obs.stop_stream") : t("obs.start_stream")}
+						active={ui.streaming}
+						cls="obs-action-stream"
+						run={() =>
+							press("obs.stream", ui.streaming ? "StopStream" : "StartStream")
+						}
+					/>
+					<ActionButton
+						key="obs.record"
+						pendingKey="obs.record"
+						label={ui.recording ? t("obs.stop_record") : t("obs.start_record")}
+						active={ui.recording}
+						cls="obs-action-record"
+						run={() =>
+							press("obs.record", ui.recording ? "StopRecord" : "StartRecord")
+						}
+					/>
+				</div>
+			</div>
+		</div>
+	);
+
+	/** Audio — one meter row per input, each with its own mic mute toggle. */
+	const audioBlock = (): m.Children => (
+		<div class="obs-deck">
+			<h3 class="obs-section">{t("obs.audio")}</h3>
+			<div class="obs-audio">
+				{ui.vuInputs.length ? (
+					ui.vuInputs.map((name) => {
+						const muted = ui.vuMuted.get(name) === true;
+						const muteKey = `obs.mute.${name}`;
+						return (
+							<div class="obs-audio-row" key={name}>
+								<Button
+									label={micIcon(muted)}
+									class={muted ? "obs-mic muted" : "obs-mic"}
+									title={t(muted ? "obs.unmute" : "obs.mute")}
+									disabled={!ui.connected || pending.has(muteKey)}
+									onclick={() =>
+										toggle(
+											muteKey,
+											"GetInputMute",
+											{ inputName: name },
+											(r) => r.inputMuted === true,
+											"SetInputMute",
+											(next) => ({
+												inputName: name,
+												inputMuted: next,
+											}),
+											(next) => {
+												ui.vuMuted.set(name, next);
+											},
+										)
+									}
+								/>
+								<span class="obs-audio-name" title={name}>
+									{name}
+								</span>
+								<VUMeter levels={getVuLevels(name)} muted={muted} />
+							</div>
+						);
+					})
+				) : (
+					<span class="muted">{t("obs.no_inputs")}</span>
+				)}
+			</div>
+		</div>
+	);
 	function component(switcher?: ObsSwitcherContext): m.Vnode {
 		const switcherEnabled =
 			switcher !== undefined &&
@@ -597,22 +900,6 @@ export function createObsPanel({
 			switcherLive ??
 			switcher?.status.lowBitrateSwitcher ??
 			null;
-		const _srtMissing = !!(
-			s &&
-			(s.srt === null || (s.srt.bitrateKbps === null && s.srt.rttMs === null))
-		);
-		/* Countdown / meta text for the preview bar. */
-		const meta = (): string => {
-			if (!ui.connected) return t("obs.offline");
-			if (ui.previewPaused) return t("obs.paused");
-			if (ui.previewInterval === 0) return t("obs.manual");
-			const remaining = Math.max(
-				0,
-				Math.ceil((ui.lastAttempt + ui.previewInterval - Date.now()) / 1000),
-			);
-			return t("obs.next", { seconds: remaining });
-		};
-
 		return (
 			<div
 				oncreate={() => {
@@ -635,296 +922,11 @@ export function createObsPanel({
 				) : !ui.loaded ? (
 					<p class="muted">{t("obs.waiting")}</p>
 				) : (
-					[
-						/* Preview */
-						<div class="obs-preview-block">
-							<div class="obs-preview-stage">
-								{ui.previewData ? (
-									<img alt={t("obs.preview")} src={ui.previewData} />
-								) : (
-									<div class="obs-preview-empty">
-										{ui.previewFailed
-											? t("obs.preview_failed")
-											: t("obs.waiting")}
-									</div>
-								)}
-							</div>
-							<div class="obs-preview-bar">
-								<select
-									disabled={!ui.connected}
-									value={String(ui.previewInterval)}
-									onchange={(e: Event) =>
-										(ui.previewInterval = Number(
-											(e.target as HTMLSelectElement).value,
-										))
-									}
-								>
-									{[
-										[5_000, "5s"],
-										[10_000, "10s"],
-										[30_000, "30s"],
-										[0, t("obs.manual")],
-									].map(([ms, label]) => (
-										<option key={String(ms)} value={String(ms)}>
-											{label}
-										</option>
-									))}
-								</select>
-								{ui.previewInterval > 0 && !ui.previewPaused ? (
-									<span class="obs-preview-meta">{meta()}</span>
-								) : null}
-								<Button
-									label={ui.previewPaused ? t("obs.resume") : t("obs.pause")}
-									class="secondary"
-									onclick={() => (ui.previewPaused = !ui.previewPaused)}
-								/>
-								<Button
-									label={t("obs.preview_now")}
-									class="secondary"
-									disabled={ui.inFlight || ui.previewPaused}
-									onclick={() => void capturePreview()}
-								/>
-							</div>
-						</div>,
-						/* Scenes + output actions */
-						<div class="obs-deck">
-							<div class="obs-deck-col">
-								<h3 class="obs-section">{t("obs.scenes")}</h3>
-								<div class="obs-scene-deck">
-									{ui.scenes.length ? (
-										ui.scenes.map((name) => (
-											<Button
-												key={name}
-												label={name}
-												class={ui.scene === name ? "active" : "secondary"}
-												disabled={!ui.connected || pending.has("obs.scene")}
-												onclick={() =>
-													press("obs.scene", "SetCurrentProgramScene", {
-														sceneName: name,
-													})
-												}
-											/>
-										))
-									) : (
-										<span class="muted">{t("obs.no_scenes")}</span>
-									)}
-								</div>
-							</div>
-							<div class="obs-deck-col">
-								<h3 class="obs-section">{t("obs.output")}</h3>
-								<div class="obs-actions">
-									<ActionButton
-										key="obs.stream"
-										pendingKey="obs.stream"
-										label={
-											ui.streaming
-												? t("obs.stop_stream")
-												: t("obs.start_stream")
-										}
-										active={ui.streaming}
-										cls="obs-action-stream"
-										run={() =>
-											press(
-												"obs.stream",
-												ui.streaming ? "StopStream" : "StartStream",
-											)
-										}
-									/>
-									<ActionButton
-										key="obs.record"
-										pendingKey="obs.record"
-										label={
-											ui.recording
-												? t("obs.stop_record")
-												: t("obs.start_record")
-										}
-										active={ui.recording}
-										cls="obs-action-record"
-										run={() =>
-											press(
-												"obs.record",
-												ui.recording ? "StopRecord" : "StartRecord",
-											)
-										}
-									/>
-								</div>
-							</div>
-						</div>,
-						/* Audio — one meter row per input, each with its own mic mute toggle. */
-						<div class="obs-deck">
-							<h3 class="obs-section">{t("obs.audio")}</h3>
-							<div class="obs-audio">
-								{ui.vuInputs.length ? (
-									ui.vuInputs.map((name) => {
-										const muted = ui.vuMuted.get(name) === true;
-										const muteKey = `obs.mute.${name}`;
-										return (
-											<div class="obs-audio-row" key={name}>
-												<Button
-													label={micIcon(muted)}
-													class={muted ? "obs-mic muted" : "obs-mic"}
-													title={t(muted ? "obs.unmute" : "obs.mute")}
-													disabled={!ui.connected || pending.has(muteKey)}
-													onclick={() =>
-														toggle(
-															muteKey,
-															"GetInputMute",
-															{ inputName: name },
-															(r) => r.inputMuted === true,
-															"SetInputMute",
-															(next) => ({
-																inputName: name,
-																inputMuted: next,
-															}),
-															(next) => {
-																ui.vuMuted.set(name, next);
-															},
-														)
-													}
-												/>
-												<span class="obs-audio-name" title={name}>
-													{name}
-												</span>
-												<VUMeter levels={getVuLevels(name)} muted={muted} />
-											</div>
-										);
-									})
-								) : (
-									<span class="muted">{t("obs.no_inputs")}</span>
-								)}
-							</div>
-						</div>,
-					]
+					[previewBlock(), controlDeck(), audioBlock()]
 				)}
-				{switcherEnabled && switcher && f ? (
-					<div class="mod-switcher">
-						<h3 class="obs-section">{t("lowbs.title")}</h3>
-						<DefinitionList
-							rows={[
-								[
-									t("lowbs.row_state"),
-									s ? (
-										<StateBadge state={s.state} />
-									) : (
-										<span>
-											<Badge
-												text={t("lowbs.idle")}
-												kind="off"
-												label={t("lowbs.idle_hint")}
-											/>
-										</span>
-									),
-								],
-								[
-									t("lowbs.row_desired"),
-									s ? (
-										<span>
-											{[
-												<StateBadge state={s.desiredState} />,
-												s.desiredState !== s.state && (
-													<span class="muted">{` · ${t("lowbs.row_retries")} ${s.retryCount}/${f.retryAttempts}`}</span>
-												),
-											]}
-										</span>
-									) : null,
-								],
-								[t("lowbs.row_scene"), s?.currentScene ?? null],
-								[
-									t("lowbs.row_srt_bitrate"),
-									s?.srt?.bitrateKbps !== null &&
-									s?.srt?.bitrateKbps !== undefined
-										? `${s.srt.bitrateKbps} kbps`
-										: null,
-								],
-								[
-									t("lowbs.row_srt_rtt"),
-									s?.srt?.rttMs !== null && s?.srt?.rttMs !== undefined
-										? `${s.srt.rttMs} ms`
-										: null,
-								],
-								[t("lowbs.row_updated"), s ? since(s.updatedAt) : null],
-							]}
-						/>
-						<Form
-							onSubmit={async () => {
-								await switcher.host.act(
-									"switcher-save",
-									"lowBitrateSwitcher.save",
-									{
-										config: toConfig(f),
-									},
-								);
-							}}
-						>
-							<CheckField
-								label={t("lowbs.auto_switch")}
-								control={<Checkbox target={f} prop="autoSwitch" />}
-							/>
-							<Break />
-							<Field
-								label={t("lowbs.obs_source")}
-								control={
-									<Select target={f} prop="obsSourceName" class="lbs-select">
-										<Options pairs={nameOptions(ui.inputs, true)} />
-									</Select>
-								}
-							/>
-							<FieldGroup legend={t("lowbs.group_triggers")}>
-								<div class="lbs-grid">
-									{SWITCHER_NUMBER_FIELDS.map(
-										([label, prop, min, max, placeholder]) => (
-											<NumberField
-												key={prop}
-												label={t(label)}
-												target={f}
-												prop={prop}
-												min={min}
-												max={max}
-												placeholder={placeholder}
-											/>
-										),
-									)}
-								</div>
-							</FieldGroup>
-							<FieldGroup legend={t("obs.scenes")}>
-								<div class="lbs-grid">
-									{SWITCHER_SCENE_FIELDS.map(([label, prop, optional]) => (
-										<Field
-											key={prop}
-											label={t(label)}
-											control={
-												<Select target={f} prop={prop} class="lbs-select">
-													<Options pairs={nameOptions(ui.scenes, optional)} />
-												</Select>
-											}
-										/>
-									))}
-								</div>
-							</FieldGroup>
-							<Break />
-							<CheckField
-								label={t("lowbs.instantly_recover")}
-								control={<Checkbox target={f} prop="instantlyRecover" />}
-							/>
-							<CheckField
-								label={t("lowbs.only_streaming")}
-								control={<Checkbox target={f} prop="onlySwitchWhenStreaming" />}
-							/>
-							<CheckField
-								label={t("lowbs.log_to_file")}
-								control={<Checkbox target={f} prop="logToFile" />}
-							/>
-							<Break />
-							<Actions>
-								<Button
-									label={t("ui.save")}
-									type="submit"
-									disabled={switcher.host.busy.has("switcher-save")}
-								/>
-							</Actions>
-						</Form>
-					</div>
-				) : null}
+				{switcherEnabled && switcher && f
+					? switcherSection(switcher, f, ui.inputs, ui.scenes, s)
+					: null}
 			</div>
 		);
 	}

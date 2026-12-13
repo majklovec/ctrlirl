@@ -20,6 +20,7 @@ import type {
 	DeviceDashboardWidget,
 	FrontendModule,
 } from "../../../shared/contracts/frontend_module";
+import type { CtrlinkDiscoveredRelay } from "../../../shared/contracts/module_capabilities";
 import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
 import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
 import log from "./log";
@@ -358,6 +359,163 @@ function tunnelRow(
 	);
 }
 
+/** One "own interface" table row: bond checkbox, identity, signal, network,
+ * the optional traffic columns and the link stat cells. */
+function ownIfaceRow(
+	host: DeviceCard,
+	selected: Set<string>,
+	showBond: boolean,
+	showTraffic: boolean,
+	i: Iface,
+	isDefaultRoute: boolean,
+	links: Map<string, SrtlaLinkStats>,
+	traffic: Map<string, { rxBytesPerSec: number; txBytesPerSec: number }>,
+	total: number,
+): m.Vnode {
+	const busyKey = `iface:${i.iface}`;
+	const sub = [
+		i.cidr,
+		i.modemIndex !== undefined
+			? t("dev.iface_modem", { index: i.modemIndex })
+			: null,
+	]
+		.filter(Boolean)
+		.join(" · ");
+	const network = [i.operatorName, i.accessTech].filter(Boolean).join(" · ");
+	return (
+		<tr
+			key={`${i.iface}:${i.ip}`}
+			class={[
+				showBond && selected.has(i.iface) ? "selected" : "",
+				isDefaultRoute ? "default-route" : "",
+			]
+				.filter(Boolean)
+				.join(" ")}
+		>
+			{showBond ? (
+				<td>
+					<input
+						type="checkbox"
+						checked={selected.has(i.iface)}
+						disabled={host.busy.has(busyKey)}
+						title={t("dev.include_in_bond")}
+						onchange={() =>
+							void host.act(busyKey, "modems.toggle", {
+								iface: i.iface,
+							})
+						}
+					/>
+				</td>
+			) : null}
+			<td class="is-iface">
+				{i.iface}
+				{isDefaultRoute ? (
+					<span class="default-route-label">{t("dev.default_route")}</span>
+				) : null}
+				{i.speed ? (
+					<small class="muted">{` · ${formatSpeed(i.speed)}`}</small>
+				) : null}
+				{sub ? <span class="iface-sub muted">{sub}</span> : null}
+			</td>
+			<td class="is-signal">{signal(host, i.iface, i.signalQuality)}</td>
+			<td class="is-network">{network || "—"}</td>
+			{showTraffic
+				? trafficCell(host, "rx", i.iface, traffic.get(i.iface)?.rxBytesPerSec)
+				: null}
+			{showTraffic
+				? trafficCell(host, "tx", i.iface, traffic.get(i.iface)?.txBytesPerSec)
+				: null}
+			{linkCells(host, links.get(i.ip), total)}
+		</tr>
+	);
+}
+
+/** endpoint address → owning relay host: the relay's `host`, its mDNS
+ * `hostname` and every one of its shared endpoint addresses. */
+function relayEndpointIndex(
+	relays: readonly {
+		host: string;
+		hostname?: string;
+		interfaces: { address: string }[];
+	}[],
+): Map<string, string> {
+	const index = new Map<string, string>();
+	for (const r of relays) {
+		for (const addr of [
+			r.host,
+			r.hostname,
+			...r.interfaces.map((ep) => ep.address),
+		]) {
+			if (addr && !index.has(addr)) index.set(addr, r.host);
+		}
+	}
+	return index;
+}
+
+/** The per-relay part of the interfaces table: a group-header row per relay
+ * (socket dot, host name, last-seen) followed by that relay's live TUN rows,
+ * or a "no tunnels" span row when the relay reports none. */
+function relaySections(
+	host: DeviceCard,
+	selected: Set<string>,
+	showBond: boolean,
+	showTraffic: boolean,
+	links: Map<string, SrtlaLinkStats>,
+	traffic: Map<string, { rxBytesPerSec: number; txBytesPerSec: number }>,
+	total: number,
+	relays: CtrlinkDiscoveredRelay[],
+	tunnelsByRelay: Map<string, CtrlinkStreamerTunnelStatus[]>,
+	groupHeader: (key: string, label: m.Children) => m.Vnode,
+	cols: number,
+): m.Vnode[] {
+	return relays.flatMap((r): m.Vnode[] => {
+		const relTuns = tunnelsByRelay.get(r.host) ?? [];
+		return [
+			groupHeader(
+				`grp:${r.host}`,
+				<>
+					<span
+						class={`ws-dot${r.wsConnected ? " is-on" : ""}`}
+						title={
+							r.wsConnected
+								? t("dev.net_ws_connected")
+								: t("dev.net_ws_offline")
+						}
+					/>
+					{r.hostname ?? r.host}
+					{r.hostname ? <small class="muted"> · {r.host}</small> : null}
+					{r.lastSeen ? (
+						<small class="muted" title={t("dev.net_last_seen")}>
+							{" "}
+							· {since(r.lastSeen)}
+						</small>
+					) : null}
+				</>,
+			),
+			...(relTuns.length
+				? relTuns.map((tun) =>
+						tunnelRow(
+							host,
+							selected,
+							showBond,
+							showTraffic,
+							tun,
+							links,
+							traffic,
+							total,
+						),
+					)
+				: [
+						<tr key={`grpnone:${r.host}`}>
+							<td colspan={cols} class="muted">
+								{t("dev.mstun_none")}
+							</td>
+						</tr>,
+					]),
+		];
+	});
+}
+
 /** The interfaces + per-relay CtrLink TUN table. The streamer runs
  * permanently on encoders (no start/stop controls): the TUN rows reflect its
  * live state and reconcile automatically as relays announce. */
@@ -413,76 +571,23 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 	const tunnelIfaceNames = new Set(
 		(streamer?.runtime?.tunnels ?? []).map((t) => t.interfaceName),
 	);
-	const rows = status.interfaces.flatMap((i, index) => {
-		if (isCtrlinkTun(i.iface) || tunnelIfaceNames.has(i.iface)) return [];
-		const isDefaultRoute = index === defaultRouteRow;
-		const sub = [
-			i.cidr,
-			i.modemIndex !== undefined
-				? t("dev.iface_modem", { index: i.modemIndex })
-				: null,
-		]
-			.filter(Boolean)
-			.join(" · ");
-		const network = [i.operatorName, i.accessTech].filter(Boolean).join(" · ");
-		const busyKey = `iface:${i.iface}`;
-		return (
-			<tr
-				key={`${i.iface}:${i.ip}`}
-				class={[
-					showBond && selected.has(i.iface) ? "selected" : "",
-					isDefaultRoute ? "default-route" : "",
-				]
-					.filter(Boolean)
-					.join(" ")}
-			>
-				{showBond ? (
-					<td>
-						<input
-							type="checkbox"
-							checked={selected.has(i.iface)}
-							disabled={host.busy.has(busyKey)}
-							title={t("dev.include_in_bond")}
-							onchange={() =>
-								void host.act(busyKey, "modems.toggle", {
-									iface: i.iface,
-								})
-							}
-						/>
-					</td>
-				) : null}
-				<td class="is-iface">
-					{i.iface}
-					{isDefaultRoute ? (
-						<span class="default-route-label">{t("dev.default_route")}</span>
-					) : null}
-					{i.speed ? (
-						<small class="muted">{` · ${formatSpeed(i.speed)}`}</small>
-					) : null}
-					{sub ? <span class="iface-sub muted">{sub}</span> : null}
-				</td>
-				<td class="is-signal">{signal(host, i.iface, i.signalQuality)}</td>
-				<td class="is-network">{network || "—"}</td>
-				{showTraffic
-					? trafficCell(
-							host,
-							"rx",
-							i.iface,
-							traffic.get(i.iface)?.rxBytesPerSec,
-						)
-					: null}
-				{showTraffic
-					? trafficCell(
-							host,
-							"tx",
-							i.iface,
-							traffic.get(i.iface)?.txBytesPerSec,
-						)
-					: null}
-				{linkCells(host, links.get(i.ip), total)}
-			</tr>
-		);
-	});
+	const rows = status.interfaces.flatMap((i, index) =>
+		isCtrlinkTun(i.iface) || tunnelIfaceNames.has(i.iface)
+			? []
+			: [
+					ownIfaceRow(
+						host,
+						selected,
+						showBond,
+						showTraffic,
+						i,
+						index === defaultRouteRow,
+						links,
+						traffic,
+						total,
+					),
+				],
+	);
 
 	const relays = status.registeredRelays ?? [];
 
@@ -497,17 +602,7 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 	// (grouped under a key no relay owns) and hide it from the UI. Resolve the
 	// owning relay by matching against every relay's host, hostname, and
 	// interface addresses.
-	const relayEndpointHosts = new Map<string, string>(); // endpoint addr → relay host
-	for (const r of relays) {
-		for (const addr of [
-			r.host,
-			r.hostname,
-			...r.interfaces.map((ep) => ep.address),
-		]) {
-			if (addr && !relayEndpointHosts.has(addr))
-				relayEndpointHosts.set(addr, r.host);
-		}
-	}
+	const relayEndpointHosts = relayEndpointIndex(relays);
 	const tunnelsByRelay = new Map<string, CtrlinkStreamerTunnelStatus[]>();
 	for (const tun of streamer?.runtime?.tunnels ?? []) {
 		const relayHost = relayEndpointHosts.get(tun.relayHost) ?? tun.relayHost;
@@ -554,55 +649,20 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 						</td>
 					</tr>,
 				]),
-		...relays.flatMap((r): m.Vnode[] => {
-			const relTuns = tunnelsByRelay.get(r.host) ?? [];
-			return [
-				groupHeader(
-					`grp:${r.host}`,
-					<>
-						<span
-							class={`ws-dot${r.wsConnected ? " is-on" : ""}`}
-							title={
-								r.wsConnected
-									? t("dev.net_ws_connected")
-									: t("dev.net_ws_offline")
-							}
-						/>
-						{r.hostname ?? r.host}
-						{r.hostname ? <small class="muted"> · {r.host}</small> : null}
-						{r.lastSeen ? (
-							<small class="muted" title={t("dev.net_last_seen")}>
-								{" "}
-								· {since(r.lastSeen)}
-							</small>
-						) : null}
-					</>,
-				),
-				...(relTuns.length
-					? relTuns.map((tun) =>
-							tunnelRow(
-								host,
-								selected,
-								showBond,
-								showTraffic,
-								tun,
-								links,
-								traffic,
-								total,
-							),
-						)
-					: [
-							<tr key={`grpnone:${r.host}`}>
-								<td
-									colspan={3 + BOND_COLUMNS + TRAFFIC_COLUMNS + LINK_COLUMNS}
-									class="muted"
-								>
-									{t("dev.mstun_none")}
-								</td>
-							</tr>,
-						]),
-			];
-		}),
+
+		...relaySections(
+			host,
+			selected,
+			showBond,
+			showTraffic,
+			links,
+			traffic,
+			total,
+			relays,
+			tunnelsByRelay,
+			groupHeader,
+			3 + BOND_COLUMNS + TRAFFIC_COLUMNS + LINK_COLUMNS,
+		),
 	];
 
 	return (
