@@ -15,6 +15,10 @@
  * the bottom (oldest first, like a normal log).
  */
 
+import {
+	filledSpecs,
+	HeldSpecs,
+} from "../../../../../shared/channel_providers/held_specs";
 import { channelProviders } from "../../../../../shared/channel_providers/registry";
 import type { ChatSnapshot } from "../../../../../shared/channel_providers/types";
 import { CHAT_CONFIG_FIELDS, chatSpecsFromConfig } from "./config";
@@ -29,16 +33,15 @@ export type { ChatSnapshot } from "../../../../../shared/channel_providers/types
  * dropped.
  */
 export class ChatChannelManager {
-	#publish: (msg: string) => void;
 	/** Specs kept attached by the dashboard widgets (last `sync`). */
 	#synced = new Set<string>();
 	/** Per-spec viewer reference counts (standalone overlay chat). */
 	#refs = new Map<string, number>();
 	/** The specs this hub currently holds in the registry (its refcount side). */
-	#held = new Set<string>();
+	#held: HeldSpecs;
 
 	constructor(publish: (msg: string) => void) {
-		this.#publish = publish;
+		this.#held = new HeldSpecs(publish);
 	}
 
 	/** The union of specs still needed by dashboard widgets or a viewer. */
@@ -51,19 +54,11 @@ export class ChatChannelManager {
 	/** Acquire the newly needed specs and release the dropped ones in the
 	 * registry (the diff against `#held` keeps other hubs' specs attached). */
 	#reconcile(): void {
-		const needed = this.#needed();
-		for (const spec of needed)
-			if (!this.#held.has(spec))
-				channelProviders.acquire([spec], this.#publish);
-		for (const spec of this.#held)
-			if (!needed.has(spec)) channelProviders.release([spec]);
-		this.#held = new Set(needed);
+		this.#held.hold(this.#needed());
 	}
 
 	sync(specs: Set<string>): void {
-		this.#synced = new Set(
-			[...specs].filter((spec): spec is string => spec !== null && spec !== ""),
-		);
+		this.#synced = filledSpecs(specs);
 		this.#reconcile();
 	}
 
@@ -85,21 +80,20 @@ export class ChatChannelManager {
 	}
 
 	startedChannels(): string[] {
-		return [...this.#held];
+		return this.#held.list();
 	}
 
 	/** Rolling history (newest first) per channel plus transport state. */
 	snapshot(): ChatSnapshot {
 		const all = channelProviders.snapshot();
 		const out: ChatSnapshot = {};
-		for (const spec of this.#held) if (all[spec]) out[spec] = all[spec];
+		for (const spec of this.#held.list()) if (all[spec]) out[spec] = all[spec];
 		return out;
 	}
 
 	destroy(): void {
 		this.#synced = new Set();
 		this.#refs = new Map();
-		for (const spec of [...this.#held]) channelProviders.release([spec]);
 		this.#held.clear();
 	}
 }

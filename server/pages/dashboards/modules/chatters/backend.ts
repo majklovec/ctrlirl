@@ -12,6 +12,10 @@
 
 import { DEFAULT_CHATTER_SERIES_CAP } from "../../../../../shared/channel_providers/config";
 import {
+	filledSpecs,
+	HeldSpecs,
+} from "../../../../../shared/channel_providers/held_specs";
+import {
 	type ChatterHistorySample,
 	channelProviders,
 } from "../../../../../shared/channel_providers/registry";
@@ -34,21 +38,18 @@ export type ChattersSnapshot = Record<
  * specs in the shared registry.
  */
 export class ChattersChannelManager {
-	#publish: (msg: string) => void;
 	/** Specs this hub currently holds in the registry. */
-	#held = new Set<string>();
+	#held: HeldSpecs;
 
 	constructor(publish: (msg: string) => void) {
-		this.#publish = publish;
+		this.#held = new HeldSpecs(publish);
 	}
 
 	sync(
 		specs: Set<string>,
 		configs: readonly (Record<string, string> | undefined)[] = [],
 	): void {
-		const needed = new Set(
-			[...specs].filter((spec): spec is string => spec !== null && spec !== ""),
-		);
+		const needed = filledSpecs(specs);
 		// The registry keeps the maximum history any widget asks for (same
 		// contract as the stats hub), so widgets over different caps never
 		// fight over one global history size.
@@ -58,16 +59,11 @@ export class ChattersChannelManager {
 				DEFAULT_CHATTER_SERIES_CAP,
 			),
 		);
-		for (const spec of needed)
-			if (!this.#held.has(spec))
-				channelProviders.acquire([spec], this.#publish);
-		for (const spec of this.#held)
-			if (!needed.has(spec)) channelProviders.release([spec]);
-		this.#held = needed;
+		this.#held.hold(needed);
 	}
 
 	startedChannels(): string[] {
-		return [...this.#held];
+		return this.#held.list();
 	}
 
 	/** Raw chatter activity plus per-minute history per held channel
@@ -76,13 +72,12 @@ export class ChattersChannelManager {
 		const all = channelProviders.chatterSnapshot();
 		const history = channelProviders.chatterHistorySnapshot();
 		const out: ChattersSnapshot = {};
-		for (const spec of this.#held)
+		for (const spec of this.#held.list())
 			out[spec] = { list: all[spec] ?? [], history: history[spec] ?? [] };
 		return out;
 	}
 
 	destroy(): void {
-		for (const spec of [...this.#held]) channelProviders.release([spec]);
 		this.#held.clear();
 	}
 }
