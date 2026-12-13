@@ -25,7 +25,7 @@ import { ServerNav } from "../../../shell/nav";
 import { confirmDialog } from "@ui/components/confirm";
 import { Icon } from "@ui/components/icons";
 import { RenameInput } from "@ui/components/rename_input";
-import { inputValue } from "@ui/dom";
+import { focusAndSelect, inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -704,11 +704,7 @@ function modalView(): m.Vnode | null {
 							if (ev.key === "Enter") void submitNewFolder();
 							if (ev.key === "Escape") close();
 						}}
-						oncreate={(v) => {
-							const el = v.dom as HTMLInputElement;
-							el.focus();
-							el.select();
-						}}
+						oncreate={focusAndSelect}
 					/>
 				</label>
 				<div class="actions">
@@ -735,11 +731,7 @@ function modalView(): m.Vnode | null {
 							if (ev.key === "Enter") void submitRenameFolder();
 							if (ev.key === "Escape") close();
 						}}
-						oncreate={(v) => {
-							const el = v.dom as HTMLInputElement;
-							el.focus();
-							el.select();
-						}}
+						oncreate={focusAndSelect}
 					/>
 				</label>
 				<div class="actions">
