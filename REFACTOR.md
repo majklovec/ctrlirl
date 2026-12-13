@@ -314,3 +314,92 @@ The whole-repository Biome backlog remains intentionally outside this pass:
 formatting every legacy file would create a broad unrelated rewrite. The
 baseline and final counts above are retained as the measured scope; changed
 files were type-checked and the affected tests were rerun.
+
+## Repository cleanup, phases 6–9 (branch `refactor/repo-cleanup`)
+
+Phase 6 deduplicated `shared/` (clone pairs, the `shared/registry.ts` split
+into `registry_modules.ts` / `registry_roles.ts` / `registry_widgets.ts` /
+`registry_widget_hub.ts`, cross-root duplicates moved into `shared/auth.ts`,
+`shared/process.ts`, `shared/lib/ip_route.ts`, `shared/ui/login.ts`) and removed
+its dead exports. Phase 7 did the same for `client/`: install overlay walking
+deduplicated into `client/install/providers/walk_tree.ts`, the install-log JSX
+shared as `shared/ui/install_log.tsx`, the setup wizard's 229-line `coreStep`
+split into per-step builders, all module frontends broken into module-level
+section builders (OBS panel, network, encoder, systeminfo, relay, modems,
+broadcaster, streamer, speedtest), and the UVC control table's 45 inline
+request arrays replaced by 7 named lists. Phase 8 deduplicated the build
+scripts (`scanSorted` / `generatedPath` helpers, merged role-asset manifest
+builders, `KEY_LITERAL`), verified byte-identical generator and `i18n check`
+output. Phase 9 is this section. No UI or protocol behaviour changed: the
+golden overlay-element test, the behaviour transcripts (probe suite) and the
+headless-Chromium screenshot flows all stayed byte-identical throughout.
+
+### Measurements (start `b19c7736` → end of phase 7)
+
+| Measure | Start | End |
+| --- | --- | --- |
+| Tests (`srtla_uplinks_sync` hanging test excluded) | 1149 pass / 9 fail | 1293 pass / 9 fail (same known set, 144 new tests) |
+| tsc errors | 8 (all known, test-only) | same known lines; 0 in product code |
+| Biome `check .` (whole tree) | ~553 errors+warnings by root | 123 errors / 283 warnings (backlog unchanged; see below) |
+| jscpd clones, server+client+shared (≥50 tokens, ≥5 lines) | 161 / 1.57 % | 102 / 1.15 % |
+| Dead export names — `server/` | 137 | 118 (scanner heuristics; page-local API) |
+| Dead export names — `client/`+`shared/`+`scripts/` | 204 | 0 |
+| Functions ≥ 80 lines (non-test) | server 65, client 38, shared 15 | server 55, client 25, shared 7, scripts 0 |
+| Frontend bundle (uncompressed) | js 911 249 B / css 727 389 B | js 911 719 B / css 727 389 B |
+
+### File mapping (new in phases 6–7)
+
+- `shared/registry_modules.ts`, `shared/registry_roles.ts`,
+  `shared/registry_widgets.ts`, `shared/registry_widget_hub.ts` — split out of
+  `shared/registry.ts` (6.2).
+- `shared/lib/ip_route.ts`, `shared/ui/login.ts`, `shared/auth.ts`,
+  `shared/process.ts` — cross-root duplicates adopted repo-wide (6.4).
+- `client/install/providers/walk_tree.ts` — the staged-overlay tree walk shared
+  by the install providers (7.1).
+- `shared/ui/install_log.tsx` — `installLogBlock`, the install-log JSX shared
+  by setup and settings (7.2).
+
+### Issues left unfixed (deliberate)
+
+- The remaining Biome backlog (123 errors / 283 warnings: `noNonNullAssertion`
+  in `systemd.ts`/`switch.ts`, `noAssignInExpressions` in `installer.ts`/
+  `ctx.ts`, `noCommaOperator` in the UVC fake, `useTemplate` infos, unused
+  `KEYWORDS` in overlay `validate.ts`) — per-file safe fixes only were taken;
+  a whole-tree autofix would create an unrelated rewrite.
+- The 118 remaining "dead" export names in `server/` are page-local APIs the
+  scanner cannot see (re-export lines, test-only imports); several appeared as
+  by-products of the page-slice splits and were left with that assessment.
+- The eight-line HTML page shells in `client/frontend/pages/*.html` are static
+  `Bun.build` inputs and stay as-is.
+- The unreferenced exports found by the client scan (relay tunnel test seams,
+  `stopEncoder`, `sendRelayWsMessage`, dead status/slice types, the UVC `EP`
+  and `VS_DESCRIPTOR_SUBTYPE` constants, the dead `countPipelineFiles`
+  helper) were deleted once confirmed unreferenced repo-wide; everything else
+  that the scanner flags needs an on-device check before deletion.
+
+### Functions left long on purpose
+
+- `createObsPanel` (663) — the OBS panel factory; its closures share one panel
+  state, and splitting further means threading that state through every helper.
+- `interfacesCard` (167, network) — the code itself is short; the function is
+  mostly explanatory comments that stay next to the rows they explain.
+- `switcherSection` (126), `outputGroup` (93), `netSetupFields` (92),
+  `pipeline_editor` `view` (103) — single UI surfaces; the sections are the seam.
+- Data-plane modules (7.5, see checklist below): `onRelayWsMessage` (123),
+  `createModemAutodial` (119), `tickAnnounce` (119), `enforceDefaultRoute`
+  (115), relay `dispatch` (112), `startEncoderChannel` (99),
+  `collectSrtSample` (88), `startRelayWsServer` (86),
+  `reconcileEncoderTunnels` (85), `startEncoderAnnouncing` (83),
+  `setupModemNetwork` (81) — the strict rule for these was "a change lands only
+  if the recorded command transcript of the flow is byte-identical". No
+  headless transcript covers wire-level flows, so nothing there changed.
+- Exempt by design: `remote.ts` `connect` (single state machine), the page
+  registry factories (`createAssets`, `createProjects`, `createDevices`).
+
+### On-device checklist (data-plane, untouched by this cleanup)
+
+Verify on real hardware after any future change to: **ctrlink_relay,
+ctrlink_streamer, srtla, network, modems, wifi, dhcp, broadcaster** — tunnel
+bring-up/teardown and failover, SRTLA uplink failover, modem autodial, and the
+broadcast/SRT send paths. These flows had no automated transcript coverage in
+the refactor and were deliberately not touched.
