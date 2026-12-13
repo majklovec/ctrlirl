@@ -53,6 +53,9 @@ const SOURCE_EXT = /\.(ts|tsx|js|mjs|json|html)$/;
 const SKIP_DIRS = new Set(["node_modules", "dist", "i18n"]);
 const SKIP_ROOT_DIRS = new Set(["armbian", "TODO", "docs"]);
 
+/** A quoted literal that could be an i18n key ("foo.bar", 'foo.bar', `foo.bar`). */
+const KEY_LITERAL = /(["'`])([a-z][\w.-]*)\1/gi;
+
 /** Every catalog directory, relative to the app root (core first). */
 function catalogDirs(): string[] {
 	const dirs = ["i18n"];
@@ -177,9 +180,8 @@ function indexSources(): SourceIndex {
 			prefixes.add(m[1] as string);
 	}
 	const counts = new Map<string, number>();
-	const literal = /(["'`])([a-z][\w.-]*)\1/gi;
 	for (const text of files.values())
-		for (const m of text.matchAll(literal))
+		for (const m of text.matchAll(KEY_LITERAL))
 			counts.set(m[2] as string, (counts.get(m[2] as string) ?? 0) + 1);
 	return {
 		files,
@@ -317,12 +319,14 @@ function applyMerges(groups: MergeGroup[], index: SourceIndex): void {
 	const rename = new Map<string, string>();
 	for (const group of groups)
 		for (const key of group.removed) rename.set(key, group.canonical);
-	const literal = /(["'`])([a-z][\w.-]*)\1/gi;
 	for (const [file, text] of index.files) {
-		const next = text.replace(literal, (whole, quote: string, key: string) => {
-			const target = rename.get(key);
-			return target ? `${quote}${target}${quote}` : whole;
-		});
+		const next = text.replace(
+			KEY_LITERAL,
+			(whole, quote: string, key: string) => {
+				const target = rename.get(key);
+				return target ? `${quote}${target}${quote}` : whole;
+			},
+		);
 		if (next !== text) {
 			writeFileSync(file, next);
 			console.log(`  rewrote ${relative(ROOT, file)}`);
