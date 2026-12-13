@@ -254,19 +254,32 @@ export function eventUrl(name: string): string {
 	);
 }
 
-/** Copy an overlay's runtime URL so it can be pasted straight into OBS.
- * The list row's copy icon turns green until the state expires. */
-export async function copyOverlayUrl(id: string): Promise<void> {
+/** Copy `text`, then flag it through `flag(true)`, clear the flag and redraw
+ * once after 1.5 s. No redraw before the timeout: the caller's own redraw
+ * covers the flag. A refusal lands silently (the URL stays visible on the
+ * row or page). */
+async function copyAndFlag(
+	text: string,
+	flag: (on: boolean) => void,
+): Promise<void> {
 	try {
-		await navigator.clipboard.writeText(runtimeUrl(id));
-		state.copiedOverlayId = id;
+		await navigator.clipboard.writeText(text);
+		flag(true);
 		setTimeout(() => {
-			state.copiedOverlayId = null;
+			flag(false);
 			m.redraw();
 		}, 1500);
 	} catch {
-		/* clipboard unavailable — the URL text is visible on the row */
+		/* clipboard unavailable */
 	}
+}
+
+/** Copy an overlay's runtime URL so it can be pasted straight into OBS.
+ * The list row's copy icon turns green until the state expires. */
+export async function copyOverlayUrl(id: string): Promise<void> {
+	await copyAndFlag(runtimeUrl(id), (on) => {
+		state.copiedOverlayId = on ? id : null;
+	});
 }
 
 /** How many field bindings in the loaded overlay follow the given variable.
@@ -654,29 +667,15 @@ export async function deleteVariable(id: string): Promise<void> {
 }
 
 export async function copyRuntimeUrl(id: string): Promise<void> {
-	try {
-		await navigator.clipboard.writeText(runtimeUrl(id));
-		state.copied = true;
-		setTimeout(() => {
-			state.copied = false;
-			m.redraw();
-		}, 1500);
-	} catch {
-		/* clipboard unavailable — the URL text is visible on the page */
-	}
+	await copyAndFlag(runtimeUrl(id), (on) => {
+		state.copied = on;
+	});
 }
 
 export async function copyVariableUrl(name: string): Promise<void> {
-	try {
-		await navigator.clipboard.writeText(variableUrl(name));
-		state.copiedVariableName = name;
-		setTimeout(() => {
-			state.copiedVariableName = null;
-			m.redraw();
-		}, 1500);
-	} catch {
-		/* clipboard unavailable — the URL stays usable via curl/copy-paste */
-	}
+	await copyAndFlag(variableUrl(name), (on) => {
+		state.copiedVariableName = on ? name : null;
+	});
 }
 
 export function selectElement(elementId: string | null): void {

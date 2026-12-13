@@ -13,6 +13,7 @@ import {
 	Input,
 	Page,
 } from "@ui/components/";
+import { copyText } from "@ui/dom";
 import { i18nReady, LanguageSelect, t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -89,13 +90,6 @@ function mintInvite(): void {
 			state.creatingInvite = false;
 			render();
 		});
-}
-
-/** Copy the registration URL (invite baked in) to the clipboard — the
- * register page prefills the field from the `?invite=` param. Best effort,
- * no toast. */
-function copyInvite(url: string): void {
-	void navigator.clipboard?.writeText(url).catch(() => {});
 }
 
 /** POST /api/profile/password, then clear the fields. */
@@ -256,7 +250,7 @@ const App: m.Component = {
 														label={t("invitations.copy")}
 														title={t("invitations.copy")}
 														aria-label={t("invitations.copy")}
-														onclick={() => copyInvite(inv.url)}
+														onclick={() => copyText(inv.url)}
 													/>
 												) : null}
 											</td>

@@ -17,7 +17,7 @@ import {
 	TitleWithBack,
 	Toolbar,
 } from "@ui/components/";
-import { inputValue } from "@ui/dom";
+import { copyText, inputValue } from "@ui/dom";
 import { i18nReady, t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -305,10 +305,6 @@ function createInvite(): void {
 		});
 }
 
-function copyInvite(url: string): void {
-	void navigator.clipboard?.writeText(url).catch(() => {});
-}
-
 function revokeInvite(invite: Invite): void {
 	if (state.revoking) return;
 	state.revoking = true;
@@ -363,11 +359,6 @@ function removeToken(token: DeviceToken): void {
 			state.removingToken = false;
 			render();
 		});
-}
-
-/** Copy the token value to the clipboard (best effort, no toast). */
-function copyToken(value: string): void {
-	void navigator.clipboard?.writeText(value).catch(() => {});
 }
 
 /**
@@ -491,7 +482,7 @@ function invitesCard(): m.Children {
 									<code
 										class="token-value"
 										title={t("invitations.copy")}
-										onclick={() => copyInvite(inv.url)}
+										onclick={() => copyText(inv.url)}
 									>
 										{inv.url}
 									</code>
@@ -710,7 +701,7 @@ function tokensCard(): m.Vnode {
 			<code
 				class="token-value"
 				title={t("projects.tokens.copy")}
-				onclick={() => copyToken(state.projectToken)}
+				onclick={() => copyText(state.projectToken)}
 			>
 				{state.projectToken || "…"}
 			</code>
@@ -730,7 +721,7 @@ function tokensCard(): m.Vnode {
 			<code
 				class="token-value"
 				title={t("projects.tokens.copy")}
-				onclick={() => copyToken(wsEndpointUrl())}
+				onclick={() => copyText(wsEndpointUrl())}
 			>
 				{wsEndpointUrl()}
 			</code>
@@ -754,7 +745,7 @@ function tokensCard(): m.Vnode {
 									<code
 										class="token-value"
 										title={t("projects.tokens.copy")}
-										onclick={() => copyToken(tk.token)}
+										onclick={() => copyText(tk.token)}
 									>
 										{tk.token}
 									</code>

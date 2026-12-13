@@ -13,6 +13,12 @@ export const inputValue = (event: Event): string =>
 export const inputChecked = (event: Event): boolean =>
 	(event.target as HTMLInputElement).checked;
 
+/** Copy `text` to the clipboard, best effort: a browser without the
+ * clipboard API or a denied permission fails silently. */
+export const copyText = (text: string): void => {
+	void navigator.clipboard?.writeText(text).catch(() => {});
+};
+
 /** `oncreate` hook: give a new text field the focus, with its text selected. */
 export const focusAndSelect = ({ dom }: m.VnodeDOM): void => {
 	const field = dom as HTMLInputElement;
