@@ -16,6 +16,10 @@ const routes = new Elysia({ name: "page-statistics" });
 
 export default {
 	id: "statistics",
+	// The page reads its channels from the projects page's global channel
+	// definitions ("projectChannels") and authorizes through its
+	// "projectAccess" capability — both must be provided first.
+	dependencies: ["projects"],
 	menu,
 	backend: {
 		routes,

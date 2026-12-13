@@ -1,9 +1,11 @@
 /*
  * Statistics page integration test: boots the real control server against
- * a temp database, seeds two channels' worth of messages and viewer
- * samples directly into SQLite, and asserts GET /api/statistics serves the
- * full payload. Then restarts the server and re-reads — the persisted
- * rows must survive the restart (the point of the whole feature).
+ * a temp database, defines the two test channels on the test user's project
+ * (the API reads them from the project's global channel definitions), seeds
+ * two channels' worth of messages and viewer samples directly into SQLite,
+ * and asserts GET /api/statistics serves the full payload. Then restarts the
+ * server and re-reads — the persisted rows must survive the restart (the
+ * point of the whole feature).
  */
 
 import { Database } from "bun:sqlite";
@@ -25,6 +27,7 @@ let port: number;
 let serverProcess: ReturnType<typeof Bun.spawn> | undefined;
 let baseUrl: string;
 let cookie: string;
+let projectId: string;
 
 async function availablePort(): Promise<number> {
 	const listener = createServer();
@@ -162,6 +165,29 @@ beforeAll(async () => {
 	expect(login.status).toBe(200);
 	cookie = login.headers.get("set-cookie")?.split(";")[0] ?? "";
 	expect(cookie).not.toBe("");
+	// The statistics API reads its channels from the project's global
+	// channel definitions — create a project and define them on it.
+	const created = await fetch(`${baseUrl}/api/projects`, {
+		method: "POST",
+		headers: { "content-type": "application/json", cookie },
+		body: JSON.stringify({ name: "Stats Test" }),
+	});
+	expect(created.status).toBe(201);
+	projectId = ((await created.json()).project as { id: string }).id;
+	const channelSet = await fetch(
+		`${baseUrl}/api/projects/${projectId}/channels`,
+		{
+			method: "PATCH",
+			headers: { "content-type": "application/json", cookie },
+			body: JSON.stringify({
+				channels: [
+					{ platform: "twitch", channel: "seed-a" },
+					{ platform: "kick", channel: "seed-b" },
+				],
+			}),
+		},
+	);
+	expect(channelSet.status).toBe(200);
 	seedDatabase();
 });
 
@@ -193,7 +219,7 @@ interface CalendarPayload {
 const queryFor = () => {
 	const to = (Math.floor(Date.now() / minute) + 1) * minute;
 	const from = to - 24 * 60 * minute;
-	return `?channels=${channels.join(",")}&from=${from}&to=${to}`;
+	return `?project=${projectId}&from=${from}&to=${to}`;
 };
 
 describe("statistics page API", () => {
@@ -221,19 +247,19 @@ describe("statistics page API", () => {
 		expect(payload.sankey.links).toHaveLength(8); // 4 users × 2 channels
 	});
 
-	test("rejects requests without channels or with a bad range", async () => {
-		expect((await getStatistics()).status).toBe(400);
+	test("rejects a bad range and a project the user cannot read", async () => {
 		const to = Date.now();
-		const bad = await getStatistics(
-			`?channels=${channels[0]}&from=${to}&to=${to - minute}`,
-		);
+		const bad = await getStatistics(`?from=${to}&to=${to - minute}`);
 		expect(bad.status).toBe(400);
+		// A project id the user is not a member of (and has no role in) 403s.
+		const forbidden = await getStatistics(`?project=nonexistent-project`);
+		expect(forbidden.status).toBeGreaterThanOrEqual(400);
 	});
 
 	test("serves the calendar payload for the seeded streams", async () => {
 		const year = new Date().getFullYear();
 		const response = await fetch(
-			`${baseUrl}/api/statistics/calendar?channels=${channels.join(",")}&year=${year}`,
+			`${baseUrl}/api/statistics/calendar?project=${projectId}&year=${year}`,
 			{ headers: { cookie } },
 		);
 		expect(response.status).toBe(200);
@@ -251,11 +277,12 @@ describe("statistics page API", () => {
 			expect(week.daysStreamed).toBeGreaterThanOrEqual(4);
 	});
 
-	test("calendar rejects requests without channels", async () => {
-		const response = await fetch(`${baseUrl}/api/statistics/calendar`, {
-			headers: { cookie },
-		});
-		expect(response.status).toBe(400);
+	test("calendar 404s for a project the user cannot read", async () => {
+		const response = await fetch(
+			`${baseUrl}/api/statistics/calendar?project=nonexistent-project`,
+			{ headers: { cookie } },
+		);
+		expect(response.status).toBe(404);
 	});
 
 	test("records survive a server restart", async () => {

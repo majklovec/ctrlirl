@@ -34,6 +34,10 @@ interface Handlers {
     dashboards?: (list: ServerDashboard[]) => void;
     /** Raw dashboards.changed events before/without the maintained list. */
     dashboardsChanged?: (event: DashboardsChanged) => void;
+    /** The active project's channel definitions changed (`project.channels`). */
+    channels?: (
+    	channels: readonly { platform: string; channel: string }[],
+    ) => void;
     open?: () => void;
     close?: () => void;
 }
@@ -89,6 +93,7 @@ rpc.on("project.channels", (data) => {
     projectChannels =
         (data as { channels?: { platform: string; channel: string }[] })
             .channels ?? [];
+    for (const h of handlers) h.channels?.(projectChannels);
 });
 rpc.on("open", () => {
     for (const h of handlers) h.open?.();

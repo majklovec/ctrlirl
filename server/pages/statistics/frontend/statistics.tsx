@@ -1,10 +1,11 @@
 /*
  * The statistics page: persisted viewer / chatter / message-rate charts,
  * a per-stream summary table and the user → channel Sankey, all fed by
- * GET /api/statistics (the repository-derived payload). Channels are
- * provider specs (`<platform>:<channel>`) kept in localStorage; the range
- * is a preset picker. Refetching happens on channel/range change and via
- * the refresh button (no live push in v1).
+ * GET /api/statistics (the repository-derived payload). Channels are the
+ * active project's global channel definitions (pushed over the shared live
+ * feed), kept read-only here — they are managed on the Projects page; the
+ * range is a preset picker. Refetching happens on project/range change and
+ * via the refresh button (no live push in v1).
  */
 
 import { apiErrorMessage, apiJson } from "@ui/api_client";
@@ -21,18 +22,15 @@ import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 // biome-ignore lint/style/useImportType: used in JSX
 import m from "mithril";
-import {
-	CHANNEL_PLATFORMS,
-	type ChannelPlatform,
-	channelSpecFor,
-} from "../../../../shared/channel_providers/config";
 import { mergeChartSeries } from "../../../../shared/chart_series";
+import { serverLive } from "../../../shell/live";
 import { ServerNav } from "../../../shell/nav";
+import { getActiveProjectId } from "../../../shell/project_select";
 import { StreamingCalendar } from "./streaming_calendar";
 import "./statistics.css";
 
 interface ChannelRef {
-	platform: ChannelPlatform;
+	platform: string;
 	channel: string;
 }
 
@@ -77,7 +75,6 @@ interface StatisticsPayload {
 	sankey: SankeyData;
 }
 
-const STORAGE_KEY = "statistics.channels";
 const RANGES = [
 	{ key: "15m", label: "last 15 min", ms: 15 * 60 * 1000 },
 	{ key: "1h", label: "last 1 h", ms: 60 * 60 * 1000 },
@@ -86,10 +83,6 @@ const RANGES = [
 ] as const;
 
 const state = {
-	channels: loadChannels(),
-	/** Spec of the channel the add form is filling in. */
-	draftPlatform: "twitch" as ChannelPlatform,
-	draftChannel: "",
 	rangeKey: "1h" as (typeof RANGES)[number]["key"],
 	includeTotal: true,
 	payload: null as StatisticsPayload | null,
@@ -97,38 +90,16 @@ const state = {
 	error: null as string | null,
 };
 
-function loadChannels(): ChannelRef[] {
-	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
-		if (!raw) return [];
-		const parsed = JSON.parse(raw) as ChannelRef[];
-		return Array.isArray(parsed)
-			? parsed.filter(
-					(c) =>
-						c &&
-						typeof c.channel === "string" &&
-						(CHANNEL_PLATFORMS as readonly string[]).includes(c.platform),
-				)
-			: [];
-	} catch {
-		return [];
-	}
+/** The active project's channel definitions (the shared live feed pushes
+ * them per selected project; empty until one arrives). */
+function channels(): ChannelRef[] {
+	return [...serverLive.projectChannels];
 }
 
-function saveChannels(): void {
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(state.channels));
-	} catch {
-		// Storage full/blocked — the page still works for this session.
-	}
-}
-
+/** The channel definitions as provider specs (`<platform>:<channel>`). The
+ * API derives the same set from the `?project=` it scopes to. */
 const specs = (): string[] => [
-	...new Set(
-		state.channels
-			.map((c) => channelSpecFor(c.platform, c.channel))
-			.filter((spec): spec is string => spec !== null),
-	),
+	...new Set(channels().map((c) => `${c.platform}:${c.channel}`)),
 ];
 
 async function refresh(): Promise<void> {
@@ -144,10 +115,11 @@ async function refresh(): Promise<void> {
 		const range = RANGES.find((r) => r.key === state.rangeKey)!;
 		const to = Date.now();
 		const query = new URLSearchParams({
-			channels: list.join(","),
 			from: String(to - range.ms),
 			to: String(to),
 		});
+		const project = getActiveProjectId();
+		if (project) query.set("project", project);
 		state.payload = await apiJson<StatisticsPayload>(
 			`/api/statistics?${query}`,
 		);
@@ -160,27 +132,6 @@ async function refresh(): Promise<void> {
 		// redraw the state change deserves.
 		void m.redraw();
 	}
-}
-
-function addChannel(): void {
-	const spec = channelSpecFor(state.draftPlatform, state.draftChannel);
-	if (!spec || specs().includes(spec)) return;
-	state.channels = [
-		...state.channels,
-		{ platform: state.draftPlatform, channel: state.draftChannel.trim() },
-	];
-	state.draftChannel = "";
-	saveChannels();
-	void refresh();
-}
-
-function removeChannel(ref: ChannelRef): void {
-	const spec = channelSpecFor(ref.platform, ref.channel);
-	state.channels = state.channels.filter(
-		(c) => channelSpecFor(c.platform, c.channel) !== spec,
-	);
-	saveChannels();
-	void refresh();
 }
 
 /** Per-channel line series from a `(channelId, ts, value)` triple list. */
@@ -224,65 +175,30 @@ function chartCard(
 	);
 }
 
+/** The project's channel definitions as read-only chips — channels are
+ * managed on the Projects page, not here. */
 function channelControls(): m.Children {
+	const list = channels();
 	return (
 		<div class="stat-controls">
 			<div class="stat-channel-list">
-				{state.channels.length === 0 ? (
-					<span class="muted">No channels yet — add one below.</span>
+				{list.length === 0 ? (
+					<span class="muted">
+						No channels defined for this project — add them on the Projects
+						page.
+					</span>
 				) : (
-					state.channels.map((ref) => {
-						const spec =
-							channelSpecFor(ref.platform, ref.channel) ?? ref.channel;
+					list.map((ref) => {
+						const spec = `${ref.platform}:${ref.channel}`;
 						return (
 							<span class="stat-chip" key={spec}>
 								<span class="stat-chip-platform">{ref.platform}</span>
 								{ref.channel}
-								<button
-									type="button"
-									class="stat-chip-remove"
-									aria-label={`Remove ${spec}`}
-									onClick={() => removeChannel(ref)}
-								>
-									×
-								</button>
 							</span>
 						);
 					})
 				)}
 			</div>
-			<form
-				class="stat-add"
-				onsubmit={(e: SubmitEvent) => {
-					e.preventDefault();
-					addChannel();
-				}}
-			>
-				<select
-					aria-label="Platform"
-					value={state.draftPlatform}
-					onchange={(e: Event) => {
-						state.draftPlatform = (e.currentTarget as HTMLSelectElement)
-							.value as ChannelPlatform;
-					}}
-				>
-					{CHANNEL_PLATFORMS.map((platform) => (
-						<option key={platform} value={platform}>
-							{platform}
-						</option>
-					))}
-				</select>
-				<input
-					type="text"
-					placeholder="channel name"
-					aria-label="Channel name"
-					value={state.draftChannel}
-					oninput={(e: Event) => {
-						state.draftChannel = (e.currentTarget as HTMLInputElement).value;
-					}}
-				/>
-				<Button label="Add channel" onclick={() => addChannel()} />
-			</form>
 		</div>
 	);
 }
@@ -364,9 +280,27 @@ function summaryTable(): m.Children {
 	);
 }
 
+/** The project selector's switch handler, kept so `onremove` can detach it. */
+const onProjectChanged = (): void => {
+	void refresh();
+};
+let offFeed: (() => void) | null = null;
+
 const statisticsPage: m.Component = {
 	oncreate() {
+		// The channels come from the shared live feed's `project.channels`
+		// push — refetch the records whenever the active project's channel
+		// definitions change (the socket reconnects per project).
+		offFeed = serverLive.on({ channels: () => void refresh() });
+		// The project selector switched project: rescope the records (the
+		// calendar refetches itself via its changed specs attr).
+		window.addEventListener("project-changed", onProjectChanged);
 		void refresh();
+	},
+	onremove() {
+		offFeed?.();
+		offFeed = null;
+		window.removeEventListener("project-changed", onProjectChanged);
 	},
 	view: () => (
 		<Page nav={<ServerNav active="statistics" />} title={t("statistics.title")}>
@@ -388,7 +322,7 @@ const statisticsPage: m.Component = {
 			</Card>
 			{state.error ? <p class="stat-error">{state.error}</p> : null}
 			{specs().length === 0 ? (
-				<EmptyState message="Add at least one channel to see statistics." />
+				<EmptyState message="No channels defined for this project — add them on the Projects page to see statistics." />
 			) : state.loading ? (
 				<p class="muted">Loading…</p>
 			) : (

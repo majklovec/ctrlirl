@@ -6,10 +6,10 @@
  * provider registry. Every query goes through the stats repository — no
  * SQL lives here.
  *
- * Channels become tracked when the API is called with them (and stay
- * tracked until shutdown): tracking starts a viewer stats poll (the
- * platforms with viewer counts) and attaches the channel's chat provider
- * so its messages can be recorded.
+ * The tracked channel set is the project's global channel definitions —
+ * routes call `sync` with the specs of the requesting project, starting a
+ * viewer stats poll (the platforms with viewer counts) and attaching the
+ * channel's chat provider for newly added specs and releasing removed ones.
  */
 import {
 	parseChannelSpec,
@@ -95,10 +95,10 @@ export function createStatisticsStore({
 }) {
 	/** null in --no-auth mode (no database): reads/writes degrade to empty. */
 	let recorder: StatsRecorder | null = null;
-	/** Tracked channel specs (viewer poll + provider attach). */
-	const specs = new Set<string>();
+	/** The tracked channel specs (viewer poll + provider attach) — the
+	 * project's channel definitions, resynced on every request. */
+	const specs = new Map<string, ReturnType<typeof setInterval> | null>();
 	let unsubscribe: (() => void) | null = null;
-	const timers: ReturnType<typeof setInterval>[] = [];
 
 	function setRecorder(next: StatsRecorder | null): void {
 		recorder = next;
@@ -113,17 +113,30 @@ export function createStatisticsStore({
 		}
 	}
 
-	/** Hold these specs attached: chat provider + (where the platform has
-	 * viewer counts) a viewer poll. Idempotent per spec. */
-	function track(channelIds: Iterable<string>): void {
-		for (const spec of new Set(channelIds)) {
-			if (!validSpec(spec) || specs.has(spec)) continue;
-			specs.add(spec);
+	/** Release one tracked spec: poll timer + provider attach. */
+	function untrack(spec: string): void {
+		const timer = specs.get(spec);
+		if (timer !== undefined && timer !== null) clearInterval(timer);
+		specs.delete(spec);
+		channelProviders.release([spec]);
+	}
+
+	/** Resync the tracked set to the given specs (the project's channel
+	 * definitions as `<platform>:<channel>` strings): added specs keep a
+	 * chat provider + (where the platform has viewer counts) a viewer poll
+	 * attached; dropped ones are released. Idempotent per spec. */
+	function sync(channelIds: Iterable<string>): void {
+		const wanted = new Set([...channelIds].filter((spec) => validSpec(spec)));
+		for (const spec of [...specs.keys()]) if (!wanted.has(spec)) untrack(spec);
+		for (const spec of wanted) {
+			if (specs.has(spec)) continue;
+			specs.set(spec, null);
 			channelProviders.acquire([spec], publish);
 			const parts = parseChannelSpec(spec, STATS_PLATFORMS);
 			if (!parts) continue; // e.g. tiktok: chat-only, no viewer counts
 			void poll(spec, parts.platform, parts.channel);
-			timers.push(
+			specs.set(
+				spec,
 				setInterval(
 					() => void poll(spec, parts.platform, parts.channel),
 					STATS_POLL_MS,
@@ -155,9 +168,7 @@ export function createStatisticsStore({
 
 	/** Release everything (server shutdown). */
 	function destroy(): void {
-		for (const timer of timers) clearInterval(timer);
-		timers.length = 0;
-		for (const spec of specs) channelProviders.release([spec]);
+		for (const spec of [...specs.keys()]) untrack(spec);
 		specs.clear();
 		unsubscribe?.();
 		unsubscribe = null;
@@ -207,8 +218,8 @@ export function createStatisticsStore({
 
 	return {
 		setRecorder,
-		track,
-		tracked: () => [...specs],
+		sync,
+		tracked: () => [...specs.keys()],
 		destroy,
 		payload,
 		calendarPayload,

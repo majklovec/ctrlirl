@@ -1,9 +1,9 @@
 /*
  * The streaming calendar (stats handoff §7): a GitHub-style year grid with
  * per-day stream hours, the pink intensity scale and the weekly goal
- * circles. Data comes from GET /api/statistics/calendar for the selected
- * channels; refetched when the channel set or the year changes. Plain CSS
- * grid — no chart library.
+ * circles. Data comes from GET /api/statistics/calendar for the active
+ * project's channel definitions; refetched when the channel set or the year
+ * changes. Plain CSS grid — no chart library.
  */
 
 /** @jsx m */
@@ -13,6 +13,7 @@ import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 // biome-ignore lint/style/useImportType: used in JSX
 import m from "mithril";
+import { getActiveProjectId } from "../../../shell/project_select";
 import "./statistics.css";
 
 export interface CalendarDay {
@@ -64,17 +65,18 @@ const state = {
 	payload: null as CalendarPayload | null,
 };
 
-/** Fetch the calendar for the given channel specs and year. */
-async function refresh(specs: readonly string[]): Promise<void> {
-	if (!specs.length) {
+/** Fetch the calendar for the active project (whose channel definitions the
+ * API reads) for the selected year. `hasChannels` gates the fetch on the
+ * page's known channel set — the API always uses the project's own list. */
+async function refresh(hasChannels: boolean): Promise<void> {
+	if (!hasChannels) {
 		state.payload = null;
 		return;
 	}
 	try {
-		const query = new URLSearchParams({
-			channels: specs.join(","),
-			year: String(state.year),
-		});
+		const query = new URLSearchParams({ year: String(state.year) });
+		const project = getActiveProjectId();
+		if (project) query.set("project", project);
 		state.payload = await apiJson<CalendarPayload>(
 			`/api/statistics/calendar?${query}`,
 		);
@@ -222,7 +224,7 @@ export const StreamingCalendar = {
 						value={state.year}
 						onchange={(e: Event) => {
 							state.year = Number((e.currentTarget as HTMLSelectElement).value);
-							void refresh(specs);
+							void refresh(specs.length > 0);
 						}}
 					>
 						{years.map((year) => (
@@ -248,7 +250,10 @@ export const StreamingCalendar = {
 					</span>
 				</div>
 				{specs.length === 0 ? (
-					<p class="muted">Add at least one channel to see the calendar.</p>
+					<p class="muted">
+						No channels defined for this project — add them on the Projects page
+						to see the calendar.
+					</p>
 				) : (
 					<div class="stat-cal-months">
 						{(() => {
@@ -268,12 +273,12 @@ export const StreamingCalendar = {
 		);
 	},
 	oncreate(vnode: CalendarVnode) {
-		void refresh(vnode.attrs.specs);
+		void refresh(vnode.attrs.specs.length > 0);
 	},
 	onupdate(vnode: CalendarVnode, prevVnode: CalendarVnode) {
 		const prev = prevVnode.attrs.specs;
 		const next = vnode.attrs.specs;
 		if (prev.length !== next.length || prev.some((spec, i) => spec !== next[i]))
-			void refresh(next);
+			void refresh(next.length > 0);
 	},
 } as MithrilJSXComponent<{ specs: readonly string[] }>;
