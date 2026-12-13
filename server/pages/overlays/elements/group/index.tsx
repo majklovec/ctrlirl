@@ -20,11 +20,6 @@ function editForm(_props: ElementProps): Children {
 	return null;
 }
 
-function validate(_element: OverlayElement): string[] {
-	// groups are always valid: they carry no per-element props
-	return [];
-}
-
 export const groupElement: OverlayElementDef & OverlayElementSchema = {
 	type: "group",
 	category: "basics",
@@ -34,7 +29,6 @@ export const groupElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 0, height: 0 },
 	draw,
 	editForm,
-	validate,
 	handles: "none",
 	container: true,
 	normalizeProps: () => ({}),

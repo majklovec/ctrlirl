@@ -20,6 +20,7 @@ import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
+import { asRow } from "../../lib/rows";
 import { cleanNum, textRows } from "../../lib/schema_utils";
 
 /* ── counter ──────────────────────────────────────────────────────────── */
@@ -71,10 +72,7 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 		});
 	const counters = rawCounters
 		.map((item, i) => {
-			const rec =
-				typeof item === "object" && item !== null
-					? (item as Record<string, unknown>)
-					: {};
+			const rec = asRow(item);
 			return {
 				label: typeof rec.label === "string" ? rec.label : "",
 				value: values[i] ?? 0,
@@ -225,10 +223,6 @@ function editForm({
 	});
 }
 
-function validate(e: OverlayElement): string[] {
-	return [];
-}
-
 export const counterElement: OverlayElementDef & OverlayElementSchema = {
 	type: "counter",
 	category: "widgets",
@@ -250,7 +244,6 @@ export const counterElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 420, height: 120 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(props, read) {
 		const d = DEFAULT_COUNTER_PROPS;
@@ -261,11 +254,7 @@ export const counterElement: OverlayElementDef & OverlayElementSchema = {
 			typeof props.values === "string"
 				? props.values
 				: (Array.isArray(props.counters) ? props.counters : [])
-						.map((r) =>
-							typeof r === "object" && r !== null
-								? cleanNum((r as Record<string, unknown>).value, 0, -1e12, 1e12)
-								: 0,
-						)
+						.map((r) => cleanNum(asRow(r).value, 0, -1e12, 1e12))
 						.join(",");
 		// Each entry is a clamped number (the same bounds the per-counter
 		// values had), re-joined in order.

@@ -92,28 +92,37 @@ describe("tokenValue / templateText", () => {
 	});
 });
 
+/** The element's validator, defaulted to "never complains" when absent. */
+const validateOf = (def: {
+	validate?: (
+		e: import("../server/pages/overlays/overlay").OverlayElement,
+	) => string[];
+}): ((
+	e: import("../server/pages/overlays/overlay").OverlayElement,
+) => string[]) => def.validate ?? (() => []);
+
 describe("alert validate()", () => {
 	test("well-formed defaults are clean", () => {
-		expect(alerts.alertsElement.validate(el())).toEqual([]);
+		expect(validateOf(alerts.alertsElement)(el())).toEqual([]);
 	});
 
 	test("reports missing event and bad numbers", () => {
-		expect(alerts.alertsElement.validate(el({ event: "" }))).toEqual([
+		expect(validateOf(alerts.alertsElement)(el({ event: "" }))).toEqual([
 			"alert has no event",
 		]);
-		expect(alerts.alertsElement.validate(el({ duration: 100000 }))).toEqual([
+		expect(validateOf(alerts.alertsElement)(el({ duration: 100000 }))).toEqual([
 			"alert duration out of range (500–60000 ms)",
 		]);
-		expect(alerts.alertsElement.validate(el({ videoVolume: 2 }))).toEqual([
+		expect(validateOf(alerts.alertsElement)(el({ videoVolume: 2 }))).toEqual([
 			"video volume must be in 0–1",
 		]);
-		expect(alerts.alertsElement.validate(el({ audioVolume: -0.5 }))).toEqual([
-			"audio volume must be in 0–1",
-		]);
-		expect(alerts.alertsElement.validate(el({ conditionValue: -1 }))).toEqual([
-			"condition value must be >= 0",
-		]);
-		expect(alerts.alertsElement.validate(el({ ttsMinAmount: -1 }))).toEqual([
+		expect(validateOf(alerts.alertsElement)(el({ audioVolume: -0.5 }))).toEqual(
+			["audio volume must be in 0–1"],
+		);
+		expect(
+			validateOf(alerts.alertsElement)(el({ conditionValue: -1 })),
+		).toEqual(["condition value must be >= 0"]);
+		expect(validateOf(alerts.alertsElement)(el({ ttsMinAmount: -1 }))).toEqual([
 			"TTS minimum amount must be >= 0",
 		]);
 	});

@@ -20,6 +20,7 @@ import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
+import { asRow } from "../../lib/rows";
 import { textRows } from "../../lib/schema_utils";
 
 /* ── tasks ────────────────────────────────────────────────────────────── */
@@ -56,10 +57,7 @@ function draw(element: OverlayElement, _ctx: ElementContext): Vnode {
 	const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 	const entries = rawEntries
 		.map((item) => {
-			const rec =
-				typeof item === "object" && item !== null
-					? (item as Record<string, unknown>)
-					: {};
+			const rec = asRow(item);
 			return {
 				label: typeof rec.label === "string" ? rec.label : "",
 				done: rec.done === true,
@@ -184,10 +182,6 @@ function editForm({
 	});
 }
 
-function validate(e: OverlayElement): string[] {
-	return [];
-}
-
 export const tasksElement: OverlayElementDef & OverlayElementSchema = {
 	type: "tasks",
 	category: "widgets",
@@ -201,7 +195,6 @@ export const tasksElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 320, height: 220 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(props, read) {
 		const d = DEFAULT_TASKS_PROPS;

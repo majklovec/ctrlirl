@@ -19,6 +19,7 @@ import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
+import { asRow } from "../../lib/rows";
 import { textRows } from "../../lib/schema_utils";
 
 /* ── socials ──────────────────────────────────────────────────────────── */
@@ -78,10 +79,7 @@ const SocialsBox: m.Component<SBAttrs, SBState> = {
 		const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 		const entries: SocialEntry[] = rawEntries
 			.map((item) => {
-				const rec =
-					typeof item === "object" && item !== null
-						? (item as Record<string, unknown>)
-						: {};
+				const rec = asRow(item);
 				return {
 					label: typeof rec.label === "string" ? rec.label : "",
 					handle: typeof rec.handle === "string" ? rec.handle : "",
@@ -210,10 +208,6 @@ function editForm({
 	});
 }
 
-function validate(e: OverlayElement): string[] {
-	return [];
-}
-
 export const socialsElement: OverlayElementDef & OverlayElementSchema = {
 	type: "socials",
 	category: "widgets",
@@ -227,7 +221,6 @@ export const socialsElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 460, height: 80 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(props, read) {
 		const d = DEFAULT_SOCIALS_PROPS;

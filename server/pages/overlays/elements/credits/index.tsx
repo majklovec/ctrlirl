@@ -22,6 +22,7 @@ import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
+import { asRow } from "../../lib/rows";
 import { textRows } from "../../lib/schema_utils";
 
 /* ── credits ──────────────────────────────────────────────────────────── */
@@ -62,10 +63,7 @@ function draw(element: OverlayElement, ctx: ElementContext): Vnode {
 	const fontFamily = strProp(p, "fontFamily", "Inter, system-ui, sans-serif");
 	const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 	const entries = rawEntries.map((item) => {
-		const rec =
-			typeof item === "object" && item !== null
-				? (item as Record<string, unknown>)
-				: {};
+		const rec = asRow(item);
 		return {
 			name: typeof rec.name === "string" ? rec.name : "",
 			role: typeof rec.role === "string" ? rec.role : "",
@@ -221,10 +219,6 @@ function editForm({
 	});
 }
 
-function validate(e: OverlayElement): string[] {
-	return [];
-}
-
 export const creditsElement: OverlayElementDef & OverlayElementSchema = {
 	type: "credits",
 	category: "widgets",
@@ -246,7 +240,6 @@ export const creditsElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 400, height: 500 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(props, read) {
 		const d = DEFAULT_CREDITS_PROPS;

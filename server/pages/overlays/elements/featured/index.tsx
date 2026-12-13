@@ -206,10 +206,6 @@ function editForm({
 	});
 }
 
-function validate(e: OverlayElement): string[] {
-	return [];
-}
-
 export const featuredElement: OverlayElementDef & OverlayElementSchema = {
 	type: "featured",
 	category: "widgets",
@@ -223,7 +219,6 @@ export const featuredElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 420, height: 180 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(props, read) {
 		const d = DEFAULT_FEATURED_PROPS;

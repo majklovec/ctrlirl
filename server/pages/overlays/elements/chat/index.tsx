@@ -371,12 +371,6 @@ function editForm({
 	});
 }
 
-function validate(_e: OverlayElement): string[] {
-	// Channels are optional while editing (an empty list just shows nothing),
-	// and there is no URL to point at — so there is nothing to check.
-	return [];
-}
-
 export const chatElement: OverlayElementDef & OverlayElementSchema = {
 	type: "chat",
 	category: "basics",
@@ -405,7 +399,6 @@ export const chatElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 420, height: 380 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(props, read) {
 		const d = DEFAULT_CHAT_PROPS;

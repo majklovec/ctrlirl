@@ -115,22 +115,26 @@ describe("element registry contract", () => {
 	test("well-formed elements pass their validate()", () => {
 		for (const [type, props] of WELL_FORMED) {
 			const def = elementDef(type)!;
-			expect(def.validate(baseElement(type, { ...props }))).toEqual([]);
+			// validate() is optional now: no implementation = nothing to check
+			const problems = def.validate?.(baseElement(type, { ...props }));
+			expect(problems ?? []).toEqual([]);
 		}
 	});
 
 	test("validators report problems on malformed elements", () => {
 		expect(
-			elementDef("line")!.validate(baseElement("line", { strokeWidth: 0 })),
+			elementDef("line")!.validate?.(baseElement("line", { strokeWidth: 0 })),
 		).not.toEqual([]);
 		expect(
-			elementDef("text")!.validate(baseElement("text", { text: 7 })),
+			elementDef("text")!.validate?.(baseElement("text", { text: 7 })),
 		).not.toEqual([]);
-		expect(elementDef("image")!.validate(baseElement("image", {}))).not.toEqual(
-			[],
-		);
 		expect(
-			elementDef("progress")!.validate(baseElement("progress", { value: 140 })),
+			elementDef("image")!.validate?.(baseElement("image", {})),
+		).not.toEqual([]);
+		expect(
+			elementDef("progress")!.validate?.(
+				baseElement("progress", { value: 140 }),
+			),
 		).not.toEqual([]);
 	});
 

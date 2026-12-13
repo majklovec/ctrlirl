@@ -335,7 +335,10 @@ export interface OverlayElementDef {
 	 * only; core wraps + positions it via elementStyle(). */
 	draw(element: OverlayElement, ctx: ElementContext): Children;
 	editForm(props: ElementProps): Children;
-	validate(element: OverlayElement): string[];
+	/** Optional: the problems of a resolved element (one entry per user-facing
+	 * issue). Element types with nothing to check omit it — the registry
+	 * never calls it, the inspector shows the problems when present. */
+	validate?(element: OverlayElement): string[];
 	readonly handles: HandleMode;
 	/** For `handles: "endpoints"`: the editor reports the drag delta (box
 	 * frame, from the fixed endpoint) so the element can record which

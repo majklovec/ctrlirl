@@ -5021,7 +5021,7 @@
 			"tag": "div",
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},
@@ -8729,7 +8729,7 @@
 			"tag": "div",
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},
@@ -10063,7 +10063,7 @@
 			"tag": "div",
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},
@@ -11710,7 +11710,7 @@
 			},
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},
@@ -12712,7 +12712,7 @@
 			"tag": "div",
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},
@@ -15107,7 +15107,7 @@
 			"seeded": {}
 		},
 		"draw": null,
-		"validate": [],
+		"validate": null,
 		"editForm": null,
 		"handles": "none"
 	},
@@ -18560,7 +18560,7 @@
 			},
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},
@@ -20827,7 +20827,7 @@
 			},
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},
@@ -22806,7 +22806,7 @@
 			"tag": "div",
 			"text": null
 		},
-		"validate": [],
+		"validate": null,
 		"editForm": {
 			"~vnode": "[",
 			"attrs": {},

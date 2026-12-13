@@ -24,6 +24,7 @@ import type { Vnode } from "mithril";
 import m from "mithril";
 import type { OverlayElementSchema } from "../../../../core/overlay_element";
 import { ListField } from "../../lib/list_field";
+import { asRow } from "../../lib/rows";
 import { cleanStr } from "../../lib/schema_utils";
 
 /* ── lower third ──────────────────────────────────────────────────────── */
@@ -84,10 +85,7 @@ const LowerThirdBox: m.Component<LTAttrs, LTState> = {
 		const s = vnode.state;
 		const rawEntries = Array.isArray(p.entries) ? p.entries : [];
 		const entries: LTEntry[] = rawEntries.map((item) => {
-			const rec =
-				typeof item === "object" && item !== null
-					? (item as Record<string, unknown>)
-					: {};
+			const rec = asRow(item);
 			return {
 				name: typeof rec.name === "string" ? rec.name : "",
 				topic: typeof rec.topic === "string" ? rec.topic : "",
@@ -234,10 +232,6 @@ function editForm({
 	return bindableForm({ element: e, mutate, variables, variableUrl, rows });
 }
 
-function validate(e: OverlayElement): string[] {
-	return [];
-}
-
 export const lowerThirdElement: OverlayElementDef & OverlayElementSchema = {
 	type: "lower_third",
 	category: "widgets",
@@ -251,17 +245,13 @@ export const lowerThirdElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 420, height: 90 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(props, read) {
 		const d = DEFAULT_LOWER_THIRD_PROPS;
 		const raw = Array.isArray(props.entries) ? props.entries : [];
 		return {
 			entries: raw.slice(0, 16).map((item) => {
-				const rec =
-					typeof item === "object" && item !== null
-						? (item as Record<string, unknown>)
-						: {};
+				const rec = asRow(item);
 				return {
 					name: cleanStr(rec.name, 120),
 					topic: cleanStr(rec.topic, 200),

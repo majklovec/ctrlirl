@@ -4,109 +4,17 @@
  * small objects: the channel rows on the chat-driven widgets, and the
  * row-lists on socials, credits, tasks, counter and spin wheel.
  *
- * `ListField` is the generic one (a table of typed sub-fields + add/remove).
- * `ChannelsField` is a thin, channels-specific build on the same markup (each
- * row = a platform select + a handle input). Both mutate `props[key]` and
- * reuse the editor's `.ov-channel-*` classes (declared in overlay_editor.css)
- * so every list looks the same.
+ * `ListField` is the one build (a table of typed sub-fields + add/remove);
+ * it mutates `props[key]` and reuses the editor's `.ov-channel-*` classes
+ * (declared in overlay_editor.css) so every list looks the same.
  */
 
 import { Icon } from "@ui/components/icons";
 import type { MithrilJSXComponent } from "@ui/jsx";
+import type { OverlayElement } from "@ui/overlay/element";
 import { t } from "@ui/i18n";
-import type { ElementProps, OverlayElement } from "@ui/overlay/element";
 import type { Vnode } from "mithril";
 import m from "mithril";
-import { CHAT_PLATFORMS, type ChatChannel } from "./live_chat_feed";
-
-/** Platform option label keys — the names resolve once the merged catalog is
- * loaded (YouTube/Twitch/Kick/TikTok labels live with the chat module). */
-const PLATFORM_LABEL_KEY: Record<string, string> = {
-	youtube: "dash.widget_youtube",
-	twitch: "dash.widget_twitch",
-	tiktok: "dash.widget_tiktok",
-	kick: "dash.widget_kick",
-};
-const platformLabel = (p: string): string => t(PLATFORM_LABEL_KEY[p] ?? p);
-
-/** The channels list for a chat-driven widget: pick a platform, type a
- * handle. Mutates `props.channels` (a normalized `ChatChannel[]`). */
-export const ChannelsField = {
-	view: (vnode: m.Vnode): Vnode => {
-		// Mithril calls a component's `view` with the vnode — props live in attrs.
-		const props = vnode.attrs as ElementProps;
-		const element = props.element;
-		const channels = (element.props.channels ?? []) as ChatChannel[];
-		const set = (next: ChatChannel[]): void =>
-			props.mutate((el) => {
-				el.props.channels = next;
-			});
-		return (
-			<div class="ov-field">
-				<span class="ov-lbl">{t("overlay.chat_channels")}</span>
-				<div class="ov-channels">
-					{channels.length === 0 ? (
-						<div class="ov-channels-empty">{t("overlay.chat_no_channels")}</div>
-					) : (
-						channels.map((c, i) => (
-							<div class="ov-channel-row" key={i}>
-								<select
-									value={c.platform}
-									aria-label={t("overlay.so_label")}
-									onchange={(ev: Event) => {
-										const platform = (ev.target as HTMLSelectElement)
-											.value as ChatChannel["platform"];
-										set(
-											channels.map((row, j) =>
-												j === i ? { ...row, platform } : row,
-											),
-										);
-									}}
-								>
-									{CHAT_PLATFORMS.map((pf) => (
-										<option key={pf} value={pf}>
-											{platformLabel(pf)}
-										</option>
-									))}
-								</select>
-								<input
-									value={c.channel}
-									placeholder={t("overlay.chat_channel_ph")}
-									aria-label={t("overlay.chat_channel")}
-									oninput={(ev: Event) => {
-										const channel = (ev.target as HTMLInputElement).value;
-										set(
-											channels.map((row, j) =>
-												j === i ? { ...row, channel } : row,
-											),
-										);
-									}}
-								/>
-								<button
-									class="ov-channel-remove"
-									type="button"
-									aria-label={t("overlay.chat_remove_channel")}
-									onclick={() => set(channels.filter((_, j) => j !== i))}
-								>
-									<Icon name="close" class="role-icon" />
-								</button>
-							</div>
-						))
-					)}
-					<button
-						class="ov-channel-add"
-						type="button"
-						onclick={() =>
-							set([...channels, { platform: CHAT_PLATFORMS[0], channel: "" }])
-						}
-					>
-						+ {t("overlay.chat_add_channel")}
-					</button>
-				</div>
-			</div>
-		);
-	},
-} as unknown as MithrilJSXComponent<ElementProps>;
 
 export interface ListFieldColumn {
 	/** The sub-field key on each row object. */

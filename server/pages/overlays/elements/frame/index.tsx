@@ -170,10 +170,6 @@ function editForm({
 	});
 }
 
-function validate(e: OverlayElement): string[] {
-	return [];
-}
-
 export const frameElement: OverlayElementDef & OverlayElementSchema = {
 	type: "frame",
 	category: "widgets",
@@ -195,7 +191,6 @@ export const frameElement: OverlayElementDef & OverlayElementSchema = {
 	defaultSize: { width: 640, height: 360 },
 	draw,
 	editForm,
-	validate,
 	handles: "box",
 	normalizeProps(_p, read) {
 		const d = DEFAULT_FRAME_PROPS;

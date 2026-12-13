@@ -77,30 +77,6 @@ export interface ChatLine {
  * widgets only look at the most recent lines. */
 const CAP = 200;
 
-const channelPart = (value: string | undefined): string =>
-	(typeof value === "string" ? value : "").trim().toLowerCase();
-
-/** Defensively coerce a stored `channels` prop to a clean list (keeps
- * in-progress rows with an empty handle so the editor round-trip works). */
-export function normalizeChannels(raw: unknown): ChatChannel[] {
-	if (!Array.isArray(raw)) return [];
-	const out: ChatChannel[] = [];
-	for (const item of raw) {
-		if (typeof item !== "object" || item === null) continue;
-		const platform = (item as { platform?: unknown }).platform;
-		if (typeof platform !== "string") continue;
-		if (!(CHAT_PLATFORMS as readonly string[]).includes(platform)) continue;
-		const channel = channelPart(
-			(item as { channel?: unknown }).channel as string | undefined,
-		);
-		out.push({
-			platform: platform as ChatPlatform,
-			channel,
-		});
-	}
-	return out;
-}
-
 /** The hub specs (`<platform>:<channel>`) for a channel list; empty rows
  * (an in-progress editor row) produce no spec. */
 export function chatSpecs(channels: ChatChannel[]): string[] {

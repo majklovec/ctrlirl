@@ -385,8 +385,8 @@ describe("ambient element contract", () => {
 			props: { kind, speed: 1, trail: 1, background: "#05070d" },
 		});
 		for (const v of AMBIENT_VARIANTS)
-			expect(ambientElement.validate(el(v.id))).toEqual([]);
-		expect(ambientElement.validate(el("bogus"))).not.toEqual([]);
+			expect(ambientElement.validate?.(el(v.id)) ?? []).toEqual([]);
+		expect(ambientElement.validate?.(el("bogus")) ?? []).not.toEqual([]);
 	});
 
 	test("defaultProps seed a well-formed box element", () => {

@@ -321,11 +321,8 @@ function buildGolden(): Record<string, unknown> {
 			...el,
 			props: resolveElement(el, new Map()).props,
 		};
-		try {
-			entry.validate = serialize(def.validate(resolvedEl));
-		} catch (err) {
-			entry.validate = `THREW: ${err instanceof Error ? err.message : String(err)}`;
-		}
+		// an element without validate() (nothing to check) records null
+		entry.validate = def.validate ? serialize(def.validate(resolvedEl)) : null;
 		try {
 			entry.editForm = serialize(def.editForm(elementProps(el)));
 		} catch (err) {
