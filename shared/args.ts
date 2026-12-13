@@ -28,8 +28,8 @@ import yargs, { type Argv, type Options } from "yargs";
 
 /** The app version (`generated/version`), loaded lazily and cached ("dev" when the file is missing in source mode). */
 export const appVersion: Promise<string> = import("../generated/version")
-    .then(({ APP_VERSION }) => APP_VERSION)
-    .catch(() => "dev");
+	.then(({ APP_VERSION }) => APP_VERSION)
+	.catch(() => "dev");
 
 /** The process tokens without the `bun script.ts` prefix. */
 export const argv = Bun.argv.slice(2);
@@ -41,63 +41,61 @@ const TRUTHY_ENV = /^(1|true|yes|on)$/i;
 
 /** The set env vars of `options` as a yargs config object (keyed by option name). */
 const fromEnv = (options: Record<string, EnvOption>): Record<string, unknown> =>
-    Object.fromEntries(
-        Object.entries(options).flatMap(([key, opt]): [string, unknown][] => {
-            const raw =
-                opt.env === undefined ? undefined : process.env[opt.env];
-            if (raw === undefined) return [];
-            if (opt.type === "boolean")
-                return [[key, TRUTHY_ENV.test(raw.trim())]];
-            // An empty non-string env var (`PORT=`) means unset, not "invalid".
-            if (raw === "" && opt.type !== "string") return [];
-            return [[key, raw]];
-        }),
-    );
+	Object.fromEntries(
+		Object.entries(options).flatMap(([key, opt]): [string, unknown][] => {
+			const raw = opt.env === undefined ? undefined : process.env[opt.env];
+			if (raw === undefined) return [];
+			if (opt.type === "boolean") return [[key, TRUTHY_ENV.test(raw.trim())]];
+			// An empty non-string env var (`PORT=`) means unset, not "invalid".
+			if (raw === "" && opt.type !== "string") return [];
+			return [[key, raw]];
+		}),
+	);
 
 /** yargs `coerce` for a bounded integer option. */
 export const integer =
-    (min = 0, max = Number.MAX_SAFE_INTEGER) =>
-    (value: number): number => {
-        if (!Number.isInteger(value) || value < min || value > max)
-            throw new Error(`${value} (expected an integer ${min}-${max})`);
-        return value;
-    };
+	(min = 0, max = Number.MAX_SAFE_INTEGER) =>
+	(value: number): number => {
+		if (!Number.isInteger(value) || value < min || value > max)
+			throw new Error(`${value} (expected an integer ${min}-${max})`);
+		return value;
+	};
 
 /** yargs doesn't tell `coerce` its key: name the option in its errors. */
 const namedCoerce = <O extends Record<string, EnvOption>>(options: O): O =>
-    Object.fromEntries(
-        Object.entries(options).map(([key, opt]) => {
-            const coerce = opt.coerce;
-            if (!coerce) return [key, opt];
-            const named = (value: unknown) => {
-                try {
-                    return coerce(value);
-                } catch (err) {
-                    throw new Error(
-                        `Invalid value for --${key}: ${err instanceof Error ? err.message : String(err)}`,
-                    );
-                }
-            };
-            return [key, { ...opt, coerce: named }];
-        }),
-    ) as O;
+	Object.fromEntries(
+		Object.entries(options).map(([key, opt]) => {
+			const coerce = opt.coerce;
+			if (!coerce) return [key, opt];
+			const named = (value: unknown) => {
+				try {
+					return coerce(value);
+				} catch (err) {
+					throw new Error(
+						`Invalid value for --${key}: ${err instanceof Error ? err.message : String(err)}`,
+					);
+				}
+			};
+			return [key, { ...opt, coerce: named }];
+		}),
+	) as O;
 
 /** yargs over `args` (the process argv by default), without yargs help and with `--no-x` kept literal. */
 const parser = (args: readonly string[] = argv): Argv =>
-    yargs([...args])
-        .parserConfiguration({ "boolean-negation": false })
-        .wrap(null)
-        .help(false)
-        .version(false)
-        .fail((msg, err) => {
-            console.error(msg ?? err?.message);
-            process.exit(2);
-        });
+	yargs([...args])
+		.parserConfiguration({ "boolean-negation": false })
+		.wrap(null)
+		.help(false)
+		.version(false)
+		.fail((msg, err) => {
+			console.error(msg ?? err?.message);
+			process.exit(2);
+		});
 
 /** `parser()` with `options` declared and their env vars applied. */
 export const cli = <O extends Record<string, EnvOption>>(
-    options: O,
-    args?: readonly string[],
+	options: O,
+	args?: readonly string[],
 ) => parser(args).options(namedCoerce(options)).config(fromEnv(options));
 
 /**
@@ -106,10 +104,10 @@ export const cli = <O extends Record<string, EnvOption>>(
  * `Version: <x>` line right below the usage in the help output.
  */
 export const appCli = async <O extends Record<string, EnvOption>>(
-    options: O,
-    args?: readonly string[],
+	options: O,
+	args?: readonly string[],
 ): Promise<ReturnType<typeof cli<O>>> =>
-    parser(args)
-        .options(namedCoerce(options))
-        .config(fromEnv(options))
-        .version(await appVersion);
+	parser(args)
+		.options(namedCoerce(options))
+		.config(fromEnv(options))
+		.version(await appVersion);

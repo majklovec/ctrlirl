@@ -15,20 +15,22 @@ import { mergeSpec } from "./merge";
 import { resolveSpec } from "./resolve";
 import { validateSpec } from "./validate";
 
-const readJsonIfExists = async (path: string): Promise<Record<string, unknown> | null> => {
-    const file = Bun.file(path);
-    if (!(await file.exists())) return null;
-    try {
-        const data = await file.json();
-        return (typeof data === "object" && data !== null ? data : null) as Record<
-            string,
-            unknown
-        > | null;
-    } catch (err) {
-        throw new Error(
-            `cannot parse ${path}: ${err instanceof Error ? err.message : String(err)}`,
-        );
-    }
+const readJsonIfExists = async (
+	path: string,
+): Promise<Record<string, unknown> | null> => {
+	const file = Bun.file(path);
+	if (!(await file.exists())) return null;
+	try {
+		const data = await file.json();
+		return (typeof data === "object" && data !== null ? data : null) as Record<
+			string,
+			unknown
+		> | null;
+	} catch (err) {
+		throw new Error(
+			`cannot parse ${path}: ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
 };
 
 /**
@@ -41,26 +43,28 @@ const readJsonIfExists = async (path: string): Promise<Record<string, unknown> |
  *   merged last (board wins). `undefined`/`"generic"` apply no board delta.
  */
 export async function loadInstallSpec(
-    moduleDir: string,
-    role: string,
-    cfg: Record<string, unknown>,
-    board?: string,
+	moduleDir: string,
+	role: string,
+	cfg: Record<string, unknown>,
+	board?: string,
 ): Promise<ModuleInstallSpec | null> {
-    const base = await readJsonIfExists(`${moduleDir}/install/install.json`);
-    const roleSpec = await readJsonIfExists(`${moduleDir}/install/install.${role}.json`);
-    const boardSpec =
-        board && board !== "generic"
-            ? await readJsonIfExists(`${moduleDir}/install/board.${board}.json`)
-            : null;
-    if (base === null && roleSpec === null && boardSpec === null) return null;
-    const merged = validateSpec(
-        mergeSpec(
-            mergeSpec(
-                (base ?? { version: 1 }) as unknown as ModuleInstallSpec,
-                roleSpec,
-            ),
-            boardSpec,
-        ),
-    );
-    return resolveSpec(merged, `${moduleDir}/install`, cfg);
+	const base = await readJsonIfExists(`${moduleDir}/install/install.json`);
+	const roleSpec = await readJsonIfExists(
+		`${moduleDir}/install/install.${role}.json`,
+	);
+	const boardSpec =
+		board && board !== "generic"
+			? await readJsonIfExists(`${moduleDir}/install/board.${board}.json`)
+			: null;
+	if (base === null && roleSpec === null && boardSpec === null) return null;
+	const merged = validateSpec(
+		mergeSpec(
+			mergeSpec(
+				(base ?? { version: 1 }) as unknown as ModuleInstallSpec,
+				roleSpec,
+			),
+			boardSpec,
+		),
+	);
+	return resolveSpec(merged, `${moduleDir}/install`, cfg);
 }

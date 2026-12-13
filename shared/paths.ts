@@ -20,8 +20,8 @@ import { isCompiledBinary } from "./util";
  * else `~/.config/ctrlirl`. Holds `config.json` and the pipeline tree.
  */
 export const CTRLIRL_CONFIG_DIR = join(
-    process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), ".config"),
-    "ctrlirl",
+	process.env.XDG_CONFIG_HOME?.trim() || join(homedir(), ".config"),
+	"ctrlirl",
 );
 
 /** Absolute `file:` URL of the application root (the directory holding package.json). */
@@ -39,11 +39,12 @@ export const APP_ROOT = new URL("../", import.meta.url);
  * is what the declarative installer reads.
  */
 export const APP_BASE = isCompiledBinary()
-    ? dirname(process.execPath)
-    : fileURLToPath(APP_ROOT);
+	? dirname(process.execPath)
+	: fileURLToPath(APP_ROOT);
 
 /** A path under the physical application base (see `APP_BASE`). */
-export const appBasePath = (relative: string): string => join(APP_BASE, relative);
+export const appBasePath = (relative: string): string =>
+	join(APP_BASE, relative);
 
 /**
  * The directory whose children are the device modules, resolvable on disk for
@@ -65,10 +66,10 @@ export const OVERLAY_ELEMENT_ROOT = `${OVERLAY_PAGE_ROOT}/elements`;
 
 /** Roots scanned for conventional module entry points, locales and HTML pages. */
 export const MODULE_ROOTS = [
-    DEVICE_MODULE_ROOT,
-    "server/pages/dashboards/modules",
-    OVERLAY_PAGE_ROOT,
-    OVERLAY_ELEMENT_ROOT,
+	DEVICE_MODULE_ROOT,
+	"server/pages/dashboards/modules",
+	OVERLAY_PAGE_ROOT,
+	OVERLAY_ELEMENT_ROOT,
 ] as const;
 
 /**
@@ -81,8 +82,8 @@ export const ROLE_ROOT = "client/roles";
 
 /** Page entry points (`<dir>/<name>.html`) of each side's web UI. */
 export const PAGE_DIRS = {
-    client: "client/frontend/pages",
-    server: "server/shell/pages",
+	client: "client/frontend/pages",
+	server: "server/shell/pages",
 } as const;
 
 /** The control server's page slices (`server/pages/<id>/…`, 01-refactor). */
@@ -105,4 +106,4 @@ export const GENERATED_DIR = "generated";
 
 /** Absolute filesystem path of a repository-relative directory or file. */
 export const appPath = (relative: string): string =>
-    fileURLToPath(new URL(relative, APP_ROOT));
+	fileURLToPath(new URL(relative, APP_ROOT));

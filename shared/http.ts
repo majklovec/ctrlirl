@@ -4,31 +4,31 @@
 import faviconUrl from "./assets/img/favicon.ico";
 
 export const text = (
-    body: string,
-    status = 200,
-    headers?: HeadersInit,
+	body: string,
+	status = 200,
+	headers?: HeadersInit,
 ): Response => new Response(`${body}\n`, { status, headers });
 
 export const notFound = (): Response => text("Not found", 404);
 
 export const upgradeRequired = (): Response =>
-    text("Expected a WebSocket upgrade", 426, { upgrade: "websocket" });
+	text("Expected a WebSocket upgrade", 426, { upgrade: "websocket" });
 
 /**
  * Browsers always send `Origin`; reject cross-site pages so a random website cannot
  * drive the WebSocket API. Non-browser clients (no Origin) are allowed.
  */
 export function originAllowed(
-    req: Request,
-    extra: readonly string[] = [],
+	req: Request,
+	extra: readonly string[] = [],
 ): boolean {
-    const origin = req.headers.get("origin");
-    if (!origin || extra.includes("*") || extra.includes(origin)) return true;
-    try {
-        return new URL(origin).host === req.headers.get("host");
-    } catch {
-        return false;
-    }
+	const origin = req.headers.get("origin");
+	if (!origin || extra.includes("*") || extra.includes(origin)) return true;
+	try {
+		return new URL(origin).host === req.headers.get("host");
+	} catch {
+		return false;
+	}
 }
 
 const I18N_PATH_RE = /^\/i18n\/([a-z]{2})\.json$/;
@@ -41,19 +41,19 @@ const I18N_PATH_RE = /^\/i18n\/([a-z]{2})\.json$/;
  * unknown codes.
  */
 export async function i18nResponse(
-    path: string,
-    catalog: (lang: string) => Promise<Record<string, string> | null>,
+	path: string,
+	catalog: (lang: string) => Promise<Record<string, string> | null>,
 ): Promise<Response> {
-    const m = I18N_PATH_RE.exec(path);
-    const c = m ? await catalog(m[1]) : null;
-    return c
-        ? new Response(JSON.stringify(c), {
-              headers: {
-                  "content-type": "application/json; charset=utf-8",
-                  "cache-control": "no-cache",
-              },
-          })
-        : notFound();
+	const m = I18N_PATH_RE.exec(path);
+	const c = m ? await catalog(m[1]) : null;
+	return c
+		? new Response(JSON.stringify(c), {
+				headers: {
+					"content-type": "application/json; charset=utf-8",
+					"cache-control": "no-cache",
+				},
+			})
+		: notFound();
 }
 
 /**
@@ -62,10 +62,10 @@ export async function i18nResponse(
  * loader), so the same route serves both.
  */
 export function faviconResponse(): Response {
-    return new Response(Bun.file(faviconUrl), {
-        headers: {
-            "content-type": "image/x-icon",
-            "cache-control": "no-cache",
-        },
-    });
+	return new Response(Bun.file(faviconUrl), {
+		headers: {
+			"content-type": "image/x-icon",
+			"cache-control": "no-cache",
+		},
+	});
 }

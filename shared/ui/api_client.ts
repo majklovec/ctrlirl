@@ -66,7 +66,12 @@ function activeProjectId(): string | null {
 function scopeProject(path: string): string {
 	const id = activeProjectId();
 	if (!id) return path;
-	if (!PROJECT_SCOPED_ROUTES.some((r) => path === r || path.startsWith(`${r}/`) || path.startsWith(`${r}?`))) return path;
+	if (
+		!PROJECT_SCOPED_ROUTES.some(
+			(r) => path === r || path.startsWith(`${r}/`) || path.startsWith(`${r}?`),
+		)
+	)
+		return path;
 	if (/[?&]project=/.test(path)) return path;
 	return `${path}${path.includes("?") ? "&" : "?"}project=${encodeURIComponent(id)}`;
 }

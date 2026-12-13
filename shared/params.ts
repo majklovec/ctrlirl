@@ -166,10 +166,7 @@ export function optionalPassword(
 }
 
 /** A boolean that may be omitted (`undefined` = leave as-is). */
-export function optionalBoolean(
-	p: Params,
-	key: string,
-): boolean | undefined {
+export function optionalBoolean(p: Params, key: string): boolean | undefined {
 	const v = p[key];
 	if (v === undefined) return undefined;
 	if (typeof v !== "boolean") throw new ApiError(`${key} must be a boolean`);

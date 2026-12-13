@@ -17,30 +17,30 @@ const AWAIT_STATUS_MS = 2_000;
 
 /** Shared per-connection state; module events remain opaque to the store. */
 export interface CardState {
-    status: Status | null;
-    events: Map<string, { data: unknown; at: number }>;
+	status: Status | null;
+	events: Map<string, { data: unknown; at: number }>;
 }
 
 /** Generic RPC and live-event host shared by device module cards. */
 export interface DeviceCard {
-    st: CardState;
-    /** Keys of requests in flight (buttons, toggles) — their controls are disabled meanwhile. */
-    busy: Set<string>;
-    pending: (id: string) => boolean;
-    act: <T = unknown>(
-        key: string | null,
-        method: string,
-        params?: Params,
-        /** Override the default RPC timeout (ms) for long-running methods. */
-        opts?: { timeoutMs?: number },
-    ) => Promise<T | undefined>;
-    press: (id: string, method: string, params?: Params) => void;
-    applyStatus: (status: Status) => void;
-    /** Retain and dispatch one opaque module event for this connection. */
-    handleEvent: (event: string, data: unknown) => void;
-    clearEvents: () => void;
-    provideCapability: <T>(name: string, capability: T) => void;
-    getCapability: <T>(name: string) => T | undefined;
+	st: CardState;
+	/** Keys of requests in flight (buttons, toggles) — their controls are disabled meanwhile. */
+	busy: Set<string>;
+	pending: (id: string) => boolean;
+	act: <T = unknown>(
+		key: string | null,
+		method: string,
+		params?: Params,
+		/** Override the default RPC timeout (ms) for long-running methods. */
+		opts?: { timeoutMs?: number },
+	) => Promise<T | undefined>;
+	press: (id: string, method: string, params?: Params) => void;
+	applyStatus: (status: Status) => void;
+	/** Retain and dispatch one opaque module event for this connection. */
+	handleEvent: (event: string, data: unknown) => void;
+	clearEvents: () => void;
+	provideCapability: <T>(name: string, capability: T) => void;
+	getCapability: <T>(name: string) => T | undefined;
 }
 
 /**
@@ -49,108 +49,104 @@ export interface DeviceCard {
  * dashboards page, where failures are not device log entries).
  */
 export function createCardHost(opts: {
-    rpc: RpcClient;
-    logFn?: (level: Level, section: string, message: string) => void;
+	rpc: RpcClient;
+	logFn?: (level: Level, section: string, message: string) => void;
 }): DeviceCard {
-    const { rpc, logFn } = opts;
-    const st: CardState = {
-        status: null,
-        events: new Map(),
-    };
-    const busy = new Set<string>();
-    const awaiting = new Set<string>();
-    const capabilities = new Map<string, unknown>();
-    let host: DeviceCard;
+	const { rpc, logFn } = opts;
+	const st: CardState = {
+		status: null,
+		events: new Map(),
+	};
+	const busy = new Set<string>();
+	const awaiting = new Set<string>();
+	const capabilities = new Map<string, unknown>();
+	let host: DeviceCard;
 
-    const pending = (id: string): boolean => busy.has(id) || awaiting.has(id);
+	const pending = (id: string): boolean => busy.has(id) || awaiting.has(id);
 
-    /** Run a method; logs failures the device did not. While it runs, `busy` holds `key`. */
-    async function act<T = unknown>(
-        key: string | null,
-        method: string,
-        params?: Params,
-        opts?: { timeoutMs?: number },
-    ): Promise<T | undefined> {
-        if (key) {
-            if (pending(key)) return undefined;
-            busy.add(key);
-            m.redraw();
-        }
-        try {
-            const result = await rpc.call<T>(
-                method,
-                params,
-                opts?.timeoutMs,
-            );
-            if (key) {
-                awaiting.add(key);
-                setTimeout(() => {
-                    awaiting.delete(key);
-                    m.redraw();
-                }, AWAIT_STATUS_MS);
-            }
-            return result;
-        } catch (err) {
-            if (logFn && !(err instanceof RpcError && err.logged)) {
-                const { section, action } = methodLog(method);
-                logFn(
-                    "error",
-                    section,
-                    t("mlog.failed", {
-                        action: label(action),
-                        reason: errorMessage(err),
-                    }),
-                );
-            }
-            return undefined;
-        } finally {
-            if (key) busy.delete(key);
-            m.redraw();
-        }
-    }
+	/** Run a method; logs failures the device did not. While it runs, `busy` holds `key`. */
+	async function act<T = unknown>(
+		key: string | null,
+		method: string,
+		params?: Params,
+		opts?: { timeoutMs?: number },
+	): Promise<T | undefined> {
+		if (key) {
+			if (pending(key)) return undefined;
+			busy.add(key);
+			m.redraw();
+		}
+		try {
+			const result = await rpc.call<T>(method, params, opts?.timeoutMs);
+			if (key) {
+				awaiting.add(key);
+				setTimeout(() => {
+					awaiting.delete(key);
+					m.redraw();
+				}, AWAIT_STATUS_MS);
+			}
+			return result;
+		} catch (err) {
+			if (logFn && !(err instanceof RpcError && err.logged)) {
+				const { section, action } = methodLog(method);
+				logFn(
+					"error",
+					section,
+					t("mlog.failed", {
+						action: label(action),
+						reason: errorMessage(err),
+					}),
+				);
+			}
+			return undefined;
+		} finally {
+			if (key) busy.delete(key);
+			m.redraw();
+		}
+	}
 
-    /** Run a UI action unless the same action is already in flight. */
-    const press = (id: string, method: string, params?: Params): void => {
-        if (!pending(id)) void act(id, method, params);
-    };
+	/** Run a UI action unless the same action is already in flight. */
+	const press = (id: string, method: string, params?: Params): void => {
+		if (!pending(id)) void act(id, method, params);
+	};
 
-    const applyStatus = (status: Status): void => {
-        if (!status?.state) return;
-        st.status = status;
-        awaiting.clear();
-        m.redraw();
-        dispatchFrontendEvent("status", status, host);
-    };
+	const applyStatus = (status: Status): void => {
+		if (!status?.state) return;
+		st.status = status;
+		awaiting.clear();
+		m.redraw();
+		dispatchFrontendEvent("status", status, host);
+	};
 
-    const handleEvent = (event: string, data: unknown): void => {
-        st.events.set(event, { data, at: Date.now() });
-        dispatchFrontendEvent(event, data, host);
-        m.redraw();
-    };
+	const handleEvent = (event: string, data: unknown): void => {
+		st.events.set(event, { data, at: Date.now() });
+		dispatchFrontendEvent(event, data, host);
+		m.redraw();
+	};
 
-    const clearEvents = (): void => {
-        st.events.clear();
-        m.redraw();
-    };
-    const provideCapability = <T>(name: string, capability: T): void => {
-        capabilities.set(name, capability);
-    };
-    const getCapability = <T>(name: string): T | undefined =>
-        capabilities.get(name) as T | undefined;
+	const clearEvents = (): void => {
+		st.events.clear();
+		m.redraw();
+	};
+	const provideCapability = <T>(name: string, capability: T): void => {
+		capabilities.set(name, capability);
+	};
+	const getCapability = <T>(name: string): T | undefined =>
+		capabilities.get(name) as T | undefined;
 
-    host = {
-        st,
-        busy,
-        pending,
-        act,
-        press,
-        applyStatus,
-        handleEvent,
-        clearEvents,
-        provideCapability,
-        getCapability,
-    };
-    return host;
+	host = {
+		st,
+		busy,
+		pending,
+		act,
+		press,
+		applyStatus,
+		handleEvent,
+		clearEvents,
+		provideCapability,
+		getCapability,
+	};
+	return host;
 }
 
 // ----------------------------------------------------------------------
@@ -170,13 +166,13 @@ export const card: DeviceCard = createCardHost({ rpc, logFn: log });
 
 /** Page-level state around the card: socket state, device info, the module settings view. */
 export const st = Object.assign(card.st, {
-    socketOpen: false,
-    connectionLost: false,
-    /** Set only when served by the control server for a remote device. */
-    device: null as DeviceInfo | null,
-    autostartBusy: false,
-    // Module system: persisted settings + live module state
-    modules: {} as ModulesView,
+	socketOpen: false,
+	connectionLost: false,
+	/** Set only when served by the control server for a remote device. */
+	device: null as DeviceInfo | null,
+	autostartBusy: false,
+	// Module system: persisted settings + live module state
+	modules: {} as ModulesView,
 });
 
 export const act = card.act;
@@ -187,67 +183,66 @@ export const act = card.act;
 // bundler can resolve with a null module namespace. Setting the sink is the
 // registry's first act; events arriving before it are dropped.
 let frontendEventSink:
-    | ((event: string, data: unknown, host?: DeviceCard) => void)
-    | null = null;
+	| ((event: string, data: unknown, host?: DeviceCard) => void)
+	| null = null;
 
 /** Injected by the module registry at module-evaluation time. */
 export const setFrontendEventSink = (
-    sink: (event: string, data: unknown, host?: DeviceCard) => void,
+	sink: (event: string, data: unknown, host?: DeviceCard) => void,
 ): void => {
-    frontendEventSink = sink;
+	frontendEventSink = sink;
 };
 
 /** Route one push to the dispatcher the registry registered. */
 const dispatchFrontendEvent = (
-    event: string,
-    data: unknown,
-    host?: DeviceCard,
+	event: string,
+	data: unknown,
+	host?: DeviceCard,
 ): void => frontendEventSink?.(event, data, host);
 
 async function loadAppearance(): Promise<void> {
-    const result = await rpc
-        .call<{ settings: { color: string } }>("settings.get")
-        .catch(() => null);
-    if (result) setHeaderColor(result.settings.color);
+	const result = await rpc
+		.call<{ settings: { color: string } }>("settings.get")
+		.catch(() => null);
+	if (result) setHeaderColor(result.settings.color);
 }
 
 // ----------------------------------------------------------------------
 // Server pushes
 // ----------------------------------------------------------------------
 rpc.on("open", () => {
-    st.socketOpen = true;
-    card.handleEvent("open", undefined);
-    void loadAppearance();
-    if (st.connectionLost)
-        log("info", label("Connection"), t("dev.reconnected"));
-    st.connectionLost = false;
-    m.redraw();
+	st.socketOpen = true;
+	card.handleEvent("open", undefined);
+	void loadAppearance();
+	if (st.connectionLost) log("info", label("Connection"), t("dev.reconnected"));
+	st.connectionLost = false;
+	m.redraw();
 });
 rpc.on("close", () => {
-    // Only once per outage, not on every reconnect attempt
-    if (st.socketOpen) {
-        st.connectionLost = true;
-        log("warn", label("Connection"), t("dev.lost_reconnecting"));
-    }
-    st.socketOpen = false;
-    card.clearEvents();
-    m.redraw();
+	// Only once per outage, not on every reconnect attempt
+	if (st.socketOpen) {
+		st.connectionLost = true;
+		log("warn", label("Connection"), t("dev.lost_reconnecting"));
+	}
+	st.socketOpen = false;
+	card.clearEvents();
+	m.redraw();
 });
 rpc.on("status", (data) => {
-    const status = data as Status;
-    card.applyStatus(status);
-    st.modules = status.modules ?? st.modules;
-    m.redraw();
+	const status = data as Status;
+	card.applyStatus(status);
+	st.modules = status.modules ?? st.modules;
+	m.redraw();
 });
 rpc.on("device", (data) => {
-    const info = data as DeviceInfo;
-    st.device = info;
-    document.title = `${info.hostname || info.id} ${t("ui.title_suffix")}`;
-    if (!info.online) card.clearEvents();
-    m.redraw();
+	const info = data as DeviceInfo;
+	st.device = info;
+	document.title = `${info.hostname || info.id} ${t("ui.title_suffix")}`;
+	if (!info.online) card.clearEvents();
+	m.redraw();
 });
 rpc.on("log", (data) => applyLog(data as LogEvent));
 rpc.onAny((event, data) => {
-    if (event !== "status" && event !== "open" && event !== "close")
-        card.handleEvent(event, data);
+	if (event !== "status" && event !== "open" && event !== "close")
+		card.handleEvent(event, data);
 });

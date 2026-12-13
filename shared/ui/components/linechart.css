@@ -1,59 +1,59 @@
 /* Shared multi-series line chart (svg.lc — see linechart.tsx). */
 .lc {
-    width: 100%;
-    height: 100%;
-    display: block;
+	width: 100%;
+	height: 100%;
+	display: block;
 }
 
 .lc .lc-grid line {
-    stroke: var(--border);
-    opacity: 0.6;
-    stroke-width: 0.75;
-    stroke-dasharray: 1, 1;
-    vector-effect: non-scaling-stroke;
+	stroke: var(--border);
+	opacity: 0.6;
+	stroke-width: 0.75;
+	stroke-dasharray: 1, 1;
+	vector-effect: non-scaling-stroke;
 }
 
 .lc .lc-axis text {
-    fill: var(--muted);
-    font-family: inherit;
-    font-size: 0.9rem;
+	fill: var(--muted);
+	font-family: inherit;
+	font-size: 0.9rem;
 }
 
 .lc .lc-hover line {
-    stroke: var(--border-strong);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-    pointer-events: none;
+	stroke: var(--border-strong);
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+	pointer-events: none;
 }
 
 .lc .lc-hover text {
-    fill: var(--text);
-    font-family: inherit;
-    font-size: 0.9rem;
-    pointer-events: none;
+	fill: var(--text);
+	font-family: inherit;
+	font-size: 0.9rem;
+	pointer-events: none;
 }
 
 .lc .lc-hover .lc-hover-bg {
-    fill: var(--card-solid);
-    stroke: var(--border);
-    stroke-width: 0.75;
-    vector-effect: non-scaling-stroke;
-    pointer-events: none;
+	fill: var(--card-solid);
+	stroke: var(--border);
+	stroke-width: 0.75;
+	vector-effect: non-scaling-stroke;
+	pointer-events: none;
 }
 
 .lc .lc-hover circle {
-    fill: var(--accent);
-    stroke: var(--bg);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-    pointer-events: none;
+	fill: var(--accent);
+	stroke: var(--bg);
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+	pointer-events: none;
 }
 
 .lc .lc-line polyline {
-    stroke: var(--accent);
-    fill: none;
-    stroke-width: 1;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
+	stroke: var(--accent);
+	fill: none;
+	stroke-width: 1;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+	vector-effect: non-scaling-stroke;
 }

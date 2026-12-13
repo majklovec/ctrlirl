@@ -146,5 +146,4 @@ const LogCardComponent: m.Component<LogCardProps> = {
 	},
 };
 
-export const LogCard =
-	LogCardComponent as MithrilJSXComponent<LogCardProps>;
+export const LogCard = LogCardComponent as MithrilJSXComponent<LogCardProps>;

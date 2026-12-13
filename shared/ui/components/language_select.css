@@ -1,17 +1,17 @@
 /* Language selector in the page header */
 .lang-select {
-    padding: 0.35rem 0.6rem;
-    margin-left: 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--bg) 60%, transparent);
-    color: inherit;
-    cursor: pointer;
-    max-width: 11rem;
-    transition:
-        border-color var(--t),
-        background var(--t);
+	padding: 0.35rem 0.6rem;
+	margin-left: 0.6rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: color-mix(in srgb, var(--bg) 60%, transparent);
+	color: inherit;
+	cursor: pointer;
+	max-width: 11rem;
+	transition:
+		border-color var(--t),
+		background var(--t);
 }
 .lang-select:hover {
-    border-color: var(--border-strong);
+	border-color: var(--border-strong);
 }

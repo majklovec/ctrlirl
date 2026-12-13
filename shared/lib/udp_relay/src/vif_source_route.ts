@@ -38,37 +38,37 @@ export const VIF_SOURCE_RULE_PRIORITY = 300;
 
 /** Source-routing table for vif ordinal `n` (20 + n, bounded below 40). */
 export function vifSourceTable(ordinal: number): number {
-    if (
-        !Number.isInteger(ordinal) ||
-        ordinal < 0 ||
-        ordinal > VIF_SOURCE_TABLE_MAX_ORDINAL
-    )
-        throw new Error(
-            `vif source table ordinal out of range [0, ${VIF_SOURCE_TABLE_MAX_ORDINAL}]: ${ordinal}`,
-        );
-    return VIF_SOURCE_TABLE_BASE + ordinal;
+	if (
+		!Number.isInteger(ordinal) ||
+		ordinal < 0 ||
+		ordinal > VIF_SOURCE_TABLE_MAX_ORDINAL
+	)
+		throw new Error(
+			`vif source table ordinal out of range [0, ${VIF_SOURCE_TABLE_MAX_ORDINAL}]: ${ordinal}`,
+		);
+	return VIF_SOURCE_TABLE_BASE + ordinal;
 }
 
 /** One encoder vif to steer egress for. */
 export interface VifSourceRoute {
-    /**
-     * TUN device name (`rltun<X>_<iface>`, the vif's egress device; `X` is the
-     * relay's stable index on this encoder).
-     */
-    name: string;
-    /** The vif's local IP (the relay's namespaced `/32`) - the source to pin. */
-    vifIp: string;
-    /** Routing table (see `vifSourceTable`). */
-    table: number;
+	/**
+	 * TUN device name (`rltun<X>_<iface>`, the vif's egress device; `X` is the
+	 * relay's stable index on this encoder).
+	 */
+	name: string;
+	/** The vif's local IP (the relay's namespaced `/32`) - the source to pin. */
+	vifIp: string;
+	/** Routing table (see `vifSourceTable`). */
+	table: number;
 }
 
 type Cmd = [string, ...string[]];
 
 function assertVifSourceRoute(p: VifSourceRoute): void {
-    if (!CTRLINK_TUN_NAME_RE.test(p.name))
-        throw new Error(`not an encoder tunnel TUN name: ${p.name}`);
-    if (!/^\d+\.\d+\.\d+\.\d+$/.test(p.vifIp))
-        throw new Error(`vifIp is not IPv4: ${p.vifIp}`);
+	if (!CTRLINK_TUN_NAME_RE.test(p.name))
+		throw new Error(`not an encoder tunnel TUN name: ${p.name}`);
+	if (!/^\d+\.\d+\.\d+\.\d+$/.test(p.vifIp))
+		throw new Error(`vifIp is not IPv4: ${p.vifIp}`);
 }
 
 /**
@@ -79,34 +79,34 @@ function assertVifSourceRoute(p: VifSourceRoute): void {
  * the same table would race the new one.
  */
 export function planVifSourceRoute(p: VifSourceRoute): Cmd[] {
-    assertVifSourceRoute(p);
-    return [
-        // Clear any previous rule for this source (table can shift).
-        ["ip", "rule", "del", "from", p.vifIp],
-        [
-            "ip",
-            "rule",
-            "add",
-            "from",
-            p.vifIp,
-            "lookup",
-            String(p.table),
-            "priority",
-            String(VIF_SOURCE_RULE_PRIORITY),
-        ],
-        // Plain `dev` route - the TUN IS the egress (no gateway on the wire).
-        ["ip", "route", "del", "default", "table", String(p.table)],
-        ["ip", "route", "add", "default", "dev", p.name, "table", String(p.table)],
-    ];
+	assertVifSourceRoute(p);
+	return [
+		// Clear any previous rule for this source (table can shift).
+		["ip", "rule", "del", "from", p.vifIp],
+		[
+			"ip",
+			"rule",
+			"add",
+			"from",
+			p.vifIp,
+			"lookup",
+			String(p.table),
+			"priority",
+			String(VIF_SOURCE_RULE_PRIORITY),
+		],
+		// Plain `dev` route - the TUN IS the egress (no gateway on the wire).
+		["ip", "route", "del", "default", "table", String(p.table)],
+		["ip", "route", "add", "default", "dev", p.name, "table", String(p.table)],
+	];
 }
 
 /** Teardown plan (best-effort; every step tolerates "not found"). */
 export function planVifSourceRouteRemoval(p: VifSourceRoute): Cmd[] {
-    assertVifSourceRoute(p);
-    return [
-        ["ip", "rule", "del", "from", p.vifIp],
-        ["ip", "route", "del", "default", "table", String(p.table)],
-    ];
+	assertVifSourceRoute(p);
+	return [
+		["ip", "rule", "del", "from", p.vifIp],
+		["ip", "route", "del", "default", "table", String(p.table)],
+	];
 }
 
 /**
@@ -114,33 +114,33 @@ export function planVifSourceRouteRemoval(p: VifSourceRoute): Cmd[] {
  * `add` throws.
  */
 export async function applyVifSourceRoute(
-    runCommand: CommandRunner,
-    p: VifSourceRoute,
+	runCommand: CommandRunner,
+	p: VifSourceRoute,
 ): Promise<void> {
-    const cmds = planVifSourceRoute(p);
-    for (let i = 0; i < cmds.length; i++) {
-        const cmd = cmds[i];
-        const isDel = cmd.slice(1).includes("del");
-        const res = await runCommand(...cmd);
-        if (res.exitCode !== 0 && !isDel) {
-            throw new Error(
-                `vif source route ${p.vifIp} step ${i} failed ` +
-                    `(${cmd.slice(1).join(" ")}): exit ${res.exitCode}`,
-            );
-        }
-    }
+	const cmds = planVifSourceRoute(p);
+	for (let i = 0; i < cmds.length; i++) {
+		const cmd = cmds[i];
+		const isDel = cmd.slice(1).includes("del");
+		const res = await runCommand(...cmd);
+		if (res.exitCode !== 0 && !isDel) {
+			throw new Error(
+				`vif source route ${p.vifIp} step ${i} failed ` +
+					`(${cmd.slice(1).join(" ")}): exit ${res.exitCode}`,
+			);
+		}
+	}
 }
 
 /** Tear a vif's source routing down. All steps best-effort (idempotent). */
 export async function removeVifSourceRoute(
-    runCommand: CommandRunner,
-    p: VifSourceRoute,
+	runCommand: CommandRunner,
+	p: VifSourceRoute,
 ): Promise<void> {
-    for (const cmd of planVifSourceRouteRemoval(p)) {
-        try {
-            await runCommand(...cmd);
-        } catch {
-            // best effort: the TUN may already be gone.
-        }
-    }
+	for (const cmd of planVifSourceRouteRemoval(p)) {
+		try {
+			await runCommand(...cmd);
+		} catch {
+			// best effort: the TUN may already be gone.
+		}
+	}
 }

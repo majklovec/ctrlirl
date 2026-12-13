@@ -16,10 +16,7 @@
 import type { Vnode, VnodeDOM } from "mithril";
 import m from "mithril";
 import type { Variable } from "../../../server/pages/overlays/overlay";
-import type {
-	ControlOption,
-	FieldType,
-} from "../components/dynamic_form";
+import type { ControlOption, FieldType } from "../components/dynamic_form";
 import { makeControl } from "../components/dynamic_form";
 import { Icon } from "../components/icons";
 import { t } from "../i18n";
@@ -167,7 +164,9 @@ export function bindField(
 					<button
 						class={copied ? "ov-bind-copy ov-copied" : "ov-bind-copy"}
 						type="button"
-						title={copied ? t("overlay.copied") : t("overlay.copy_variable_url")}
+						title={
+							copied ? t("overlay.copied") : t("overlay.copy_variable_url")
+						}
 						aria-label={t("overlay.copy_variable_url")}
 						onclick={copyUrl}
 					>
@@ -305,7 +304,9 @@ function rowFields(
 		bindField(e, f.path, fieldLabel(f), controlFor(f, sp.mutate), sp),
 	);
 	if (bound.length === 1) return bound[0];
-	return <div class={bound.length === 2 ? "ov-grid2" : "ov-grid3"}>{bound}</div>;
+	return (
+		<div class={bound.length === 2 ? "ov-grid2" : "ov-grid3"}>{bound}</div>
+	);
 }
 
 /** Render a form-shaped descriptor as an inspector form. See `FormRow` for

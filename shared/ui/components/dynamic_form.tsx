@@ -273,8 +273,7 @@ export function makeControl(c: ControlValue): m.Vnode {
 				disabled: c.disabled,
 				placeholder: c.placeholder,
 				value: (value as string) ?? "",
-				oninput: (e: Event) =>
-					write((e.target as HTMLTextAreaElement).value),
+				oninput: (e: Event) => write((e.target as HTMLTextAreaElement).value),
 			});
 		case "number":
 			return m("input", {
@@ -311,8 +310,7 @@ export function makeControl(c: ControlValue): m.Vnode {
 					name,
 					disabled: c.disabled,
 					value: (value as string) ?? "",
-					onchange: (e: Event) =>
-						write((e.target as HTMLSelectElement).value),
+					onchange: (e: Event) => write((e.target as HTMLSelectElement).value),
 				},
 				(c.options ?? []).map((opt) =>
 					"options" in opt
@@ -320,11 +318,7 @@ export function makeControl(c: ControlValue): m.Vnode {
 								"optgroup",
 								{ key: "group:" + opt.label, label: opt.label },
 								opt.options.map((o) =>
-									m(
-										"option",
-										{ key: o.value, value: o.value },
-										o.label,
-									),
+									m("option", { key: o.value, value: o.value }, o.label),
 								),
 							)
 						: m("option", { key: opt.value, value: opt.value }, opt.label),
@@ -336,8 +330,7 @@ export function makeControl(c: ControlValue): m.Vnode {
 				name,
 				disabled: c.disabled,
 				checked: Boolean(value),
-				onchange: (e: Event) =>
-					write((e.target as HTMLInputElement).checked),
+				onchange: (e: Event) => write((e.target as HTMLInputElement).checked),
 			});
 		case "color":
 			return m("input", {
@@ -348,8 +341,7 @@ export function makeControl(c: ControlValue): m.Vnode {
 				// `oninput`, not `onchange`: a color picker emits `input` while
 				// dragging — matching every element editor, so the preview
 				// updates live instead of only on palette-commit.
-				oninput: (e: Event) =>
-					write((e.target as HTMLInputElement).value),
+				oninput: (e: Event) => write((e.target as HTMLInputElement).value),
 			});
 		case "iso-datetime":
 			return m("input", {

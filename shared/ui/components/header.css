@@ -1,165 +1,165 @@
 /* Page header: brand, main nav, profile menu. */
 
 header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem 2rem;
-    padding: 0.75rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--header-bg-blur);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem 2rem;
+	padding: 0.75rem 1.25rem;
+	border-bottom: 1px solid var(--border);
+	background: var(--header-bg-blur);
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
 }
 
 /* Brand logo at the head of the page header (links home). */
 .brand {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
 }
 .brand-logo {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-    display: block;
+	width: 32px;
+	height: 32px;
+	object-fit: contain;
+	display: block;
 }
 
 header > .actions {
-    margin-left: auto;
+	margin-left: auto;
 }
 
 /* Connection status dot in front of the page title (device pages). */
 .title-dot {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    margin-right: 0.4rem;
-    background: var(--warn);
-    flex-shrink: 0;
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	margin-right: 0.4rem;
+	background: var(--warn);
+	flex-shrink: 0;
 }
 .title-dot-on {
-    background: var(--ok);
+	background: var(--ok);
 }
 .title-dot-warn {
-    background: var(--warn);
+	background: var(--warn);
 }
 
 /* Main menu in the server header (device list / dashboards). The nav spans
  * the header so its right group can sit flush against the right edge. */
 .main-nav {
-    display: flex;
-    flex: 1;
-    min-width: 0;
+	display: flex;
+	flex: 1;
+	min-width: 0;
 }
 /* The menu wrapper stretches so .nav-right can push itself to the far edge. */
 .main-nav > span {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    min-width: 0;
-    gap: 1.25rem;
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	min-width: 0;
+	gap: 1.25rem;
 }
 .main-nav .nav-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.25rem;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem;
 }
 /* Right-aligned menu group (Assets, Templates), anchored to the right edge
  * ahead of the project selector. */
 .main-nav .nav-right {
-    margin-left: auto;
+	margin-left: auto;
 }
 
 .nav-link {
-    padding: 0.5rem 0;
-    border-bottom: 2px solid transparent;
-    text-decoration: none;
-    color: var(--muted);
-    font-weight: 600;
-    transition:
-        color var(--t),
-        border-color var(--t);
+	padding: 0.5rem 0;
+	border-bottom: 2px solid transparent;
+	text-decoration: none;
+	color: var(--muted);
+	font-weight: 600;
+	transition:
+		color var(--t),
+		border-color var(--t);
 }
 
 .nav-link:hover {
-    color: var(--text);
-    border-bottom-color: var(--border-strong);
+	color: var(--text);
+	border-bottom-color: var(--border-strong);
 }
 .nav-link:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
 }
 
 .nav-link.active {
-    color: var(--text);
-    border-bottom-color: var(--accent);
+	color: var(--text);
+	border-bottom-color: var(--accent);
 }
 
 /* Keep the profile trigger in the header's top-right, separate from navigation. */
 header:has(.profile-menu) {
-    position: relative;
-    z-index: 50;
+	position: relative;
+	z-index: 50;
 }
 header:has(.profile-menu) > .actions {
-    margin-right: 3.25rem;
+	margin-right: 3.25rem;
 }
 .main-nav .profile-menu {
-    position: absolute;
-    right: 1.25rem;
-    z-index: 40;
+	position: absolute;
+	right: 1.25rem;
+	z-index: 40;
 }
 .profile-menu-trigger {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    padding: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: 50%;
-    background: var(--accent);
-    color: white;
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
+	display: grid;
+	place-items: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border: 1px solid var(--border-strong);
+	border-radius: 50%;
+	background: var(--accent);
+	color: white;
+	font: inherit;
+	font-size: 0.85rem;
+	font-weight: 700;
+	cursor: pointer;
 }
 .profile-menu-trigger:hover {
-    background: var(--accent-hover);
+	background: var(--accent-hover);
 }
 .profile-menu-trigger:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
 }
 .profile-menu-dropdown {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.5rem);
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    min-width: 10rem;
-    padding: 0.25rem 0;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-sm);
+	position: absolute;
+	right: 0;
+	top: calc(100% + 0.5rem);
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	min-width: 10rem;
+	padding: 0.25rem 0;
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	box-shadow: var(--shadow-sm);
 }
 .profile-menu-dropdown > * {
-    display: block;
-    width: 100%;
-    padding: 0.45rem 0.9rem;
-    font: inherit;
-    text-align: left;
-    color: var(--text);
-    background: none;
-    border: 0;
-    cursor: pointer;
-    text-decoration: none;
+	display: block;
+	width: 100%;
+	padding: 0.45rem 0.9rem;
+	font: inherit;
+	text-align: left;
+	color: var(--text);
+	background: none;
+	border: 0;
+	cursor: pointer;
+	text-decoration: none;
 }
 .profile-menu-dropdown > *:hover,
 .profile-menu-dropdown > *:focus-visible {
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
-    outline: none;
+	background: color-mix(in srgb, var(--bg) 55%, transparent);
+	outline: none;
 }

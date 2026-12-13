@@ -19,74 +19,70 @@ import { registerLogWording } from "../log_messages";
 import type { DeviceSummary, Status } from "../contracts/wire";
 import { type DeviceCard, setFrontendEventSink } from "./device/store";
 import type {
-    DeviceSummaryColumn,
-    FrontendModule,
-    FrontendRegistration,
+	DeviceSummaryColumn,
+	FrontendModule,
+	FrontendRegistration,
 } from "../contracts/frontend_module";
 
 const isRegistration = (mod: unknown): mod is FrontendRegistration =>
-    typeof mod === "object" &&
-    mod !== null &&
-    typeof (mod as FrontendRegistration).id === "string" &&
-    typeof (mod as FrontendRegistration).kind === "string";
+	typeof mod === "object" &&
+	mod !== null &&
+	typeof (mod as FrontendRegistration).id === "string" &&
+	typeof (mod as FrontendRegistration).kind === "string";
 
 // The manifest default-exports each module's default export, which is a single
 // registration or an array of them (a module can register a device-card plus one
 // or more dashboard widgets); flatten to one registration per entry.
 export function collectFrontendRegistrations(
-    manifest: readonly unknown[],
+	manifest: readonly unknown[],
 ): FrontendRegistration[] {
-    const registrations = manifest.flat().filter(isRegistration);
-    for (const reg of registrations) if (reg.log) registerLogWording(reg.log);
-    return registrations;
+	const registrations = manifest.flat().filter(isRegistration);
+	for (const reg of registrations) if (reg.log) registerLogWording(reg.log);
+	return registrations;
 }
 
 export const FRONTS = collectFrontendRegistrations(MANIFEST);
 
 export const FRONTEND_MODULES: FrontendModule[] = FRONTS.filter(
-    (mod): mod is FrontendModule => mod.kind === "device-card",
+	(mod): mod is FrontendModule => mod.kind === "device-card",
 );
 
 export function frontendModulesForStatus(status: Status): FrontendModule[] {
-    return FRONTEND_MODULES.filter((mod) => mod.available?.(status) ?? true);
+	return FRONTEND_MODULES.filter((mod) => mod.available?.(status) ?? true);
 }
 
 export function deviceSummaryColumnsFor(
-    device: DeviceSummary,
+	device: DeviceSummary,
 ): DeviceSummaryColumn[] {
-    const columns = new Map<string, DeviceSummaryColumn>();
-    for (const module of FRONTEND_MODULES)
-        for (const column of module.deviceSummaryColumns ?? [])
-            if (column.available(device) && !columns.has(column.id))
-                columns.set(column.id, column);
-    return [...columns.values()].sort(
-        (left, right) => left.order - right.order,
-    );
+	const columns = new Map<string, DeviceSummaryColumn>();
+	for (const module of FRONTEND_MODULES)
+		for (const column of module.deviceSummaryColumns ?? [])
+			if (column.available(device) && !columns.has(column.id))
+				columns.set(column.id, column);
+	return [...columns.values()].sort((left, right) => left.order - right.order);
 }
 
 export function deviceSummaryColumnDefinitions(): DeviceSummaryColumn[] {
-    const columns = new Map<string, DeviceSummaryColumn>();
-    for (const module of FRONTEND_MODULES)
-        for (const column of module.deviceSummaryColumns ?? [])
-            if (!columns.has(column.id)) columns.set(column.id, column);
-    return [...columns.values()].sort(
-        (left, right) => left.order - right.order,
-    );
+	const columns = new Map<string, DeviceSummaryColumn>();
+	for (const module of FRONTEND_MODULES)
+		for (const column of module.deviceSummaryColumns ?? [])
+			if (!columns.has(column.id)) columns.set(column.id, column);
+	return [...columns.values()].sort((left, right) => left.order - right.order);
 }
 
 export function moduleCards(status: Status): m.Vnode[] {
-    return frontendModulesForStatus(status)
-        .sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
-        .map((mod) => mod.component(status));
+	return frontendModulesForStatus(status)
+		.sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
+		.map((mod) => mod.component(status));
 }
 
 // Dispatch a pushed event to every frontend module that handles it.
 export function dispatchFrontendEvent(
-    event: string,
-    data: unknown,
-    host?: DeviceCard,
+	event: string,
+	data: unknown,
+	host?: DeviceCard,
 ): void {
-    for (const mod of FRONTEND_MODULES) mod.handleEvent?.(event, data, host);
+	for (const mod of FRONTEND_MODULES) mod.handleEvent?.(event, data, host);
 }
 
 // Register this dispatcher with the device store. The store is imported from

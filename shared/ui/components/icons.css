@@ -2,70 +2,70 @@
 
 /* Device type icons */
 .role {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	white-space: nowrap;
 }
 /* Role pictograms are <img> assets (client/roles/<id>/icon.svg, sized to
    1em to track text); the stroke rules still size inline <OutlineIcon>
    usages of the same class (e.g. the encoder module card). */
 .role-icon {
-    height: 1em;
-    /* Icons render at a fixed square size (width follows from the viewBox);
+	height: 1em;
+	/* Icons render at a fixed square size (width follows from the viewBox);
      * as grid/flex items they would otherwise shrink to content. */
-    width: 1em;
-    flex: none;
-    /* Inline SVGs sit on the text baseline, which knocks them off-centre
+	width: 1em;
+	flex: none;
+	/* Inline SVGs sit on the text baseline, which knocks them off-centre
      * next to text and inside buttons; middle alignment keeps the glyph
      * centred on the vertical axis wherever the icon is placed. */
-    vertical-align: middle;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+	vertical-align: middle;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 .role .role-icon + .role-icon {
-    margin-left: -0.1rem;
+	margin-left: -0.1rem;
 }
 th .role-icon {
-    vertical-align: -0.2em;
+	vertical-align: -0.2em;
 }
 
 /* Device list: the dot wears the device's header color and beats like a
    heartbeat while its websocket link is up; offline it goes dim and still */
 .device-dot {
-    display: inline-block;
-    width: 0.55rem;
-    height: 0.55rem;
-    margin-right: 0.45rem;
-    vertical-align: 0.05rem;
-    border-radius: 50%;
-    background: var(--muted);
-    opacity: 0.55;
-    box-shadow: 0 0 8px currentColor;
+	display: inline-block;
+	width: 0.55rem;
+	height: 0.55rem;
+	margin-right: 0.45rem;
+	vertical-align: 0.05rem;
+	border-radius: 50%;
+	background: var(--muted);
+	opacity: 0.55;
+	box-shadow: 0 0 8px currentColor;
 }
 .device-dot.online {
-    opacity: 1;
-    animation: heartbeat 1.4s ease-in-out infinite;
+	opacity: 1;
+	animation: heartbeat 1.4s ease-in-out infinite;
 }
 
 @keyframes heartbeat {
-    0%,
-    100% {
-        transform: scale(0.8);
-        opacity: 0.7;
-    }
-    15% {
-        transform: scale(1.15);
-        opacity: 1;
-    }
-    30% {
-        transform: scale(0.9);
-    }
-    45% {
-        transform: scale(1.05);
-        opacity: 0.95;
-    }
+	0%,
+	100% {
+		transform: scale(0.8);
+		opacity: 0.7;
+	}
+	15% {
+		transform: scale(1.15);
+		opacity: 1;
+	}
+	30% {
+		transform: scale(0.9);
+	}
+	45% {
+		transform: scale(1.05);
+		opacity: 0.95;
+	}
 }

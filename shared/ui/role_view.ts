@@ -10,15 +10,18 @@ import { roleServesModule } from "../roles";
 /** Whether the live `role` runs `moduleId` per the role's own module list
  * (false for an unknown/legacy role). Accepts a raw `string` so dashboard
  * widgets (which read `DeviceSummary.role`) can gate without a cast. */
-export const roleServes = (role: string | undefined, moduleId: string): boolean =>
-    role !== undefined &&
-    roleServesModule(ROLES as readonly RoleDefinition[], role as Role, moduleId);
+export const roleServes = (
+	role: string | undefined,
+	moduleId: string,
+): boolean =>
+	role !== undefined &&
+	roleServesModule(ROLES as readonly RoleDefinition[], role as Role, moduleId);
 
 /** Like `roleServes`, but also offers the module when the device reports no
  * role (legacy/unknown) — preserves the pre-inversion
  * `device.role === "X" || device.role === undefined` gating on dashboard
  * widgets and summary columns. */
 export const roleServesOrLegacy = (
-    role: string | undefined,
-    moduleId: string,
+	role: string | undefined,
+	moduleId: string,
 ): boolean => role === undefined || roleServes(role, moduleId);

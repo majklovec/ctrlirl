@@ -2,48 +2,48 @@
 
 /* Titled groups of related fields: each takes a full row of the flex-wrapped form */
 fieldset.group {
-    flex-basis: 100%;
-    min-inline-size: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    align-items: end;
-    margin: 0;
-    padding: 0.75rem 0 0;
-    border: none;
-    border-top: 1px solid var(--border);
+	flex-basis: 100%;
+	min-inline-size: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	align-items: end;
+	margin: 0;
+	padding: 0.75rem 0 0;
+	border: none;
+	border-top: 1px solid var(--border);
 }
 /* Floated, the legend leaves the border and becomes a full-width row of the flex content */
 fieldset.group > legend {
-    float: left;
-    inline-size: 100%;
-    padding: 0;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text);
+	float: left;
+	inline-size: 100%;
+	padding: 0;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--text);
 }
 /* Inside widget cards, each field takes a flex share of the row, so controls
    stretch with the cell width instead of keeping the ~170px native input size.
    Checkbox/color keep their fixed sizes. */
 .dash-widget form > label,
 .dash-widget fieldset.group > label {
-    flex: 1 1 12rem;
-    min-inline-size: 0;
+	flex: 1 1 12rem;
+	min-inline-size: 0;
 }
 .dash-widget form > label > input:not([type="color"]):not([type="checkbox"]),
 .dash-widget form > label > select,
 .dash-widget form > label > textarea,
 .dash-widget
-    fieldset.group
-    > label
-    > input:not([type="color"]):not([type="checkbox"]),
+	fieldset.group
+	> label
+	> input:not([type="color"]):not([type="checkbox"]),
 .dash-widget fieldset.group > label > select,
 .dash-widget fieldset.group > label > textarea {
-    width: 100%;
+	width: 100%;
 }
 
 td.num {
-    font-variant-numeric: tabular-nums;
+	font-variant-numeric: tabular-nums;
 }

@@ -289,8 +289,7 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 				if (!pkt) return;
 				const ts = Date.now();
 				s.send(pkt, udpPort, MDNS_ADDR, (e) => {
-					if (e && !stopped)
-						log.warn(`advertise send failed: ${e.message}`);
+					if (e && !stopped) log.warn(`advertise send failed: ${e.message}`);
 				});
 				opts.onAdvertise?.(ts);
 			};
@@ -298,9 +297,7 @@ export function startMdnsAdvertiser(opts: MdnsAdvertiserOptions): () => void {
 			// No `unref`: Bun's `Timeout.unref()` clears the timer, which would
 			// silently stop the refresh (the record would expire).
 			timer = setInterval(tick, MDNS_REFRESH_MS);
-			log.info(
-				`advertising ${instanceName} every ${MDNS_REFRESH_MS}ms`,
-			);
+			log.info(`advertising ${instanceName} every ${MDNS_REFRESH_MS}ms`);
 		});
 		socket = s;
 	} catch (e) {
@@ -356,8 +353,7 @@ export function startMdnsBrowser(opts: MdnsBrowserOptions): () => void {
 	try {
 		const s = dgram.createSocket({ type: "udp4", reuseAddr: true });
 		s.on("error", (e) => {
-			if (!stopped)
-				log.warn(`browser socket error: ${e.message}`);
+			if (!stopped) log.warn(`browser socket error: ${e.message}`);
 			stop();
 		});
 		s.on("message", (msg) => {
@@ -398,8 +394,7 @@ export function startMdnsBrowser(opts: MdnsBrowserOptions): () => void {
 			if (stopped) return;
 			const tick = (): void => {
 				s.send(buildPtrQuery(opts.service), udpPort, MDNS_ADDR, (e) => {
-					if (e && !stopped)
-						log.warn(`query send failed: ${e.message}`);
+					if (e && !stopped) log.warn(`query send failed: ${e.message}`);
 				});
 			};
 			tick();

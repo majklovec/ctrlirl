@@ -18,31 +18,31 @@ import serviceWorker from "./assets/pwa/sw.js" with { type: "file" };
 import { notFound } from "./http";
 
 const ICONS: Record<string, string> = {
-    "icon-192.png": icon192,
-    "icon-512.png": icon512,
+	"icon-192.png": icon192,
+	"icon-512.png": icon512,
 };
 
 const serve = (path: string, contentType: string, cacheControl: string) =>
-    new Response(Bun.file(path), {
-        headers: { "content-type": contentType, "cache-control": cacheControl },
-    });
+	new Response(Bun.file(path), {
+		headers: { "content-type": contentType, "cache-control": cacheControl },
+	});
 
 export function pwaRoutes() {
-    return (
-        new Elysia({ name: "pwa" })
-            // `no-cache` so the browser revalidates the worker on every registration check.
-            .get("/sw.js", () =>
-                serve(
-                    serviceWorker,
-                    "application/javascript; charset=utf-8",
-                    "no-cache",
-                ),
-            )
-            .get("/icons/:name", ({ params }) => {
-                const path = ICONS[params.name];
-                return path
-                    ? serve(path, "image/png", "public, max-age=86400")
-                    : notFound();
-            })
-    );
+	return (
+		new Elysia({ name: "pwa" })
+			// `no-cache` so the browser revalidates the worker on every registration check.
+			.get("/sw.js", () =>
+				serve(
+					serviceWorker,
+					"application/javascript; charset=utf-8",
+					"no-cache",
+				),
+			)
+			.get("/icons/:name", ({ params }) => {
+				const path = ICONS[params.name];
+				return path
+					? serve(path, "image/png", "public, max-age=86400")
+					: notFound();
+			})
+	);
 }

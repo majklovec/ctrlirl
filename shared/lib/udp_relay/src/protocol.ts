@@ -39,14 +39,14 @@ export const KEEPALIVE_FRAME_LEN = 9;
  * at offset {@link DATA_HEADER_LEN}. No allocation, no per-byte address math.
  */
 export function writeDataHeader(buf: Uint8Array, vifU32: number): void {
-    buf[0] = DATA_FRAME_TYPE;
-    buf[1] = 0;
-    buf[2] = 0;
-    buf[3] = 0;
-    buf[4] = (vifU32 >>> 24) & 0xff;
-    buf[5] = (vifU32 >>> 16) & 0xff;
-    buf[6] = (vifU32 >>> 8) & 0xff;
-    buf[7] = vifU32 & 0xff;
+	buf[0] = DATA_FRAME_TYPE;
+	buf[1] = 0;
+	buf[2] = 0;
+	buf[3] = 0;
+	buf[4] = (vifU32 >>> 24) & 0xff;
+	buf[5] = (vifU32 >>> 16) & 0xff;
+	buf[6] = (vifU32 >>> 8) & 0xff;
+	buf[7] = vifU32 & 0xff;
 }
 
 /**
@@ -55,11 +55,11 @@ export function writeDataHeader(buf: Uint8Array, vifU32: number): void {
  * dropped). Direct byte indexing - this is the hot path.
  */
 export function sniffFrameKind(buf: Uint8Array): "data" | "keepalive" | null {
-    if (buf.length < 1) return null;
-    const t = buf[0];
-    if (t === DATA_FRAME_TYPE) return "data";
-    if (t === KEEPALIVE_FRAME_TYPE) return "keepalive";
-    return null;
+	if (buf.length < 1) return null;
+	const t = buf[0];
+	if (t === DATA_FRAME_TYPE) return "data";
+	if (t === KEEPALIVE_FRAME_TYPE) return "keepalive";
+	return null;
 }
 
 /**
@@ -71,26 +71,26 @@ export function sniffFrameKind(buf: Uint8Array): "data" | "keepalive" | null {
  * (e.g. `10.0.0.2`)
  */
 export function encodeDataFrame(
-    ipPacket: Uint8Array,
-    vifIp: string,
+	ipPacket: Uint8Array,
+	vifIp: string,
 ): Uint8Array {
-    const out = new Uint8Array(DATA_HEADER_LEN + ipPacket.length);
-    writeDataHeader(out, ipToU32(vifIp));
-    out.set(ipPacket, DATA_HEADER_LEN);
-    return out;
+	const out = new Uint8Array(DATA_HEADER_LEN + ipPacket.length);
+	writeDataHeader(out, ipToU32(vifIp));
+	out.set(ipPacket, DATA_HEADER_LEN);
+	return out;
 }
 
 /** Encode the wall-clock timestamp (ms since epoch) as a keepalive frame. */
 export function encodeKeepaliveFrame(timestampMs: number): Uint8Array {
-    const out = new Uint8Array(KEEPALIVE_FRAME_LEN);
-    out[0] = KEEPALIVE_FRAME_TYPE;
-    // 8-byte big-endian unsigned timestamp.
-    let value = BigInt(Math.max(0, Math.floor(timestampMs)));
-    for (let i = 8; i >= 1; i--) {
-        out[i] = Number(value & 0xffn);
-        value >>= 8n;
-    }
-    return out;
+	const out = new Uint8Array(KEEPALIVE_FRAME_LEN);
+	out[0] = KEEPALIVE_FRAME_TYPE;
+	// 8-byte big-endian unsigned timestamp.
+	let value = BigInt(Math.max(0, Math.floor(timestampMs)));
+	for (let i = 8; i >= 1; i--) {
+		out[i] = Number(value & 0xffn);
+		value >>= 8n;
+	}
+	return out;
 }
 
 /**
@@ -99,27 +99,27 @@ export function encodeKeepaliveFrame(timestampMs: number): Uint8Array {
  * `{ type: "malformed" }` result.
  */
 export function decodeFrame(
-    buf: Uint8Array,
-    maxPayload?: number,
+	buf: Uint8Array,
+	maxPayload?: number,
 ): DecodedFrame {
-    if (buf.length < 1) return { type: "malformed", reason: "empty" };
-    const type = buf[0];
-    if (type === DATA_FRAME_TYPE) {
-        if (buf.length < DATA_HEADER_LEN)
-            return { type: "malformed", reason: "truncated data header" };
-        const vifIp = bytesToIp([buf[4], buf[5], buf[6], buf[7]]);
-        const payload = buf.subarray(DATA_HEADER_LEN);
-        if (maxPayload !== undefined && payload.length > maxPayload)
-            return { type: "malformed", reason: "payload too large" };
-        // Copy so the caller owns the buffer (the frame is often a scratch view).
-        return { type: "data", vifIp, payload: payload.slice() };
-    }
-    if (type === KEEPALIVE_FRAME_TYPE) {
-        if (buf.length < KEEPALIVE_FRAME_LEN)
-            return { type: "malformed", reason: "truncated keepalive" };
-        let value = 0n;
-        for (let i = 1; i <= 8; i++) value = (value << 8n) | BigInt(buf[i]);
-        return { type: "keepalive", timestampMs: Number(value) };
-    }
-    return { type: "malformed", reason: `unknown type 0x${type.toString(16)}` };
+	if (buf.length < 1) return { type: "malformed", reason: "empty" };
+	const type = buf[0];
+	if (type === DATA_FRAME_TYPE) {
+		if (buf.length < DATA_HEADER_LEN)
+			return { type: "malformed", reason: "truncated data header" };
+		const vifIp = bytesToIp([buf[4], buf[5], buf[6], buf[7]]);
+		const payload = buf.subarray(DATA_HEADER_LEN);
+		if (maxPayload !== undefined && payload.length > maxPayload)
+			return { type: "malformed", reason: "payload too large" };
+		// Copy so the caller owns the buffer (the frame is often a scratch view).
+		return { type: "data", vifIp, payload: payload.slice() };
+	}
+	if (type === KEEPALIVE_FRAME_TYPE) {
+		if (buf.length < KEEPALIVE_FRAME_LEN)
+			return { type: "malformed", reason: "truncated keepalive" };
+		let value = 0n;
+		for (let i = 1; i <= 8; i++) value = (value << 8n) | BigInt(buf[i]);
+		return { type: "keepalive", timestampMs: Number(value) };
+	}
+	return { type: "malformed", reason: `unknown type 0x${type.toString(16)}` };
 }

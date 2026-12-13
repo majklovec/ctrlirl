@@ -108,9 +108,7 @@ export function definitionSpecs(
 
 /** The `<platform>:<channel>` specs of a channel-definition list (empty
  * handles produce no spec). */
-export function channelSpecsOf(
-	defs: readonly ChannelDefinition[],
-): string[] {
+export function channelSpecsOf(defs: readonly ChannelDefinition[]): string[] {
 	const out: string[] = [];
 	for (const def of defs) {
 		const spec = channelSpecFor(def.platform, def.channel);

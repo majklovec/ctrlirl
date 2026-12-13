@@ -18,8 +18,6 @@ export function fetchPlatformStats(
 		case "youtube":
 			return fetchYoutubeStats(channel);
 		default:
-			throw new Error(
-				`Unsupported stats platform: ${String(platform)}`,
-			);
+			throw new Error(`Unsupported stats platform: ${String(platform)}`);
 	}
 }

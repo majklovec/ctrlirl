@@ -1,95 +1,95 @@
 /* Event log list. */
 
 #log {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.85rem;
-    max-height: 240px;
-    overflow: auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.85rem;
+	max-height: 240px;
+	overflow: auto;
 }
 #log li {
-    --level: var(--muted);
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.35rem 0.55rem;
-    border-left: 3px solid var(--level);
-    border-radius: var(--radius-xs);
+	--level: var(--muted);
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.35rem 0.55rem;
+	border-left: 3px solid var(--level);
+	border-radius: var(--radius-xs);
 }
 #log li + li {
-    margin-top: 2px;
+	margin-top: 2px;
 }
 #log li.log-info {
-    --level: var(--accent);
+	--level: var(--accent);
 }
 #log li.log-warn {
-    --level: var(--warn);
-    background: color-mix(in srgb, var(--warn) 8%, transparent);
+	--level: var(--warn);
+	background: color-mix(in srgb, var(--warn) 8%, transparent);
 }
 #log li.log-error {
-    --level: var(--bad);
-    background: color-mix(in srgb, var(--bad) 10%, transparent);
+	--level: var(--bad);
+	background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 #log .log-icon {
-    color: var(--level);
-    align-self: center;
+	color: var(--level);
+	align-self: center;
 }
 #log time {
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 #log .log-level {
-    color: var(--level);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    min-width: 3.5rem;
+	color: var(--level);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	min-width: 3.5rem;
 }
 #log .log-section {
-    color: var(--muted);
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-    min-width: 4.5rem;
+	color: var(--muted);
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
+	min-width: 4.5rem;
 }
 #log .log-message {
-    flex: 1;
-    overflow-wrap: anywhere;
+	flex: 1;
+	overflow-wrap: anywhere;
 }
 #log li.log-error .log-message {
-    color: color-mix(in srgb, var(--bad) 70%, var(--text));
+	color: color-mix(in srgb, var(--bad) 70%, var(--text));
 }
 #log .log-count:not(:empty) {
-    color: var(--muted);
-    font-size: 0.75rem;
-    white-space: nowrap;
+	color: var(--muted);
+	font-size: 0.75rem;
+	white-space: nowrap;
 }
 
 .log-card .log-clear {
-    width: 1.75rem;
-    height: 1.75rem;
+	width: 1.75rem;
+	height: 1.75rem;
 }
 .log-card .log-clear.dash-delete {
-    color: var(--bad);
+	color: var(--bad);
 }
 .log-card .log-clear.dash-delete:hover {
-    border-color: var(--bad);
-    background: color-mix(in srgb, var(--bad) 10%, transparent);
+	border-color: var(--bad);
+	background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
 .log-card .log-clear:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
+	cursor: not-allowed;
+	opacity: 0.45;
 }
 
 a.device {
-    color: var(--accent);
-    text-decoration: none;
-    font-weight: 600;
-    transition: color var(--t);
+	color: var(--accent);
+	text-decoration: none;
+	font-weight: 600;
+	transition: color var(--t);
 }
 a.device:hover {
-    text-decoration: underline;
-    color: var(--accent-hover);
+	text-decoration: underline;
+	color: var(--accent-hover);
 }
