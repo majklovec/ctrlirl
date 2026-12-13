@@ -8,8 +8,9 @@
  *   Folder  { id, parentId, name, createdAt, hasChildren, fileCount }
  *   AssetFile { id, folderId, name, size, mimeType, createdAt, updatedAt }
  */
-import type { IconName } from "@ui/components/icons";
+
 import { ApiError, apiJson, isUnauthorized } from "@ui/api_client";
+import type { IconName } from "@ui/components/icons";
 import { t } from "@ui/i18n";
 import m from "mithril";
 
