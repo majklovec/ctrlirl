@@ -13,6 +13,7 @@ import {
 } from "@ui/components/";
 import { confirmDialog } from "@ui/components/confirm";
 import { Icon } from "@ui/components/icons";
+import { RenameInput } from "@ui/components/rename_input";
 import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -94,33 +95,24 @@ export function listToolbar(): m.Vnode {
 	);
 }
 
-/** Inline rename control for an overlay row (Enter / blur commit, Escape
- * cancels). */
+function stopRenaming(): void {
+	state.renamingOverlayId = null;
+	m.redraw();
+}
+
+/** Inline rename control for an overlay row. Leaving the field saves — and
+ * so does Escape, where the browser fires `blur` for the removed field. */
 function renameInput(overlayId: string): m.Vnode {
 	return (
-		<input
+		<RenameInput
 			class="ov-rename"
-			value={state.renameValue}
-			oninput={(ev: Event) =>
-				(state.renameValue = (ev.target as HTMLInputElement).value)
-			}
-			onkeydown={(ev: KeyboardEvent) => {
-				if (ev.key === "Enter") (ev.target as HTMLInputElement).blur();
-				if (ev.key === "Escape") {
-					state.renamingOverlayId = null;
-					m.redraw();
-				}
-			}}
-			onblur={() => {
+			target={state}
+			prop="renameValue"
+			onCommit={() => {
 				void renameOverlay(overlayId, state.renameValue);
-				state.renamingOverlayId = null;
-				m.redraw();
+				stopRenaming();
 			}}
-			oncreate={(v) => {
-				const el = v.dom as HTMLInputElement;
-				el.focus();
-				el.select();
-			}}
+			onCancel={stopRenaming}
 		/>
 	);
 }

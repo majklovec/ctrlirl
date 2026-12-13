@@ -3,6 +3,7 @@
  * bound controls (`Input` / `Select` / `Checkbox` write straight into a state
  * object). */
 import m from "mithril";
+import { inputChecked, inputValue } from "../dom";
 import type { MithrilJSXComponent } from "../jsx";
 import type { Child } from "../util";
 
@@ -145,7 +146,7 @@ export const Input = {
 				{...rest}
 				value={state[prop] as string}
 				oninput={(e: Event) => {
-					const value = (e.target as HTMLInputElement).value;
+					const value = inputValue(e);
 					state[prop] = value;
 					onChange?.(value);
 				}}
@@ -166,7 +167,7 @@ export const Select = {
 				{...rest}
 				value={state[prop] as string}
 				onchange={(e: Event) => {
-					const value = (e.target as HTMLSelectElement).value;
+					const value = inputValue(e);
 					state[prop] = value;
 					onChange?.(value);
 				}}
@@ -190,7 +191,7 @@ export const Checkbox = {
 				{...rest}
 				checked={state[prop] as boolean}
 				onchange={(e: Event) => {
-					const checked = (e.target as HTMLInputElement).checked;
+					const checked = inputChecked(e);
 					state[prop] = checked;
 					onChange?.(checked);
 				}}

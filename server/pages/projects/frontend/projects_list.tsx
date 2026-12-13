@@ -24,6 +24,7 @@ import {
 	Toolbar,
 } from "@ui/components/";
 import { Icon } from "@ui/components/icons";
+import { RenameInput } from "@ui/components/rename_input";
 import { i18nReady, t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -103,38 +104,28 @@ function renameProject(id: string, rawName: string): void {
 		.catch(() => {});
 }
 
+function stopRenaming(): void {
+	state.renamingProjectId = null;
+	render();
+}
+
 /** The inline name input shown in the row of the project being renamed.
  * Enter commits (by blurring), Escape cancels, blur commits. */
 function projectRenameInput(projectId: string): m.Vnode {
 	return (
-		<input
+		<RenameInput
 			class="proj-rename"
-			value={state.renameValue}
-			oninput={(ev: Event) => {
-				state.renameValue = (ev.target as HTMLInputElement).value;
-			}}
-			onkeydown={(ev: KeyboardEvent) => {
-				if (ev.key === "Enter") {
-					(ev.target as HTMLInputElement).blur();
-				} else if (ev.key === "Escape") {
-					state.renamingProjectId = null;
-					render();
-				}
-			}}
-			onblur={() => {
+			target={state}
+			prop="renameValue"
+			onCommit={() => {
 				// Guard the Escape→blur race: if Escape already closed the
 				// row, removing the input fires this blur and we must not
 				// commit.
 				if (state.renamingProjectId !== projectId) return;
 				void renameProject(projectId, state.renameValue);
-				state.renamingProjectId = null;
-				render();
+				stopRenaming();
 			}}
-			oncreate={(v) => {
-				const el = v.dom as HTMLInputElement;
-				el.focus();
-				el.select();
-			}}
+			onCancel={stopRenaming}
 		/>
 	);
 }

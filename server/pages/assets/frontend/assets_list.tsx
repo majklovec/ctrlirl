@@ -24,6 +24,7 @@ import {
 import { ServerNav } from "../../../shell/nav";
 import { confirmDialog } from "@ui/components/confirm";
 import { Icon } from "@ui/components/icons";
+import { RenameInput } from "@ui/components/rename_input";
 import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -355,32 +356,24 @@ function folderTree(): m.Vnode {
  *  File list
  * ------------------------------------------------------------------ */
 
-/** Inline rename of a file row (Enter / blur commits, Escape cancels). */
+function stopRenamingFile(): void {
+	state.renamingFileId = null;
+	m.redraw();
+}
+
+/** Inline rename of a file row. Leaving the field saves — and so does
+ * Escape, where the browser fires `blur` for the removed field. */
 function renameFileInput(file: AssetFile): m.Vnode {
 	return (
-		<input
+		<RenameInput
 			class="ov-rename"
-			value={state.renameValue}
-			oninput={(ev: Event) =>
-				(state.renameValue = (ev.target as HTMLInputElement).value)
-			}
-			onkeydown={(ev: KeyboardEvent) => {
-				if (ev.key === "Enter") (ev.target as HTMLInputElement).blur();
-				if (ev.key === "Escape") {
-					state.renamingFileId = null;
-					m.redraw();
-				}
-			}}
-			onblur={() => {
+			target={state}
+			prop="renameValue"
+			onCommit={() => {
 				void renameFile(file, state.renameValue);
-				state.renamingFileId = null;
-				m.redraw();
+				stopRenamingFile();
 			}}
-			oncreate={(v) => {
-				const el = v.dom as HTMLInputElement;
-				el.focus();
-				el.select();
-			}}
+			onCancel={stopRenamingFile}
 		/>
 	);
 }

@@ -19,6 +19,7 @@ import {
 import { ServerNav } from "../../../shell/nav";
 import { confirmDialog } from "@ui/components/confirm";
 import { Icon } from "@ui/components/icons";
+import { RenameInput } from "@ui/components/rename_input";
 import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
@@ -130,36 +131,28 @@ function renameDashboard(d: ServerDashboard, rawName: string): void {
 		});
 }
 
+function stopRenaming(): void {
+	state.renamingDashboardId = null;
+	m.redraw();
+}
+
 /** Inline rename control for a dashboard row (Enter / blur commit, Escape
- * cancels). */
+ * cancels: by then no row is being renamed, so the blur that follows the
+ * field's removal finds nothing to save). */
 function dashRenameInput() {
 	return (
-		<input
+		<RenameInput
 			class="dash-rename"
-			value={state.renameValue}
-			oninput={(ev: Event) =>
-				(state.renameValue = (ev.target as HTMLInputElement).value)
-			}
-			onkeydown={(ev: KeyboardEvent) => {
-				if (ev.key === "Enter") (ev.target as HTMLInputElement).blur();
-				if (ev.key === "Escape") {
-					state.renamingDashboardId = null;
-					m.redraw();
-				}
-			}}
-			onblur={() => {
+			target={state}
+			prop="renameValue"
+			onCommit={() => {
 				const d = state.dashboards.find(
 					(x) => x.id === state.renamingDashboardId,
 				);
 				if (d) void renameDashboard(d, state.renameValue);
-				state.renamingDashboardId = null;
-				m.redraw();
+				stopRenaming();
 			}}
-			oncreate={(v) => {
-				const el = v.dom as HTMLInputElement;
-				el.focus();
-				el.select();
-			}}
+			onCancel={stopRenaming}
 		/>
 	);
 }

@@ -16,6 +16,7 @@ shared/ui/
 │   ├── button.tsx        Button, Actions, IconButton, IconLink
 │   ├── form.tsx          Form, Field, NumberField, CheckField, FieldGroup, Break,
 │   │                     Options, bound Input / Select / Checkbox, numberAttrs
+│   ├── rename_input.tsx  RenameInput (inline rename of a list row)
 │   ├── data.tsx          DefinitionList, WidgetTable
 │   ├── table.tsx         Table, RowActions (entity lists)
 │   ├── toolbar.tsx       Toolbar (labelled control row)
@@ -27,6 +28,7 @@ shared/ui/
 │   └── role_tag.tsx      RoleTag (pictogram owned by the role: client/roles/<id>/icon.svg)
 ├── overlay/              overlay element SDK (element contract, fields, tokens, asset picker)
 ├── api_client.ts         apiJson / apiTry / ApiError — the only way to call /api
+├── dom.ts                inputValue / inputChecked (the control an event came from), focusAndSelect
 ├── i18n.tsx              t(), LanguageSelect, i18nReady
 ├── module_registry.ts    the frontend module registry (manifest-fed) + role icons & setup steps
 ├── role_view.ts          roleServes / roleServesOrLegacy — a module's role gate (generated/roles)
@@ -78,6 +80,7 @@ provides.
 | `Actions` | a row of buttons |
 | `Form`, `Field`, `NumberField`, `CheckField`, `FieldGroup`, `Break`, `Options` | form layout |
 | `Input`, `Select`, `Checkbox` | controls bound to `target[prop]` |
+| `RenameInput` | the field a list row becomes while renamed: bound to `target[prop]`, `onCommit` (Enter, leaving the field), `onCancel` (Escape). Imported from `@ui/components/rename_input`, so only the pages that rename carry it |
 | `DefinitionList`, `WidgetTable` | compact read-only data |
 | `Table`, `RowActions` | entity lists: `columns`, rows as children, actions cell |
 | `Toolbar` | labelled control row (`label`) |
