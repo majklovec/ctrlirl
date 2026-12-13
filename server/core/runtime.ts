@@ -28,7 +28,7 @@ export interface Socket {
 	close(code?: number, reason?: string): void;
 	subscribe(topic: string): void;
 }
-export type Publish = (topic: string, message: string) => void;
+export type { Publish } from "./contracts";
 
 export const viewersTopic = (id: string) => `viewers:${id}`;
 export const dashboardsTopic = (user: string) => `dashboards:${user}`;

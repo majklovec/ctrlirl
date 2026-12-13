@@ -9,25 +9,13 @@
  * core/app.ts (the app is built after the services, the page routes are
  * mounted after both) — so a page always publishes onto the live server.
  */
-import type { AppDatabase } from "./db";
 import { createAuth } from "./auth/auth";
 import { createFrontend } from "../../shared/frontend";
-import type {
-	Auth,
-	CapabilityRegistry,
-	Frontend,
-	Publish,
-	ServerConfig,
-} from "./contracts";
+import type { PageServices, ServerConfig } from "./contracts";
 import { createCapabilities } from "./registry";
 
-export interface Services {
-	db: AppDatabase | null;
-	auth: Auth;
-	publish: Publish;
-	config: ServerConfig;
-	frontend: Frontend;
-	capabilities: CapabilityRegistry;
+/** What the pages receive, plus the handle the core uses to attach the live app. */
+export interface Services extends PageServices {
 	/** Bind the publish handle to a live Elysia app (core/app.ts does this). */
 	bindPublish(target: { publish(topic: string, message: string): void }): void;
 }

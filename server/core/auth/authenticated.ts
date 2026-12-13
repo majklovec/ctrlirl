@@ -1,6 +1,4 @@
-import type { createAuth } from "./auth";
-
-type Auth = Awaited<ReturnType<typeof createAuth>>;
+import type { Auth } from "../contracts";
 
 export function unauthenticatedResponse(
 	auth: Auth,

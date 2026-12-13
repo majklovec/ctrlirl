@@ -47,19 +47,20 @@
  */
 import { Elysia } from "elysia";
 import { APP_VERSION } from "../../../../shared/app_version";
-import type { createFrontend } from "../../../../shared/frontend";
 import { upgradeRequired } from "../../../../shared/http";
 import { socketMessage } from "../../../../shared/socket_message";
 import { isPlainObject } from "../../../../shared/util";
 import { apiGuard, notFound } from "../../../core/api";
 import { authenticatedHandler } from "../../../core/auth/authenticated";
-import type { PageServices, ProjectAccess } from "../../../core/contracts";
+import type {
+	Frontend,
+	PageServices,
+	ProjectAccess,
+} from "../../../core/contracts";
 import { rolesForMethod, scopedProject } from "../../../core/project_scope";
 import { event } from "../../../core/runtime";
 import type { Assets } from "../../assets/backend/registry";
 import { ApiError, type Overlays, overlayRuntimeTopic } from "./registry";
-
-type Frontend = Awaited<ReturnType<typeof createFrontend>>;
 
 /** A missing or foreign overlay stays indistinguishable as a 404. */
 type OwnerResult = { status: number; body: Record<string, unknown> } | null;

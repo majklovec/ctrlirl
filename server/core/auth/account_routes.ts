@@ -1,10 +1,6 @@
 import { Elysia } from "elysia";
-import type { createFrontend } from "../../../shared/frontend";
-import type { createAuth } from "./auth";
+import type { Auth, Frontend } from "../contracts";
 import { authenticatedHandler } from "./authenticated";
-
-type Auth = Awaited<ReturnType<typeof createAuth>>;
-type Frontend = Awaited<ReturnType<typeof createFrontend>>;
 
 export function accountRoutes(auth: Auth, frontend: Frontend) {
 	return new Elysia({ name: "control-account" })
