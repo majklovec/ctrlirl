@@ -1,3 +1,10 @@
+## [16.4.2](https://github.com/majklovec/ctrlirl/compare/v16.4.1...v16.4.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **preview:** mute kick embed and align formatting ([2b03006](https://github.com/majklovec/ctrlirl/commit/2b03006db7c1ead673a7cb27876b7d064da58643))
+
 ## [16.4.1](https://github.com/majklovec/ctrlirl/compare/v16.4.0...v16.4.1) (2026-12-14)
 
 
