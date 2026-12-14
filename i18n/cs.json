@@ -519,6 +519,6 @@
     "statistics.table_channel": "Kanál",
     "statistics.table_messages": "Zprávy",
     "statistics.table_chatters": "Diskutující",
-    "statistics.table_peak": "Špiční diváci",
+    "statistics.table_peak": "Max. diváků",
     "statistics.table_latest": "Poslední stream"
 }
