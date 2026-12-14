@@ -22,5 +22,5 @@
     "stats.waiting": "等待首次轮询…",
     "wtype.stats": "统计",
     "dash.widget_channel": "频道",
-    "dash.widget_seriesCap": "采样上限"
+    "dash.widget_seriesCap": "历史时长（分钟）"
 }

@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import m from "mithril";
 import {
-	DEFAULT_SERIES_CAP,
-	MAX_SERIES_CAP,
+	DEFAULT_SERIES_MINUTES,
+	MAX_SERIES_MINUTES,
 	parseStatsSpec,
 	STATS_EDITOR_FIELDS,
-	statsSeriesCapFromConfig,
+	statsSeriesMinutesFromConfig,
+	statsSeriesSamples,
 	statsSpecsFromConfig,
 } from "../server/pages/dashboards/modules/stats/config";
 import {
@@ -31,21 +32,31 @@ describe("stats channel configuration", () => {
 		expect(STATS_EDITOR_FIELDS).toContain("seriesCap");
 	});
 
-	test("uses the default series cap when config is missing or invalid", () => {
-		expect(statsSeriesCapFromConfig(undefined)).toBe(DEFAULT_SERIES_CAP);
-		expect(statsSeriesCapFromConfig({ seriesCap: "0" })).toBe(
-			DEFAULT_SERIES_CAP,
+	test("uses the default history length when config is missing or invalid", () => {
+		expect(statsSeriesMinutesFromConfig(undefined)).toBe(DEFAULT_SERIES_MINUTES);
+		expect(statsSeriesMinutesFromConfig({ seriesCap: "0" })).toBe(
+			DEFAULT_SERIES_MINUTES,
 		);
-		expect(statsSeriesCapFromConfig({ seriesCap: "1.5" })).toBe(
-			DEFAULT_SERIES_CAP,
+		expect(statsSeriesMinutesFromConfig({ seriesCap: "1.5" })).toBe(
+			DEFAULT_SERIES_MINUTES,
 		);
 		expect(
-			statsSeriesCapFromConfig({ seriesCap: String(MAX_SERIES_CAP + 1) }),
-		).toBe(DEFAULT_SERIES_CAP);
+			statsSeriesMinutesFromConfig({
+				seriesCap: String(MAX_SERIES_MINUTES + 1),
+			}),
+		).toBe(DEFAULT_SERIES_MINUTES);
 	});
 
-	test("accepts valid configured series caps", () => {
-		expect(statsSeriesCapFromConfig({ seriesCap: "240" })).toBe(240);
+	test("accepts valid configured history lengths in minutes", () => {
+		expect(statsSeriesMinutesFromConfig({ seriesCap: "240" })).toBe(240);
+	});
+
+	test("converts the minutes-based history length to poll samples", () => {
+		// One sample per STATS_POLL_MS, so 60 minutes of 30 s samples is 120.
+		expect(statsSeriesSamples(60)).toBe(120);
+		expect(statsSeriesSamples(DEFAULT_SERIES_MINUTES)).toBe(
+			DEFAULT_SERIES_MINUTES * 2,
+		);
 	});
 
 	test("exposes Kick, YouTube, and Twitch as hidden config fields", () => {

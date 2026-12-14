@@ -22,5 +22,5 @@
     "stats.waiting": "最初のポーリングを待っています…",
     "wtype.stats": "統計",
     "dash.widget_channel": "チャンネル",
-    "dash.widget_seriesCap": "サンプル上限"
+    "dash.widget_seriesCap": "履歴の長さ（分）"
 }

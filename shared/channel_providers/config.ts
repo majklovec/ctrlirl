@@ -123,8 +123,9 @@ export const MAX_CHATTER_WINDOW_MINUTES = 24 * 60;
 /** Default and hard maximum rolling chatter-history size (per-minute samples)
  * the registry keeps for warm starts: one raw activity list per minute per
  * channel, so a refreshed dashboard rebuilds its chart instead of starting
- * empty. Widgets may request a larger cap through their `seriesCap` config
- * (the hub trims to the maximum configured across its widgets). */
+ * empty. A widget's `seriesCap` config is a minutes-based history length —
+ * one sample per minute — translated to these sample counts (the hub trims
+ * to the maximum configured across its widgets). */
 export const DEFAULT_CHATTER_SERIES_CAP = 240;
 export const MAX_CHATTER_SERIES_CAP = 10_000;
 
@@ -144,7 +145,8 @@ export function parseChatterWindow(value: string | undefined): number {
 	return minutes;
 }
 
-/** The number of per-minute history samples the chatters chart keeps,
+/** The chatters chart-history length in minutes — one per-minute sample per
+ * minute, so numerically also the sample count the registry keeps —
  * validated from a widget's `seriesCap` config (same contract as the stats
  * widget's series cap). Non-integer or out-of-range values fall back to the
  * default. */

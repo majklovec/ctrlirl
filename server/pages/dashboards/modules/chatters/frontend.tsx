@@ -30,9 +30,10 @@ import {
 import "./styles.css";
 
 /** Rolling history size per channel: one sample per minute. The widget's own
- * `seriesCap` config decides how many the chart shows (like the stats
- * module); this is the local retention floor, grown to the largest cap seen
- * so a configured history survives between renders. */
+ * `seriesCap` config (a minutes-based history length) decides how many the
+ * chart shows (like the stats module); this is the local retention floor,
+ * grown to the largest cap seen so a configured history survives between
+ * renders. */
 let seriesCap = DEFAULT_CHATTER_SERIES_CAP;
 
 /** Remember the largest history size any widget configures, so locally kept
@@ -148,7 +149,8 @@ function ownWindow(w: ServerDashboardWidget): number {
 	return chatterWindowMinutesFromConfig(w.config);
 }
 
-/** The widget's own chart history size (per-minute samples). */
+/** The widget's own chart history length in minutes — one per-minute
+ * sample per minute, so numerically also the sample count to keep. */
 function ownSeriesCap(w: ServerDashboardWidget): number {
 	return chattersSeriesCapFromConfig(w.config);
 }

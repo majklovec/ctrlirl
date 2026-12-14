@@ -7,10 +7,12 @@
 import { fetchPlatformStats } from "../../../../../shared/stats";
 import { logger } from "../../../../../shared/logger";
 import {
-	DEFAULT_SERIES_CAP,
+	DEFAULT_SERIES_MINUTES,
 	parseStatsSpec,
 	STATS_CONFIG_FIELDS,
-	statsSeriesCapFromConfig,
+	STATS_POLL_MS,
+	statsSeriesMinutesFromConfig,
+	statsSeriesSamples,
 	statsSpecsFromConfig,
 } from "./config";
 import {
@@ -22,8 +24,8 @@ import {
 } from "./types";
 
 export { STATS_CONFIG_FIELDS, statsSpecsFromConfig } from "./config";
+export { STATS_POLL_MS };
 
-export const STATS_POLL_MS = 30_000;
 const HUB_CONFIG_FIELDS = [
 	...STATS_CONFIG_FIELDS,
 	"seriesCap",
@@ -46,7 +48,9 @@ type StatsChannelState = {
 export class StatsChannelManager {
 	#channels = new Map<string, StatsChannelState>();
 	#publish: PublishFn;
-	#seriesCap = DEFAULT_SERIES_CAP;
+	/** How many samples the series keeps — the longest minutes-based
+	 * `seriesCap` any widget configures, converted to the poll cadence. */
+	#seriesSamples = statsSeriesSamples(DEFAULT_SERIES_MINUTES);
 
 	constructor(publish: PublishFn) {
 		this.#publish = publish;
@@ -83,12 +87,18 @@ export class StatsChannelManager {
 		specs: ChannelSpecs,
 		configs: readonly (Record<string, string> | undefined)[] = [],
 	): void {
-		this.#seriesCap = configs.reduce(
-			(cap, config) => Math.max(cap, statsSeriesCapFromConfig(config)),
-			DEFAULT_SERIES_CAP,
+		// Each widget's `seriesCap` is a minutes-based history length; the hub
+		// keeps the longest one any widget asks for (same contract as the
+		// chatters hub), converted from minutes to poll samples.
+		this.#seriesSamples = statsSeriesSamples(
+			configs.reduce(
+				(minutes, config) =>
+					Math.max(minutes, statsSeriesMinutesFromConfig(config)),
+				DEFAULT_SERIES_MINUTES,
+			),
 		);
 		for (const state of this.#channels.values()) {
-			state.series = state.series.slice(-this.#seriesCap);
+			state.series = state.series.slice(-this.#seriesSamples);
 		}
 		for (const spec of specs) {
 			if (spec && !this.#channels.has(spec)) this.start(spec);
@@ -122,7 +132,7 @@ export class StatsChannelManager {
 			state.series = [
 				...state.series,
 				{ t: at, v: sample.isLive ? (sample.viewers ?? 0) : 0 },
-			].slice(-this.#seriesCap);
+			].slice(-this.#seriesSamples);
 			state.stats = {
 				platform: state.platform,
 				channel: state.channel,

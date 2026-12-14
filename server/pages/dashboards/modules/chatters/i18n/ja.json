@@ -7,5 +7,6 @@
     "chatters.twitch": "Twitch",
     "chatters.tiktok": "TikTok",
     "chatters.kick": "Kick",
-    "dash.widget_chatterWindow": "アクティブ期間（分）"
+    "dash.widget_chatterWindow": "アクティブ期間（分）",
+    "dash.widget_seriesCap": "履歴の長さ（分）"
 }

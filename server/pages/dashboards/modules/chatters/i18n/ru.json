@@ -7,5 +7,6 @@
     "chatters.twitch": "Twitch",
     "chatters.tiktok": "TikTok",
     "chatters.kick": "Kick",
-    "dash.widget_chatterWindow": "Окно активности (минуты)"
+    "dash.widget_chatterWindow": "Окно активности (минуты)",
+    "dash.widget_seriesCap": "Длина истории (минуты)"
 }

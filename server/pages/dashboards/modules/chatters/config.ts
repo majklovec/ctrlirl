@@ -12,8 +12,8 @@ import {
 
 /** The chatters widget's configurable parameters: one channel per platform,
  * then the active window (minutes — how long after their last message a
- * chatter still counts as active) and the chart history size (per-minute
- * samples kept, like the stats widget's series cap). */
+ * chatter still counts as active) and the chart history length (`seriesCap`,
+ * a minutes-based time span, like the stats widget's series cap). */
 export const CHATTERS_CONFIG_FIELDS = [
 	// Legacy per-platform channel entries: the widget's channels come from
 	// the project's global channel definitions now; kept as hidden fields so
@@ -36,8 +36,8 @@ export function chatterWindowMinutesFromConfig(
 	return parseChatterWindow(config?.chatterWindow);
 }
 
-/** The chart history size in per-minute samples (invalid → default), same
- * contract as the stats widget's series cap. */
+/** The chart history length in minutes (invalid → default), same contract
+ * as the stats widget's series cap. */
 export function chattersSeriesCapFromConfig(
 	config: Record<string, string> | undefined,
 ): number {

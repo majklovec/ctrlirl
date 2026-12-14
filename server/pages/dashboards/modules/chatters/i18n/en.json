@@ -7,5 +7,6 @@
     "chatters.twitch": "Twitch",
     "chatters.tiktok": "TikTok",
     "chatters.kick": "Kick",
-    "dash.widget_chatterWindow": "Active window (minutes)"
+    "dash.widget_chatterWindow": "Active window (minutes)",
+    "dash.widget_seriesCap": "History length (minutes)"
 }

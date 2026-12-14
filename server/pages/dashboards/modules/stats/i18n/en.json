@@ -22,5 +22,5 @@
     "stats.waiting": "Waiting for the first poll…",
     "wtype.stats": "Stats",
     "dash.widget_channel": "Channel",
-    "dash.widget_seriesCap": "Series cap"
+    "dash.widget_seriesCap": "History length (minutes)"
 }

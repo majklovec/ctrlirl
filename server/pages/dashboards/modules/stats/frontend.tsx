@@ -13,7 +13,8 @@ import { definitionSpecs } from "../../../../../shared/channel_providers/config"
 import {
 	parseStatsSpec,
 	STATS_EDITOR_FIELDS,
-	statsSeriesCapFromConfig,
+	statsSeriesMinutesFromConfig,
+	statsSeriesSamples,
 } from "./config";
 import { currentViewerTotal, mergeViewerSeries } from "./series";
 import type { StatsLive } from "./types";
@@ -80,7 +81,9 @@ function body(w: ServerDashboardWidget, ctx: WidgetContext): m.Children {
 						{
 							key: spec,
 							label: `${t(`stats.${parsed.platform}`, { defaultValue: parsed.platform })} ${parsed.channel}`,
-							points: sample.series.slice(-statsSeriesCapFromConfig(w.config)),
+							points: sample.series.slice(
+								-statsSeriesSamples(statsSeriesMinutesFromConfig(w.config)),
+							),
 						},
 					]
 				: [];

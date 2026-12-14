@@ -22,5 +22,5 @@
     "stats.waiting": "Esperando la primera consulta…",
     "wtype.stats": "Estadísticas",
     "dash.widget_channel": "Canal",
-    "dash.widget_seriesCap": "Límite de muestras"
+    "dash.widget_seriesCap": "Longitud del historial (minutos)"
 }

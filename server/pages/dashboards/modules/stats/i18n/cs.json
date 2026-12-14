@@ -22,5 +22,5 @@
     "stats.waiting": "Čeká na první dotaz…",
     "wtype.stats": "Statistiky",
     "dash.widget_channel": "Kanál",
-    "dash.widget_seriesCap": "Počet vzorků"
+    "dash.widget_seriesCap": "Délka historie (minuty)"
 }
