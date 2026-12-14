@@ -175,10 +175,13 @@
 	color: var(--muted);
 }
 
+/* Month grid: wraps automatically but never shows more than six months
+   per row — the fixed-width tracks and max-width cap the track count at 6. */
 .stat-cal-months {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-	gap: 0.9rem;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 1.4rem 2rem;
+	max-width: calc(6 * 180px + 5 * 2rem);
 }
 
 .stat-cal-month {
@@ -218,13 +221,14 @@
 	border-color: var(--cal-level-5);
 }
 
-.stat-cal-pad {
-	min-height: 0;
-}
-
-/* Day wrapper: a block box so the day cell fills its grid column. */
+/* Padding cells (before the 1st / after the month end) carry the same
+   box model as a real day wrapper, so week rows with a short first or
+   trailing week still align day and marker columns identically. */
+.stat-cal-pad,
 .stat-cal-daycell {
 	display: block;
+	aspect-ratio: 1;
+	min-height: 1.15rem;
 }
 
 .stat-cal-cell {

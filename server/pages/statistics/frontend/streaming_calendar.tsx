@@ -176,10 +176,12 @@ function monthGrid(
 			const known = fulfilled.get(monday);
 			const done = known !== undefined && known >= WEEK_FULFIL_DAYS;
 			const streamed = known ?? weekStreamDays; // payload truth when present
+			// `count` drives both i18next plural forms (_one/_few/_many/…)
+			// and the {{count}} interpolation in the week tooltips.
 			const tip = done
-				? t("statistics.calendar_week_done_tip", { days: streamed })
+				? t("statistics.calendar_week_done_tip", { count: streamed })
 				: t("statistics.calendar_week_todo_tip", {
-						days: WEEK_FULFIL_DAYS,
+						count: WEEK_FULFIL_DAYS,
 					});
 			cells.push(
 				<span
@@ -293,7 +295,7 @@ export const StreamingCalendar = {
 					</span>
 					<span class="stat-cal-legend-extra">
 						<span class="stat-cal-week-mark stat-cal-week-done" />
-						{t("statistics.calendar_week_tip", { days: WEEK_FULFIL_DAYS })}
+						{t("statistics.calendar_week_tip", { count: WEEK_FULFIL_DAYS })}
 					</span>
 					<span class="stat-cal-legend-extra">
 						<span class="stat-cal-week-mark" />
