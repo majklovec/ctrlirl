@@ -1,3 +1,10 @@
+## [16.1.1](https://github.com/majklovec/ctrlirl/compare/v16.1.0...v16.1.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **statistics:** tune calendar grid and week tips ([bb1f086](https://github.com/majklovec/ctrlirl/commit/bb1f08624ff2c17872cfa0912a5d5af5e917070c))
+
 # [16.1.0](https://github.com/majklovec/ctrlirl/compare/v16.0.0...v16.1.0) (2026-12-14)
 
 
