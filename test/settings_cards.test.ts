@@ -1,5 +1,13 @@
-import { describe, expect, spyOn, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import m from "mithril";
+import { installDom, type TestWindow } from "./fixtures/dom.ts";
+
+let dom: { window: TestWindow; restore: () => void } | undefined;
+
+afterAll(async () => {
+	dom?.restore();
+	await dom?.window.happyDOM.abort();
+});
 
 // Settings cards import the browser i18n module, which touches document/window
 // at import time — stub minimal globals before the dynamic import.
@@ -35,17 +43,29 @@ const ctx = (modules: Record<string, unknown>): ModuleContext =>
 	}) as unknown as ModuleContext;
 
 // Mithril 2.3 throws while building a vnode whose children mix keyed and
-// unkeyed vnodes, so rendering each card headlessly catches it.
+// unkeyed vnodes — but the check runs when the component VIEWS are invoked
+// (at mount), not when `def.render` builds the component vnodes. Mounting
+// each card on a real DOM therefore catches mixed-key fragments that a bare
+// `def.render(c)` call lets through.
 describe("settings cards", () => {
 	test("the manifest registers settings cards", () => {
 		expect(defs.length).toBeGreaterThan(0);
 	});
 
+	beforeAll(() => {
+		dom = installDom();
+	});
+
 	for (const def of defs) {
-		test(`${def.id} renders without a mixed-key fragment`, () => {
+		test(`${def.id} mounts without a mixed-key fragment`, () => {
 			const c = ctx({ [def.id]: {} });
 			def.refresh?.(c);
-			expect(() => def.render(c)).not.toThrow();
+			const host = document.createElement("div");
+			// Same wrapper the framework applies (the selfCards branch keys the
+			// fragment; a plain fragment is uniformly keyless either way).
+			expect(() =>
+				m.render(host, m.fragment({ key: def.id }, [def.render(c)]) as never),
+			).not.toThrow();
 		});
 	}
 

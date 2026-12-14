@@ -63,7 +63,6 @@ function tuningFields(): m.Children {
 	return (
 		<>
 			<Field
-				key="prefix"
 				label={t("dev.mstream.prefix")}
 				control={
 					<Input
@@ -77,7 +76,6 @@ function tuningFields(): m.Children {
 				}
 			/>
 			<Field
-				key="mtu"
 				label={t("dev.mstream.mtu")}
 				control={
 					<Input
@@ -91,7 +89,6 @@ function tuningFields(): m.Children {
 				}
 			/>
 			<Field
-				key="keepalive"
 				label={t("dev.mstream.keepalive")}
 				control={
 					<Input
@@ -104,7 +101,6 @@ function tuningFields(): m.Children {
 				}
 			/>
 			<Field
-				key="wsport"
 				label={t("dev.mstream.ws_port")}
 				control={
 					<Input
@@ -118,7 +114,6 @@ function tuningFields(): m.Children {
 				}
 			/>
 			<Field
-				key="token"
 				label={t("dev.mstream.announce_token")}
 				control={
 					<Input
@@ -134,13 +129,11 @@ function tuningFields(): m.Children {
 	);
 }
 
-/** The auto-uplink checkbox plus its warning paragraph (keyed in both
- * branches — see the note in the form). */
+/** The auto-uplink checkbox plus its warning paragraph. */
 function autoupFields(): m.Children {
 	return (
 		<>
 			<CheckField
-				key="autoup"
 				label={t("dev.mstream.autoup")}
 				control={
 					<Checkbox
@@ -150,16 +143,12 @@ function autoupFields(): m.Children {
 					/>
 				}
 			/>
-			{/* Every Form child here is keyed, so the conditional must stay
-	                    keyed in both branches: `cond && <keyed>` leaves a keyless `false`
-	                    hole in the array, and a mixed fragment throws in Mithril 2.3.
-	                    Use a keyed empty fragment for the hidden branch. */}
-			{draft.autoRegisterUplink ? (
-				m.fragment({ key: "autoup-warn" }, [])
-			) : (
-				<p key="autoup-warn" class="muted">
-					{t("dev.mstream.autoup_off_warn")}
-				</p>
+			{/* Mithril renders these builders as fragment children of the Form:
+			 * they must carry no keys — one keyed child in an otherwise unkeyed
+			 * fragment throws ("vnodes must either all have keys or none have
+			 * keys"). A plain `null` for the hidden branch is fine. */}
+			{draft.autoRegisterUplink ? null : (
+				<p class="muted">{t("dev.mstream.autoup_off_warn")}</p>
 			)}
 		</>
 	);
@@ -170,7 +159,6 @@ function runtimeFields(): m.Children {
 	return (
 		<>
 			<Field
-				key="statusfile"
 				label={t("dev.mstream.status_file")}
 				control={
 					<Input
@@ -182,7 +170,6 @@ function runtimeFields(): m.Children {
 				}
 			/>
 			<Field
-				key="loglevel"
 				label={t("dev.mstream.log_level")}
 				control={
 					<select
@@ -232,7 +219,7 @@ const def: ModuleDef = {
 				{tuningFields()}
 				{autoupFields()}
 				{runtimeFields()}
-				<Actions key="actions">
+				<Actions>
 					<Button type="submit" label={t("set.save")} disabled={ctx.busy} />
 				</Actions>
 			</Form>
