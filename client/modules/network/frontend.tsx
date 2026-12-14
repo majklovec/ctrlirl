@@ -246,7 +246,6 @@ function linkCells(
 					title={t("dev.link_score", { score: formatScore(l.score ?? 0) })}
 				>
 					<meter class="quality-meter" min={0} max={100} value={quality} />
-					{`${quality}%`}
 				</span>
 			),
 			"num is-quality",
