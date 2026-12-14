@@ -1,3 +1,16 @@
+# [16.0.0](https://github.com/majklovec/ctrlirl/compare/v15.2.0...v16.0.0) (2026-12-14)
+
+
+### Code Refactoring
+
+* **stats:** read seriesCap as minutes ([f666893](https://github.com/majklovec/ctrlirl/commit/f6668932a20e219bb49d8d499270792737deccf1))
+
+
+### BREAKING CHANGES
+
+* **stats:** a configured stats seriesCap is now a history length in
+minutes, not a sample count; existing values yield a longer chart history.
+
 # [15.2.0](https://github.com/majklovec/ctrlirl/compare/v15.1.0...v15.2.0) (2026-12-14)
 
 
