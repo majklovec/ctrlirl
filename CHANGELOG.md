@@ -1,3 +1,10 @@
+## [16.3.1](https://github.com/majklovec/ctrlirl/compare/v16.3.0...v16.3.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **dashboards:** keep resize working over preview embed ([a6a3e6d](https://github.com/majklovec/ctrlirl/commit/a6a3e6d183b9c378525182444907ac428164e494))
+
 # [16.3.0](https://github.com/majklovec/ctrlirl/compare/v16.2.0...v16.3.0) (2026-12-14)
 
 
