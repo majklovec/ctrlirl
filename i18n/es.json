@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Aún sin cumplir (emite ≥{{count}} días)",
   "statistics.calendar_week_todo_tip_other": "Aún sin cumplir (emite ≥{{count}} días)",
   "statistics.calendar_week_todo_legend": "sin cumplir",
-  "statistics.refresh": "Actualizar",
-  "statistics.total_series": "series totales",
   "statistics.loading": "Cargando…",
   "statistics.no_channels_hint": "No hay canales definidos para este proyecto — añádelos en la página Proyectos.",
   "statistics.no_channels_empty": "No hay canales definidos para este proyecto — añádelos en la página Proyectos para ver las estadísticas.",

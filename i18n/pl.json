@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Jeszcze niezaliczony (streamuj min. {{count}} dni)",
   "statistics.calendar_week_todo_tip_other": "Jeszcze niezaliczony (streamuj min. {{count}} dni)",
   "statistics.calendar_week_todo_legend": "niezaliczony",
-  "statistics.refresh": "Odśwież",
-  "statistics.total_series": "serie łączne",
   "statistics.loading": "Ładowanie…",
   "statistics.no_channels_hint": "Ten projekt nie ma zdefiniowanych kanałów — dodaj je na stronie Projekty.",
   "statistics.no_channels_empty": "Ten projekt nie ma zdefiniowanych kanałów — dodaj je na stronie Projekty, aby zobaczyć statystyki.",

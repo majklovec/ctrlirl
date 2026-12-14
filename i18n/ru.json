@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Пока не выполнена (эфир ≥{{count}} дней)",
   "statistics.calendar_week_todo_tip_other": "Пока не выполнена (эфир ≥{{count}} дней)",
   "statistics.calendar_week_todo_legend": "не выполнена",
-  "statistics.refresh": "Обновить",
-  "statistics.total_series": "общие серии",
   "statistics.loading": "Загрузка…",
   "statistics.no_channels_hint": "Для этого проекта не заданы каналы — добавьте их на странице «Проекты».",
   "statistics.no_channels_empty": "Для этого проекта не заданы каналы — добавьте их на странице «Проекты», чтобы видеть статистику.",

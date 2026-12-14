@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Ainda não cumprida (stream em ≥{{count}} dias)",
   "statistics.calendar_week_todo_tip_other": "Ainda não cumprida (stream em ≥{{count}} dias)",
   "statistics.calendar_week_todo_legend": "não cumprida",
-  "statistics.refresh": "Atualizar",
-  "statistics.total_series": "séries totais",
   "statistics.loading": "Carregando…",
   "statistics.no_channels_hint": "Nenhum canal definido para este projeto — adicione-os na página Projetos.",
   "statistics.no_channels_empty": "Nenhum canal definido para este projeto — adicione-os na página Projetos para ver as estatísticas.",

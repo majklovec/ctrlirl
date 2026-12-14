@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "尚未达成（直播 ≥{{count}} 天）",
   "statistics.calendar_week_todo_tip_other": "尚未达成（直播 ≥{{count}} 天）",
   "statistics.calendar_week_todo_legend": "未达成",
-  "statistics.refresh": "刷新",
-  "statistics.total_series": "总计曲线",
   "statistics.loading": "加载中…",
   "statistics.no_channels_hint": "该项目尚未定义频道 — 请在项目页面添加。",
   "statistics.no_channels_empty": "该项目尚未定义频道 — 请在项目页面添加以查看统计。",

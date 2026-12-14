@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Ancora non superata (stream ≥{{count}} giorni)",
   "statistics.calendar_week_todo_tip_other": "Ancora non superata (stream ≥{{count}} giorni)",
   "statistics.calendar_week_todo_legend": "non superata",
-  "statistics.refresh": "Aggiorna",
-  "statistics.total_series": "serie totali",
   "statistics.loading": "Caricamento…",
   "statistics.no_channels_hint": "Nessun canale definito per questo progetto — aggiungili nella pagina Progetti.",
   "statistics.no_channels_empty": "Nessun canale definito per questo progetto — aggiungili nella pagina Progetti per vedere le statistiche.",

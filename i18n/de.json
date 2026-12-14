@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Noch nicht erfüllt (mind. {{count}} Stream-Tage)",
   "statistics.calendar_week_todo_tip_other": "Noch nicht erfüllt (mind. {{count}} Stream-Tage)",
   "statistics.calendar_week_todo_legend": "nicht erfüllt",
-  "statistics.refresh": "Aktualisieren",
-  "statistics.total_series": "Gesamt-Serien",
   "statistics.loading": "Wird geladen…",
   "statistics.no_channels_hint": "Für dieses Projekt sind keine Kanäle definiert — fügen Sie sie auf der Seite Projekte hinzu.",
   "statistics.no_channels_empty": "Für dieses Projekt sind keine Kanäle definiert — fügen Sie sie auf der Seite Projekte hinzu, um Statistiken zu sehen.",

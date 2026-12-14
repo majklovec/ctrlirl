@@ -497,8 +497,6 @@
     "statistics.calendar_week_todo_tip_many": "Zatím nesplněn (streamuj alespoň {{count}} dní)",
     "statistics.calendar_week_todo_tip_other": "Zatím nesplněn (streamuj alespoň {{count}} dní)",
     "statistics.calendar_week_todo_legend": "nesplněno",
-    "statistics.refresh": "Obnovit",
-    "statistics.total_series": "celkové řady",
     "statistics.loading": "Načítání…",
     "statistics.no_channels_hint": "Pro tento projekt nejsou definované žádné kanály — přidejte je na stránce Projekty.",
     "statistics.no_channels_empty": "Pro tento projekt nejsou definované žádné kanály — přidejte je na stránce Projekty a uvidíte statistiky.",

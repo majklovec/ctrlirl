@@ -4,13 +4,12 @@
  * GET /api/statistics (the repository-derived payload). Channels are the
  * active project's global channel definitions (pushed over the shared live
  * feed), kept read-only here — they are managed on the Projects page; the
- * range is a preset picker. Refetching happens on project/range change and
- * via the refresh button (no live push in v1).
+ * range is a preset picker. Refetching happens on project/range change
+ * (no live push in v1).
  */
 
 import { apiErrorMessage, apiJson } from "@ui/api_client";
 import {
-	Button,
 	Card,
 	type ChartSeries,
 	EmptyState,
@@ -91,7 +90,6 @@ const RANGES = [
 
 const state = {
 	rangeKey: "1h" as (typeof RANGES)[number]["key"],
-	includeTotal: true,
 	payload: null as StatisticsPayload | null,
 	loading: false,
 	error: null as string | null,
@@ -219,7 +217,7 @@ function rangeControls(): m.Children {
 							? "stat-range-btn active"
 							: "stat-range-btn"
 					}
-					onClick={() => {
+					onclick={() => {
 						state.rangeKey = range.key;
 						void refresh();
 					}}
@@ -227,7 +225,6 @@ function rangeControls(): m.Children {
 					{t(range.labelKey)}
 				</button>
 			))}
-			<Button label={t("statistics.refresh")} onclick={() => void refresh()} />
 		</div>
 	);
 }
@@ -341,18 +338,6 @@ const statisticsPage: m.Component = {
 			<Card title={t("statistics.title")} class="stat-controls-card">
 				{channelControls()}
 				{rangeControls()}
-				<label class="stat-total-toggle">
-					<input
-						type="checkbox"
-						checked={state.includeTotal}
-						onchange={(e: Event) => {
-							state.includeTotal = (
-								e.currentTarget as HTMLInputElement
-							).checked;
-						}}
-					/>
-					{t("statistics.total_series")}
-				</label>
 			</Card>
 			{state.error ? <p class="stat-error">{state.error}</p> : null}
 			{specs().length === 0 ? (
@@ -373,7 +358,6 @@ const statisticsPage: m.Component = {
 									(p) => p.count,
 								),
 								"total",
-								state.includeTotal,
 							),
 						)}
 						{chartCard(
@@ -395,30 +379,30 @@ const statisticsPage: m.Component = {
 							t("statistics.no_chat_range"),
 						)}
 						<Card title={t("statistics.summary_title")}>{summaryTable()}</Card>
-						<Card title={t("statistics.sankey_title")} class="stat-sankey-card">
-							{state.payload?.sankey.links.length ? (
-								<div class="stat-sankey">
-									{(() => {
-										const labelled = sankeyLabelledNodes();
-										return (
-											<SanChart
-												nodes={labelled}
-												links={state.payload.sankey.links}
-												// Column per stream-day: the marker bars along
-												// the top, newest stream-day first.
-												markers={labelled
-													.filter((node) => node.id.startsWith("day:"))
-													.map((node) => node.id)}
-												title={t("statistics.sankey_chart")}
-											/>
-										);
-									})()}
-								</div>
-							) : (
-								<p class="muted">{t("statistics.no_chat_range")}</p>
-							)}
-						</Card>
 					</div>
+					<Card title={t("statistics.sankey_title")} class="stat-sankey-card">
+						{state.payload?.sankey.links.length ? (
+							<div class="stat-sankey">
+								{(() => {
+									const labelled = sankeyLabelledNodes();
+									return (
+										<SanChart
+											nodes={labelled}
+											links={state.payload.sankey.links}
+											// Column per stream-day: the marker bars along
+											// the top, newest stream-day first.
+											markers={labelled
+												.filter((node) => node.id.startsWith("day:"))
+												.map((node) => node.id)}
+											title={t("statistics.sankey_chart")}
+										/>
+									);
+								})()}
+							</div>
+						) : (
+							<p class="muted">{t("statistics.no_chat_range")}</p>
+						)}
+					</Card>
 				</>
 			)}
 		</Page>

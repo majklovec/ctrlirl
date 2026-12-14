@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Not fulfilled yet (stream on ≥{{count}} days)",
   "statistics.calendar_week_todo_tip_other": "Not fulfilled yet (stream on ≥{{count}} days)",
   "statistics.calendar_week_todo_legend": "not fulfilled",
-  "statistics.refresh": "Refresh",
-  "statistics.total_series": "total series",
   "statistics.loading": "Loading…",
   "statistics.no_channels_hint": "No channels defined for this project — add them on the Projects page.",
   "statistics.no_channels_empty": "No channels defined for this project — add them on the Projects page to see statistics.",

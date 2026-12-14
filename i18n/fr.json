@@ -497,8 +497,6 @@
   "statistics.calendar_week_todo_tip_many": "Pas encore validée (stream ≥{{count}} jours)",
   "statistics.calendar_week_todo_tip_other": "Pas encore validée (stream ≥{{count}} jours)",
   "statistics.calendar_week_todo_legend": "non validée",
-  "statistics.refresh": "Actualiser",
-  "statistics.total_series": "séries totales",
   "statistics.loading": "Chargement…",
   "statistics.no_channels_hint": "Aucun canal n'est défini pour ce projet — ajoutez-les sur la page Projets.",
   "statistics.no_channels_empty": "Aucun canal n'est défini pour ce projet — ajoutez-les sur la page Projets pour voir les statistiques.",
