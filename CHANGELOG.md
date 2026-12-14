@@ -1,3 +1,10 @@
+# [16.3.0](https://github.com/majklovec/ctrlirl/compare/v16.2.0...v16.3.0) (2026-12-14)
+
+
+### Features
+
+* **dashboards:** let channel widgets set minSize ([a659966](https://github.com/majklovec/ctrlirl/commit/a65996687a5646824afebee3d163e22c156fd4fe))
+
 # [16.2.0](https://github.com/majklovec/ctrlirl/compare/v16.1.3...v16.2.0) (2026-12-14)
 
 
