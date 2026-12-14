@@ -1,3 +1,10 @@
+# [16.1.0](https://github.com/majklovec/ctrlirl/compare/v16.0.0...v16.1.0) (2026-12-14)
+
+
+### Features
+
+* **statistics:** mark fulfilled weeks in calendar ([bc2c7b5](https://github.com/majklovec/ctrlirl/commit/bc2c7b5a4a2cff4882c154fd5c09062de6ad1917))
+
 # [16.0.0](https://github.com/majklovec/ctrlirl/compare/v15.2.0...v16.0.0) (2026-12-14)
 
 
