@@ -18,5 +18,12 @@
 	height: 100%;
 	border: 0;
 	border-radius: var(--radius);
-	background: #000;
+}
+
+/* Edit mode: the player goes click-through so the dashboard's drag and
+ * resize handles stay usable over it — a cross-origin iframe swallows the
+ * document mousemove the GridStack drag runs on, so a card-filling player
+ * would freeze any resize that crosses it. */
+.dash-widget.is-edit-mode .preview-frame {
+	pointer-events: none;
 }

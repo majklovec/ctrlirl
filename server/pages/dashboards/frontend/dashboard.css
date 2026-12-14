@@ -120,6 +120,11 @@
 .dash-grid:not(.grid-stack-resizable) .grid-stack-resize-handle {
 	display: none;
 }
+/* A widget body that fills the whole card endangers the drag/resize handles:
+ * GridStack keeps its handles above the content (inline z-index), but the
+ * browser cannot deliver mousemove to the document while the cursor is over
+ * a cross-origin <iframe> — any body with an iframe must go click-through in
+ * edit mode (e.g. the preview widget does; see its styles.css). */
 
 /* Inline editor toolbar (name / add / edit-toggle live in the page header). */
 .dash-back {
