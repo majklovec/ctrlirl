@@ -1,3 +1,10 @@
+# [16.4.0](https://github.com/majklovec/ctrlirl/compare/v16.3.2...v16.4.0) (2026-12-14)
+
+
+### Features
+
+* **network:** show link score share of best link ([b58bef6](https://github.com/majklovec/ctrlirl/commit/b58bef6ca0ad893ff4d47531802e9079de9b6e67))
+
 ## [16.3.2](https://github.com/majklovec/ctrlirl/compare/v16.3.1...v16.3.2) (2026-12-14)
 
 
