@@ -1,3 +1,10 @@
+# [15.2.0](https://github.com/majklovec/ctrlirl/compare/v15.1.0...v15.2.0) (2026-12-14)
+
+
+### Features
+
+* **statistics:** chart chatters per stream-day ([002b622](https://github.com/majklovec/ctrlirl/commit/002b62272d407ee128791a1ef9a3d3b51ee0b055))
+
 # [15.1.0](https://github.com/majklovec/ctrlirl/compare/v15.0.1...v15.1.0) (2026-12-13)
 
 
