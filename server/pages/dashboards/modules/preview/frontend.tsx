@@ -99,6 +99,9 @@ const previewModule: ChannelWidgetModule<ServerDashboardWidget> = {
 	kind: "widget",
 	widgetTypes: ["preview"],
 	defaultSize: { w: 4, h: 4 },
+	// A preview can shrink to a single cell (1×1); the player keeps the
+	// card's aspect.
+	minSize: { w: 1, h: 1 },
 	configFields: PREVIEW_CONFIG_FIELDS,
 	/** `channel` is a dynamic select — the project's channel definitions as
 	 * `<platform>:<channel>` specs (the feed fills them in; the labels render

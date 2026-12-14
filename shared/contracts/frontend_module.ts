@@ -131,6 +131,8 @@ export interface ChannelWidgetModule<TWidget = ServerDashboardWidget> {
 	/** Widget types this module composes; the core routes by this. */
 	widgetTypes: readonly string[];
 	defaultSize: { w: number; h: number };
+	/** The smallest the widget can be resized to (defaults to `defaultSize`). */
+	minSize?: { w: number; h: number };
 	configFields: readonly WidgetConfigField[];
 	/**
 	 * Dynamic options for one of this module's select config fields (by

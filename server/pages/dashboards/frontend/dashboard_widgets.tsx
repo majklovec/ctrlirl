@@ -349,7 +349,8 @@ export function widgetSize(type: WidgetType): {
 	max?: GridSize;
 } {
 	const wm = widgetModuleForType(type);
-	if (wm) return { default: wm.defaultSize, min: wm.defaultSize };
+	if (wm)
+		return { default: wm.defaultSize, min: wm.minSize ?? wm.defaultSize };
 	const widget = fleetWidgetForType(type) ?? deviceWidgetForType(type);
 	if (widget)
 		return {
