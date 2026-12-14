@@ -1,3 +1,10 @@
+## [16.4.1](https://github.com/majklovec/ctrlirl/compare/v16.4.0...v16.4.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **network:** drop redundant quality percent label ([a5f09d5](https://github.com/majklovec/ctrlirl/commit/a5f09d51db3cb3a66a6c0ea7691d17d736e175c4))
+
 # [16.4.0](https://github.com/majklovec/ctrlirl/compare/v16.3.2...v16.4.0) (2026-12-14)
 
 
