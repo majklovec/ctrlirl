@@ -1,3 +1,10 @@
+## [16.1.3](https://github.com/majklovec/ctrlirl/compare/v16.1.2...v16.1.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **statistics:** remove redundant ([de24d9c](https://github.com/majklovec/ctrlirl/commit/de24d9ca055ab9702d4134eba600594271d8aa16))
+
 ## [16.1.2](https://github.com/majklovec/ctrlirl/compare/v16.1.1...v16.1.2) (2026-12-14)
 
 
