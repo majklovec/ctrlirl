@@ -155,9 +155,10 @@ test("stream.start selects ctrlirl-coder's native sinks and reloads their settin
                 assert.deepEqual(stats.links[0], {
                     ip: "10.0.0.2", connected: true, timed_out: false,
                     bitrate_bytes_per_sec: 125000, rtt_ms: 42, rtt_min_ms: 42,
-                    window: 20, in_flight: 3, nak_count: 2,
+                    window: 20, in_flight: 3, nak_count: 2, score: 0.8,
                 });
                 assert.equal(stats.links[1].timed_out, true);
+                assert.equal(stats.links[1].score, undefined); // classic leaves the score at 0
                 assert.deepEqual(frame.opts.summary, { bitrate: 125000, activeLinks: 1, totalLinks: 2 });
                 assert.deepEqual(await encoderModule.dispatch("stream.stats", {}), frame.value);
 

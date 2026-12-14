@@ -165,10 +165,26 @@ function linkState(l: SrtlaLinkStats): m.Vnode {
 	);
 }
 
+/** The enhanced scheduler's score, compact: relative ranking is all that
+ * matters, so one decimal is enough above 10. */
+const formatScore = (score: number): string =>
+	score >= 10 ? score.toFixed(1) : score.toFixed(3);
+
+/** Score as a percentage of the best link's score in the same push — scores
+ * are scaled, so only the ranking against the best link carries meaning. */
+export function scoreShare(
+	score: number | undefined,
+	best: number,
+): number | undefined {
+	if (score === undefined || best <= 0) return undefined;
+	return Math.round((score / best) * 100);
+}
+
 function linkCells(
 	host: DeviceCard,
 	l: SrtlaLinkStats | undefined,
 	total: number,
+	best: number,
 ): m.Vnode[] {
 	const cell = (child: Child, cls = "", title?: string): m.Vnode => (
 		<td class={`link-col ${cls}`.trim()} title={title}>
@@ -177,6 +193,7 @@ function linkCells(
 	);
 	if (!l) return Array.from({ length: LINK_COLUMNS }, () => cell("—", "muted"));
 	const share = total ? l.bitrate_bytes_per_sec / total : 0;
+	const quality = scoreShare(l.score, best);
 	return [
 		cell(linkState(l), "", l.label ?? ""),
 		cell(
@@ -221,13 +238,18 @@ function linkCells(
 		cell(l.nak_count, "num is-naks"),
 		cell(`${((l.cc_loss_permille ?? 0) / 10).toFixed(1)}%`, "num is-loss"),
 		cell(
-			l.quality_multiplier !== undefined
-				? `×${l.quality_multiplier.toFixed(2)}`
-				: "—",
+			quality === undefined ? (
+				"—"
+			) : (
+				<span
+					class="quality-cell"
+					title={t("dev.link_score", { score: formatScore(l.score ?? 0) })}
+				>
+					<meter class="quality-meter" min={0} max={100} value={quality} />
+					{`${quality}%`}
+				</span>
+			),
 			"num is-quality",
-			l.base_score !== undefined
-				? t("dev.link_score", { score: l.base_score })
-				: "",
 		),
 	];
 }
@@ -309,6 +331,7 @@ function tunnelRow(
 	links: Map<string, SrtlaLinkStats>,
 	traffic: Map<string, { rxBytesPerSec: number; txBytesPerSec: number }>,
 	total: number,
+	best: number,
 ): m.Vnode {
 	const busyKey = `iface:${tun.interfaceName}`;
 	return (
@@ -354,7 +377,7 @@ function tunnelRow(
 						traffic.get(tun.interfaceName)?.txBytesPerSec,
 					)
 				: null}
-			{linkCells(host, links.get(tun.interfaceAddress), total)}
+			{linkCells(host, links.get(tun.interfaceAddress), total, best)}
 		</tr>
 	);
 }
@@ -371,6 +394,7 @@ function ownIfaceRow(
 	links: Map<string, SrtlaLinkStats>,
 	traffic: Map<string, { rxBytesPerSec: number; txBytesPerSec: number }>,
 	total: number,
+	best: number,
 ): m.Vnode {
 	const busyKey = `iface:${i.iface}`;
 	const sub = [
@@ -425,7 +449,7 @@ function ownIfaceRow(
 			{showTraffic
 				? trafficCell(host, "tx", i.iface, traffic.get(i.iface)?.txBytesPerSec)
 				: null}
-			{linkCells(host, links.get(i.ip), total)}
+			{linkCells(host, links.get(i.ip), total, best)}
 		</tr>
 	);
 }
@@ -463,6 +487,7 @@ function relaySections(
 	links: Map<string, SrtlaLinkStats>,
 	traffic: Map<string, { rxBytesPerSec: number; txBytesPerSec: number }>,
 	total: number,
+	best: number,
 	relays: CtrlinkDiscoveredRelay[],
 	tunnelsByRelay: Map<string, CtrlinkStreamerTunnelStatus[]>,
 	groupHeader: (key: string, label: m.Children) => m.Vnode,
@@ -503,6 +528,7 @@ function relaySections(
 							links,
 							traffic,
 							total,
+							best,
 						),
 					)
 				: [
@@ -546,6 +572,11 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 		(sum, l) => sum + (l.bitrate_bytes_per_sec || 0),
 		0,
 	);
+	// The best score in the push — the ranking the level bands read against.
+	const best = (live?.links ?? []).reduce(
+		(top, l) => Math.max(top, l.score ?? 0),
+		0,
+	);
 	const defaultRouteRow = defaultRouteRowIndex(
 		status.interfaces,
 		status.defaultRouteInterface,
@@ -585,6 +616,7 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 						links,
 						traffic,
 						total,
+						best,
 					),
 				],
 	);
@@ -658,6 +690,7 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 			links,
 			traffic,
 			total,
+			best,
 			relays,
 			tunnelsByRelay,
 			groupHeader,

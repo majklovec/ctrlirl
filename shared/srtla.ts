@@ -70,8 +70,9 @@ export interface SrtlaLinkStats {
 	cc_loss_permille?: number;
 	cc_state?: string;
 	cc_target_bps?: number;
-	quality_multiplier?: number;
-	base_score?: number;
+	/** The enhanced scheduler's smoothed score for this uplink; absent in
+	 * classic mode, where the scheduler keeps no score. */
+	score?: number;
 	weak?: boolean;
 	weak_reason?: string;
 	stall_gated?: boolean;
@@ -122,6 +123,8 @@ export function coderSrtlaStats(
 			const ip = u.ip as string;
 			const rtt = num(u.rtt_ms);
 			if (rtt > 0) rttMin.set(ip, Math.min(rttMin.get(ip) ?? rtt, rtt));
+			// Classic mode leaves the score at 0 — no score to show.
+			const score = num(u.weight);
 			return {
 				ip,
 				connected: u.established === true,
@@ -132,6 +135,7 @@ export function coderSrtlaStats(
 				window: num(u.window),
 				in_flight: num(u.in_flight),
 				nak_count: num(u.nak_burst),
+				...(score > 0 ? { score } : {}),
 			};
 		});
 	return {

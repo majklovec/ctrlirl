@@ -48,8 +48,8 @@ export interface SrtlaLinkStats {
 	in_flight: number;
 	nak_count: number;
 	cc_loss_permille: number;
-	quality_multiplier?: number;
-	base_score?: number;
+	/** The enhanced scheduler's smoothed score (absent in classic mode). */
+	score?: number;
 	weak?: boolean;
 	weak_reason?: string;
 	stall_gated?: boolean;

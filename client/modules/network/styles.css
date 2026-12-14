@@ -123,3 +123,22 @@ tr.iface-group-header th .muted {
 	background: var(--ok);
 	box-shadow: 0 0 0 0.28em color-mix(in srgb, var(--ok) 22%, transparent);
 }
+
+/* Quality cell: the score number, a progress meter ranking it against the
+ * best link in the same push, and that share as a percentage. The meter stays
+ * in the numeric column's line, so it needs its own size (the shared `meter`
+ * rule is far too wide here). */
+.quality-cell {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	justify-content: flex-end;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.quality-cell meter.quality-meter {
+	width: 3.5rem;
+	min-width: 1.5rem;
+	margin: 0;
+	accent-color: var(--accent);
+}
