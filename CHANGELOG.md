@@ -1,3 +1,10 @@
+# [16.2.0](https://github.com/majklovec/ctrlirl/compare/v16.1.3...v16.2.0) (2026-12-14)
+
+
+### Features
+
+* **dashboards:** add preview embed widget ([dd951b5](https://github.com/majklovec/ctrlirl/commit/dd951b5e5a82eac06de678e5afe5d8625dbe7c63))
+
 ## [16.1.3](https://github.com/majklovec/ctrlirl/compare/v16.1.2...v16.1.3) (2026-12-14)
 
 
