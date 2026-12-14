@@ -13,8 +13,8 @@
  * PURE by contract (no DOM): testable and side-effect free.
  */
 
-import { escapeHtml } from "../../../../shared/util";
 import { parseBinds, parseRootVars } from "@ui/overlay/template_vars";
+import { escapeHtml } from "../../../../shared/util";
 
 export { escapeHtml, parseBinds };
 
@@ -25,38 +25,38 @@ const NAME_META_RE = /<meta\s+name="name"\s+content="([^"]*)"\s*\/?>/;
 
 /** The text-node unescape (reading a slot's default back out of markup). */
 export function unescapeHtml(s: string): string {
-	return s
-		.replace(/&quot;/g, '"')
-		.replace(/&#39;/g, "'")
-		.replace(/&gt;/g, ">")
-		.replace(/&lt;/g, "<")
-		.replace(/&amp;/g, "&");
+    return s
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&gt;/g, ">")
+        .replace(/&lt;/g, "<")
+        .replace(/&amp;/g, "&");
 }
 
 /** Fill every `data-bind="<slot>"` element's content with `value` (escaped,
  * all occurrences — a template may bind one slot twice, e.g. the ticker's
  * marquee copies). */
 export function fillBinds(body: string, slot: string, value: string): string {
-	const re = new RegExp(
-		`(\\bdata-bind="${slot}"[^>]*>)([\\s\\S]*?)(</[a-zA-Z][a-zA-Z0-9]*>)`,
-		"g",
-	);
-	return body.replace(re, `$1${escapeHtml(value)}$3`);
+    const re = new RegExp(
+        `(\\bdata-bind="${slot}"[^>]*>)([\\s\\S]*?)(</[a-zA-Z][a-zA-Z0-9]*>)`,
+        "g",
+    );
+    return body.replace(re, `$1${escapeHtml(value)}$3`);
 }
 
 /** The first element carrying `data-bind="<slot>"`, its text decoded. */
 export function defaultBind(body: string, slot: string): string {
-	const re = new RegExp(`\\bdata-bind="${slot}"[^>]*>([\\s\\S]*?)<`);
-	return unescapeHtml(re.exec(body)?.[1] ?? "");
+    const re = new RegExp(`\\bdata-bind="${slot}"[^>]*>([\\s\\S]*?)<`);
+    return unescapeHtml(re.exec(body)?.[1] ?? "");
 }
 
 export interface PreviewInput {
-	/** The template's whole html document (the editor's textarea). */
-	html: string;
-	/** The CSS var values (name without `--` is NOT used; full `--name`). */
-	vars: Record<string, string>;
-	/** The data-bind slot texts. */
-	text: Record<string, string>;
+    /** The template's whole html document (the editor's textarea). */
+    html: string;
+    /** The CSS var values (name without `--` is NOT used; full `--name`). */
+    vars: Record<string, string>;
+    /** The data-bind slot texts. */
+    text: Record<string, string>;
 }
 
 /**
@@ -67,30 +67,30 @@ export interface PreviewInput {
  * sees their content, not a blank frame.
  */
 export function buildPreviewDoc({ html, vars, text }: PreviewInput): string {
-	const style = STYLE_RE.exec(html)?.[1] ?? "";
-	const section = SECTION_RE.exec(html)?.[0] ?? "";
+    const style = STYLE_RE.exec(html)?.[1] ?? "";
+    const section = SECTION_RE.exec(html)?.[0] ?? "";
 
-	if (style === "" || section === "") {
-		return `<html><body style="margin:0;padding:24px;font-family:monospace;color:#f87171">${escapeHtml(
-			html,
-		)}</body></html>`;
-	}
+    if (style === "" || section === "") {
+        return `<html><body style="margin:0;padding:24px;font-family:monospace;color:#f87171">${escapeHtml(
+            html,
+        )}</body></html>`;
+    }
 
-	let body = section;
-	for (const [slot, value] of Object.entries(text))
-		body = fillBinds(body, slot, value);
+    let body = section;
+    for (const [slot, value] of Object.entries(text))
+        body = fillBinds(body, slot, value);
 
-	const varStyle = Object.entries(vars)
-		.filter(([, value]) => value !== "")
-		.map(([name, value]) => `${name}:${value}`)
-		.join(";");
+    const varStyle = Object.entries(vars)
+        .filter(([, value]) => value !== "")
+        .map(([name, value]) => `${name}:${value}`)
+        .join(";");
 
-	// The preview frame fills the element's box: 100% x 100%, transparent.
-	const frame =
-		"html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}" +
-		".tpl-frame{position:relative;width:100%;height:100%}";
+    // The preview frame fills the element's box: 100% x 100%, transparent.
+    const frame =
+        "html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}" +
+        ".tpl-frame{position:relative;width:100%;height:100%}";
 
-	return `<!doctype html>
+    return `<!doctype html>
 <html style="${varStyle}">
 <head>
 <meta charset="utf-8" />
@@ -104,13 +104,13 @@ export function buildPreviewDoc({ html, vars, text }: PreviewInput): string {
 
 /** The template's display-name i18n key ("" when the meta is missing). */
 export function templateNameKey(html: string): string {
-	return NAME_META_RE.exec(html)?.[1]?.trim() ?? "";
+    return NAME_META_RE.exec(html)?.[1]?.trim() ?? "";
 }
 
 /** The template's `:root` custom properties (name + current value), in
  * document order — the mirror of the backend's parseRootVars. */
 export function parseVars(html: string): [string, string][] {
-	return parseRootVars(html);
+    return parseRootVars(html);
 }
 
 /**
@@ -119,21 +119,24 @@ export function parseVars(html: string): [string, string][] {
  * server re-validates on save — this is the editor's live indicator.
  */
 export function describeDoc(html: string): { valid: boolean; error?: string } {
-	if (/<script[\s>]/i.test(html))
-		return { valid: false, error: "the document contains a <script> tag" };
-	const meta = NAME_META_RE.exec(html);
-	if (!meta || meta[1].trim() === "")
-		return {
-			valid: false,
-			error: 'the document is missing a non-empty <meta name="name">',
-		};
-	if (!STYLE_RE.test(html))
-		return { valid: false, error: "the document is missing a <style> block" };
-	const sections = [...html.matchAll(SECTION_ALL_RE)];
-	if (sections.length !== 1)
-		return {
-			valid: false,
-			error: `the document must contain exactly one <section> (found ${sections.length})`,
-		};
-	return { valid: true };
+    if (/<script[\s>]/i.test(html))
+        return { valid: false, error: "the document contains a <script> tag" };
+    const meta = NAME_META_RE.exec(html);
+    if (!meta || meta[1].trim() === "")
+        return {
+            valid: false,
+            error: 'the document is missing a non-empty <meta name="name">',
+        };
+    if (!STYLE_RE.test(html))
+        return {
+            valid: false,
+            error: "the document is missing a <style> block",
+        };
+    const sections = [...html.matchAll(SECTION_ALL_RE)];
+    if (sections.length !== 1)
+        return {
+            valid: false,
+            error: `the document must contain exactly one <section> (found ${sections.length})`,
+        };
+    return { valid: true };
 }
