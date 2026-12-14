@@ -1,3 +1,10 @@
+## [16.1.2](https://github.com/majklovec/ctrlirl/compare/v16.1.1...v16.1.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **i18n:** clarify peak viewer table labels ([19a40e4](https://github.com/majklovec/ctrlirl/commit/19a40e40577065555f13f31551162b723a2c7810))
+
 ## [16.1.1](https://github.com/majklovec/ctrlirl/compare/v16.1.0...v16.1.1) (2026-12-14)
 
 
