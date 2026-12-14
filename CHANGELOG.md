@@ -1,3 +1,10 @@
+## [16.3.2](https://github.com/majklovec/ctrlirl/compare/v16.3.1...v16.3.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **settings:** keep card fragment children unkeyed ([f5b58f1](https://github.com/majklovec/ctrlirl/commit/f5b58f1202fd139e7a084eaa93a3acfa143baf6a))
+
 ## [16.3.1](https://github.com/majklovec/ctrlirl/compare/v16.3.0...v16.3.1) (2026-12-14)
 
 
