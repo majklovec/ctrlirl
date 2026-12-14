@@ -1,0 +1,9 @@
+{
+    "wtype.preview": "Náhled",
+    "preview.unsupported": "Tento kanál nelze vložit",
+    "preview.gone": "Kanál {{spec}} už není v projektu",
+    "preview.youtube": "YouTube",
+    "preview.twitch": "Twitch",
+    "preview.tiktok": "TikTok",
+    "preview.kick": "Kick"
+}

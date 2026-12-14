@@ -1,0 +1,9 @@
+{
+    "wtype.preview": "Vorschau",
+    "preview.unsupported": "Dieser Kanal kann nicht eingebettet werden",
+    "preview.gone": "Kanal {{spec}} ist nicht mehr im Projekt",
+    "preview.youtube": "YouTube",
+    "preview.twitch": "Twitch",
+    "preview.tiktok": "TikTok",
+    "preview.kick": "Kick"
+}

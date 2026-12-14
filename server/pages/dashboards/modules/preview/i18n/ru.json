@@ -1,0 +1,9 @@
+{
+    "wtype.preview": "Предпросмотр",
+    "preview.unsupported": "Этот канал нельзя встроить",
+    "preview.gone": "Канал {{spec}} больше не в проекте",
+    "preview.youtube": "YouTube",
+    "preview.twitch": "Twitch",
+    "preview.tiktok": "TikTok",
+    "preview.kick": "Kick"
+}

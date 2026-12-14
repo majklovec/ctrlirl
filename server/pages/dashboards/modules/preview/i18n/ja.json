@@ -1,0 +1,9 @@
+{
+    "wtype.preview": "プレビュー",
+    "preview.unsupported": "このチャンネルは埋め込めません",
+    "preview.gone": "チャンネル {{spec}} はプロジェクトにありません",
+    "preview.youtube": "YouTube",
+    "preview.twitch": "Twitch",
+    "preview.tiktok": "TikTok",
+    "preview.kick": "Kick"
+}

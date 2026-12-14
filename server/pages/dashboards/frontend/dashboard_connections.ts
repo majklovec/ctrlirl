@@ -81,6 +81,13 @@ function ensureDashboardsConn(): void {
 	// offline without the replay.
 	if (serverLive.widgetSnapshot !== null)
 		dispatchWidgetFrame("widget.snapshot", serverLive.widgetSnapshot);
+	// The same replay for the project's channel definitions: the socket delivers
+	// `project.channels` right after the handshake, which can happen before this
+	// handler exists — the modules that mirror the channel list in their own
+	// state (the preview widget's channel picker) would stay empty without it.
+	dispatchWidgetFrame("project.channels", {
+		channels: [...serverLive.projectChannels],
+	});
 }
 
 /** Open the dashboards websocket so the page can listen for

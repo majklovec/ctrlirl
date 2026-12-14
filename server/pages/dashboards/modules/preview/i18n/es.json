@@ -1,0 +1,9 @@
+{
+    "wtype.preview": "Vista previa",
+    "preview.unsupported": "Este canal no se puede incrustar",
+    "preview.gone": "El canal {{spec}} ya no está en el proyecto",
+    "preview.youtube": "YouTube",
+    "preview.twitch": "Twitch",
+    "preview.tiktok": "TikTok",
+    "preview.kick": "Kick"
+}

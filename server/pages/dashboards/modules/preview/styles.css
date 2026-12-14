@@ -1,0 +1,22 @@
+/* preview widget body — scoped to the dashboard card (.dash-widget-body) */
+
+.dash-widget-body .preview {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+
+/* The card body scrolls other widgets; the preview frames its player
+ * instead so the iframe keeps the card's aspect. */
+.dash-widget-body:has(> .preview) {
+	overflow: hidden;
+}
+
+.dash-widget-body .preview-frame {
+	width: 100%;
+	height: 100%;
+	border: 0;
+	border-radius: var(--radius);
+	background: #000;
+}

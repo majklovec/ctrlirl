@@ -1,0 +1,9 @@
+{
+    "wtype.preview": "Podgląd",
+    "preview.unsupported": "Ten kanal nie można osadzić",
+    "preview.gone": "Kanał {{spec}} nie jest już w projekcie",
+    "preview.youtube": "YouTube",
+    "preview.twitch": "Twitch",
+    "preview.tiktok": "TikTok",
+    "preview.kick": "Kick"
+}

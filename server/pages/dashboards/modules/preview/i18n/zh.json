@@ -1,0 +1,9 @@
+{
+    "wtype.preview": "预览",
+    "preview.unsupported": "无法嵌入此频道",
+    "preview.gone": "频道 {{spec}} 已不在项目中",
+    "preview.youtube": "YouTube",
+    "preview.twitch": "Twitch",
+    "preview.tiktok": "TikTok",
+    "preview.kick": "Kick"
+}

@@ -20,6 +20,7 @@ import { DEFAULT_COLOR } from "../../../../shared/validate";
 import { ServerNav } from "../../../shell/nav";
 import { dashboardAddForm } from "./dashboard_add_form";
 import { state } from "./dashboard_add_store";
+import { ensureDashboardsWs } from "./dashboard_connections";
 import { refreshDevices } from "./dashboard_devices";
 
 const ADD_PATH_RE = /\/dashboards\/add\/([^/]+)\/?$/;
@@ -67,6 +68,10 @@ void (async () => {
 		state.dash = body.dashboard;
 		setHeaderColor(state.dash.color ?? DEFAULT_COLOR);
 	} else state.notFound = true;
+	// The shared dashboards feed: the form's dynamic config selects (e.g. the
+	// preview widget's project-channel picker) are filled from its `project.channels`
+	// frames.
+	ensureDashboardsWs();
 	void mountPage(() => t("dash.title"), App);
 	await refreshDevices();
 	m.redraw();
