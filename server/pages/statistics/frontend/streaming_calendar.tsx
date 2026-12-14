@@ -69,6 +69,9 @@ const state = {
 	payload: null as CalendarPayload | null,
 };
 
+/** Minimum streamed days a week needs for the fulfilment marker. */
+const WEEK_FULFIL_DAYS = 4;
+
 /** Fetch the calendar for the active project (whose channel definitions the
  * API reads) for the selected year. `hasChannels` gates the fetch on the
  * page's known channel set — the API always uses the project's own list. */
@@ -127,12 +130,14 @@ function dayCell(
 	);
 }
 
-/** One month: header, leading pads and the day cells (Monday is the first
- * column). */
+/** One month: header and one row per week (Monday is the first column).
+ * Each row carries a fulfilment marker next to it — a week counts when the
+ * user streamed at least `WEEK_FULFIL_DAYS` of its days. */
 function monthGrid(
 	year: number,
 	month: number,
 	byDate: Map<string, CalendarDay>,
+	fulfilled: Map<number, number>,
 	today: Date,
 ): m.Children {
 	const months = shortMonths();
@@ -143,12 +148,72 @@ function monthGrid(
 		today.getMonth(),
 		today.getDate(),
 	).getTime();
-	const cells: m.Children[] = [];
+	/** `YYYY-MM-DD` → local midnight epoch ms (the API's week-key unit). */
+	const localMs = (key: string): number => {
+		const [y, mth, d] = key.split("-").map(Number);
+		return new Date(y ?? 1970, (mth ?? 1) - 1, d ?? 1).getTime();
+	};
+	const rows: m.Children[] = [];
+	let cells: m.Children[] = [];
+	let rowIdx = 0;
+	let weekHasDay = false;
+	let weekStreamDays = 0;
+	/** The row's week: Monday midnight and its end (next-Monday midnight,
+	 * local) in epoch ms — derived from the row's FIRST day, because a row
+	 * split at a month edge does not start on Monday itself. */
+	let weekMondayMs = 0;
+	let weekEndMs = 0;
+	const closeRow = () => {
+		if (weekHasDay) {
+			// Pad a short trailing week so the fulfilment marker always
+			// lands in the same aligned column on the right, even when the
+			// row holds fewer than 7 days (month end).
+			for (let fill = cells.length; fill < 7; fill++)
+				cells.push(<span class="stat-cal-pad" key={`pad-end-${fill}`} />);
+			// A week can only be judged once it has ended.
+			const ended = weekEndMs <= todayMs;
+			const monday = weekMondayMs;
+			const known = fulfilled.get(monday);
+			const done = known !== undefined && known >= WEEK_FULFIL_DAYS;
+			const streamed = known ?? weekStreamDays; // payload truth when present
+			const tip = done
+				? t("statistics.calendar_week_done_tip", { days: streamed })
+				: t("statistics.calendar_week_todo_tip", {
+						days: WEEK_FULFIL_DAYS,
+					});
+			cells.push(
+				<span
+					key="week-mark"
+					class={`stat-cal-week-mark${done ? " stat-cal-week-done" : ""}`}
+					title={ended ? tip : undefined}
+				/>,
+			);
+		}
+		rows.push(
+			<span class="stat-cal-week" key={`w-${year}-${month}-${rowIdx}`}>
+				{cells}
+			</span>,
+		);
+		rowIdx++;
+	};
 	for (let i = 0; i < firstWeekday; i++)
 		cells.push(<span class="stat-cal-pad" key={`pad-${i}`} />);
 	for (let day = 1; day <= daysInMonth; day++) {
 		const date = new Date(year, month, day);
+		if (day > 1 && date.getDay() === 1) {
+			closeRow();
+			cells = [];
+			weekHasDay = false;
+			weekStreamDays = 0;
+		}
 		const key = dateKey(year, month, day);
+		if (!weekHasDay) {
+			const monday = new Date(year, month, day);
+			monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+			weekMondayMs = monday.getTime();
+			monday.setDate(monday.getDate() + 7);
+			weekEndMs = monday.getTime();
+		}
 		const weekday = date.getDay();
 		const entry = byDate.get(key);
 		const tooltip =
@@ -166,11 +231,14 @@ function monthGrid(
 				)}
 			</span>,
 		);
+		weekHasDay = true;
+		if (entry && entry.streams > 0) weekStreamDays++;
 	}
+	if (cells.length) closeRow();
 	return (
 		<div class="stat-cal-month" key={month}>
 			<span class="stat-cal-month-head">{months[month]}</span>
-			<span class="stat-cal-grid">{cells}</span>
+			{rows}
 		</div>
 	);
 }
@@ -178,6 +246,9 @@ function monthGrid(
 interface CalendarVnode {
 	attrs: { specs: readonly string[] };
 }
+
+/** The specs the calendar last rendered with (onupdate's comparator). */
+let lastSeenSpecs: readonly string[] = [];
 
 export const StreamingCalendar = {
 	view: (vnode) => {
@@ -220,6 +291,14 @@ export const StreamingCalendar = {
 						<span class="stat-cal-swatch stat-cal-weekend" />
 						{t("statistics.calendar_weekend_tip")}
 					</span>
+					<span class="stat-cal-legend-extra">
+						<span class="stat-cal-week-mark stat-cal-week-done" />
+						{t("statistics.calendar_week_tip", { days: WEEK_FULFIL_DAYS })}
+					</span>
+					<span class="stat-cal-legend-extra">
+						<span class="stat-cal-week-mark" />
+						{t("statistics.calendar_week_todo_legend")}
+					</span>
 				</div>
 				{specs.length === 0 ? (
 					<p class="muted">{t("statistics.no_channels_calendar")}</p>
@@ -229,8 +308,17 @@ export const StreamingCalendar = {
 							const byDate = new Map(
 								(payload?.days ?? []).map((day) => [day.date, day]),
 							);
+							// weekIndex (Monday, epoch ms) → streamed days; only weeks
+							// that reached the fulfilment threshold are in the payload,
+							// so a missing week reads as "not fulfilled" in the UI.
+							const fulfilled = new Map(
+								(payload?.weeks ?? []).map((week) => [
+									week.weekIndex,
+									week.daysStreamed,
+								]),
+							);
 							return Array.from({ length: 12 }, (_, month) =>
-								monthGrid(state.year, month, byDate, today),
+								monthGrid(state.year, month, byDate, fulfilled, today),
 							);
 						})()}
 					</div>
@@ -239,12 +327,16 @@ export const StreamingCalendar = {
 		);
 	},
 	oncreate(vnode: CalendarVnode) {
+		lastSeenSpecs = vnode.attrs.specs;
 		void refresh(vnode.attrs.specs.length > 0);
 	},
-	onupdate(vnode: CalendarVnode, prevVnode: CalendarVnode) {
-		const prev = prevVnode.attrs.specs;
+	onupdate(vnode: CalendarVnode) {
+		// Mithril calls onupdate with the single current vnode, so the last
+		// seen specs live in module state; refetch when they change.
+		const prev = lastSeenSpecs;
 		const next = vnode.attrs.specs;
 		if (prev.length !== next.length || prev.some((spec, i) => spec !== next[i]))
 			void refresh(next.length > 0);
+		lastSeenSpecs = next;
 	},
 } as MithrilJSXComponent<{ specs: readonly string[] }>;
