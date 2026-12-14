@@ -56,7 +56,7 @@ function seed(): void {
 	for (const m of messages)
 		repo.recordMessage({
 			channelId: channels[0]!,
-			streamId: null,
+			streamId: closed,
 			externalId: m.id,
 			userId: m.user,
 			userName: m.name,
@@ -150,18 +150,33 @@ describe("StatsRepository", () => {
 		]);
 	});
 
-	test("sankeyData builds user → channel links weighted by message count", () => {
+	test("sankeyData builds one chatter → stream-day ribbon per pair", () => {
 		const sankey = repo.sankeyData(channels, range);
-		const link = sankey.links.find(
-			(l) => l.source === "user:u1" && l.target === channels[0],
+		// u1's two distinct messages both land on Alice's stream-day(s) —
+		// summed per (user, day), since a midnight boundary could split
+		// them across days.
+		const u1 = sankey.links.filter((l) => l.source === "user:u1");
+		expect(u1.reduce((sum, l) => sum + l.value, 0)).toBe(2);
+		expect(u1.every((l) => l.target.startsWith(`day:${channels[0]}:`))).toBe(
+			true,
 		);
-		expect(link?.value).toBe(2); // u1's two distinct messages
+		// Bob's single message: one ribbon from u9 into his stream-day node.
+		// The day key is SQLite-local, so match it structurally.
+		const bobLink = sankey.links.find((l) => l.source === "user:u9");
+		expect(bobLink?.value).toBe(1);
+		expect(bobLink?.target.startsWith(`day:${channels[1]}:`)).toBe(true);
 		const names = new Map(sankey.nodes.map((n) => [n.id, n.name]));
 		expect(names.get("user:u1")).toBe("One");
-		expect(names.get(channels[0]!)).toBe(channels[0]);
+		expect(bobLink && names.get(bobLink.target)).toBe(channels[1]);
+		// Chatters link straight into the day columns — no channel nodes.
+		expect(
+			sankey.nodes.every(
+				(n) => n.id.startsWith("user:") || n.id.startsWith("day:"),
+			),
+		).toBe(true);
 	});
 
-	test("sankeyData caps users per channel at the top-N", () => {
+	test("sankeyData caps chatters per stream-day at the top-N", () => {
 		const channelId = "twitch:big";
 		for (let i = 0; i < SANKEY_TOP_USERS + 5; i++)
 			repo.recordMessage({
@@ -174,9 +189,14 @@ describe("StatsRepository", () => {
 				body: null,
 			});
 		const sankey = repo.sankeyData([channelId], range);
-		expect(sankey.links.filter((l) => l.target === channelId)).toHaveLength(
-			SANKEY_TOP_USERS,
-		);
+		// All 25 messages share one (server-local) day; only the top N
+		// chatters get a ribbon into the stream-day column (the day key is
+		// SQLite-local, so group the targets structurally).
+		const targets = sankey.links
+			.map((l) => l.target)
+			.filter((t) => t.startsWith(`day:${channelId}:`));
+		expect(new Set(targets).size).toBe(1);
+		expect(targets.length).toBe(SANKEY_TOP_USERS);
 	});
 
 	test("empty channel sets return empty arrays, never null", () => {

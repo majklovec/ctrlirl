@@ -244,7 +244,14 @@ describe("statistics page API", () => {
 			payload.summary.find((row) => row.channelId === channels[0])?.messages,
 		).toBe(10);
 		expect(payload.sankey.nodes.length).toBeGreaterThan(0);
-		expect(payload.sankey.links).toHaveLength(8); // 4 users × 2 channels
+		// Every ribbon goes straight from a chatter into a stream-day
+		// column: 4 users × 2 channels (a day straddling midnight can add
+		// extra day targets per channel, hence ≥ 8).
+		const links = payload.sankey.links as { source: string; target: string }[];
+		expect(links.length).toBeGreaterThanOrEqual(8);
+		expect(links.every((l) => l.source.startsWith("user:"))).toBe(true);
+		expect(links.every((l) => l.target.startsWith("day:"))).toBe(true);
+		expect(new Set(links.map((l) => l.target)).size).toBeGreaterThan(0);
 	});
 
 	test("rejects a bad range and a project the user cannot read", async () => {

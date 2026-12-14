@@ -59,8 +59,12 @@ interface SummaryRow {
 	chatters: number;
 	peakViewers: number;
 }
+interface SankeyNode {
+	id: string;
+	name: string;
+}
 interface SankeyData {
-	nodes: { id: string; name: string }[];
+	nodes: SankeyNode[];
 	links: { source: string; target: string; value: number }[];
 }
 interface StatCards {
@@ -251,6 +255,35 @@ function statCards(): m.Children {
 	);
 }
 
+/** The Sankey's target nodes are channel-days (`day:<channel>:<YYYY-MM-DD>`,
+ * server local time); their graph label becomes `<channel> <localized date>`
+ * so each ribbon segment reads as its stream-day inside the diagram. */
+function sankeyLabelledNodes(): SankeyNode[] {
+	const nodes = state.payload?.sankey.nodes ?? [];
+	const cache = new Map<string, string>();
+	return nodes.map((node) => {
+		if (!node.id.startsWith("day:")) return node;
+		// `day:<channelId>:<YYYY-MM-DD>` — channel ids may themselves contain
+		// ":" (e.g. `twitch:alice`), so the day is the last segment.
+		const cut = node.id.lastIndexOf(":");
+		if (cut <= "day:".length) return node;
+		const channelId = node.id.slice("day:".length, cut);
+		const dayKey = node.id.slice(cut + 1);
+		const cached = cache.get(node.id);
+		if (cached !== undefined) return { ...node, name: cached };
+		const [year, month, day] = dayKey.split("-").map(Number);
+		const label = Number.isInteger(year)
+			? new Date(year, month - 1, day).toLocaleDateString(undefined, {
+					month: "2-digit",
+					day: "2-digit",
+				})
+			: dayKey;
+		const name = `${channelId} ${label}`;
+		cache.set(node.id, name);
+		return { ...node, name };
+	});
+}
+
 function summaryTable(): m.Children {
 	const summary = state.payload?.summary ?? [];
 	if (!summary.length)
@@ -365,11 +398,21 @@ const statisticsPage: m.Component = {
 						<Card title={t("statistics.sankey_title")} class="stat-sankey-card">
 							{state.payload?.sankey.links.length ? (
 								<div class="stat-sankey">
-									<SanChart
-										nodes={state.payload.sankey.nodes}
-										links={state.payload.sankey.links}
-										title={t("statistics.sankey_chart")}
-									/>
+									{(() => {
+										const labelled = sankeyLabelledNodes();
+										return (
+											<SanChart
+												nodes={labelled}
+												links={state.payload.sankey.links}
+												// Column per stream-day: the marker bars along
+												// the top, newest stream-day first.
+												markers={labelled
+													.filter((node) => node.id.startsWith("day:"))
+													.map((node) => node.id)}
+												title={t("statistics.sankey_chart")}
+											/>
+										);
+									})()}
 								</div>
 							) : (
 								<p class="muted">{t("statistics.no_chat_range")}</p>

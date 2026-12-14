@@ -93,7 +93,7 @@ export interface CalendarWeek {
 	daysStreamed: number;
 }
 
-/** Cap the per-channel user nodes of the Sankey diagram (top users only). */
+/** Cap the per-stream user nodes of the Sankey diagram (top users only). */
 export const SANKEY_TOP_USERS = 20;
 
 /** How many days of raw viewer samples are kept (messages are never pruned).*/
@@ -340,21 +340,28 @@ export class StatsRepository {
 		return [...byChannel.values()];
 	}
 
-	/** Users → channels ribbons weighted by message count, capped at the
-	 * top `SANKEY_TOP_USERS` users per channel. */
+	/** Chatters per stream-day, weighted by message count: one `user:*`
+	 * node per chatter linked to one `day:<channel>:*` node per stream-day
+	 * they chattered on (the day is the server-local `YYYY-MM-DD`, the UI
+	 * localizes the label), capped at the top `SANKEY_TOP_USERS` chatters
+	 * per stream-day. The UI lays one Sankey column out per stream-day. */
 	sankeyData(channelIds: readonly string[], range: StatsRange): SankeyData {
 		if (!channelIds.length) return { nodes: [], links: [] };
+		const day = sql<string>`date(${statsMessages.ts} / 1000, 'unixepoch', 'localtime')`;
 		const rows = this.#db
 			.select({
 				channelId: statsMessages.channelId,
+				day,
 				userId: statsMessages.userId,
 				userName: sql<string>`MAX(${statsMessages.userName})`,
 				count: sql<number>`COUNT(*)`,
 			})
 			.from(statsMessages)
 			.where(messagesIn(channelIds, range))
-			.groupBy(statsMessages.channelId, statsMessages.userId)
-			.orderBy(sql`COUNT(*) DESC`)
+			// Newest day first, top chatters within each day first — the
+			// running cap then keeps the true top N per stream-day.
+			.orderBy(sql`${day} DESC, COUNT(*) DESC`)
+			.groupBy(statsMessages.channelId, day, statsMessages.userId)
 			.all();
 
 		const nodes: SankeyNode[] = [];
@@ -365,29 +372,34 @@ export class StatsRepository {
 				nodes.push(node);
 			}
 		};
-		const links: SankeyLink[] = [];
-		let keptPerChannel = 0;
-		let previousChannel = "";
+		// One ribbon per (chatter, stream-day) — a user chatting on a stream
+		// over several channel rows of the same day gets one summed link
+		// per day node, so the top-N cap trims chatters, not duplicates.
+		const userDayLinks = new Map<string, SankeyLink>();
+		let keptPerDay = 0;
+		let previousDay = "";
 		for (const row of rows) {
-			if (row.channelId !== previousChannel) {
-				previousChannel = row.channelId;
-				keptPerChannel = 0;
-				addNode({ id: row.channelId, name: row.channelId });
+			const dayId = `day:${row.channelId}:${row.day}`;
+			if (dayId !== previousDay) {
+				previousDay = dayId;
+				keptPerDay = 0;
+				addNode({ id: dayId, name: row.channelId });
 			}
-			if (keptPerChannel >= SANKEY_TOP_USERS) continue;
-			keptPerChannel++;
-			const userNode: SankeyNode = {
-				id: `user:${row.userId}`,
-				name: row.userName,
-			};
-			addNode(userNode);
-			links.push({
-				source: userNode.id,
-				target: row.channelId,
-				value: row.count,
-			});
+			if (keptPerDay >= SANKEY_TOP_USERS) continue;
+			keptPerDay++;
+			const userId = `user:${row.userId}`;
+			addNode({ id: userId, name: row.userName });
+			const key = `${userId}\n${dayId}`;
+			const link = userDayLinks.get(key);
+			if (link) link.value += row.count;
+			else
+				userDayLinks.set(key, {
+					source: userId,
+					target: dayId,
+					value: row.count,
+				});
 		}
-		return { nodes, links };
+		return { nodes, links: [...userDayLinks.values()] };
 	}
 
 	/** The four headline numbers of the range: latest viewer sample per
