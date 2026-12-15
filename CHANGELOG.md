@@ -1,3 +1,10 @@
+## [16.5.1](https://github.com/majklovec/ctrlirl/compare/v16.5.0...v16.5.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **chat:** tone down feed zoom buttons ([6caab65](https://github.com/majklovec/ctrlirl/commit/6caab6510834d452d6198b3c3d5b2882c5e4c327))
+
 # [16.5.0](https://github.com/majklovec/ctrlirl/compare/v16.4.2...v16.5.0) (2026-12-15)
 
 
