@@ -1,3 +1,10 @@
+# [16.5.0](https://github.com/majklovec/ctrlirl/compare/v16.4.2...v16.5.0) (2026-12-15)
+
+
+### Features
+
+* **chat:** add feed text zoom buttons ([6e72f3d](https://github.com/majklovec/ctrlirl/commit/6e72f3d2f894842b4b2e8caf50753f38fda9ef15))
+
 ## [16.4.2](https://github.com/majklovec/ctrlirl/compare/v16.4.1...v16.4.2) (2026-12-14)
 
 
