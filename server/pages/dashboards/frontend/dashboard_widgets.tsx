@@ -59,6 +59,7 @@ export const widgetCtx = (w: ServerDashboardWidget): WidgetContext => ({
 		string,
 		unknown
 	> | null,
+	saveConfig: widgetSaveConfig(w),
 });
 
 export const typeLabel = (type: WidgetType): string =>
@@ -160,6 +161,17 @@ export function setWidgetConfigSaver(
 ): void {
 	widgetConfigSaver = fn;
 }
+
+/** The `saveConfig` a widget module receives in its render context: persists
+ * an in-place mutation of the widget's own config (same path as the inline
+ * editor's save button). Undefined until a dashboard page mounted. */
+const widgetSaveConfig = (w: ServerDashboardWidget): (() => void) | undefined =>
+	widgetConfigSaver
+		? () => {
+				widgetConfigSaver?.(w);
+				m.redraw();
+			}
+		: undefined;
 
 /** A device widget's own config editor (its module's `configEditor` hook), or
  * null when the type uses the generic per-field form. */

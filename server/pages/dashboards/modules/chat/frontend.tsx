@@ -21,6 +21,8 @@ import {
 	chatTimestampsFromConfig,
 	chatTtsConfig,
 	chatTtsShouldSpeak,
+	CHAT_ZOOM_REM_STEPS,
+	chatZoomRemFromConfig,
 	historyLengthFromConfig,
 } from "./config";
 import { definitionSpecs } from "../../../../../shared/channel_providers/config";
@@ -86,25 +88,29 @@ function ttsVoiceOptions(): string[] {
 	].map((v) => v.name);
 }
 
-// ── Text zoom (module-scoped, per widget) ─────────────────────────────────
-// Zoom steps for the feed font size in `rem`, adjusted by the header's −/+
-// buttons. Stored per widget id; clamped at both ends.
-const ZOOM_STEPS_REM = [0.7, 0.9, 1.15, 1.5, 2];
-const feedZoomStep = new Map<string, number>();
-
-/** The font size for a widget's feed, or `undefined` for the CSS default. */
-function zoomRem(id: string): number | undefined {
-	const step = feedZoomStep.get(id);
-	return step == null ? undefined : ZOOM_STEPS_REM[step];
+// ── Text zoom (the widget's `textZoom` config parameter) ──────────────────
+// The header's −/+ buttons step the feed font size through
+// `CHAT_ZOOM_REM_STEPS` and write the chosen size into the widget's config,
+// which the dashboard stores with the layout (via the context's save hook).
+/** Index of the current zoom step in `CHAT_ZOOM_REM_STEPS` (0 = default). */
+function zoomStepOf(w: FeedWidget): number {
+	return Math.max(
+		0,
+		CHAT_ZOOM_REM_STEPS.indexOf(
+			chatZoomRemFromConfig(w.config) as (typeof CHAT_ZOOM_REM_STEPS)[number],
+		),
+	);
 }
 
-function zoomAdjust(id: string, delta: 1 | -1): void {
-	const current = feedZoomStep.get(id) ?? 0;
-	const next = Math.min(
-		ZOOM_STEPS_REM.length - 1,
-		Math.max(0, current + delta),
+/** Step the widget's `textZoom` config and persist it (clamped at both
+ * ends); `undefined` when no dashboard page owns the save path. */
+function zoomAdjust(w: FeedWidget, ctx: WidgetContext, delta: 1 | -1): void {
+	const step = Math.min(
+		CHAT_ZOOM_REM_STEPS.length - 1,
+		Math.max(0, zoomStepOf(w) + delta),
 	);
-	feedZoomStep.set(id, next);
+	w.config = { ...(w.config ?? {}), textZoom: String(CHAT_ZOOM_REM_STEPS[step]) };
+	ctx.saveConfig?.();
 }
 
 type ChatSpec = { platform: ChatPlatform; spec: string };
@@ -262,7 +268,7 @@ function badge(w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
 		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
 	}
 
-	const step = feedZoomStep.get(w.id) ?? 0;
+	const step = zoomStepOf(w);
 
 	return (
 		<span class="chat-status">
@@ -301,8 +307,7 @@ function badge(w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
 				disabled={step === 0}
 				onclick={(e: Event) => {
 					e.stopPropagation();
-					zoomAdjust(w.id, -1);
-					m.redraw();
+					zoomAdjust(w, ctx, -1);
 				}}
 			>
 				−
@@ -311,11 +316,10 @@ function badge(w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
 				class="chat-zoom"
 				title={t("chat.zoom.in")}
 				aria-label={t("chat.zoom.in")}
-				disabled={step === ZOOM_STEPS_REM.length - 1}
+				disabled={step === CHAT_ZOOM_REM_STEPS.length - 1}
 				onclick={(e: Event) => {
 					e.stopPropagation();
-					zoomAdjust(w.id, 1);
-					m.redraw();
+					zoomAdjust(w, ctx, 1);
 				}}
 			>
 				+
@@ -380,7 +384,7 @@ export function chatFeed(
 		showPlatformIcons,
 		showTimestamps,
 		showBadges,
-		fontSizeRem: zoomRem(w.id),
+		fontSizeRem: chatZoomRemFromConfig(w.config),
 	});
 }
 

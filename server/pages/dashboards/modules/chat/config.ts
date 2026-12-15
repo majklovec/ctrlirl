@@ -29,6 +29,9 @@ export const CHAT_CONFIG_FIELDS = [
 	{ name: "twitch", type: "hidden" },
 	{ name: "tiktok", type: "hidden" },
 	{ name: "kick", type: "hidden" },
+	// The chat font size in rem; adjusted by the card-head's −/+ zoom buttons
+	// (so hidden from the config form, stored with the widget like the rest).
+	{ name: "textZoom", type: "hidden" },
 	"history",
 	{ name: "order", type: "select", options: ["top", "bottom"] },
 	{ name: "bannedMessages", type: "select", options: ["strike", "hide"] },
@@ -82,6 +85,24 @@ export function chatOrderFromConfig(
 
 /** How banned (moderated) messages present in the feed. */
 export type ChatBannedMode = "strike" | "hide";
+
+/** The chat font sizes the −/+ zoom buttons step through, small → large
+ * (`0.7` is the stylesheet default in rem). */
+export const CHAT_ZOOM_REM_STEPS = [0.7, 0.9, 1.15, 1.5, 2] as const;
+
+/**
+ * A widget's chat font size in rem, validated from its `textZoom` config
+ * (written by the card-head's −/+ zoom buttons). Anything absent or outside
+ * the step list falls back to `0.7` (the default the stylesheet styles).
+ */
+export function chatZoomRemFromConfig(
+	config: Record<string, string> | undefined,
+): number {
+	const value = parseFloat((config?.textZoom ?? "").trim());
+	return CHAT_ZOOM_REM_STEPS.includes(value as (typeof CHAT_ZOOM_REM_STEPS)[number])
+		? value
+		: 0.7;
+}
 
 /**
  * A widget's banned-message presentation, validated from its config. Anything

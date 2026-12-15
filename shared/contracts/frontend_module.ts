@@ -121,6 +121,10 @@ export interface WidgetContext {
 	channels: readonly { platform: string; channel: string }[];
 	deviceLive?: Record<string, unknown> | null;
 	device?: Record<string, unknown> | null;
+	/** Persist an in-place mutation of the widget's own state/config — e.g. a
+	 * card-head control writing a config parameter the dashboard stores. Only
+	 * on the dashboard page that holds the save path (undefined elsewhere). */
+	saveConfig?: () => void;
 }
 
 /** A channel-widget registration (device-independent dashboard widgets fed by
