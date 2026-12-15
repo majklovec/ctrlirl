@@ -1,3 +1,10 @@
+# [16.6.0](https://github.com/majklovec/ctrlirl/compare/v16.5.1...v16.6.0) (2026-12-15)
+
+
+### Features
+
+* **chat:** persist feed zoom in widget config ([6b18523](https://github.com/majklovec/ctrlirl/commit/6b185230d5da61373e664f24513e07cf8779aa75))
+
 ## [16.5.1](https://github.com/majklovec/ctrlirl/compare/v16.5.0...v16.5.1) (2026-12-15)
 
 
