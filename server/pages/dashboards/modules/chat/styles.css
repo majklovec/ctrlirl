@@ -49,36 +49,32 @@
 	color: var(--bad);
 }
 
-/* Feed text zoom buttons (−/+ in the card head) — solid accent chips with
-   white glyphs and a bright border so they stand out against the head bar. */
+/* Feed text zoom buttons (−/+ in the card head) — visible pill buttons so
+   they read as controls, not decoration next to the status icons. */
 .dash-widget-badge .chat-zoom:first-of-type {
 	margin-left: auto;
 }
 
 .dash-widget-badge .chat-zoom {
 	font: inherit;
-	font-size: 1.05em;
-	font-weight: 800;
+	font-size: 0.95em;
+	font-weight: 700;
 	line-height: 1;
-	min-width: 1.5em;
-	text-align: center;
-	padding: 0.18rem 0.45rem 0.22rem;
-	background: color-mix(in srgb, var(--header-color) 65%, #10141c);
-	border: 1px solid var(--border-strong);
+	padding: 0.12rem 0.42rem;
+	background: color-mix(in srgb, var(--header-color) 16%, transparent);
+	border: 1px solid var(--border);
 	border-radius: var(--radius-sm);
-	color: #fff;
+	color: var(--text-strong);
 	cursor: pointer;
 }
 
 .dash-widget-badge .chat-zoom:hover:not(:disabled) {
-	background: var(--accent);
-	border-color: var(--accent);
+	background: color-mix(in srgb, var(--header-color) 32%, transparent);
+	color: #fff;
 }
 
 .dash-widget-badge .chat-zoom:disabled {
-	background: var(--border);
-	border-color: var(--border);
-	color: var(--muted);
+	opacity: 0.4;
 	cursor: default;
 }
 
