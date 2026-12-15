@@ -9,10 +9,23 @@
 	line-height: 1.5;
 }
 
+/* Card-head layout: stretch the chat widget's grip and badge across the
+   head (scoped with :has so other widgets keep their layout) and push the
+   zoom buttons to the right edge with an auto margin. */
+.dash-grip:has(.chat-status) {
+	flex: 1;
+}
+
+.dash-grip:has(.chat-status) .dash-widget-badge {
+	flex: 1;
+	min-width: 0;
+}
+
 /* Card-head status: one platform icon per channel, green when online, red
    while disconnected. */
 .dash-widget-badge .chat-status {
-	display: inline-flex;
+	display: flex;
+	width: 100%;
 	align-items: center;
 	gap: 0.35rem;
 }
@@ -36,32 +49,37 @@
 	color: var(--bad);
 }
 
-/* Feed text zoom buttons (−/+ in the card head). */
+/* Feed text zoom buttons (−/+ in the card head) — solid accent chips with
+   white glyphs and a bright border so they stand out against the head bar. */
+.dash-widget-badge .chat-zoom:first-of-type {
+	margin-left: auto;
+}
+
 .dash-widget-badge .chat-zoom {
 	font: inherit;
-	font-size: 0.85em;
+	font-size: 1.05em;
+	font-weight: 800;
 	line-height: 1;
-	padding: 0.1rem 0.32rem;
-	background: transparent;
-	border: none;
+	min-width: 1.5em;
+	text-align: center;
+	padding: 0.18rem 0.45rem 0.22rem;
+	background: color-mix(in srgb, var(--header-color) 65%, #10141c);
+	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-sm);
-	color: var(--muted);
+	color: #fff;
 	cursor: pointer;
 }
 
-.dash-widget-badge .chat-zoom:hover {
-	background: var(--border);
-	color: var(--text-strong);
+.dash-widget-badge .chat-zoom:hover:not(:disabled) {
+	background: var(--accent);
+	border-color: var(--accent);
 }
 
 .dash-widget-badge .chat-zoom:disabled {
-	opacity: 0.35;
-	cursor: default;
-}
-
-.dash-widget-badge .chat-zoom:disabled:hover {
-	background: transparent;
+	background: var(--border);
+	border-color: var(--border);
 	color: var(--muted);
+	cursor: default;
 }
 
 /* TTS status (🔊 on / 🔇 off in the card head); dimmed while TTS is off or
