@@ -32,5 +32,7 @@
     "dash.widget_ignoredUsernames": "Ignorovaní uživatelé (čárkou)",
     "chat.tts.on": "Čte chat nahlas",
     "chat.tts.off": "TTS vypnuto",
-    "chat.tts.waiting": "Čeká se na český hlas…"
+    "chat.tts.waiting": "Čeká se na český hlas…",
+    "chat.zoom.in": "Přiblížit text",
+    "chat.zoom.out": "Oddálit text"
 }

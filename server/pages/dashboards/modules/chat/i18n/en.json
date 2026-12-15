@@ -32,5 +32,7 @@
     "dash.widget_ignoredUsernames": "Ignored usernames (comma-separated)",
     "chat.tts.on": "Reading chat aloud",
     "chat.tts.off": "TTS off",
-    "chat.tts.waiting": "Waiting for a Czech voice…"
+    "chat.tts.waiting": "Waiting for a Czech voice…",
+    "chat.zoom.in": "Enlarge chat text",
+    "chat.zoom.out": "Shrink chat text"
 }

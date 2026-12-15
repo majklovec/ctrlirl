@@ -32,5 +32,7 @@
     "dash.widget_ignoredUsernames": "無視するユーザー (カンマ区切り)",
     "chat.tts.on": "チャットを読み上げ中",
     "chat.tts.off": "TTS オフ",
-    "chat.tts.waiting": "チェコ語の音声中…"
+    "chat.tts.waiting": "チェコ語の音声中…",
+    "chat.zoom.in": "文字を拡大",
+    "chat.zoom.out": "文字を縮小"
 }

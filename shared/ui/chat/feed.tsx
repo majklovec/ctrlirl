@@ -47,6 +47,8 @@ type ChatFeedAttrs = {
 	feedKey: string;
 	failureScope: ChatFeedFailureScope;
 	presentation?: ChatFeedPresentation;
+	/** Dashboard-only font size (rem) for the header zoom buttons. */
+	fontSizeRem?: number;
 };
 
 const DISTANCE_THRESHOLD = 50;
@@ -164,8 +166,9 @@ function renderBadges(
 }
 
 function feedStyle(attrs: ChatFeedAttrs): string | undefined {
-	const { presentation, bottom, lines } = attrs;
-	if (!presentation) return undefined;
+	const { presentation, bottom, lines, fontSizeRem } = attrs;
+	if (!presentation)
+		return fontSizeRem == null ? undefined : `font-size:${fontSizeRem}rem`;
 
 	const {
 		fontSize,

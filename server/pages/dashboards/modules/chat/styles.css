@@ -36,6 +36,34 @@
 	color: var(--bad);
 }
 
+/* Feed text zoom buttons (−/+ in the card head). */
+.dash-widget-badge .chat-zoom {
+	font: inherit;
+	font-size: 0.85em;
+	line-height: 1;
+	padding: 0.1rem 0.32rem;
+	background: transparent;
+	border: none;
+	border-radius: var(--radius-sm);
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.dash-widget-badge .chat-zoom:hover {
+	background: var(--border);
+	color: var(--text-strong);
+}
+
+.dash-widget-badge .chat-zoom:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.dash-widget-badge .chat-zoom:disabled:hover {
+	background: transparent;
+	color: var(--muted);
+}
+
 /* TTS status (🔊 on / 🔇 off in the card head); dimmed while TTS is off or
    the Czech voice is still loading. */
 .chat-status-icon.chat-tts {

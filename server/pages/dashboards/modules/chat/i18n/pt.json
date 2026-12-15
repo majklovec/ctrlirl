@@ -32,5 +32,7 @@
     "dash.widget_ignoredUsernames": "Utilizadores ignorados (separados por vírgulas)",
     "chat.tts.on": "A ler o chat em voz alta",
     "chat.tts.off": "TTS desativado",
-    "chat.tts.waiting": "À espera de uma voz tcheca…"
+    "chat.tts.waiting": "À espera de uma voz tcheca…",
+    "chat.zoom.in": "Aumentar o texto",
+    "chat.zoom.out": "Diminuir o texto"
 }

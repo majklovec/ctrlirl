@@ -86,6 +86,27 @@ function ttsVoiceOptions(): string[] {
 	].map((v) => v.name);
 }
 
+// ── Text zoom (module-scoped, per widget) ─────────────────────────────────
+// Zoom steps for the feed font size in `rem`, adjusted by the header's −/+
+// buttons. Stored per widget id; clamped at both ends.
+const ZOOM_STEPS_REM = [0.7, 0.9, 1.15, 1.5, 2];
+const feedZoomStep = new Map<string, number>();
+
+/** The font size for a widget's feed, or `undefined` for the CSS default. */
+function zoomRem(id: string): number | undefined {
+	const step = feedZoomStep.get(id);
+	return step == null ? undefined : ZOOM_STEPS_REM[step];
+}
+
+function zoomAdjust(id: string, delta: 1 | -1): void {
+	const current = feedZoomStep.get(id) ?? 0;
+	const next = Math.min(
+		ZOOM_STEPS_REM.length - 1,
+		Math.max(0, current + delta),
+	);
+	feedZoomStep.set(id, next);
+}
+
 type ChatSpec = { platform: ChatPlatform; spec: string };
 type FeedWidget = Pick<ServerDashboardWidget, "id" | "config">;
 type MergedLine = {
@@ -234,12 +255,14 @@ function mergedLines(
 
 /** Status badge: one icon per configured platform, green when its channel is
  * connected, red while disconnected. */
-function badge(_w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
+function badge(w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
 	const specs = chatSpecsOf(ctx);
 
 	if (!specs.length) {
 		return <Badge text={t("dash.widget_not_configured")} kind="warn" />;
 	}
+
+	const step = feedZoomStep.get(w.id) ?? 0;
 
 	return (
 		<span class="chat-status">
@@ -269,6 +292,34 @@ function badge(_w: ServerDashboardWidget, ctx: WidgetContext): m.Vnode {
 			>
 				{ttsEnabled ? "🔊" : "🔇"}
 			</span>
+
+			{/* Feed text zoom: − shrinks, + grows (clamped at both ends). */}
+			<button
+				class="chat-zoom"
+				title={t("chat.zoom.out")}
+				aria-label={t("chat.zoom.out")}
+				disabled={step === 0}
+				onclick={(e: Event) => {
+					e.stopPropagation();
+					zoomAdjust(w.id, -1);
+					m.redraw();
+				}}
+			>
+				−
+			</button>
+			<button
+				class="chat-zoom"
+				title={t("chat.zoom.in")}
+				aria-label={t("chat.zoom.in")}
+				disabled={step === ZOOM_STEPS_REM.length - 1}
+				onclick={(e: Event) => {
+					e.stopPropagation();
+					zoomAdjust(w.id, 1);
+					m.redraw();
+				}}
+			>
+				+
+			</button>
 		</span>
 	);
 }
@@ -329,6 +380,7 @@ export function chatFeed(
 		showPlatformIcons,
 		showTimestamps,
 		showBadges,
+		fontSizeRem: zoomRem(w.id),
 	});
 }
 
