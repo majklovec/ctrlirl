@@ -8,6 +8,7 @@
  * (no live push in v1).
  */
 
+import { mergeChartSeries } from "@shared/chart_series";
 import { apiErrorMessage, apiJson } from "@ui/api_client";
 import {
 	Card,
@@ -21,7 +22,6 @@ import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 // biome-ignore lint/style/useImportType: used in JSX
 import m from "mithril";
-import { mergeChartSeries } from "@shared/chart_series";
 import { serverLive } from "../../../shell/live";
 import { ServerNav } from "../../../shell/nav";
 import {

@@ -1,7 +1,8 @@
 /*
  * The streaming calendar (stats handoff §7): a GitHub-style year grid with
- * per-day stream hours and the pink intensity scale; weekend columns get a
- * distinct background and the hours only show on hover. Data comes from
+ * per-day stream hours and the pink intensity scale; weekend columns carry a
+ * hatch over that same colour, and the hours only show on hover. Data comes
+ * from
  * GET /api/statistics/calendar for the active project's channel definitions;
  * refetched when the channel set or the year changes. Plain CSS grid — no
  * chart library.
