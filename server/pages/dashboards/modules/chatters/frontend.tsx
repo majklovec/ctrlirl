@@ -7,10 +7,10 @@
 
 import { Badge, LineChart } from "@ui/components/";
 import { t } from "@ui/i18n";
-import m from "mithril";
+import type m from "mithril";
 import {
-	definitionSpecs,
 	DEFAULT_CHATTER_SERIES_CAP,
+	definitionSpecs,
 	parseChannelSpec,
 } from "../../../../../shared/channel_providers/config";
 import {
@@ -255,6 +255,7 @@ const chattersModule: ChannelWidgetModule<ServerDashboardWidget> = {
 	kind: "widget",
 	widgetTypes: ["chatters"],
 	defaultSize: { w: 4, h: 3 },
+	minSize: { w: 1, h: 1 },
 	configFields: CHATTERS_CONFIG_FIELDS,
 	body,
 	badge,

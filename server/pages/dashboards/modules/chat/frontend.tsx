@@ -7,6 +7,13 @@ import { ChatFeedView, platformStatusIcon } from "@ui/chat/feed";
 import { Badge } from "@ui/components/";
 import { currentLanguage, t } from "@ui/i18n";
 import m from "mithril";
+import { definitionSpecs } from "../../../../../shared/channel_providers/config";
+import {
+	CHAT_BANNED_TYPE,
+	type ChannelLive,
+	type ChatLive,
+	type ChatPlatform,
+} from "../../../../../shared/channel_providers/types";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
@@ -15,17 +22,16 @@ import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire
 import {
 	bannedMessagesFromConfig,
 	CHAT_CONFIG_FIELDS,
+	CHAT_ZOOM_REM_STEPS,
 	chatBadgesFromConfig,
 	chatOrderFromConfig,
 	chatPlatformIconsFromConfig,
 	chatTimestampsFromConfig,
 	chatTtsConfig,
 	chatTtsShouldSpeak,
-	CHAT_ZOOM_REM_STEPS,
 	chatZoomRemFromConfig,
 	historyLengthFromConfig,
 } from "./config";
-import { definitionSpecs } from "../../../../../shared/channel_providers/config";
 import {
 	banSpeech,
 	enqueueSpeech,
@@ -37,12 +43,6 @@ import {
 	stopSpeech,
 	voiceName,
 } from "./tts";
-import {
-	CHAT_BANNED_TYPE,
-	type ChannelLive,
-	type ChatLive,
-	type ChatPlatform,
-} from "../../../../../shared/channel_providers/types";
 import "./styles.css";
 
 /** Live chat buffer size per channel; matches the backend rolling buffer. */
@@ -109,7 +109,10 @@ function zoomAdjust(w: FeedWidget, ctx: WidgetContext, delta: 1 | -1): void {
 		CHAT_ZOOM_REM_STEPS.length - 1,
 		Math.max(0, zoomStepOf(w) + delta),
 	);
-	w.config = { ...(w.config ?? {}), textZoom: String(CHAT_ZOOM_REM_STEPS[step]) };
+	w.config = {
+		...(w.config ?? {}),
+		textZoom: String(CHAT_ZOOM_REM_STEPS[step]),
+	};
 	ctx.saveConfig?.();
 }
 
@@ -393,6 +396,7 @@ const chatModule: ChannelWidgetModule<ServerDashboardWidget> = {
 	kind: "widget",
 	widgetTypes: ["chat"],
 	defaultSize: { w: 3, h: 8 },
+	minSize: { w: 1, h: 1 },
 	configFields: CHAT_CONFIG_FIELDS,
 	/** `ttsVoice` is a dynamic select — the browser's voices, UI language first. */
 	configSelectOptions(name: string): string[] | undefined {

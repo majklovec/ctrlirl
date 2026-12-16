@@ -193,6 +193,7 @@ const lastChattersModule: ChannelWidgetModule<ServerDashboardWidget> = {
 	kind: "widget",
 	widgetTypes: ["lastchatters"],
 	defaultSize: { w: 3, h: 3 },
+	minSize: { w: 1, h: 1 },
 	configFields: LASTCHATTERS_CONFIG_FIELDS,
 	body,
 	badge,

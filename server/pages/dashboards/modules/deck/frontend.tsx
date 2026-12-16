@@ -591,6 +591,7 @@ const deckWidget: FleetDashboardWidget = {
 	defaultSize: DECK_DEFAULT_SIZE,
 	minSize: DECK_MIN_SIZE,
 	// maxSize: DECK_MAX_SIZE,
+
 	configFields: [{ name: DECK_FIELD, type: "hidden" }],
 	devicesFor: (widget) => buttonDevices(configuredButtons(widget.config)),
 	body,
