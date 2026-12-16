@@ -1,3 +1,10 @@
+## [16.6.3](https://github.com/majklovec/ctrlirl/compare/v16.6.2...v16.6.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **refactor:** use [@shared](https://github.com/shared) path ([4cc9670](https://github.com/majklovec/ctrlirl/commit/4cc9670a4bbc0f9ce77baf8b028ad378886c0379))
+
 ## [16.6.2](https://github.com/majklovec/ctrlirl/compare/v16.6.1...v16.6.2) (2026-12-16)
 
 
