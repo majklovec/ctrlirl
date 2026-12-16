@@ -1,3 +1,10 @@
+## [16.6.1](https://github.com/majklovec/ctrlirl/compare/v16.6.0...v16.6.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **dash:** let widgets shrink to one cell ([2b94666](https://github.com/majklovec/ctrlirl/commit/2b94666f5efd14d9ec848e27002cb0fdb22a9ffa))
+
 # [16.6.0](https://github.com/majklovec/ctrlirl/compare/v16.5.1...v16.6.0) (2026-12-15)
 
 
