@@ -1,3 +1,15 @@
+# [16.7.0](https://github.com/majklovec/ctrlirl/compare/v16.6.3...v16.7.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* **shared:** fix paths after udp_relay move ([37a4add](https://github.com/majklovec/ctrlirl/commit/37a4addaf4358da7c5820dc977f691f6c9ab5a51))
+
+
+### Features
+
+* **modules:** show icon pictograms on panel rows ([9ae1c92](https://github.com/majklovec/ctrlirl/commit/9ae1c92c321a2075bc9bf0d5aa9dba3fb5b0ecf7))
+
 ## [16.6.3](https://github.com/majklovec/ctrlirl/compare/v16.6.2...v16.6.3) (2026-12-16)
 
 
