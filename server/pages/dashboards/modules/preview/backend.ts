@@ -5,7 +5,7 @@
  * registry knows the type (dashboard API validation, default size and config
  * fields) and the widget snapshot stays well-formed.
  */
-import type { ChannelHub } from "../../../../../shared/contracts/backend_module";
+import type { ChannelHub } from "@shared/contracts/backend_module";
 import { PREVIEW_CHANNEL_FIELD, PREVIEW_CONFIG_FIELDS } from "./config";
 
 /** A hub without channels: the preview widget renders entirely client-side. */

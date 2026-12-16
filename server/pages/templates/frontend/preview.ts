@@ -13,8 +13,8 @@
  * PURE by contract (no DOM): testable and side-effect free.
  */
 
+import { escapeHtml } from "@shared/util";
 import { parseBinds, parseRootVars } from "@ui/overlay/template_vars";
-import { escapeHtml } from "../../../../shared/util";
 
 export { escapeHtml, parseBinds };
 

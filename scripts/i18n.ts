@@ -37,8 +37,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_LANGUAGE, LANGUAGES } from "../shared/languages";
-import { MODULE_ROOTS, ROLE_ROOT } from "../shared/paths";
+import { DEFAULT_LANGUAGE, LANGUAGES } from "@shared/languages";
+import { MODULE_ROOTS, ROLE_ROOT } from "@shared/paths";
 
 type Catalog = Record<string, string>;
 type Export = Record<string, Record<string, Record<string, string | null>>>;

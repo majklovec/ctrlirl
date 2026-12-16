@@ -16,8 +16,8 @@ import {
 	parseBitrates,
 	parseEncoderConfig,
 } from "../client/modules/encoder/params";
-import type { Status } from "../shared/contracts/wire";
-import type { Params } from "../shared/params";
+import type { Status } from "@shared/contracts/wire";
+import type { Params } from "@shared/params";
 
 const OBS = "obs";
 const originalSettings = state.settings;

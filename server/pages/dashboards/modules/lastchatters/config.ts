@@ -7,7 +7,7 @@ import {
 	type ChannelPlatform,
 	channelSpecFor,
 	parseChatterWindow,
-} from "../../../../../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 
 /** The lastchatters widget's configurable parameters: one channel per
  * platform, then the time window (minutes — chatters whose last message is

@@ -7,11 +7,11 @@ import {
 	type LogEntry,
 	type LogEvent,
 	label,
-} from "../../log_messages";
-import { Card, IconButton } from "../components";
-import { confirmDialog } from "../components/confirm";
-import { Icon, type Level } from "../components/icons";
-import { t } from "../i18n";
+} from "@shared/log_messages";
+import { Card, IconButton } from "@shared/ui/components/index";
+import { confirmDialog } from "@shared/ui/components/confirm";
+import { Icon, type Level } from "@shared/ui/components/icons";
+import { t } from "@shared/ui/i18n";
 import type { MithrilJSXComponent } from "../jsx";
 
 const LEVEL_KEY: Record<Level, string> = {

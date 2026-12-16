@@ -11,9 +11,9 @@ export {
 	type ChannelSpecs,
 	type PublishFn,
 	type WidgetConfigField,
-} from "../../../../../shared/channel_providers/types";
+} from "@shared/channel_providers/types";
 
-import type { ChartSample } from "../../../../../shared/chart_series";
+import type { ChartSample } from "@shared/chart_series";
 
 /** One viewer-count sample for the line chart (oldest first). */
 export type StatsSample = ChartSample;

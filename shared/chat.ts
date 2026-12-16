@@ -1,4 +1,4 @@
-import { escapeHtmlAttribute } from "./util";
+import { escapeHtmlAttribute } from "@shared/util";
 
 /** A message starting with @username is a DM — render it muted. */
 export const DM_RE = /^\s*@[A-Za-z0-9_-]+/;

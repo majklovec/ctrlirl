@@ -13,7 +13,7 @@
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isCompiledBinary } from "./util";
+import { isCompiledBinary } from "@shared/util";
 
 /**
  * The per-user Ctrl-IRL config dir: `$XDG_CONFIG_HOME/ctrlirl` when set,

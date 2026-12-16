@@ -4,8 +4,8 @@
  * and the test setup — never by the browser-target frontend bundle.
  */
 
-import { setLogSink } from "./log_registry";
-import { sectionLogger } from "./logger";
+import { setLogSink } from "@shared/log_registry";
+import { sectionLogger } from "@shared/logger";
 
 setLogSink((section, level, msg) => {
 	const log = sectionLogger(section);

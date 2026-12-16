@@ -5,7 +5,7 @@
  */
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { type CommandResult, captureCommand } from "../../shared/process";
+import { type CommandResult, captureCommand } from "@shared/process";
 
 /** Resolve a `/`-prefixed host path against the destination root. */
 export const resolvePath = (root: string, hostRel: string): string =>

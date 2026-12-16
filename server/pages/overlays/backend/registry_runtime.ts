@@ -4,8 +4,8 @@
  * variables, trigger events, read the live-map history — plus the uplink
  * its WebSocket sends when an event goes on air.
  */
-import { channelSpec } from "../../../../shared/channel_providers/config";
-import { ApiError } from "../../../../shared/params";
+import { channelSpec } from "@shared/channel_providers/config";
+import { ApiError } from "@shared/params";
 import { parseVariableValueInput, type Variable } from "../overlay";
 import {
 	endLiveMapPath,

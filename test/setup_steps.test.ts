@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { setupStepsForRole } from "../client/frontend/setup_steps";
-import type { SetupInfo } from "../shared/contracts/wire";
+import type { SetupInfo } from "@shared/contracts/wire";
 
 const setupInfo: SetupInfo = {
 	required: true,

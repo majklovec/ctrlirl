@@ -3,7 +3,7 @@
 // from `vcgencmd`, which no other board exposes.
 
 import * as os from "node:os";
-import { commandText } from "../../../../shared/process";
+import { commandText } from "@shared/process";
 import { LinuxSystemInfoProvider } from "../base";
 import { CPU_PART_MAP, parseCpuinfo } from "../helpers";
 import type {

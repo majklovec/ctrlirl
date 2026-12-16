@@ -4,11 +4,8 @@ import type {
 	ChannelWidgetModule,
 	DeviceDashboardWidget,
 	FleetDashboardWidget,
-} from "../../../../shared/contracts/frontend_module";
-import type {
-	DeviceSummary,
-	WidgetConfigField,
-} from "../../../../shared/contracts/wire";
+} from "@shared/contracts/frontend_module";
+import type { DeviceSummary, WidgetConfigField } from "@shared/contracts/wire";
 
 const registrations = [...FRONTS, ...collectFrontendRegistrations(manifest)];
 const channelWidgets = registrations.filter((mod) => mod.kind === "widget");

@@ -28,7 +28,7 @@ import {
 	optionalRat,
 	optionalRatList,
 	optionalUsername,
-} from "../shared/params";
+} from "@shared/params";
 
 /** A ModuleCore stub whose `run` is supplied per-test; records every call. */
 function coreStub(

@@ -1,9 +1,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Role, RoleDefinition } from "./contracts/roles";
-import { appPath, ROLE_ROOT } from "./paths";
-import { ALL_MODULES, isStringArray } from "./registry_modules";
-import { isCompiledBinary } from "./util";
+import type { Role, RoleDefinition } from "@shared/contracts/roles";
+import { appPath, ROLE_ROOT } from "@shared/paths";
+import { ALL_MODULES, isStringArray } from "@shared/registry_modules";
+import { isCompiledBinary } from "@shared/util";
 
 // ---------------------------------------------------------------------------
 // Roles — discovered from client/roles/<id>/role.json (ROLE_ROOT), the same two

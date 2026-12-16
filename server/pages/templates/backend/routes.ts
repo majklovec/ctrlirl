@@ -12,7 +12,7 @@
  * saved template is live for the OBS runtime with no reload.
  */
 import { Elysia } from "elysia";
-import { ApiError } from "../../../../shared/params";
+import { ApiError } from "@shared/params";
 import { jsonRoute as run, notFound, readJsonObject } from "../../../core/api";
 import {
 	authenticatedHandler,

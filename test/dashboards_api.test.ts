@@ -13,7 +13,7 @@ import {
 } from "bun:test";
 import { createAuth } from "../server/core/auth/auth";
 import { createDashboards } from "../server/pages/dashboards/backend/registry";
-import { destroyWidgetHub } from "../shared/registry";
+import { destroyWidgetHub } from "@shared/registry";
 
 /** Refusals travel in a 200 body; `code` carries what the status would be. */
 const refusal = (error: string, code: number) => ({ ok: false, error, code });

@@ -15,15 +15,12 @@ import { Badge, Button, Card, DynamicForm, Modal } from "@ui/components/";
 import { t } from "@ui/i18n";
 import type { RpcClient } from "@ui/services/rpc";
 import m from "mithril";
-import type {
-	ModuleInfoField,
-	ModuleInfoView,
-} from "../../shared/contracts/wire";
+import type { ModuleInfoField, ModuleInfoView } from "@shared/contracts/wire";
 import type {
 	FieldSchema,
 	FormSchema,
-} from "../../shared/ui/components/dynamic_form";
-import { errorMessage } from "../../shared/util";
+} from "@shared/ui/components/dynamic_form";
+import { errorMessage } from "@shared/util";
 
 const panelState = {
 	rpc: undefined as RpcClient | undefined,

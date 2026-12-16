@@ -19,8 +19,8 @@ import { Page } from "@ui/components/";
 import { t } from "@ui/i18n";
 import { mountPage, setHeaderColor } from "@ui/util";
 import m from "mithril";
-import type { ServerDashboard } from "../../../../shared/contracts/wire";
-import { DEFAULT_COLOR } from "../../../../shared/validate";
+import type { ServerDashboard } from "@shared/contracts/wire";
+import { DEFAULT_COLOR } from "@shared/validate";
 import {
 	ensureDashboardsWs,
 	setDashboardChangedSink,

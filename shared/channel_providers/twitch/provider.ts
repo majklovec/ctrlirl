@@ -6,10 +6,10 @@
  * PING/PONG keeps the connection alive.
  */
 
-import type { PlatformStats } from "../../stats/types";
-import { ChatProvider } from "../base";
-import type { ChatLive, PublishFn } from "../types";
-import { parseTwitchBadges } from "./badges";
+import type { PlatformStats } from "@shared/stats/types";
+import { ChatProvider } from "@shared/channel_providers/base";
+import type { ChatLive, PublishFn } from "@shared/channel_providers/types";
+import { parseTwitchBadges } from "@shared/channel_providers/twitch/badges";
 
 /** Twitch's public IRC relay (no auth, anonymous `justinfan` nick). */
 const TWITCH_WS_URL = "wss://irc-ws.chat.twitch.tv:443";

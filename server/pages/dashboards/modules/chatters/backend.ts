@@ -10,15 +10,12 @@
  * global count.
  */
 
-import { DEFAULT_CHATTER_SERIES_CAP } from "../../../../../shared/channel_providers/config";
-import {
-	filledSpecs,
-	HeldSpecs,
-} from "../../../../../shared/channel_providers/held_specs";
+import { DEFAULT_CHATTER_SERIES_CAP } from "@shared/channel_providers/config";
+import { filledSpecs, HeldSpecs } from "@shared/channel_providers/held_specs";
 import {
 	type ChatterHistorySample,
 	channelProviders,
-} from "../../../../../shared/channel_providers/registry";
+} from "@shared/channel_providers/registry";
 import {
 	CHATTERS_CONFIG_FIELDS,
 	chattersSeriesCapFromConfig,

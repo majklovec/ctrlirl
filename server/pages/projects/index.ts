@@ -7,7 +7,7 @@
  * invite links and the project selector (the shell nav) both talk to.
  */
 import { Elysia } from "elysia";
-import { ApiError } from "../../../shared/params";
+import { ApiError } from "@shared/params";
 import type {
 	PageModule,
 	PageServices,

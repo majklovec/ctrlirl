@@ -20,9 +20,9 @@ import m from "mithril";
 import type {
 	ModuleContext,
 	ModuleDef,
-} from "../../../shared/contracts/frontend_module";
-import type { ModulesView } from "../../../shared/contracts/wire";
-import { roleServes } from "../../../shared/ui/role_view";
+} from "@shared/contracts/frontend_module";
+import type { ModulesView } from "@shared/contracts/wire";
+import { roleServes } from "@shared/ui/role_view";
 import log from "./log";
 import "./styles.css";
 import type { CtrlinkRelayView } from "./types";

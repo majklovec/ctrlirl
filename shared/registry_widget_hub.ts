@@ -1,6 +1,9 @@
-import type { ChannelHub } from "./contracts/backend_module";
-import type { ServerDashboard, WidgetConfigField } from "./contracts/wire";
-import { ALL_MODULES } from "./registry_modules";
+import type { ChannelHub } from "@shared/contracts/backend_module";
+import type {
+	ServerDashboard,
+	WidgetConfigField,
+} from "@shared/contracts/wire";
+import { ALL_MODULES } from "@shared/registry_modules";
 
 // ---------------------------------------------------------------------------
 // Dashboard widget hub (channel widgets — device-independent).

@@ -6,10 +6,10 @@
  * state (running flag, pid, restarts, last error) is module-local.
  */
 import { basename } from "node:path";
-import { t } from "../../../shared/i18n";
-import { sectionLogger } from "../../../shared/logger";
-import type { SrtlaMode } from "../../../shared/srtla";
-import { errorMessage, readLines } from "../../../shared/util";
+import { t } from "@shared/i18n";
+import { sectionLogger } from "@shared/logger";
+import type { SrtlaMode } from "@shared/srtla";
+import { errorMessage, readLines } from "@shared/util";
 import { CODER_API, ENCODER_BIN, ENCODER_CONF } from "./config";
 import { core, data } from "./core";
 import { preparePipeline, resolvePipeline } from "./sources";

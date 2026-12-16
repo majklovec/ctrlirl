@@ -1,7 +1,7 @@
 import {
 	channelSpecFor,
 	parseChannelSpec,
-} from "../../../../../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 
 /** Platform channel parameters shared by the stats editor and hub. */
 export const STATS_PLATFORMS = ["youtube", "twitch", "kick"] as const;

@@ -1,7 +1,7 @@
 /* Plain helpers shared by all pages (formatting, parsing, page bootstrap). Views are Mithril
  * vnodes built with components/ui; this is what doesn't need to be. */
 import m from "mithril";
-import { i18nReady, t } from "./i18n";
+import { i18nReady, t } from "@shared/ui/i18n";
 
 /** A renderable Mithril child: a vnode, text, a number, or nothing. */
 export type Child = m.Vnode | string | number | false | null | undefined;

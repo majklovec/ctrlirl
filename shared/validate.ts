@@ -12,6 +12,6 @@ export const USERNAME_RE = /^[\p{L}\p{N}._@-]{1,64}$/u;
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
-export type { Role } from "./contracts/roles";
+export type { Role } from "@shared/contracts/roles";
 
 export const DEFAULT_COLOR = "#3b82f6";

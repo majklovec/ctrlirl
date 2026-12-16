@@ -17,7 +17,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
-import { ApiError } from "../../../shared/params";
+import { ApiError } from "@shared/params";
 
 /** One path segment: letters, digits, dot, underscore, hyphen (no slashes inside). */
 const PIPELINE_ID_RE = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/;

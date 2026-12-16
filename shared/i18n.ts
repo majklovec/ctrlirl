@@ -33,19 +33,19 @@ import {
 	DEFAULT_LANGUAGE,
 	isLanguage,
 	type Language,
-} from "./languages";
-import { setLogTranslator } from "./log_messages";
-import { appPath, CORE_I18N_DIR, MODULE_ROOTS, ROLE_ROOT } from "./paths";
-import { isCompiledBinary } from "./util";
+} from "@shared/languages";
+import { setLogTranslator } from "@shared/log_messages";
+import { appPath, CORE_I18N_DIR, MODULE_ROOTS, ROLE_ROOT } from "@shared/paths";
+import { isCompiledBinary } from "@shared/util";
 
-export type { Language } from "./languages";
+export type { Language } from "@shared/languages";
 export {
 	asLanguage,
 	DEFAULT_LANGUAGE,
 	isLanguage,
 	LANGUAGE_INFO,
 	LANGUAGES,
-} from "./languages";
+} from "@shared/languages";
 
 const i18n = i18next.createInstance();
 

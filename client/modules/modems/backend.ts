@@ -6,12 +6,9 @@
  * network module enriches its interface list with `modems.source`.
  */
 
-import type {
-	BackendModule,
-	Emit,
-} from "../../../shared/contracts/backend_module";
-import { sectionLogger } from "../../../shared/logger";
-import type { GaugeHandle } from "../../../shared/metrics";
+import type { BackendModule, Emit } from "@shared/contracts/backend_module";
+import { sectionLogger } from "@shared/logger";
+import type { GaugeHandle } from "@shared/metrics/index";
 import {
 	ApiError,
 	optionalApn,
@@ -22,7 +19,7 @@ import {
 	optionalRatList,
 	optionalUsername,
 	requireIndex,
-} from "../../../shared/params";
+} from "@shared/params";
 import type { ModuleCore } from "../../backend/module_core";
 import {
 	KEEPALIVE_EVENT,

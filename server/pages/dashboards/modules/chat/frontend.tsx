@@ -3,22 +3,22 @@
 // Self-contained: owns its per-channel live map, fed by dashboard websocket
 // frames it cares about; the core only forwards frames through onFrame().
 
-import { ChatFeedView, platformStatusIcon } from "@ui/chat/feed";
-import { Badge } from "@ui/components/";
-import { currentLanguage, t } from "@ui/i18n";
-import m from "mithril";
-import { definitionSpecs } from "../../../../../shared/channel_providers/config";
+import { definitionSpecs } from "@shared/channel_providers/config";
 import {
 	CHAT_BANNED_TYPE,
 	type ChannelLive,
 	type ChatLive,
 	type ChatPlatform,
-} from "../../../../../shared/channel_providers/types";
+} from "@shared/channel_providers/types";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
-} from "../../../../../shared/contracts/frontend_module";
-import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
+} from "@shared/contracts/frontend_module";
+import type { ServerDashboardWidget } from "@shared/contracts/wire";
+import { ChatFeedView, platformStatusIcon } from "@ui/chat/feed";
+import { Badge } from "@ui/components/";
+import { currentLanguage, t } from "@ui/i18n";
+import m from "mithril";
 import {
 	bannedMessagesFromConfig,
 	CHAT_CONFIG_FIELDS,

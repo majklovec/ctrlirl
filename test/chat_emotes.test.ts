@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import m from "mithril";
-import { ChatFeedView } from "../shared/ui/chat/feed";
+import { ChatFeedView } from "@shared/ui/chat/feed";
 
 let chat: typeof import("../server/pages/dashboards/modules/chat/frontend");
 

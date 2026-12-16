@@ -9,7 +9,7 @@ import {
 	CHANNEL_PLATFORMS,
 	type ChannelPlatform,
 	channelSpec,
-} from "../../../../../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 
 /** The chat platforms (the shared channel vocabulary). */
 export const CHAT_PLATFORMS = CHANNEL_PLATFORMS;
@@ -99,7 +99,9 @@ export function chatZoomRemFromConfig(
 	config: Record<string, string> | undefined,
 ): number {
 	const value = parseFloat((config?.textZoom ?? "").trim());
-	return CHAT_ZOOM_REM_STEPS.includes(value as (typeof CHAT_ZOOM_REM_STEPS)[number])
+	return CHAT_ZOOM_REM_STEPS.includes(
+		value as (typeof CHAT_ZOOM_REM_STEPS)[number],
+	)
 		? value
 		: 0.7;
 }

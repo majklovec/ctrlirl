@@ -11,7 +11,7 @@ import {
 } from "@ui/module_registry";
 import { mountPage, since } from "@ui/util";
 import m from "mithril";
-import type { DeviceSummary } from "../../../../shared/contracts/wire";
+import type { DeviceSummary } from "@shared/contracts/wire";
 import { serverLive } from "../../../shell/live";
 
 const state = {

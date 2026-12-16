@@ -5,7 +5,11 @@
  * stamped in via `extraLabels`) and its own registry to text; only the
  * server speaks Prometheus — devices push JSON snapshots.
  */
-import type { HistogramSample, MetricSample, SummarySample } from "./types";
+import type {
+	HistogramSample,
+	MetricSample,
+	SummarySample,
+} from "@shared/metrics/types";
 
 /** Escape a label VALUE: `\`, `"`, `\n` per the exposition spec. */
 export function escapeLabel(value: string): string {

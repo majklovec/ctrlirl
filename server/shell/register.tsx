@@ -7,7 +7,7 @@ import { Card, Field, Footer, Input } from "@ui/components/";
 import { i18nReady, LanguageSelect, t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
-import logoUrl from "../../shared/assets/img/logo-ctrlirl.png";
+import logoUrl from "@shared/assets/img/logo-ctrlirl.png";
 
 /** Server /api/register error strings → i18n keys (unknowns pass through). */
 function mapError(message: string): string {

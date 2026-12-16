@@ -8,8 +8,8 @@ import { randomUUID } from "node:crypto";
 import type {
 	ServerDashboard,
 	ServerDashboardWidget,
-} from "../../../../shared/contracts/wire";
-import { ApiError } from "../../../../shared/params";
+} from "@shared/contracts/wire";
+import { ApiError } from "@shared/params";
 import {
 	DASH_COLUMNS,
 	parseColor,

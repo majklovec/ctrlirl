@@ -6,10 +6,10 @@ import { describe, expect, test } from "bun:test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { InstSpecError, mergeSpec } from "../shared/install/merge";
-import { resolvePlaceholdersIn, resolveSpec } from "../shared/install/resolve";
-import type { ModuleInstallSpec } from "../shared/install/types";
-import { validateSpec, validateSpecDetailed } from "../shared/install/validate";
+import { InstSpecError, mergeSpec } from "@shared/install/merge";
+import { resolvePlaceholdersIn, resolveSpec } from "@shared/install/resolve";
+import type { ModuleInstallSpec } from "@shared/install/types";
+import { validateSpec, validateSpecDetailed } from "@shared/install/validate";
 
 describe("mergeSpec", () => {
 	const base = (): ModuleInstallSpec => ({

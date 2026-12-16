@@ -2,14 +2,19 @@
  * the device page runs the global `card` below, while dashboards create a host
  * for each viewer websocket. Module-owned form state stays in each module. */
 import m from "mithril";
-import type { DeviceInfo, ModulesView, Status } from "../../contracts/wire";
-import { type LogEvent, label, methodLog } from "../../log_messages";
-import { errorMessage } from "../../util";
-import type { Level } from "../components/icons";
-import { t } from "../i18n";
-import { type Params, RpcClient, RpcError, socketUrl } from "../services/rpc";
-import { setHeaderColor } from "../util";
-import { applyLog, log } from "./log";
+import type { DeviceInfo, ModulesView, Status } from "@shared/contracts/wire";
+import { type LogEvent, label, methodLog } from "@shared/log_messages";
+import { errorMessage } from "@shared/util";
+import type { Level } from "@shared/ui/components/icons";
+import { t } from "@shared/ui/i18n";
+import {
+	type Params,
+	RpcClient,
+	RpcError,
+	socketUrl,
+} from "@shared/ui/services/rpc";
+import { setHeaderColor } from "@shared/ui/util";
+import { applyLog, log } from "@shared/ui/device/log";
 
 // Status pushes are debounced; keep a finished action's button disabled until the new state
 // arrives (or this long, if the action changed nothing) so it does not flicker back on

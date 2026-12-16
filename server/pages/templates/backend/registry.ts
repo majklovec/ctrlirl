@@ -19,7 +19,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { ApiError } from "../../../../shared/params";
+import { ApiError } from "@shared/params";
 import {
 	describeTemplateDoc,
 	parseTemplateDoc,

@@ -6,7 +6,7 @@
  * module boundary directly.
  */
 
-import { serializeEventFrame } from "../event_frame";
+import { serializeEventFrame } from "@shared/event_frame";
 
 /** A sender badge (e.g. Kick subscriber / level / verified / channel badge).
  * Rendered as an image in the feed. `type` is the platform's identifier, `text`

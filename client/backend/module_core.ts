@@ -9,10 +9,10 @@
  * services travel between modules through the capability bus.
  */
 
-import { hasCapability, requireCapability } from "../../shared/capabilities";
-import { ROLES } from "../../shared/registry";
-import { rolesWithModule } from "../../shared/roles";
-import type { Role } from "../../shared/validate";
+import { hasCapability, requireCapability } from "@shared/capabilities";
+import { ROLES } from "@shared/registry";
+import { rolesWithModule } from "@shared/roles";
+import type { Role } from "@shared/validate";
 import { cancelAutostart } from "./autostart";
 import { argv, DRY_RUN, LOG_FILE, ROLE } from "./config";
 import { logEvent } from "./eventlog";

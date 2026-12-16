@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { cookieValue } from "../shared/auth";
+import { cookieValue } from "@shared/auth";
 
 describe("shared auth helpers", () => {
 	it("reads the named cookie while preserving equals signs in its value", () => {

@@ -14,7 +14,7 @@ import type {
 	ModuleInstallSpec,
 	ServiceSpec,
 	UdevRule,
-} from "./types";
+} from "@shared/install/types";
 
 /**
  * Concatenate+dedupe with **last-wins** semantics (the role side, appended

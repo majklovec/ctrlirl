@@ -21,8 +21,8 @@ import {
 	type CtrlinkEncoderAnnounce,
 	type CtrlinkSharedEndpoint,
 	isCtrlinkAnnounce,
-} from "../../../shared/ctrlink_discovery";
-import { sectionLogger } from "../../../shared/logger";
+} from "@shared/ctrlink_discovery";
+import { sectionLogger } from "@shared/logger";
 
 const log = sectionLogger("ctrlink_streamer");
 let socket: dgram.Socket | undefined;

@@ -23,7 +23,7 @@ import { RenameInput } from "@ui/components/rename_input";
 import { t } from "@ui/i18n";
 import { mountPage } from "@ui/util";
 import m from "mithril";
-import type { ServerDashboard } from "../../../../shared/contracts/wire";
+import type { ServerDashboard } from "@shared/contracts/wire";
 import { serverLive } from "../../../shell/live";
 import { onProjectChanged } from "../../../shell/project_select";
 import { dashboardViewUrl } from "./dashboard_urls";

@@ -7,8 +7,8 @@
  */
 
 import m from "mithril";
-import { apiJson } from "./api_client";
-import type { LoginFormState } from "./components/login_form";
+import { apiJson } from "@shared/ui/api_client";
+import type { LoginFormState } from "@shared/ui/components/login_form";
 
 /** POST the credentials to the login endpoint; on success the server sets
  * the session cookie and we land on `target`. A rejected submit flips

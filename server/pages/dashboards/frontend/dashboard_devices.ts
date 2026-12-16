@@ -3,7 +3,7 @@
  * pushes, which dashboard_connections.ts applies to this list. */
 import { apiTry } from "@ui/api_client";
 import m from "mithril";
-import type { DeviceSummary } from "../../../../shared/contracts/wire";
+import type { DeviceSummary } from "@shared/contracts/wire";
 
 export const devices: { list: DeviceSummary[] | null } = { list: null };
 

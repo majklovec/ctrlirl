@@ -32,8 +32,8 @@ import type {
 	DeviceDashboardContext,
 	DeviceDashboardWidget,
 	FrontendModule,
-} from "../../../shared/contracts/frontend_module";
-import { roleServesOrLegacy } from "../../../shared/ui/role_view";
+} from "@shared/contracts/frontend_module";
+import { roleServesOrLegacy } from "@shared/ui/role_view";
 import {
 	loadForm,
 	nameOptions,

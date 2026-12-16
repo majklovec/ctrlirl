@@ -1,4 +1,4 @@
-import { isPlainObject } from "../../../shared/util";
+import { isPlainObject } from "@shared/util";
 import type { SwitcherConfig } from "./types";
 
 export const SWITCHER_DEFAULTS: SwitcherConfig = {

@@ -5,7 +5,7 @@ export type {
 	ChatRenderLine,
 } from "@ui/chat/feed";
 export { ChatFeedView } from "@ui/chat/feed";
-export { decorateText } from "../../../../../shared/chat";
+export { decorateText } from "@shared/chat";
 
 /** `msg.type` value marking a message removed by the platform's moderation. */
 export const CHAT_BANNED_TYPE = "banned" as const;

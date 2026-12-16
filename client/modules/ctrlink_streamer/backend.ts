@@ -29,38 +29,35 @@
  * No key exchange: the relay pins this encoder as a single peer on its side.
  */
 import { hostname } from "node:os";
-import { requireCapability } from "../../../shared/capabilities";
-import type {
-	BackendModule,
-	Params,
-} from "../../../shared/contracts/backend_module";
+import { requireCapability } from "@shared/capabilities";
+import type { BackendModule, Params } from "@shared/contracts/backend_module";
 import type {
 	CtrlinkRegistry,
 	Uplinks,
-} from "../../../shared/contracts/module_capabilities";
+} from "@shared/contracts/module_capabilities";
 import {
 	CTRLINK_RELAY_WS_PROTOCOL,
 	type CtrlinkDiscoveredRelay,
 	type CtrlinkRelayWsMessage,
 	type CtrlinkSharedEndpoint,
-} from "../../../shared/ctrlink_discovery";
+} from "@shared/ctrlink_discovery";
 import {
 	MDNS_ENCODER_SERVICE,
 	MDNS_RELAY_SERVICE,
 	type MdnsFound,
 	startMdnsAdvertiser,
 	startMdnsBrowser,
-} from "../../../shared/ctrlink_mdns";
-import { defaultSourceIp } from "../../../shared/ip";
-import { sectionLogger } from "../../../shared/logger";
+} from "@shared/ctrlink_mdns";
+import { defaultSourceIp } from "@shared/ip";
+import { sectionLogger } from "@shared/logger";
 import {
 	ApiError,
 	oneOf,
 	optionalInt,
 	requireBoolean,
 	requireString,
-} from "../../../shared/params";
-import { errorMessage } from "../../../shared/util";
+} from "@shared/params";
+import { errorMessage } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import {
 	type EncoderInfo,
@@ -90,8 +87,8 @@ const log = sectionLogger("ctrlink_streamer");
 import type {
 	CtrlinkRelayIface,
 	CtrlinkTunnelSpec,
-} from "../../../shared/ctrlink_discovery";
-import { routeDev, routeOnLink } from "../../../shared/lib/ip_route";
+} from "@shared/ctrlink_discovery";
+import { routeDev, routeOnLink } from "@shared/lib/ip_route";
 import {
 	configureEncoderTunnels,
 	type EncoderTunnelOffer,

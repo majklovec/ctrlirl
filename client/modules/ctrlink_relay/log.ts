@@ -1,5 +1,5 @@
 /** Log wording of the ctrlink_relay module's methods (the backend registers it). */
-import { type LogWording, wording } from "../../../shared/log_messages";
+import { type LogWording, wording } from "@shared/log_messages";
 
 const log: LogWording = {
 	methods: {

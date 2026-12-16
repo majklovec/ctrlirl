@@ -6,19 +6,19 @@
 // frames (which the socket delivers on open and on every change) to offer the
 // channel list as the config select's dynamic options.
 
+import {
+	definitionSpecs,
+	parseChannelSpec,
+} from "@shared/channel_providers/config";
+import type {
+	ChannelWidgetModule,
+	WidgetContext,
+} from "@shared/contracts/frontend_module";
+import type { ServerDashboardWidget } from "@shared/contracts/wire";
 import { Badge } from "@ui/components/";
 import { t } from "@ui/i18n";
 // biome-ignore lint/style/useImportType: <explanation>
 import m from "mithril";
-import {
-	definitionSpecs,
-	parseChannelSpec,
-} from "../../../../../shared/channel_providers/config";
-import type {
-	ChannelWidgetModule,
-	WidgetContext,
-} from "../../../../../shared/contracts/frontend_module";
-import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
 import {
 	PREVIEW_CHANNEL_FIELD as CHANNEL_FIELD,
 	PREVIEW_CONFIG_FIELDS,

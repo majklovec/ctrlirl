@@ -18,7 +18,7 @@ import { describe, expect, test } from "bun:test";
 import { type Dirent, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { assertPageModule } from "../server/core/registry";
-import { OVERLAY_ELEMENT_ROOT, OVERLAY_PAGE_ROOT } from "../shared/paths";
+import { OVERLAY_ELEMENT_ROOT, OVERLAY_PAGE_ROOT } from "@shared/paths";
 
 const ROOT = resolve(import.meta.dir, "..");
 const PAGES_ROOT = "server/pages";

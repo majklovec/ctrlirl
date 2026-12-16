@@ -16,7 +16,7 @@ import { assetFiles, assetFolders } from "../../../core/schema";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ApiError } from "../../../../shared/params";
+import { ApiError } from "@shared/params";
 
 export const ROOT_NAME = "Root";
 const MAX_NAME_LENGTH = 200;

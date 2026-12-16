@@ -1,4 +1,4 @@
-import type { ModuleInstallSpec } from "../install/types";
+import type { ModuleInstallSpec } from "@shared/install/types";
 
 /** A role id is owned by the role's own directory under `client/roles` (ROLE_ROOT). */
 export type Role = string;

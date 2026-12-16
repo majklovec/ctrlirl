@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DM_RE, decorateText, upgradeEmoteUrl } from "../shared/chat";
+import { DM_RE, decorateText, upgradeEmoteUrl } from "@shared/chat";
 
 describe("shared chat rendering", () => {
 	test("escapes text and decorates mentions and direct messages", () => {

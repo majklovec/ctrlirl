@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { createAuth } from "../server/core/auth/auth";
 import { invitations } from "../server/core/schema";
 import { createProjects } from "../server/pages/projects/backend/registry";
-import { SESSION_COOKIE } from "../shared/auth";
+import { SESSION_COOKIE } from "@shared/auth";
 
 type Auth = Awaited<ReturnType<typeof createAuth>>;
 

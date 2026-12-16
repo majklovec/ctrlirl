@@ -1,7 +1,7 @@
 import m from "mithril";
-import { LanguageSelect, t } from "../i18n";
+import { LanguageSelect, t } from "@shared/ui/i18n";
 import type { MithrilJSXComponent } from "../jsx";
-import { Field, Input } from "./form";
+import { Field, Input } from "@shared/ui/components/form";
 
 export interface LoginFormState {
 	username: string;

@@ -12,10 +12,7 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import type {
-	BackendModule,
-	Emit,
-} from "../../../shared/contracts/backend_module";
+import type { BackendModule, Emit } from "@shared/contracts/backend_module";
 import type { ModuleCore } from "../../backend/module_core";
 import log from "./log";
 import type { DhcpLease, DhcpServerConfig, DhcpServerStatus } from "./types";

@@ -9,7 +9,11 @@
  * wire serialization and render-time label injection are the two things a
  * client library would not give us here.
  */
-import type { MetricDefinition, MetricSample, SummarySample } from "./types";
+import type {
+	MetricDefinition,
+	MetricSample,
+	SummarySample,
+} from "@shared/metrics/types";
 
 /** `ctrlirl_<module>_<name>` — enforced on registration. */
 export const METRIC_NAME_RE = /^ctrlirl_[a-z0-9]+_[a-z0-9_]+$/;

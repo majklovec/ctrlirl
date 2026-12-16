@@ -9,10 +9,7 @@
  * No seed request: the ObsClient replays `GetSceneList` /
  * `GetCurrentProgramScene` as events after every (re)identify.
  */
-import {
-	OBS_DISCONNECTED_EVENT,
-	type ObsClient,
-} from "../../../shared/obs/client";
+import { OBS_DISCONNECTED_EVENT, type ObsClient } from "@shared/obs/client";
 
 type Data = Record<string, unknown>;
 

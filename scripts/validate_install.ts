@@ -5,10 +5,10 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { validateSpecDetailed } from "../shared/install/validate";
-import { mergeSpec, InstSpecError } from "../shared/install/merge";
-import type { ModuleInstallSpec } from "../shared/install/types";
-import { appPath } from "../shared/paths";
+import { validateSpecDetailed } from "@shared/install/validate";
+import { mergeSpec, InstSpecError } from "@shared/install/merge";
+import type { ModuleInstallSpec } from "@shared/install/types";
+import { appPath } from "@shared/paths";
 
 /**
  * Validate every `install*.json` in the repo (standalone + post-merge).

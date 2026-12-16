@@ -9,7 +9,7 @@
  * uninstall counterpart is invoked even when the install partially failed.
  */
 import { join } from "node:path";
-import type { HookCommand } from "../../../shared/install/types";
+import type { HookCommand } from "@shared/install/types";
 import { type RunOpts, run } from "../host";
 import type {
 	DryArtifact,

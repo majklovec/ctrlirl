@@ -6,7 +6,7 @@
  * `hello`/`request`/`response`/`event`; `device_id` is never part of the
  * payload — the server stamps it from the authenticated connection.
  */
-import type { MetricSample } from "./types";
+import type { MetricSample } from "@shared/metrics/types";
 
 const METRICS_PROTOCOL_VERSION = 1 as const;
 

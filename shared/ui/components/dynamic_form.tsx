@@ -24,10 +24,10 @@ export type ControlOption =
  * pins.
  */
 import m from "mithril";
-import { t as sharedT } from "../i18n";
+import { t as sharedT } from "@shared/ui/i18n";
 import type { MithrilJSXComponent } from "../jsx";
-import type { Child } from "../util";
-import { FieldGroup } from "./form";
+import type { Child } from "@shared/ui/util";
+import { FieldGroup } from "@shared/ui/components/form";
 
 // -- Schema ---------------------------------------------------------------------
 

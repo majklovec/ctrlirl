@@ -9,8 +9,8 @@ import type {
 	BackendModule,
 	Emit,
 	Params,
-} from "../../../shared/contracts/backend_module";
-import { optionalInt } from "../../../shared/params";
+} from "@shared/contracts/backend_module";
+import { optionalInt } from "@shared/params";
 import type { ModuleCore } from "../../backend/module_core";
 import type { LinuxSystemInfoProvider } from "./base";
 import { createSystemInfoProvider } from "./factory";

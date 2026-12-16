@@ -12,7 +12,7 @@ import {
 	isPlaceholderZone,
 	isValidTimeZone,
 	regionFromTag,
-} from "../geolocate";
+} from "@shared/geolocate";
 
 export type { GeoResult };
 export { countryToTimezone, isPlaceholderZone, isValidTimeZone, regionFromTag };

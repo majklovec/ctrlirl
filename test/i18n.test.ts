@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
-import { catalog, i18nReady, translate } from "../shared/i18n";
-import { LANGUAGES } from "../shared/languages";
-import { MODULE_ROOTS } from "../shared/paths";
+import { catalog, i18nReady, translate } from "@shared/i18n";
+import { LANGUAGES } from "@shared/languages";
+import { MODULE_ROOTS } from "@shared/paths";
 
 const root = new URL("../", import.meta.url);
 

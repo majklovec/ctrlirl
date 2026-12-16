@@ -4,8 +4,8 @@
  * the count: it acquires a spec once when the hub starts needing it and
  * releases it once when the hub stops.
  */
-import { channelProviders } from "./registry";
-import type { PublishFn } from "./types";
+import { channelProviders } from "@shared/channel_providers/registry";
+import type { PublishFn } from "@shared/channel_providers/types";
 
 /** The specs of a hub sync that name a channel (a widget without one
  * contributes `null` or an empty spec). */

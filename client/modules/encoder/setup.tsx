@@ -10,8 +10,8 @@ import {
 import { t } from "@ui/i18n";
 import { inRange } from "@ui/util";
 import m from "mithril";
-import type { ModuleSetupStep } from "../../../shared/contracts/frontend_module";
-import { attemptedSteps } from "../../../shared/setup_progress";
+import type { ModuleSetupStep } from "@shared/contracts/frontend_module";
+import { attemptedSteps } from "@shared/setup_progress";
 import { BITRATE_KBPS, type EncoderSetupInfo } from "./types";
 
 const setupFields = {

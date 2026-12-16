@@ -7,7 +7,7 @@
  * resolved project id and scope their queries to it without doing auth
  * themselves.
  */
-import { projectParam } from "../../shared/project_param";
+import { projectParam } from "@shared/project_param";
 import type { ProjectAccess, ProjectRole } from "./contracts";
 
 /** Every member may read a project's entities. */

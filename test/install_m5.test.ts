@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type {
 	ModuleInstallSpec,
 	ModuleInstallState,
-} from "../shared/install/types";
+} from "@shared/install/types";
 import type { ModuleCtx, ProviderOpts } from "../client/install/provider";
 import type { RunOpts } from "../client/install/host";
 import { packagesProvider } from "../client/install/providers/packages";
@@ -320,7 +320,7 @@ describe("switchRole (orchestrator + fake bundle)", () => {
 	const roleDef = (
 		id: "old" | "new",
 		modules: readonly string[],
-	): import("../shared/contracts/roles").RoleDefinition => ({
+	): import("@shared/contracts/roles").RoleDefinition => ({
 		id,
 		titleKey: id,
 		order: 0,

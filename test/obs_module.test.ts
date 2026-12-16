@@ -6,8 +6,8 @@ import {
 } from "../client/backend/modules";
 import { state } from "../client/backend/state";
 import obsModule from "../client/modules/obs/backend";
-import { ROLES } from "../shared/registry";
-import { roleEnablesModule } from "../shared/roles";
+import { ROLES } from "@shared/registry";
+import { roleEnablesModule } from "@shared/roles";
 
 const OBS = "obs";
 

@@ -6,7 +6,7 @@
  * accounts.
  */
 import { eq, sql } from "drizzle-orm";
-import { hashPassword, verifyPassword } from "../../../shared/auth";
+import { hashPassword, verifyPassword } from "@shared/auth";
 import type { AppDatabase } from "../db";
 import { invitations, users } from "../schema";
 import { fail, invalidJson, jsonFields } from "./responses";

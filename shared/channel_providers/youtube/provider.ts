@@ -24,12 +24,15 @@ import type {
 	FetchOptions,
 	GetLiveChatResponse,
 } from "youtube-chat-next/dist/types/yt-response";
-import { logger } from "../../logger";
-import type { PlatformStats } from "../../stats/types";
-import { sleep } from "../../util";
-import { ChatProvider } from "../base";
-import type { ChatLive, PublishFn } from "../types";
-import { badgesByItemId, parseYtBadges } from "./badges";
+import { logger } from "@shared/logger";
+import type { PlatformStats } from "@shared/stats/types";
+import { sleep } from "@shared/util";
+import { ChatProvider } from "@shared/channel_providers/base";
+import type { ChatLive, PublishFn } from "@shared/channel_providers/types";
+import {
+	badgesByItemId,
+	parseYtBadges,
+} from "@shared/channel_providers/youtube/badges";
 
 /** Fixed poll cadence in ms (see module docs: ignore the 10 s throttle). */
 const POLL_INTERVAL_MS = 1_000;

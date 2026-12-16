@@ -12,7 +12,7 @@ import type {
 	DynamicFormAttrs,
 	FormSchema,
 	Translate,
-} from "../shared/ui/components/dynamic_form";
+} from "@shared/ui/components/dynamic_form";
 
 /*
  * DOM-level tests for DynamicForm (06-dynamic-form, Phase A). Mounts the REAL
@@ -35,8 +35,8 @@ import type {
 let win: TestWindow;
 let restoreDom: (() => void) | undefined;
 let mithril: typeof import("mithril");
-let DynamicForm: typeof import("../shared/ui/components/dynamic_form")["DynamicForm"];
-let makeControl: typeof import("../shared/ui/components/dynamic_form")["makeControl"];
+let DynamicForm: typeof import("@shared/ui/components/dynamic_form")["DynamicForm"];
+let makeControl: typeof import("@shared/ui/components/dynamic_form")["makeControl"];
 
 // bun test shares globalThis across files — restore what we set afterward.
 
@@ -59,7 +59,7 @@ afterAll(() => {
 beforeAll(async () => {
 	({ window: win, restore: restoreDom } = installDom());
 
-	const df = await import("../shared/ui/components/dynamic_form");
+	const df = await import("@shared/ui/components/dynamic_form");
 	mithril = (await import("mithril")).default;
 	DynamicForm = df.DynamicForm;
 	makeControl = df.makeControl;

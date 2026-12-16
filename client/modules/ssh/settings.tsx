@@ -16,7 +16,7 @@ import { Actions, Button } from "@ui/components/";
 import { confirmDialog } from "@ui/components/confirm";
 import { t } from "@ui/i18n";
 import m from "mithril";
-import { roleServes } from "../../../shared/ui/role_view";
+import { roleServes } from "@shared/ui/role_view";
 import type { ModuleContext, ModuleDef } from "../../frontend/modules";
 import log from "./log";
 import "./styles.css";

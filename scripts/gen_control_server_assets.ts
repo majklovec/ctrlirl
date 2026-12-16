@@ -7,7 +7,7 @@ import {
 	frontendOutput,
 	frontendPageEntries,
 	vendorAssets,
-} from "../shared/frontend";
+} from "@shared/frontend";
 
 const outputFile = fileURLToPath(
 	new URL("../generated/frontend-assets.ts", import.meta.url),

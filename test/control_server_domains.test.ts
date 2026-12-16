@@ -4,7 +4,7 @@ import { createAuth } from "../server/core/auth/auth";
 import { dashboards as dashboardsTable } from "../server/core/schema";
 import { createDashboards } from "../server/pages/dashboards/backend/registry";
 import { createProjects } from "../server/pages/projects/backend/registry";
-import { destroyWidgetHub } from "../shared/registry";
+import { destroyWidgetHub } from "@shared/registry";
 
 function request(path: string, body?: unknown, cookie?: string): Request {
 	return new Request(`http://localhost${path}`, {

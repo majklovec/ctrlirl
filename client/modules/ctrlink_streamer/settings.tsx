@@ -19,8 +19,8 @@ import {
 } from "@ui/components/";
 import { t } from "@ui/i18n";
 import m from "mithril";
-import type { ModulesView } from "../../../shared/contracts/wire";
-import { roleServes } from "../../../shared/ui/role_view";
+import type { ModulesView } from "@shared/contracts/wire";
+import { roleServes } from "@shared/ui/role_view";
 import type { ModuleContext, ModuleDef } from "../../frontend/modules";
 import type { CtrlinkStreamerView } from "./types";
 

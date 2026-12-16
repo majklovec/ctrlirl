@@ -15,7 +15,7 @@ import {
 	type HistogramHandle,
 	MetricsRegistry,
 	renderSample,
-} from "../../shared/metrics";
+} from "@shared/metrics/index";
 
 const registry = new MetricsRegistry();
 

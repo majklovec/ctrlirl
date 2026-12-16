@@ -18,8 +18,8 @@ import {
 	LedController,
 	VALID_TRIGGERS,
 } from "../client/modules/led/led_controller";
-import type { LedControl } from "../shared/contracts/module_capabilities";
-import { ApiError } from "../shared/params";
+import type { LedControl } from "@shared/contracts/module_capabilities";
+import { ApiError } from "@shared/params";
 
 /** A fake /sys/class/leds with writable trigger files. */
 function fakeSysfs(initial = { blue: "none", green: "none" }): string {

@@ -9,7 +9,7 @@ import type {
 	ModemSource,
 	NetworkInterfaces,
 	Uplinks,
-} from "../../../shared/contracts/module_capabilities";
+} from "@shared/contracts/module_capabilities";
 
 export type { Iface, Modem, ModemSource, NetworkInterfaces, Uplinks };
 
@@ -61,12 +61,12 @@ export interface NetworkStatus {
 	interfaces: Iface[];
 	selected: Iface[];
 	selection?: ModemConfig;
-	modems?: import("../../../shared/contracts/module_capabilities").Modem[];
+	modems?: import("@shared/contracts/module_capabilities").Modem[];
 	/** CtrLink relays this encoder has learned about (via UDP announce /
 	 * manual config), each with the tunnel interfaces the relay offers. The
 	 * interface list renders these as a grouped section per relay after the
 	 * device's own interfaces (encoder role only). */
-	registeredRelays?: import("../../../shared/contracts/module_capabilities").CtrlinkDiscoveredRelay[];
+	registeredRelays?: import("@shared/contracts/module_capabilities").CtrlinkDiscoveredRelay[];
 	defaultRouteInterface?: string | null;
 	defaultRouteSourceIp?: string | null;
 	monitor?: { running: boolean };

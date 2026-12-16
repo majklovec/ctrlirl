@@ -6,8 +6,8 @@
  * the CLI, event-log entries for the web UI).
  */
 
-import { type BoardId, detectBoardId } from "../../shared/install/board";
-import { ROLES } from "../../shared/registry";
+import { type BoardId, detectBoardId } from "@shared/install/board";
+import { ROLES } from "@shared/registry";
 import { isRoot } from "./host";
 import { installPlan } from "./installer";
 import { buildPlan } from "./plan";

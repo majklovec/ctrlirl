@@ -1,5 +1,5 @@
-import { serializeEventFrame } from "../../shared/event_frame";
-import type { Role } from "../../shared/validate";
+import { serializeEventFrame } from "@shared/event_frame";
+import type { Role } from "@shared/validate";
 
 export const LOCAL_USER = "local";
 /**

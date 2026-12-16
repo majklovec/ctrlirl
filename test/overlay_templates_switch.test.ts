@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { appPath } from "../shared/paths";
+import { appPath } from "@shared/paths";
 import type { Vnode } from "mithril";
 import { installDom } from "./fixtures/dom";
 

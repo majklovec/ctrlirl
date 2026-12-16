@@ -5,9 +5,9 @@
  * new connections.
  */
 
-import type { EmitOptions } from "../../shared/contracts/backend_module";
-import type { LogEvent } from "../../shared/log_messages";
-import { logger } from "../../shared/logger";
+import type { EmitOptions } from "@shared/contracts/backend_module";
+import type { LogEvent } from "@shared/log_messages";
+import { logger } from "@shared/logger";
 import { logEntries, onLogEntry, onLogReset } from "./eventlog";
 import { buildStatus } from "./methods";
 import { onStateChange } from "./state";

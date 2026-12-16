@@ -18,12 +18,12 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sectionLogger } from "../../../shared/logger";
+import { sectionLogger } from "@shared/logger";
 import { type RunOpts, run } from "../host";
 
 const log = sectionLogger("install-firewall");
 
-import type { FirewallRule } from "../../../shared/install/types";
+import type { FirewallRule } from "@shared/install/types";
 import type {
 	DryArtifact,
 	InstallProvider,

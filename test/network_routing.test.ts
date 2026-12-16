@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ModuleCore } from "../client/backend/module_core";
-import { setIpQueryForTest } from "../shared/ip";
+import { setIpQueryForTest } from "@shared/ip";
 import { defaultRouteRowIndex } from "../client/modules/network/route_view";
 import {
 	bindRouting,

@@ -14,7 +14,7 @@ import {
 	mergeViewerSeries,
 } from "../server/pages/dashboards/modules/stats/series";
 import type { StatsLive } from "../server/pages/dashboards/modules/stats/types";
-import { visibleWidgetConfigFields } from "../shared/contracts/wire";
+import { visibleWidgetConfigFields } from "@shared/contracts/wire";
 
 describe("stats channel configuration", () => {
 	test("stats editor fields render without keyed-fragment holes", () => {
@@ -33,7 +33,9 @@ describe("stats channel configuration", () => {
 	});
 
 	test("uses the default history length when config is missing or invalid", () => {
-		expect(statsSeriesMinutesFromConfig(undefined)).toBe(DEFAULT_SERIES_MINUTES);
+		expect(statsSeriesMinutesFromConfig(undefined)).toBe(
+			DEFAULT_SERIES_MINUTES,
+		);
 		expect(statsSeriesMinutesFromConfig({ seriesCap: "0" })).toBe(
 			DEFAULT_SERIES_MINUTES,
 		);

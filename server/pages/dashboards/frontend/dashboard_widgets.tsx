@@ -6,17 +6,17 @@ import type {
 	DeviceDashboardContext,
 	FleetDashboardContext,
 	WidgetContext,
-} from "../../../../shared/contracts/frontend_module";
+} from "@shared/contracts/frontend_module";
 import type {
 	DeviceSummary,
 	GridSize,
 	ServerDashboardWidget,
 	WidgetType,
-} from "../../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
 import {
 	configFieldName,
 	visibleWidgetConfigFields,
-} from "../../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
 import { serverLive } from "../../../shell/live";
 import {
 	connectionFor,
@@ -165,7 +165,9 @@ export function setWidgetConfigSaver(
 /** The `saveConfig` a widget module receives in its render context: persists
  * an in-place mutation of the widget's own config (same path as the inline
  * editor's save button). Undefined until a dashboard page mounted. */
-const widgetSaveConfig = (w: ServerDashboardWidget): (() => void) | undefined =>
+const widgetSaveConfig = (
+	w: ServerDashboardWidget,
+): (() => void) | undefined =>
 	widgetConfigSaver
 		? () => {
 				widgetConfigSaver?.(w);
@@ -361,8 +363,7 @@ export function widgetSize(type: WidgetType): {
 	max?: GridSize;
 } {
 	const wm = widgetModuleForType(type);
-	if (wm)
-		return { default: wm.defaultSize, min: wm.minSize ?? wm.defaultSize };
+	if (wm) return { default: wm.defaultSize, min: wm.minSize ?? wm.defaultSize };
 	const widget = fleetWidgetForType(type) ?? deviceWidgetForType(type);
 	if (widget)
 		return {

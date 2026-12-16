@@ -37,11 +37,11 @@
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { hostname } from "node:os";
-import type { Params } from "../../shared/contracts/backend_module";
-import type { RoleDefinition } from "../../shared/contracts/roles";
-import { LANGUAGES, setCurrentLanguage, t } from "../../shared/i18n";
-import { isLoggedMethod, methodLog } from "../../shared/log_messages";
-import { logger } from "../../shared/logger";
+import type { Params } from "@shared/contracts/backend_module";
+import type { RoleDefinition } from "@shared/contracts/roles";
+import { LANGUAGES, setCurrentLanguage, t } from "@shared/i18n";
+import { isLoggedMethod, methodLog } from "@shared/log_messages";
+import { logger } from "@shared/logger";
 import {
 	ApiError,
 	checkColor,
@@ -53,11 +53,11 @@ import {
 	optionalSettingString,
 	requireBoolean,
 	requireString,
-} from "../../shared/params";
-import { installModuleRoot } from "../../shared/paths";
-import { registeredRoleIds, roleDefinitions } from "../../shared/registry";
-import { errorMessage, isPlainObject, textOf } from "../../shared/util";
-import { DEFAULT_COLOR, type Role } from "../../shared/validate";
+} from "@shared/params";
+import { installModuleRoot } from "@shared/paths";
+import { registeredRoleIds, roleDefinitions } from "@shared/registry";
+import { errorMessage, isPlainObject, textOf } from "@shared/util";
+import { DEFAULT_COLOR, type Role } from "@shared/validate";
 import { autoInstallRole } from "../install/auto_install";
 import { installDepsRequested } from "../install/cli";
 import { isRoot } from "../install/host";

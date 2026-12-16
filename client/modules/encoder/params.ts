@@ -6,7 +6,7 @@ import {
 	type Params,
 	requireBoolean,
 	requireString,
-} from "../../../shared/params";
+} from "@shared/params";
 import { data } from "./core";
 import { AUDIO_CODECS, AUDIO_DEFAULT } from "./sources";
 import { BITRATE_KBPS, ENCODER_SINKS, type EncoderConfig } from "./types";

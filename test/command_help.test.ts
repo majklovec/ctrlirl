@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { chmod, mkdtemp, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { commandHelp } from "../shared/process";
+import { commandHelp } from "@shared/process";
 
 test("help probes coalesce and refresh after an executable is replaced", async () => {
 	const dir = await mkdtemp(join(tmpdir(), "ctrlirl-command-help-"));

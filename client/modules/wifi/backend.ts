@@ -8,9 +8,9 @@
  * module stays harmless there); both that and a missing `nmcli` fail the
  * dependency preflight.
  */
-import type { BackendModule } from "../../../shared/contracts/backend_module";
-import { t } from "../../../shared/i18n";
-import { errorMessage } from "../../../shared/util";
+import type { BackendModule } from "@shared/contracts/backend_module";
+import { t } from "@shared/i18n";
+import { errorMessage } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import log from "./log";
 import type {

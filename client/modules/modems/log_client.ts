@@ -6,7 +6,7 @@
  * process entry points register the pino-backed sink, so on-device the
  * lines land in the same `[modems]` section as everything else.
  */
-import { logToSink } from "../../../shared/log_registry";
+import { logToSink } from "@shared/log_registry";
 
 export const log = {
 	info: (msg: string) => logToSink("modems", "info", msg),

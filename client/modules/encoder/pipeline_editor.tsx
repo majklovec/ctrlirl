@@ -22,7 +22,7 @@ import { t } from "@ui/i18n";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { mountPage, setHeaderColor } from "@ui/util";
 import m from "mithril";
-import { errorMessage, escapeHtml } from "../../../shared/util";
+import { errorMessage, escapeHtml } from "@shared/util";
 import "./pipeline_editor.css";
 
 /** HTML `pattern` for a pipeline id (client/backend/pipelines.ts PIPELINE_ID_RE). */

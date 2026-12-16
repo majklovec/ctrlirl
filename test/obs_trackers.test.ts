@@ -6,7 +6,7 @@ import {
 	type ObsClient,
 	type ObsRequest,
 	type ObsRequestBatch,
-} from "../shared/obs/client";
+} from "@shared/obs/client";
 
 /** Minimal ObsClient stand-in: OBS with the given inputs (null = no audio). */
 function fakeObs(inputs: Record<string, boolean | null>) {

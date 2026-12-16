@@ -12,15 +12,15 @@
  */
 import { join } from "node:path";
 import { Elysia } from "elysia";
-import { notFound } from "../../shared/http";
-import { i18nReady } from "../../shared/i18n";
-import { pwaRoutes } from "../../shared/pwa";
+import { notFound } from "@shared/http";
+import { i18nReady } from "@shared/i18n";
+import { pwaRoutes } from "@shared/pwa";
 import {
 	ALL_MODULES,
 	acquireWidgetChannels,
 	releaseWidgetChannels,
 	widgetHubSnapshot,
-} from "../../shared/registry";
+} from "@shared/registry";
 import type { createDashboards } from "../pages/dashboards/backend/registry";
 import type { createOverlays } from "../pages/overlays/backend/registry";
 import { accountRoutes } from "./auth/account_routes";

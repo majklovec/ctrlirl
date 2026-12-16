@@ -3,13 +3,13 @@
  * extension).
  */
 
-import type { CtrlinkStreamerRuntimeStatus } from "../../../shared/contracts/ctrlink_streamer";
-import type { CtrlinkDiscoveredRelay } from "../../../shared/ctrlink_discovery";
+import type { CtrlinkStreamerRuntimeStatus } from "@shared/contracts/ctrlink_streamer";
+import type { CtrlinkDiscoveredRelay } from "@shared/ctrlink_discovery";
 
 export type {
 	CtrlinkStreamerRuntimeStatus,
 	CtrlinkStreamerTunnelStatus,
-} from "../../../shared/contracts/ctrlink_streamer";
+} from "@shared/contracts/ctrlink_streamer";
 
 /** The module's persisted config (`state.data.ctrlinkStreamer`). The module
  * runs permanently on encoders (no `enabled` toggle). */

@@ -3,11 +3,11 @@ import type {
 	Action,
 	AuthorBadge,
 } from "youtube-chat-next/dist/types/yt-response";
-import type { ChatLive } from "../shared/channel_providers/types";
+import type { ChatLive } from "@shared/channel_providers/types";
 import {
 	badgesByItemId,
 	parseYtBadges,
-} from "../shared/channel_providers/youtube/badges";
+} from "@shared/channel_providers/youtube/badges";
 
 const originalFetch = globalThis.fetch;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -210,7 +210,7 @@ describe("YouTube provider badge wiring", () => {
 
 	test("a poll message carries member + moderator badges on the wire", async () => {
 		const { YoutubeChatProvider } = await import(
-			"../shared/channel_providers/youtube/provider"
+			"@shared/channel_providers/youtube/provider"
 		);
 		const frames: string[] = [];
 		const provider = new YoutubeChatProvider("channel", (msg) =>

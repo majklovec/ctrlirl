@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { escapeHtml, escapeHtmlAttribute, isPlainObject } from "../shared/util";
+import { escapeHtml, escapeHtmlAttribute, isPlainObject } from "@shared/util";
 
 describe("shared utilities", () => {
 	test("escapes HTML text without changing quotes", () => {

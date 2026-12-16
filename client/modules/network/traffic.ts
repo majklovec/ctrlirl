@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
-import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
+import { isCtrlinkTun } from "@shared/ctrlink_discovery";
 
 /** Sampling period — one rate sample per second (the card's trend window). */
 const TRAFFIC_SAMPLE_MS = 1_000;

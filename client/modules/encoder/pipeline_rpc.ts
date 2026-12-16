@@ -1,5 +1,5 @@
-import type { Params } from "../../../shared/contracts/backend_module";
-import { ApiError, requireString } from "../../../shared/params";
+import type { Params } from "@shared/contracts/backend_module";
+import { ApiError, requireString } from "@shared/params";
 import { PIPELINES_DIR } from "./config";
 import { core, data } from "./core";
 import {

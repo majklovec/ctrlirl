@@ -1,5 +1,5 @@
-import { logger } from "../../shared/logger";
-import { commandText } from "../../shared/process";
+import { logger } from "@shared/logger";
+import { commandText } from "@shared/process";
 import { DRY_RUN } from "./config";
 
 /** Run a command and return its trimmed stdout; throws with stderr on failure. */

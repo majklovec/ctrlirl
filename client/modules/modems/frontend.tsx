@@ -24,8 +24,8 @@ import m from "mithril";
 import type {
 	DeviceDashboardWidget,
 	FrontendModule,
-} from "../../../shared/contracts/frontend_module";
-import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
+} from "@shared/contracts/frontend_module";
+import { roleServes, roleServesOrLegacy } from "@shared/ui/role_view";
 import log from "./log";
 import type { GsmProfile } from "./modems";
 import { ratLabel } from "./modems";

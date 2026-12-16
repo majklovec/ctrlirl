@@ -19,7 +19,7 @@ import {
 	type Transform,
 	type Variable,
 } from "../server/pages/overlays/overlay";
-import { ApiError } from "../shared/params";
+import { ApiError } from "@shared/params";
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 

@@ -5,9 +5,9 @@
  * is served. This element's backend registers both through `controlRoutes`.
  */
 import { type AnyElysia, Elysia } from "elysia";
-import type { ControlRouteContext } from "../../../../../shared/contracts/backend_module";
-import { text } from "../../../../../shared/http";
-import { logger } from "../../../../../shared/logger";
+import type { ControlRouteContext } from "@shared/contracts/backend_module";
+import { text } from "@shared/http";
+import { logger } from "@shared/logger";
 import {
 	type IceServers,
 	mintTurnCredential,

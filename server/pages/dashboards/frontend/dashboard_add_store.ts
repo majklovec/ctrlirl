@@ -10,8 +10,8 @@ import type {
 	ServerDashboard,
 	ServerDashboardWidget,
 	WidgetType,
-} from "../../../../shared/contracts/wire";
-import { configFieldName } from "../../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
+import { configFieldName } from "@shared/contracts/wire";
 import { isIndependent } from "./dashboard_connections";
 import { devices } from "./dashboard_devices";
 import { type SaveState } from "./dashboard_save";

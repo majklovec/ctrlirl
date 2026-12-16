@@ -16,7 +16,7 @@
  * is present via `room-state.receiver` in BOTH orders and offers it.
  */
 import { type AnyElysia, Elysia } from "elysia";
-import { upgradeRequired } from "../../../../../shared/http";
+import { upgradeRequired } from "@shared/http";
 import {
 	type IceServers,
 	parseWebrtcClientMessage,

@@ -27,22 +27,18 @@ import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
 import m from "mithril";
 import roleDiagrams from "../../generated/role_diagrams";
-import type { ModuleSetupStep } from "../../shared/contracts/frontend_module";
-import type {
-	ModuleInfoView,
-	Role,
-	SetupInfo,
-} from "../../shared/contracts/wire";
-import { DEFAULT_LANGUAGE } from "../../shared/languages";
-import type { LogEntry, LogEvent } from "../../shared/log_messages";
-import { attemptedSteps } from "../../shared/setup_progress";
-import { errorMessage } from "../../shared/util";
+import type { ModuleSetupStep } from "@shared/contracts/frontend_module";
+import type { ModuleInfoView, Role, SetupInfo } from "@shared/contracts/wire";
+import { DEFAULT_LANGUAGE } from "@shared/languages";
+import type { LogEntry, LogEvent } from "@shared/log_messages";
+import { attemptedSteps } from "@shared/setup_progress";
+import { errorMessage } from "@shared/util";
 import {
 	DEFAULT_COLOR,
 	HOSTNAME_RE,
 	PASSWORD_MIN,
 	USERNAME_RE,
-} from "../../shared/validate";
+} from "@shared/validate";
 import { schemaFor } from "./module_panel";
 import { setupStepsForRole } from "./setup_steps";
 

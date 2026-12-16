@@ -25,7 +25,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PAGES_ROOT } from "../shared/paths";
+import { PAGES_ROOT } from "@shared/paths";
 
 const baseDir = fileURLToPath(new URL("..", import.meta.url));
 const generatedDir = fileURLToPath(new URL("../generated/", import.meta.url));

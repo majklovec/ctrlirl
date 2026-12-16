@@ -10,7 +10,7 @@
  * output preserves the relative declaration order except where forced by a
  * module-to-module dependency.
  */
-import type { InstallPlan, ModulePlan } from "../../shared/install/types";
+import type { InstallPlan, ModulePlan } from "@shared/install/types";
 
 /**
  * Topologically sort `plan.ordered` over the `dependencies` declared in each

@@ -50,16 +50,13 @@ import {
 	type TunFactory,
 	type UdpRelay,
 } from "@ctrlirl/udp-relay";
-import { requireCapability } from "../../../shared/capabilities";
-import type {
-	BackendModule,
-	Params,
-} from "../../../shared/contracts/backend_module";
+import { requireCapability } from "@shared/capabilities";
+import type { BackendModule, Params } from "@shared/contracts/backend_module";
 import type {
 	LedControl,
 	LedStateName,
 	NetworkInterfaces,
-} from "../../../shared/contracts/module_capabilities";
+} from "@shared/contracts/module_capabilities";
 import {
 	CTRLINK_ANNOUNCE_INTERVAL_MS,
 	CTRLINK_DISCOVERY_PORT,
@@ -69,23 +66,23 @@ import {
 	type CtrlinkRelayIface,
 	type CtrlinkRelayIfaceEventType,
 	type CtrlinkRelayWsMessage,
-} from "../../../shared/ctrlink_discovery";
+} from "@shared/ctrlink_discovery";
 import {
 	MDNS_ENCODER_SERVICE,
 	MDNS_RELAY_SERVICE,
 	type MdnsFound,
 	startMdnsAdvertiser,
 	startMdnsBrowser,
-} from "../../../shared/ctrlink_mdns";
-import { sectionLogger } from "../../../shared/logger";
-import type { GaugeHandle } from "../../../shared/metrics";
+} from "@shared/ctrlink_mdns";
+import { sectionLogger } from "@shared/logger";
+import type { GaugeHandle } from "@shared/metrics/index";
 import {
 	ApiError,
 	optionalStringList,
 	requireBoolean,
 	requireHost,
-} from "../../../shared/params";
-import { errorMessage } from "../../../shared/util";
+} from "@shared/params";
+import { errorMessage } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import {
 	knownEncoders,
@@ -107,7 +104,7 @@ import logWording from "./log";
 
 const log = sectionLogger("ctrlink_relay");
 
-import { routeDev, routeOnLink } from "../../../shared/lib/ip_route";
+import { routeDev, routeOnLink } from "@shared/lib/ip_route";
 import { createRelayRateSampler } from "./rate_sampler";
 import { carrierUp, ifaceNetdevExists, linkSpeed } from "./sysfs";
 import type {

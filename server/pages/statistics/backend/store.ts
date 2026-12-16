@@ -14,14 +14,14 @@
 import {
 	parseChannelSpec,
 	STATS_PLATFORMS,
-} from "../../../../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 import {
 	type ChatMessageListener,
 	channelProviders,
-} from "../../../../shared/channel_providers/registry";
-import type { PublishFn } from "../../../../shared/channel_providers/types";
-import { logger } from "../../../../shared/logger";
-import { fetchPlatformStats } from "../../../../shared/stats";
+} from "@shared/channel_providers/registry";
+import type { PublishFn } from "@shared/channel_providers/types";
+import { logger } from "@shared/logger";
+import { fetchPlatformStats } from "@shared/stats/index";
 import type { StatsRecorder } from "../../../core/stats/recorder";
 import type {
 	CalendarDay,

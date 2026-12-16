@@ -5,15 +5,15 @@
  * no host mutation, so it's safe under dry-run and in tests.
  */
 
-import type { RoleDefinition } from "../../shared/contracts/roles";
-import { type BoardId, detectBoardId } from "../../shared/install/board";
-import { loadInstallSpec } from "../../shared/install/load";
+import type { RoleDefinition } from "@shared/contracts/roles";
+import { type BoardId, detectBoardId } from "@shared/install/board";
+import { loadInstallSpec } from "@shared/install/load";
 import type {
 	InstallPlan,
 	ModuleInstallSpec,
 	ModulePlan,
-} from "../../shared/install/types";
-import { installModuleRoot } from "../../shared/paths";
+} from "@shared/install/types";
+import { installModuleRoot } from "@shared/paths";
 import { orderByModuleDependencies } from "./ordering";
 
 /**

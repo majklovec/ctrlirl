@@ -5,9 +5,9 @@
  * intended to keep the bearer active; dual-stack bearers get a second probe
  * over IPv6. Results are pushed as the retained `modems.keepalive` event.
  */
-import { cli, integer } from "../../../shared/args";
-import type { Emit } from "../../../shared/contracts/backend_module";
-import { errorMessage } from "../../../shared/util";
+import { cli, integer } from "@shared/args";
+import type { Emit } from "@shared/contracts/backend_module";
+import { errorMessage } from "@shared/util";
 import { sendKeepalive } from "./keepalive_udp";
 import { log } from "./log_client";
 import type { ModemInfo, ModemKeepalive, ModemKeepaliveEvent } from "./types";

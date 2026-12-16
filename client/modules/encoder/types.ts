@@ -4,7 +4,7 @@ import type {
 	Settings,
 	SetupInfo,
 	Status,
-} from "../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
 
 export type {
 	SrtlaConfig,
@@ -16,7 +16,7 @@ export type {
 	SrtlaStats,
 	SrtlaStatsEvent,
 	SrtlaTarget,
-} from "../../../shared/srtla";
+} from "@shared/srtla";
 
 /** One GStreamer pipeline file found under the pipelines dir. */
 export interface Pipeline {
@@ -93,11 +93,7 @@ export interface CeraConfig {
 /** Bitrate bounds (kbps) shared by wire validation and the UI, single source. */
 export const BITRATE_KBPS = { min: 300, max: 30_000 } as const;
 
-import type {
-	SrtlaConfig,
-	SrtlaControlState,
-	SrtlaState,
-} from "../../../shared/srtla";
+import type { SrtlaConfig, SrtlaControlState, SrtlaState } from "@shared/srtla";
 
 /** The status envelope as the encoder card reads it (encoder fragment + the saved SRTLA stream). */
 export type EncoderStatus = Status & {

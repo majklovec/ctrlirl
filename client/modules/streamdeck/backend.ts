@@ -15,8 +15,8 @@ import type {
 	BackendModule,
 	Emit,
 	ModuleDependencies,
-} from "../../../shared/contracts/backend_module";
-import { errorMessage } from "../../../shared/util";
+} from "@shared/contracts/backend_module";
+import { errorMessage } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import log from "./log";
 import type {

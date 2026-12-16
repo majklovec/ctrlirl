@@ -4,8 +4,8 @@ import {
 	isPlaceholderZone,
 	normalizeGeoResult,
 	regionFromTag,
-} from "../shared/geolocate";
-import { suggestTimezone } from "../shared/ui/geolocate";
+} from "@shared/geolocate";
+import { suggestTimezone } from "@shared/ui/geolocate";
 
 describe("geolocate helpers", () => {
 	test("countryToTimezone maps supported-language countries to a primary zone", () => {

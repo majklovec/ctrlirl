@@ -21,8 +21,8 @@
  */
 import * as Sentry from "@sentry/bun";
 import package_json from "../package.json";
-import { logger } from "../shared/logger";
-import type { Role } from "../shared/validate";
+import { logger } from "@shared/logger";
+import type { Role } from "@shared/validate";
 
 export function initializeSentryClient(role?: Role): void {
 	if (!process.env.SENTRY_DSN) return;

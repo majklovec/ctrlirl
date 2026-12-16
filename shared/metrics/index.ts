@@ -7,25 +7,25 @@
  * see TODO/Prometheus.md §3.4 for why this stays hand-rolled.
  */
 
-export * from "./protocol";
+export * from "@shared/metrics/protocol";
 export type {
 	CounterHandle,
 	GaugeHandle,
 	HistogramHandle,
 	MetricHandle,
 	SummaryHandle,
-} from "./registry";
+} from "@shared/metrics/registry";
 export {
 	DEFAULT_HISTOGRAM_BUCKETS,
 	MAX_DISTINCT_LABEL_SETS,
 	METRIC_NAME_RE,
 	MetricsRegistry,
-} from "./registry";
-export { escapeLabel, renderSample } from "./render";
+} from "@shared/metrics/registry";
+export { escapeLabel, renderSample } from "@shared/metrics/render";
 export {
 	buildSnapshot,
 	type MetricsReporterHandle,
 	type MetricsReporterOptions,
 	startMetricsReporter,
-} from "./reporter";
-export * from "./types";
+} from "@shared/metrics/reporter";
+export * from "@shared/metrics/types";

@@ -5,7 +5,7 @@
 // Lives here (not in backend.ts) so the provider tree stays a clean
 // types ← helpers ← base ← providers ← factory ← backend dependency chain.
 
-import { detectBoardId } from "../../../shared/install/board";
+import { detectBoardId } from "@shared/install/board";
 import { LinuxSystemInfoProvider } from "./base";
 import { LinuxGenericSystemInfo } from "./providers/linux_generic";
 import { OrangePi5PlusSystemInfo } from "./providers/orange_pi_5_plus";

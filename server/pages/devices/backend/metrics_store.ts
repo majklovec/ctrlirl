@@ -12,7 +12,7 @@ import {
 	type MetricsSnapshot,
 	parseMetricsReportFrame,
 	renderSample,
-} from "../../../../shared/metrics";
+} from "@shared/metrics/index";
 
 /** A report the store refuses; `reason` is the rejected-counter label. */
 export class MetricsReportError extends Error {

@@ -18,9 +18,9 @@ import { type Dirent, mkdirSync, readFileSync, statSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Elysia } from "elysia";
-import { i18nResponse } from "../../shared/http";
-import { catalog } from "../../shared/i18n";
-import { isCompiledBinary } from "../../shared/util";
+import { i18nResponse } from "@shared/http";
+import { catalog } from "@shared/i18n";
+import { isCompiledBinary } from "@shared/util";
 
 /**
  * The runtime template catalog: every `*.html` file in the storage dir's

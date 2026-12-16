@@ -3,9 +3,9 @@
  * bound controls (`Input` / `Select` / `Checkbox` write straight into a state
  * object). */
 import m from "mithril";
-import { inputChecked, inputValue } from "../dom";
+import { inputChecked, inputValue } from "@shared/ui/dom";
 import type { MithrilJSXComponent } from "../jsx";
-import type { Child } from "../util";
+import type { Child } from "@shared/ui/util";
 
 /** A <label> with a caption above its control; extra attrs (`class`, `hidden`, …) pass through.
  * `required` marks the caption with a red asterisk; `invalid` flags the row as failed validation. */

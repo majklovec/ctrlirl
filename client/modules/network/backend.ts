@@ -12,20 +12,13 @@
  * interface-change hook.
  */
 
-import { requireCapability } from "../../../shared/capabilities";
-import type {
-	BackendModule,
-	Params,
-} from "../../../shared/contracts/backend_module";
-import type { CtrlinkDiscoveredRelay } from "../../../shared/contracts/module_capabilities";
-import type { GaugeHandle } from "../../../shared/metrics";
-import {
-	ApiError,
-	optionalStringList,
-	requireString,
-} from "../../../shared/params";
-import { ROLES } from "../../../shared/registry";
-import { roleServesModule } from "../../../shared/roles";
+import { requireCapability } from "@shared/capabilities";
+import type { BackendModule, Params } from "@shared/contracts/backend_module";
+import type { CtrlinkDiscoveredRelay } from "@shared/contracts/module_capabilities";
+import type { GaugeHandle } from "@shared/metrics/index";
+import { ApiError, optionalStringList, requireString } from "@shared/params";
+import { ROLES } from "@shared/registry";
+import { roleServesModule } from "@shared/roles";
 import type { ModuleCore } from "../../backend/module_core";
 import log from "./log";
 import {

@@ -6,12 +6,12 @@
  * injectable so tests can run against a temp dir.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import type { LedTrigger } from "../../../shared/contracts/module_capabilities";
+import type { LedTrigger } from "@shared/contracts/module_capabilities";
 
 /** The triggers the board LED sysfs accepts. */
 export const VALID_TRIGGERS = ["none", "default-on", "heartbeat"] as const;
 
-export type { LedTrigger } from "../../../shared/contracts/module_capabilities";
+export type { LedTrigger } from "@shared/contracts/module_capabilities";
 
 type LedColor = "blue" | "green";
 

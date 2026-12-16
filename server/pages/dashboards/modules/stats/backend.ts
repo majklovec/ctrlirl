@@ -4,8 +4,8 @@
  * published as a platform-tagged `stats.update` event.
  */
 
-import { fetchPlatformStats } from "../../../../../shared/stats";
-import { logger } from "../../../../../shared/logger";
+import { fetchPlatformStats } from "@shared/stats/index";
+import { logger } from "@shared/logger";
 import {
 	DEFAULT_SERIES_MINUTES,
 	parseStatsSpec,

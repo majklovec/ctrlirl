@@ -26,8 +26,8 @@ import {
 	removeVifSourceRoute,
 	vifSourceTable,
 } from "@ctrlirl/udp-relay";
-import { routeSrc } from "../../../shared/lib/ip_route";
-import { sectionLogger } from "../../../shared/logger";
+import { routeSrc } from "@shared/lib/ip_route";
+import { sectionLogger } from "@shared/logger";
 
 const log = sectionLogger("ctrlink_streamer");
 
@@ -36,7 +36,7 @@ import type {
 	VirtualInterface,
 	VirtualInterfaceOptions,
 } from "@ctrlirl/udp-relay";
-import type { CtrlinkTunnelSpec } from "../../../shared/ctrlink_discovery";
+import type { CtrlinkTunnelSpec } from "@shared/ctrlink_discovery";
 
 export interface EncoderTunnelOffer {
 	relayId: string;

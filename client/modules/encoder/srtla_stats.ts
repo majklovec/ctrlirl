@@ -6,7 +6,7 @@ import {
 	coderSrtlaStats,
 	type SrtlaControlState,
 	type SrtlaStatsEvent,
-} from "../../../shared/srtla";
+} from "@shared/srtla";
 
 const POLL_MS = 1_000;
 const FETCH_TIMEOUT_MS = 800;

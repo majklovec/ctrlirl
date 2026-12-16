@@ -6,10 +6,7 @@
  * turns into one mute toggle per source.
  */
 import { randomUUID } from "node:crypto";
-import {
-	OBS_DISCONNECTED_EVENT,
-	type ObsClient,
-} from "../../../shared/obs/client";
+import { OBS_DISCONNECTED_EVENT, type ObsClient } from "@shared/obs/client";
 
 export interface AudioSource {
 	name: string;

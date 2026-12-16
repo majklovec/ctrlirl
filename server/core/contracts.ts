@@ -16,7 +16,7 @@
 import type { AppDatabase } from "./db";
 import type { Elysia } from "elysia";
 import type { createAuth } from "./auth/auth";
-import type { createFrontend } from "../../shared/frontend";
+import type { createFrontend } from "@shared/frontend";
 
 export type Auth = Awaited<ReturnType<typeof createAuth>>;
 export type Frontend = Awaited<ReturnType<typeof createFrontend>>;

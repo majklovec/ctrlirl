@@ -24,7 +24,7 @@ import {
 	type TriggerState,
 } from "@ui/overlay/element";
 import m from "mithril";
-import { APP_VERSION } from "../../../../shared/app_version";
+import { APP_VERSION } from "@shared/app_version";
 import type {
 	Canvas,
 	Overlay,

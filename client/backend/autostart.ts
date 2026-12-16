@@ -4,9 +4,9 @@
  * ready right after boot). Modules implement `resume()`; a hand-issued
  * start/stop calls `cancelAutostart()` through the core bag to take over.
  */
-import { t } from "../../shared/i18n";
-import { logger } from "../../shared/logger";
-import { errorMessage } from "../../shared/util";
+import { t } from "@shared/i18n";
+import { logger } from "@shared/logger";
+import { errorMessage } from "@shared/util";
 import { logEvent } from "./eventlog";
 import { saveState, state } from "./state";
 

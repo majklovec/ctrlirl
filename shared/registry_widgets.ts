@@ -8,11 +8,11 @@ import type {
 	DashboardActionEntry,
 	ModuleWidget,
 	WidgetConfigContext,
-} from "./contracts/backend_module";
-import type { Status, WidgetConfigField } from "./contracts/wire";
-import { ALL_MODULES } from "./registry_modules";
-import { ROLE_DEFINITIONS } from "./registry_roles";
-import { roleServesModule } from "./roles";
+} from "@shared/contracts/backend_module";
+import type { Status, WidgetConfigField } from "@shared/contracts/wire";
+import { ALL_MODULES } from "@shared/registry_modules";
+import { ROLE_DEFINITIONS } from "@shared/registry_roles";
+import { roleServesModule } from "@shared/roles";
 
 /** Dashboard widget types with their default grid size: device widgets
  * (`dashboardWidgets`) plus one per channel-widget hub. */

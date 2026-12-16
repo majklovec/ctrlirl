@@ -16,7 +16,7 @@ import {
 import { ChatChannelManager } from "../server/pages/dashboards/modules/chat/backend";
 import { ChattersChannelManager } from "../server/pages/dashboards/modules/chatters/backend";
 import { LastChattersChannelManager } from "../server/pages/dashboards/modules/lastchatters/backend";
-import { channelProviders } from "../shared/channel_providers/registry";
+import { channelProviders } from "@shared/channel_providers/registry";
 
 /** A widget without a channel contributes `null` or an empty spec. */
 const specs = (...list: (string | null)[]) =>

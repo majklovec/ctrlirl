@@ -46,10 +46,10 @@
  * accepted too), so a token can only reach its project's overlays.
  */
 import { Elysia } from "elysia";
-import { APP_VERSION } from "../../../../shared/app_version";
-import { upgradeRequired } from "../../../../shared/http";
-import { socketMessage } from "../../../../shared/socket_message";
-import { isPlainObject } from "../../../../shared/util";
+import { APP_VERSION } from "@shared/app_version";
+import { upgradeRequired } from "@shared/http";
+import { socketMessage } from "@shared/socket_message";
+import { isPlainObject } from "@shared/util";
 import { apiGuard, notFound } from "../../../core/api";
 import {
 	authenticatedHandler,

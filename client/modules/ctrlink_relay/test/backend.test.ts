@@ -15,22 +15,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeMockTunDevice } from "@ctrlirl/udp-relay";
 import type { ModuleCore } from "../../../../client/backend/module_core";
-import {
-	clearCapabilities,
-	provideCapability,
-} from "../../../../shared/capabilities";
+import { clearCapabilities, provideCapability } from "@shared/capabilities";
 import type {
 	NetworkInterfaces,
 	Uplinks,
-} from "../../../../shared/contracts/module_capabilities";
+} from "@shared/contracts/module_capabilities";
 import {
 	CTRLINK_ANNOUNCE_TTL_MS,
 	type CtrlinkDiscoveredEncoder,
 	type CtrlinkRelayIface,
-} from "../../../../shared/ctrlink_discovery";
-import { setLogCapture } from "../../../../shared/logger";
-import { ROLES } from "../../../../shared/registry";
-import { rolesWithModule } from "../../../../shared/roles";
+} from "@shared/ctrlink_discovery";
+import { setLogCapture } from "@shared/logger";
+import { ROLES } from "@shared/registry";
+import { rolesWithModule } from "@shared/roles";
 import * as mod from "../backend";
 import {
 	__setNeighborSourceForTest,

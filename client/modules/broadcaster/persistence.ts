@@ -1,4 +1,4 @@
-import { isPlainObject } from "../../../shared/util";
+import { isPlainObject } from "@shared/util";
 import {
 	SRTLA_CUSTOM_SERVICE,
 	srtlaService,

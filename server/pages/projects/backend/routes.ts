@@ -27,7 +27,7 @@
  * handlers only parse the request and translate its outcome into JSON.
  */
 import { Elysia } from "elysia";
-import { ApiError } from "../../../../shared/params";
+import { ApiError } from "@shared/params";
 import {
 	jsonError,
 	jsonRoute as run,

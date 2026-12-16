@@ -21,10 +21,10 @@
  * the moment setup.complete stores the password.
  */
 import { Elysia } from "elysia";
-import type { createFrontend } from "../../../shared/frontend";
-import { assetResponse, i18nResponse, notFound } from "../../../shared/http";
-import { catalog } from "../../../shared/i18n";
-import { modulePage } from "../../../shared/registry";
+import type { createFrontend } from "@shared/frontend";
+import { assetResponse, i18nResponse, notFound } from "@shared/http";
+import { catalog } from "@shared/i18n";
+import { modulePage } from "@shared/registry";
 import {
 	authEnabled,
 	loginRoute,

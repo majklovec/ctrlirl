@@ -15,4 +15,4 @@ export const invalidJson = (): Response => fail("Invalid JSON", 400);
  * simply has none of the expected fields. Implemented in `shared/auth` so
  * the device client's credential reader stays byte-identical.
  */
-export { jsonBodyFields as jsonFields } from "../../../shared/auth";
+export { jsonBodyFields as jsonFields } from "@shared/auth";

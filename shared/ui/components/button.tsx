@@ -1,7 +1,7 @@
 /** @jsx m */
 import m from "mithril";
 import type { MithrilJSXComponent } from "../jsx";
-import type { Child } from "../util";
+import type { Child } from "@shared/ui/util";
 
 /** <button type="button">; pass `type: "submit"` for a form's default action. */
 export const Button = {

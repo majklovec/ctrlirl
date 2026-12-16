@@ -4,16 +4,16 @@
  * widget hubs and is announced on the project's live topic. The editor's
  * REST API over it is dash_api.ts; widget_input.ts parses what it is sent.
  */
-import { definitionSpec } from "../../../../shared/channel_providers/config";
+import { definitionSpec } from "@shared/channel_providers/config";
 import type {
 	ServerDashboard,
 	ServerDashboardWidget,
-} from "../../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
 import {
 	initWidgetHub,
 	syncWidgetHub,
 	widgetHubSnapshot,
-} from "../../../../shared/registry";
+} from "@shared/registry";
 import type { AppDatabase } from "../../../core/db";
 import {
 	channelsTopic,

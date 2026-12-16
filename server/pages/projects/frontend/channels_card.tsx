@@ -9,7 +9,7 @@ import m from "mithril";
 import {
 	CHANNEL_PLATFORMS,
 	MAX_PROJECT_CHANNELS,
-} from "../../../../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 import type { ProjectChannel } from "../backend/registry";
 import {
 	channelsDirty,

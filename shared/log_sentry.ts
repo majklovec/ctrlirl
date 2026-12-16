@@ -29,7 +29,7 @@
  */
 
 import * as Sentry from "@sentry/bun";
-import { subscribeLoggerOutput } from "./logger";
+import { subscribeLoggerOutput } from "@shared/logger";
 
 const MIN_LEVEL = 40; // warn and above
 const MAX_TEXT = 4096; // keep each breadcrumb small, well under Sentry limits

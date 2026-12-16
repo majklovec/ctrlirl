@@ -38,9 +38,9 @@
  */
 // Point the shared log sink at pino (no-op in the browser bundle, which
 // never imports this file).
-import "../../shared/log_sink";
-import { ensureGeneratedManifests } from "../../shared/generated_manifests";
-import { logger } from "../../shared/logger";
+import "@shared/log_sink";
+import { ensureGeneratedManifests } from "@shared/generated_manifests";
+import { logger } from "@shared/logger";
 
 // The declarative install surface (handoff §13): `install`/`uninstall`/
 // `reinstall`/`switch-from`/`validate` intercept here, BEFORE the app graph

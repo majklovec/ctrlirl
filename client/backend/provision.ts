@@ -17,7 +17,7 @@ import {
 	type CommandOptions,
 	type CommandResult,
 	captureCommand,
-} from "../../shared/process";
+} from "@shared/process";
 import { run as hostRun, isRoot, resolvePath } from "../install/host";
 import { stateRoot } from "../install/state";
 import { DRY_RUN } from "./config";

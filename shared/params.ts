@@ -9,7 +9,7 @@ import {
 	PASSWORD_MIN,
 	REMOTE_URL_RE,
 	USERNAME_RE,
-} from "./validate";
+} from "@shared/validate";
 
 export type Params = Record<string, unknown>;
 

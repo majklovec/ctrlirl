@@ -1,7 +1,7 @@
 /** @jsx m */
 import m from "mithril";
 import type { MithrilJSXComponent } from "../jsx";
-import type { Child } from "../util";
+import type { Child } from "@shared/ui/util";
 
 export interface CardProps {
 	/** Bare <h2> title. Use `headActions` for the title-plus-actions row. */

@@ -5,24 +5,23 @@
  * the encoder; the link columns sit muted until/unless stats arrive).
  */
 import "./styles.css";
+import type {
+	CtrlinkStreamerRuntimeStatus,
+	CtrlinkStreamerTunnelStatus,
+} from "@shared/contracts/ctrlink_streamer";
+import type {
+	DeviceDashboardWidget,
+	FrontendModule,
+} from "@shared/contracts/frontend_module";
+import type { CtrlinkDiscoveredRelay } from "@shared/contracts/module_capabilities";
+import { isCtrlinkTun } from "@shared/ctrlink_discovery";
+import { roleServes, roleServesOrLegacy } from "@shared/ui/role_view";
 import { Badge, Card, type Child, Sparkline } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import { formatBitrate, formatSpeed, since } from "@ui/util";
-
 // biome-ignore lint/style/useImportType: used in JSX
 import m from "mithril";
-import type {
-	CtrlinkStreamerRuntimeStatus,
-	CtrlinkStreamerTunnelStatus,
-} from "../../../shared/contracts/ctrlink_streamer";
-import type {
-	DeviceDashboardWidget,
-	FrontendModule,
-} from "../../../shared/contracts/frontend_module";
-import type { CtrlinkDiscoveredRelay } from "../../../shared/contracts/module_capabilities";
-import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
-import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
 import log from "./log";
 import { defaultRouteRowIndex } from "./route_view";
 import type { Iface, NetworkStatus, SrtlaLinkStats } from "./types";

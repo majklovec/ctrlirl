@@ -5,8 +5,8 @@
  * Every setting resolves in the same order: CLI flag > env var > config file
  * > default.
  */
-import { argv, cli } from "../../shared/args";
-import type { Role } from "../../shared/validate";
+import { argv, cli } from "@shared/args";
+import type { Role } from "@shared/validate";
 import { removeStaleTmps } from "./files";
 import { coreOptions } from "./options";
 

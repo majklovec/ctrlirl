@@ -19,7 +19,7 @@
  * can run on a scratch port and coexist with a real 5353.
  */
 import dgram from "node:dgram";
-import { logToSink } from "./log_registry";
+import { logToSink } from "@shared/log_registry";
 
 // Browser-safe: this file is reachable from the browser-target frontend
 // bundle (shared/frontend.ts), so it cannot import pino directly —

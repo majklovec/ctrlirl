@@ -1,9 +1,5 @@
 /** Log wording of the modems module's methods (registered by both the backend and the frontend). */
-import {
-	type LogWording,
-	logTranslate,
-	wording,
-} from "../../../shared/log_messages";
+import { type LogWording, logTranslate, wording } from "@shared/log_messages";
 
 const modemAction = (action: string, key: string) =>
 	wording("Modems", action, (p) => logTranslate(key, { index: p.index }));

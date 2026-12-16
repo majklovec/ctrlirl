@@ -40,7 +40,7 @@ import type {
 	ElementContext,
 	OverlayElement,
 	TriggerState,
-} from "../shared/ui/overlay/element";
+} from "@shared/ui/overlay/element";
 
 const el = (over: Record<string, unknown> = {}): OverlayElement => ({
 	id: "w1",

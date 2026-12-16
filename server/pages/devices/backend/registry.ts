@@ -5,21 +5,18 @@
  * device requests (request_relay.ts) and keeps the project lists current
  * (list_feed.ts).
  */
-import type { Status } from "../../../../shared/contracts/wire";
-import { bearerToken, text } from "../../../../shared/http";
-import { isLanguage, translate } from "../../../../shared/i18n";
+import type { Status } from "@shared/contracts/wire";
+import { bearerToken, text } from "@shared/http";
+import { isLanguage, translate } from "@shared/i18n";
 import {
 	LOG_MAX,
 	type LogEntry,
 	type LogEvent,
 	type LogLevel,
-} from "../../../../shared/log_messages";
-import {
-	dashboardActionsFor,
-	isRegisteredRole,
-} from "../../../../shared/registry";
-import { parseJsonObject, textOf } from "../../../../shared/util";
-import { COLOR_RE } from "../../../../shared/validate";
+} from "@shared/log_messages";
+import { dashboardActionsFor, isRegisteredRole } from "@shared/registry";
+import { parseJsonObject, textOf } from "@shared/util";
+import { COLOR_RE } from "@shared/validate";
 import { serverMetrics } from "../../../core/metrics";
 import {
 	event,

@@ -5,8 +5,8 @@
  * it lives in core rather than in any single page slice.
  */
 import { Elysia } from "elysia";
-import { originAllowed, text, upgradeRequired } from "../../shared/http";
-import { widgetHubSnapshot } from "../../shared/registry";
+import { originAllowed, text, upgradeRequired } from "@shared/http";
+import { widgetHubSnapshot } from "@shared/registry";
 import type { PageServices, ProjectAccess, ProjectChannels } from "./contracts";
 import {
 	channelsTopic,

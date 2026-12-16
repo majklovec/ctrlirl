@@ -4,7 +4,7 @@
  * OAuth sign-in flow. Everything outside this directory uses the object
  * `createAuth` returns; the parts are not imported elsewhere.
  */
-import { text } from "../../../shared/http";
+import { text } from "@shared/http";
 import { logger } from "../../logger";
 import { type AppDatabase, openDatabase } from "../db";
 import { countUsers, createAccounts } from "./accounts";

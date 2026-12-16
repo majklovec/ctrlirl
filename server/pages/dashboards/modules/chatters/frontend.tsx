@@ -5,24 +5,21 @@
 // (flushed within a second of each message); this widget counts the entries
 // within its own `chatterWindow` config and folds them into a rolling history.
 
-import { Badge, LineChart } from "@ui/components/";
-import { t } from "@ui/i18n";
-// biome-ignore lint/style/useImportType: <explanation>
-import m from "mithril";
 import {
 	DEFAULT_CHATTER_SERIES_CAP,
 	definitionSpecs,
 	parseChannelSpec,
-} from "../../../../../shared/channel_providers/config";
-import {
-	type ChartSample,
-	mergeChartSeries,
-} from "../../../../../shared/chart_series";
+} from "@shared/channel_providers/config";
+import { type ChartSample, mergeChartSeries } from "@shared/chart_series";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
-} from "../../../../../shared/contracts/frontend_module";
-import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
+} from "@shared/contracts/frontend_module";
+import type { ServerDashboardWidget } from "@shared/contracts/wire";
+import { Badge, LineChart } from "@ui/components/";
+import { t } from "@ui/i18n";
+// biome-ignore lint/style/useImportType: <explanation>
+import m from "mithril";
 import {
 	CHATTERS_CONFIG_FIELDS,
 	chattersSeriesCapFromConfig,

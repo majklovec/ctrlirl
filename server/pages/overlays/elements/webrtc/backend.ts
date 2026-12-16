@@ -8,7 +8,7 @@
  * server like any module's `controlRoutes`.
  */
 import { type AnyElysia, Elysia } from "elysia";
-import type { ControlRouteContext } from "../../../../../shared/contracts/backend_module";
+import type { ControlRouteContext } from "@shared/contracts/backend_module";
 import { webrtcRoutes } from "./webrtc_routes";
 
 export default {

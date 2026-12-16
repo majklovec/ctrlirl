@@ -1,9 +1,5 @@
 /** Log wording of the speedtest module's methods (both the backend and the frontend register it). */
-import {
-	type LogWording,
-	logTranslate,
-	wording,
-} from "../../../shared/log_messages";
+import { type LogWording, logTranslate, wording } from "@shared/log_messages";
 
 const log: LogWording = {
 	methods: {

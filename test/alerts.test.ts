@@ -12,13 +12,13 @@ const alerts = await import("../server/pages/overlays/elements/alerts");
 const { DEFAULT_ALERT_PROPS } = await import(
 	"../server/pages/overlays/elements/alerts"
 );
-const { triggerPhase } = await import("../shared/ui/overlay/element");
+const { triggerPhase } = await import("@shared/ui/overlay/element");
 
 import type { VariableValue } from "../server/pages/overlays/overlay";
 import type {
 	ElementContext,
 	OverlayElement,
-} from "../shared/ui/overlay/element";
+} from "@shared/ui/overlay/element";
 
 const el = (over: Record<string, unknown> = {}): OverlayElement => ({
 	id: "a1",

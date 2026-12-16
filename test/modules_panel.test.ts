@@ -16,7 +16,7 @@ import {
 	seedOptionalModules,
 } from "../client/backend/modules";
 import { state } from "../client/backend/state";
-import { ApiError } from "../shared/params";
+import { ApiError } from "@shared/params";
 
 const OBS = "obs";
 const originalSettings = state.settings;

@@ -46,9 +46,9 @@ export type { OverlaySummary };
 
 // single ApiError class shared with shared/overlay.ts so `instanceof`
 // classification (400 vs 500) works across the module boundary
-export { ApiError } from "../../../../shared/params";
+export { ApiError } from "@shared/params";
 
-import { ApiError } from "../../../../shared/params";
+import { ApiError } from "@shared/params";
 
 export interface RuntimeOverlay {
 	/** The overlay's project (kept so the WS uplink can address the store). */

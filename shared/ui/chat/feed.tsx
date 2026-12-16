@@ -1,8 +1,8 @@
 /** @jsx m */
 
 import m from "mithril";
-import { decorateText, parseSegments, upgradeEmoteUrl } from "../../chat";
-import { currentLanguage } from "../i18n";
+import { decorateText, parseSegments, upgradeEmoteUrl } from "@shared/chat";
+import { currentLanguage } from "@shared/ui/i18n";
 
 type ChatRenderPlatform = "youtube" | "twitch" | "tiktok" | "kick";
 

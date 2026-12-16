@@ -7,10 +7,7 @@
 
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { getActiveProjectId, onProjectChanged } from "./project_select";
-import type {
-	DeviceSummary,
-	ServerDashboard,
-} from "../../shared/contracts/wire";
+import type { DeviceSummary, ServerDashboard } from "@shared/contracts/wire";
 
 /** A `dashboards.changed` event: the dashboard object (create/update) or
  * `{id, deleted: true}` (delete). */

@@ -19,7 +19,7 @@
 /** Preferred Czech voice names, best first (substring match against
  * `SpeechSynthesisVoice.name`). Empty `ttsVoice` config falls back to the
  * first match, then to the first Czech voice. */
-import { logToSink } from "../../../../../shared/log_registry";
+import { logToSink } from "@shared/log_registry";
 
 const PREFERRED = [
 	"klatt3",

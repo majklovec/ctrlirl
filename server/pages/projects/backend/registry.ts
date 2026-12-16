@@ -20,8 +20,8 @@ import {
 	users,
 } from "../../../core/schema";
 import { randomBytes, randomUUID } from "node:crypto";
-import { ApiError } from "../../../../shared/params";
-import { parseChannelDefinitions } from "../../../../shared/channel_providers/config";
+import { ApiError } from "@shared/params";
+import { parseChannelDefinitions } from "@shared/channel_providers/config";
 import type { ProjectRole } from "../../../core/contracts";
 import { LOCAL_PROJECT_ID } from "../../../core/runtime";
 

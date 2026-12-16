@@ -18,16 +18,16 @@ import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
-import { cli, integer } from "../../../shared/args";
-import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
-import { ipQuery } from "../../../shared/ip";
-import { routeDev, routeSrc } from "../../../shared/lib/ip_route";
-import { sectionLogger } from "../../../shared/logger";
-import { errorMessage, readLines } from "../../../shared/util";
+import { cli, integer } from "@shared/args";
+import { isCtrlinkTun } from "@shared/ctrlink_discovery";
+import { ipQuery } from "@shared/ip";
+import { routeDev, routeSrc } from "@shared/lib/ip_route";
+import { sectionLogger } from "@shared/logger";
+import { errorMessage, readLines } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import type { Iface, Modem, ModemConfig, ModemSource } from "./types";
 
-export { setIpQueryForTest } from "../../../shared/ip";
+export { setIpQueryForTest } from "@shared/ip";
 
 const log = sectionLogger("network");
 

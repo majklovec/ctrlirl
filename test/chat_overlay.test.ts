@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { APP_VERSION } from "../generated/version";
 import { chatOverlayRoutes } from "../server/pages/overlays/elements/chat/overlay_server";
-import type { ChatSnapshot } from "../shared/channel_providers/types";
+import type { ChatSnapshot } from "@shared/channel_providers/types";
 
 const BunWebSocket = WebSocket as unknown as new (
 	url: string,

@@ -3,7 +3,7 @@
 // biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import type { MithrilJSXComponent } from "../jsx";
-import type { Child } from "../util";
+import type { Child } from "@shared/ui/util";
 
 /** <dl> of dt/dd rows; empty values render "—". */
 export const DefinitionList = {

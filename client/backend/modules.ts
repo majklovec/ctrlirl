@@ -7,29 +7,29 @@
  * (shared/contracts/backend_module.ts).
  */
 
-import { provideCapability } from "../../shared/capabilities";
+import { provideCapability } from "@shared/capabilities";
 import type {
 	BackendModule,
 	ModuleSlice,
 	Params,
-} from "../../shared/contracts/backend_module";
-import type { ModuleInfoView } from "../../shared/contracts/wire";
-import { logger } from "../../shared/logger";
-import { ApiError } from "../../shared/params";
+} from "@shared/contracts/backend_module";
+import type { ModuleInfoView } from "@shared/contracts/wire";
+import { logger } from "@shared/logger";
+import { ApiError } from "@shared/params";
 import {
 	ALL_MODULES,
 	isRegisteredRole,
 	moduleById,
 	ROLES,
 	roleDefinitions,
-} from "../../shared/registry";
+} from "@shared/registry";
 import {
 	roleEnablesModule,
 	roleModuleEntry,
 	roleServesModule,
-} from "../../shared/roles";
-import { deepMerge, isPlainObject } from "../../shared/util";
-import type { Role } from "../../shared/validate";
+} from "@shared/roles";
+import { deepMerge, isPlainObject } from "@shared/util";
+import type { Role } from "@shared/validate";
 import { runAutostart as runAutostartWith } from "./autostart";
 import { logEvent } from "./eventlog";
 import { deviceMetrics } from "./metrics";

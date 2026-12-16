@@ -1,9 +1,5 @@
 /** Log wording of the software_update module's methods (both the backend and the frontend register it). */
-import {
-	type LogWording,
-	logTranslate,
-	wording,
-} from "../../../shared/log_messages";
+import { type LogWording, logTranslate, wording } from "@shared/log_messages";
 
 const log: LogWording = {
 	methods: {

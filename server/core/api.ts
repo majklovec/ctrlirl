@@ -1,5 +1,5 @@
-import { ApiError } from "../../shared/params";
-import { isPlainObject } from "../../shared/util";
+import { ApiError } from "@shared/params";
+import { isPlainObject } from "@shared/util";
 
 /** The shared JSON error body, with the HTTP status mirroring its `code`. */
 export function jsonError(error: string, code: number): Response {

@@ -6,7 +6,7 @@
 import type { MithrilJSXComponent } from "@ui/jsx";
 import { GridStack, type GridStackWidget } from "gridstack";
 import m from "mithril";
-import type { ServerDashboardWidget } from "../../../../shared/contracts/wire";
+import type { ServerDashboardWidget } from "@shared/contracts/wire";
 import {
 	type WidgetActions,
 	widgetInner,

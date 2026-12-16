@@ -9,15 +9,15 @@ import {
 	startModules,
 } from "../client/backend/modules";
 import { state } from "../client/backend/state";
-import type { BackendModule, Emit } from "../shared/contracts/backend_module";
-import { MODULE_ROOTS } from "../shared/paths";
+import type { BackendModule, Emit } from "@shared/contracts/backend_module";
+import { MODULE_ROOTS } from "@shared/paths";
 import {
 	ALL_MODULES,
 	allModules,
 	defaultRole,
 	registeredRoleIds,
 	roleDefinitions,
-} from "../shared/registry";
+} from "@shared/registry";
 
 /**
  * Registry order of the device modules: no module declares `dependencies`

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
-import { parsePosition } from "../../../../shared/ui/overlay/geo";
+import { parsePosition } from "@shared/ui/overlay/geo";
 import type { AppDatabase } from "../../../core/db";
 import { mapPaths, mapPoints } from "../../../core/schema";
 import type { Overlay, OverlayElement, Variable } from "../overlay";

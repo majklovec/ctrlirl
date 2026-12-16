@@ -7,14 +7,14 @@
  * exponential reconnect backoff, and the connection-state frames
  * (`reconnect` with the rolling buffer, `disconnected`).
  */
-import { logger } from "../logger";
+import { logger } from "@shared/logger";
 import {
 	CHAT_BANNED_TYPE,
 	type ChatLive,
 	type ChatPlatform,
 	eventFrame,
 	type PublishFn,
-} from "./types";
+} from "@shared/channel_providers/types";
 
 /** Rolling history size per channel (newest first). */
 const HISTORY_CAP = 500;

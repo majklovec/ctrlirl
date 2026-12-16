@@ -7,18 +7,18 @@
 // message) and warm-starts from the `widget.snapshot`; it only re-filters
 // locally by its own configured window.
 
-import { Badge } from "@ui/components/";
-import { t } from "@ui/i18n";
-import m from "mithril";
 import {
 	definitionSpecs,
 	parseChannelSpec,
-} from "../../../../../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
-} from "../../../../../shared/contracts/frontend_module";
-import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
+} from "@shared/contracts/frontend_module";
+import type { ServerDashboardWidget } from "@shared/contracts/wire";
+import { Badge } from "@ui/components/";
+import { t } from "@ui/i18n";
+import m from "mithril";
 import {
 	LASTCHATTERS_CONFIG_FIELDS,
 	lastChattersWindowMinutesFromConfig,

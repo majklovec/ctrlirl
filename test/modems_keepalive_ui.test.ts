@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
 import { keepaliveDot } from "../client/modules/modems/frontend";
 import type { ModemKeepaliveEvent } from "../client/modules/modems/types";
-import type { CardState } from "../shared/ui/device/store";
+import type { CardState } from "@shared/ui/device/store";
 
 function indicator(state: CardState): {
 	className: string;

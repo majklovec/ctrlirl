@@ -19,7 +19,7 @@ import { join } from "node:path";
 import type {
 	ModuleInstallSpec,
 	ModuleInstallState,
-} from "../shared/install/types";
+} from "@shared/install/types";
 import type {
 	ModuleCtx,
 	ProviderOpts,

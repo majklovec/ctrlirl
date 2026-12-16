@@ -6,9 +6,9 @@
  * dashboard widget's hub.
  */
 import { Elysia } from "elysia";
-import { APP_VERSION } from "../../../../../shared/app_version";
-import type { ControlRouteContext } from "../../../../../shared/contracts/backend_module";
-import { upgradeRequired } from "../../../../../shared/http";
+import { APP_VERSION } from "@shared/app_version";
+import type { ControlRouteContext } from "@shared/contracts/backend_module";
+import { upgradeRequired } from "@shared/http";
 
 /** One channel's hub entry (mirrors the chat module's `ChatSnapshot`); kept
  * local so this module's server half has no cross-module import. */

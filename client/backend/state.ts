@@ -20,16 +20,16 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { ModuleSlice } from "../../shared/contracts/backend_module";
+import type { ModuleSlice } from "@shared/contracts/backend_module";
 import {
 	asLanguage,
 	DEFAULT_LANGUAGE,
 	isLanguage,
 	type Language,
 	setCurrentLanguage,
-} from "../../shared/i18n";
-import { stableStringify } from "../../shared/util";
-import { DEFAULT_COLOR, type Role } from "../../shared/validate";
+} from "@shared/i18n";
+import { stableStringify } from "@shared/util";
+import { DEFAULT_COLOR, type Role } from "@shared/validate";
 import {
 	CONFIG_EXISTS,
 	CONFIG_FILE,

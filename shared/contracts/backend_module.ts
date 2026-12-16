@@ -12,10 +12,14 @@
  */
 
 import type { AnyElysia } from "elysia";
-import type { LogWording } from "../log_messages";
-import type { MetricsRegistry } from "../metrics/index.ts";
-import type { Role } from "./roles";
-import type { ServerDashboard, Status, WidgetConfigField } from "./wire";
+import type { LogWording } from "@shared/log_messages";
+import type { MetricsRegistry } from "@shared/metrics/index";
+import type { Role } from "@shared/contracts/roles";
+import type {
+	ServerDashboard,
+	Status,
+	WidgetConfigField,
+} from "@shared/contracts/wire";
 
 export type Params = Record<string, unknown>;
 

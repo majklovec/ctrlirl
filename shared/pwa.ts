@@ -15,7 +15,7 @@ import { Elysia } from "elysia";
 import icon192 from "./assets/pwa/icons/icon-192.png" with { type: "file" };
 import icon512 from "./assets/pwa/icons/icon-512.png" with { type: "file" };
 import serviceWorker from "./assets/pwa/sw.js" with { type: "file" };
-import { notFound } from "./http";
+import { notFound } from "@shared/http";
 
 const ICONS: Record<string, string> = {
 	"icon-192.png": icon192,

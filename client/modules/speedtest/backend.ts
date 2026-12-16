@@ -11,11 +11,8 @@
  * Serves every role (no `roles` field): any box with an uplink can be
  * speed-tested.
  */
-import type {
-	BackendModule,
-	Params,
-} from "../../../shared/contracts/backend_module";
-import { ApiError } from "../../../shared/params";
+import type { BackendModule, Params } from "@shared/contracts/backend_module";
+import { ApiError } from "@shared/params";
 import type { ModuleCore } from "../../backend/module_core";
 import { CliResolver } from "./cli";
 import { SPEEDTEST_CLI, SPEEDTEST_DIR } from "./config";

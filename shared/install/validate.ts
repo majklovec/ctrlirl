@@ -11,9 +11,9 @@
  * `if`/`then`). It has no third-party deps so it runs in every Bun version
  * and under `bun test` without extra setup.
  */
-import { InstSpecError } from "./merge";
+import { InstSpecError } from "@shared/install/merge";
 import schemaJson from "./schema.json";
-import type { ModuleInstallSpec } from "./types";
+import type { ModuleInstallSpec } from "@shared/install/types";
 
 type Schema = Record<string, unknown>;
 

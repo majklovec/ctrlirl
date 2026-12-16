@@ -7,9 +7,9 @@ import type {
 	Iface,
 	NetworkInterfaces,
 	Uplinks,
-} from "../../../shared/contracts/module_capabilities";
+} from "@shared/contracts/module_capabilities";
 
-export type { UplinkEntry } from "../../../shared/contracts/module_capabilities";
+export type { UplinkEntry } from "@shared/contracts/module_capabilities";
 export type { Iface, NetworkInterfaces, Uplinks };
 
 /** The result of a routing + uplinks-file reconfigure. */

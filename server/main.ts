@@ -11,13 +11,13 @@
 import "./instrument";
 // Point the shared log sink at pino (no-op in the browser bundle, which
 // never imports this file).
-import "../shared/log_sink";
+import "@shared/log_sink";
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { appCli, appVersion, integer } from "../shared/args";
-import { ensureGeneratedManifests } from "../shared/generated_manifests";
-import { enableSentryLogForwarding } from "../shared/log_sentry";
-import { appPath } from "../shared/paths";
+import { appCli, appVersion, integer } from "@shared/args";
+import { ensureGeneratedManifests } from "@shared/generated_manifests";
+import { enableSentryLogForwarding } from "@shared/log_sentry";
+import { appPath } from "@shared/paths";
 import { logger } from "./logger";
 
 // Child-process environment (apt/dpkg, ffmpeg, ...) is pinned: fixed

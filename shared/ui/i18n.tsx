@@ -21,8 +21,8 @@ import {
 	LANGUAGE_INFO,
 	LANGUAGES,
 	type Language,
-} from "../languages";
-import { setLogTranslator } from "../log_messages";
+} from "@shared/languages";
+import { setLogTranslator } from "@shared/log_messages";
 import type { MithrilJSXComponent } from "./jsx";
 
 export type { Language };

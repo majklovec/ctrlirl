@@ -11,7 +11,7 @@ import {
 	parseMetricsReportFrame,
 	renderSample,
 	startMetricsReporter,
-} from "../shared/metrics";
+} from "@shared/metrics/index";
 
 describe("metrics registry", () => {
 	test("counter increments and serializes", () => {

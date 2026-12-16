@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { encodeName, parseRecords } from "../shared/ctrlink_mdns";
+import { encodeName, parseRecords } from "@shared/ctrlink_mdns";
 
 describe("mDNS record parsing", () => {
 	test("skips questions and decodes answer records", () => {

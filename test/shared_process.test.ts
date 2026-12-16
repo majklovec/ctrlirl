@@ -4,7 +4,7 @@ import {
 	captureCommandSync,
 	commandText,
 	findExecutable,
-} from "../shared/process";
+} from "@shared/process";
 
 describe("shared process helpers", () => {
 	it("captures stdout, stderr, and exit status", async () => {

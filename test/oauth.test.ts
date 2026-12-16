@@ -37,7 +37,7 @@ import { GoogleProvider } from "../server/core/auth/oauth/providers/google";
 import { KickProvider } from "../server/core/auth/oauth/providers/kick";
 import { TwitchProvider } from "../server/core/auth/oauth/providers/twitch";
 import { OAuthStateStore } from "../server/core/auth/oauth/state_store";
-import { SESSION_COOKIE } from "../shared/auth";
+import { SESSION_COOKIE } from "@shared/auth";
 
 const BASE_URL = "http://127.0.0.1:19999";
 const stateStore = new OAuthStateStore();

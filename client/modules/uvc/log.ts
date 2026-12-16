@@ -1,6 +1,6 @@
 /** Log wording of the uvc module's methods (registered by the backend). */
-import type { LogWording } from "../../../shared/log_messages";
-import { logTranslate, wording } from "../../../shared/log_messages";
+import type { LogWording } from "@shared/log_messages";
+import { logTranslate, wording } from "@shared/log_messages";
 
 const log: LogWording = {
 	methods: {

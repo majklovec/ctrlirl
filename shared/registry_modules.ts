@@ -21,10 +21,10 @@ import type {
 	BackendModule,
 	DashboardAction,
 	ModulePage,
-} from "./contracts/backend_module";
-import { registerLogWording } from "./log_messages";
-import { appPath, MODULE_ROOTS } from "./paths";
-import { isCompiledBinary } from "./util";
+} from "@shared/contracts/backend_module";
+import { registerLogWording } from "@shared/log_messages";
+import { appPath, MODULE_ROOTS } from "@shared/paths";
+import { isCompiledBinary } from "@shared/util";
 
 /**
  * Deterministic order: topological over declared `dependencies` (a module comes

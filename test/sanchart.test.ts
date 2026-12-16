@@ -10,7 +10,7 @@ import { installDom, type TestWindow } from "./fixtures/dom";
 let win: TestWindow;
 let restoreDom: (() => void) | undefined;
 let mithril: typeof import("mithril");
-let SanChart: typeof import("../shared/ui/components/sanchart")["SanChart"];
+let SanChart: typeof import("@shared/ui/components/sanchart")["SanChart"];
 
 afterAll(() => {
 	restoreDom?.();
@@ -18,7 +18,7 @@ afterAll(() => {
 
 beforeAll(async () => {
 	({ window: win, restore: restoreDom } = installDom());
-	SanChart = (await import("../shared/ui/components/sanchart")).SanChart;
+	SanChart = (await import("@shared/ui/components/sanchart")).SanChart;
 	mithril = (await import("mithril")).default;
 }, 15000);
 

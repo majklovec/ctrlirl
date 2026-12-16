@@ -18,12 +18,12 @@ import type {
 	Emit,
 	ModuleDependencies,
 	Params,
-} from "../../../shared/contracts/backend_module";
+} from "@shared/contracts/backend_module";
 import type {
 	UvcControlInfo,
 	UvcDevices,
-} from "../../../shared/contracts/module_capabilities";
-import { ApiError, requireString } from "../../../shared/params";
+} from "@shared/contracts/module_capabilities";
+import { ApiError, requireString } from "@shared/params";
 import log from "./log";
 import type {
 	UvcControlClass,

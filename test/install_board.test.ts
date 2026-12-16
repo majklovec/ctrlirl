@@ -7,10 +7,10 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildPlan } from "../client/install/plan";
-import type { RoleDefinition } from "../shared/contracts/roles";
-import { detectBoardId } from "../shared/install/board";
-import { loadInstallSpec } from "../shared/install/load";
-import type { ModuleInstallSpec } from "../shared/install/types";
+import type { RoleDefinition } from "@shared/contracts/roles";
+import { detectBoardId } from "@shared/install/board";
+import { loadInstallSpec } from "@shared/install/load";
+import type { ModuleInstallSpec } from "@shared/install/types";
 
 // Hard guarantee: no test may ever spawn a real host command.
 process.env.CTRLIRL_TEST = "1";

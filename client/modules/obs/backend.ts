@@ -14,9 +14,9 @@ import type {
 	BackendModule,
 	DashboardAction,
 	Params,
-} from "../../../shared/contracts/backend_module";
-import type { Status } from "../../../shared/contracts/wire";
-import type { GaugeHandle, MetricsRegistry } from "../../../shared/metrics";
+} from "@shared/contracts/backend_module";
+import type { Status } from "@shared/contracts/wire";
+import type { GaugeHandle, MetricsRegistry } from "@shared/metrics/index";
 import {
 	DEFAULT_EVENT_SUBSCRIPTIONS,
 	EventSubscription,
@@ -25,13 +25,9 @@ import {
 	type ObsEvent,
 	type ObsRequest,
 	type ObsRequestBatch,
-} from "../../../shared/obs/client";
-import {
-	ApiError,
-	optionalStringList,
-	requireString,
-} from "../../../shared/params";
-import { isPlainObject } from "../../../shared/util";
+} from "@shared/obs/client";
+import { ApiError, optionalStringList, requireString } from "@shared/params";
+import { isPlainObject } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import { type AudioSource, AudioSourceTracker } from "./audio_sources";
 import { SceneTracker } from "./scenes";

@@ -9,7 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import { open, readdir } from "node:fs/promises";
-import { ApiError } from "../../../shared/params";
+import { ApiError } from "@shared/params";
 import { buildSpeedtestArgv } from "./argv";
 import { NdjsonParser, type SpeedtestCliEvent } from "./parser";
 import type { ServerListCache } from "./server_list";

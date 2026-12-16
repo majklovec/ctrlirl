@@ -5,7 +5,7 @@ import type {
 	EncoderDeviceSummary,
 	EncoderStatus,
 } from "../client/modules/encoder/types";
-import type { DeviceCard } from "../shared/ui/device/store";
+import type { DeviceCard } from "@shared/ui/device/store";
 
 const window = new Window({ url: "http://localhost" });
 const globals = globalThis as Record<string, unknown>;

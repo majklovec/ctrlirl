@@ -13,8 +13,8 @@
  * server/clients can read overlays written by older ones.
  */
 
-import { ApiError } from "../../../shared/params";
-import { isPlainObject as isRecord } from "../../../shared/util";
+import { ApiError } from "@shared/params";
+import { isPlainObject as isRecord } from "@shared/util";
 import type {
 	OverlayElementSchema,
 	PropReaders,

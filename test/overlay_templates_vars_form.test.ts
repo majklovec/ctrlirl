@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type m from "mithril";
-import type { OverlayElement } from "../shared/ui/overlay/element";
+import type { OverlayElement } from "@shared/ui/overlay/element";
 import { installDom, type TestWindow } from "./fixtures/dom";
 
 /*

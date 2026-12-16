@@ -5,7 +5,7 @@ import m from "mithril";
 import type {
 	ElementVariant,
 	OverlayElementDef,
-} from "../../../../../shared/ui/overlay/element";
+} from "@shared/ui/overlay/element";
 import { addElement, closeToolMenus } from "../overlay_store";
 import { addableElements } from "../registry";
 

@@ -8,7 +8,7 @@
  * capability) — syncing the recorder's tracked set with them.
  */
 import { Elysia } from "elysia";
-import { definitionSpec } from "../../../../shared/channel_providers/config";
+import { definitionSpec } from "@shared/channel_providers/config";
 import { apiGuard } from "../../../core/api";
 import {
 	authenticatedHandler,

@@ -8,7 +8,7 @@ import {
 	type GaugeHandle,
 	MetricsRegistry,
 	metricsReportFrame,
-} from "../shared/metrics";
+} from "@shared/metrics/index";
 
 /** A parsed `metrics.report` frame (the registry pre-parses JSON). */
 function frame(role: string, extraSamples = 0): unknown {

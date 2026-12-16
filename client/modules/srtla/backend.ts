@@ -14,10 +14,10 @@
  * `network.uplinks` (file, ensure, onChanged, programmatic entries).
  */
 
-import { requireCapability } from "../../../shared/capabilities";
-import type { BackendModule } from "../../../shared/contracts/backend_module";
-import { t } from "../../../shared/i18n";
-import { sectionLogger } from "../../../shared/logger";
+import { requireCapability } from "@shared/capabilities";
+import type { BackendModule } from "@shared/contracts/backend_module";
+import { t } from "@shared/i18n";
+import { sectionLogger } from "@shared/logger";
 import type { ModuleCore } from "../../backend/module_core";
 import {
 	addProgrammaticUplink,

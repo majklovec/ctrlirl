@@ -1,9 +1,9 @@
 import { Buffer } from "node:buffer";
 import { type Dirent, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { CLIENT_PAGES, SERVER_PAGES } from "./frontend_pages";
-import { appPath, MODULE_ROOTS, PAGE_DIRS, PAGES_ROOT } from "./paths";
-import { isCompiledBinary } from "./util";
+import { CLIENT_PAGES, SERVER_PAGES } from "@shared/frontend_pages";
+import { appPath, MODULE_ROOTS, PAGE_DIRS, PAGES_ROOT } from "@shared/paths";
+import { isCompiledBinary } from "@shared/util";
 
 interface FrontendPageEntry {
 	name: string;

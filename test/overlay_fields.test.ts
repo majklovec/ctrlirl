@@ -48,7 +48,7 @@ let bindableForm: (attrs: {
 	variableUrl?: (name: string) => string;
 	rows: Row[];
 }) => Vnode;
-type Row = import("../shared/ui/overlay/fields").FormRow;
+type Row = import("@shared/ui/overlay/fields").FormRow;
 
 // bun test shares globalThis across test files: the DOM globals set below
 // must be restored afterwards — a leaked window/document breaks the
@@ -59,7 +59,7 @@ afterAll(() => {
 
 beforeAll(async () => {
 	({ window: win, restore: restoreDom } = installDom());
-	const fields = await import("../shared/ui/overlay/fields");
+	const fields = await import("@shared/ui/overlay/fields");
 	bindableForm = fields.bindableForm as unknown as typeof bindableForm;
 	({ eventLinkRows } = await import("../server/pages/overlays/lib/event_link"));
 	mithril = (await import("mithril")).default;

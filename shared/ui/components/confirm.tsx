@@ -6,9 +6,9 @@
  * cancel, Enter confirms.
  */
 import m from "mithril";
-import { t } from "../i18n";
-import { Button } from "./button";
-import { Modal } from "./modal";
+import { t } from "@shared/ui/i18n";
+import { Button } from "@shared/ui/components/button";
+import { Modal } from "@shared/ui/components/modal";
 
 export interface ConfirmOptions {
 	/** Label of the confirming button (default: the "OK" wording). */

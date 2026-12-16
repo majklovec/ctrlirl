@@ -10,7 +10,7 @@
  * NetworkManager and cannot auto-reconnect.
  */
 
-import { errorMessage, stableStringify } from "../../../shared/util";
+import { errorMessage, stableStringify } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import { createModemAutodial } from "./autodial";
 import { log } from "./log_client";

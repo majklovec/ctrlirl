@@ -12,9 +12,9 @@ import {
 	buildFrontend,
 	frontendOutput,
 	frontendPageEntries,
-} from "../shared/frontend";
-import { CLIENT_PAGES, SERVER_PAGES } from "../shared/frontend_pages";
-import { PAGE_DIRS } from "../shared/paths";
+} from "@shared/frontend";
+import { CLIENT_PAGES, SERVER_PAGES } from "@shared/frontend_pages";
+import { PAGE_DIRS } from "@shared/paths";
 
 const ROOT = resolve(import.meta.dir, "..");
 const ENTITY_PAGE_RE = /^[a-z]+_(list|add|view|update)$/;

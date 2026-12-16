@@ -4,7 +4,7 @@
  * gets it from shared/registry.ts (ROLES), the web bundles from
  * generated/roles.
  */
-import type { Role, RoleDefinition, RoleModule } from "./contracts/roles";
+import type { Role, RoleDefinition, RoleModule } from "@shared/contracts/roles";
 
 /** The role's entry for `moduleId` (any `enabled` state), if listed. */
 const defModule = (

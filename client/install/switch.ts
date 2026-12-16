@@ -6,11 +6,8 @@
  * usual. This is what makes a switch cheap (no service churn on shared
  * modules).
  */
-import type { RoleDefinition } from "../../shared/contracts/roles";
-import type {
-	InstallPlan,
-	ModuleInstallSpec,
-} from "../../shared/install/types";
+import type { RoleDefinition } from "@shared/contracts/roles";
+import type { InstallPlan, ModuleInstallSpec } from "@shared/install/types";
 import { type InstallOpts, installPlan, uninstallRole } from "./installer";
 import { buildPlan } from "./plan";
 import { loadState, saveState } from "./state";

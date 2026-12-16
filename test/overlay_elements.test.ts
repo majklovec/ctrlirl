@@ -18,13 +18,13 @@ const { liveMapElement } = await import(
 	"../server/pages/overlays/elements/live_map"
 );
 const { resolveElement, resolveElementProps, elementStyle } = await import(
-	"../shared/ui/overlay/element"
+	"@shared/ui/overlay/element"
 );
 const { DEFAULT_ALERT_PROPS } = await import(
 	"../server/pages/overlays/elements/alerts"
 );
 const { colorFields, fontSizeField } = await import(
-	"../shared/ui/overlay/fields"
+	"@shared/ui/overlay/fields"
 );
 
 import {

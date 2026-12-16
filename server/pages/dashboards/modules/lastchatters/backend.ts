@@ -9,12 +9,9 @@
  * attached while a lastchatters widget references them.
  */
 
-import { MAX_CHATTER_WINDOW_MINUTES } from "../../../../../shared/channel_providers/config";
-import {
-	filledSpecs,
-	HeldSpecs,
-} from "../../../../../shared/channel_providers/held_specs";
-import { channelProviders } from "../../../../../shared/channel_providers/registry";
+import { MAX_CHATTER_WINDOW_MINUTES } from "@shared/channel_providers/config";
+import { filledSpecs, HeldSpecs } from "@shared/channel_providers/held_specs";
+import { channelProviders } from "@shared/channel_providers/registry";
 import {
 	LASTCHATTERS_CONFIG_FIELDS,
 	lastChattersSpecsFromConfig,

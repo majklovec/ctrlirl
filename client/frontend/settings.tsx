@@ -24,10 +24,10 @@ import { installLogBlock } from "@ui/install_log";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import { HOSTNAME_PATTERN, mountPage, setHeaderColor } from "@ui/util";
 import m, { type Vnode } from "mithril";
-import type { ModulesView, Settings } from "../../shared/contracts/wire";
-import type { LogEntry, LogEvent } from "../../shared/log_messages";
-import { errorMessage } from "../../shared/util";
-import { DEFAULT_COLOR } from "../../shared/validate";
+import type { ModulesView, Settings } from "@shared/contracts/wire";
+import type { LogEntry, LogEvent } from "@shared/log_messages";
+import { errorMessage } from "@shared/util";
+import { DEFAULT_COLOR } from "@shared/validate";
 import {
 	bindPanel,
 	loadPanel,

@@ -9,7 +9,7 @@ import {
 	parseChannelSpec,
 	parseChatterSeriesCap,
 	parseChatterWindow,
-} from "../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 import {
 	chattersSeriesCapFromConfig,
 	chatterWindowMinutesFromConfig,

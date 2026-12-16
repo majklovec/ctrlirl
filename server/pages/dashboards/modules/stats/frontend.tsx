@@ -7,9 +7,9 @@ import m from "mithril";
 import type {
 	ChannelWidgetModule,
 	WidgetContext,
-} from "../../../../../shared/contracts/frontend_module";
-import type { ServerDashboardWidget } from "../../../../../shared/contracts/wire";
-import { definitionSpecs } from "../../../../../shared/channel_providers/config";
+} from "@shared/contracts/frontend_module";
+import type { ServerDashboardWidget } from "@shared/contracts/wire";
+import { definitionSpecs } from "@shared/channel_providers/config";
 import {
 	parseStatsSpec,
 	STATS_EDITOR_FIELDS,

@@ -26,8 +26,8 @@ import {
 	setUplinksFileForTest,
 	setUplinksResyncIntervalForTest,
 } from "../client/modules/srtla/routing";
-import { provideCapability, requireCapability } from "../shared/capabilities";
-import { setIpQueryForTest } from "../shared/ip";
+import { provideCapability, requireCapability } from "@shared/capabilities";
+import { setIpQueryForTest } from "@shared/ip";
 
 /**
  * Regression: the SRTLA uplinks file must track the live bond — including

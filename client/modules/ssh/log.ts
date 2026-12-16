@@ -1,9 +1,5 @@
 /** Log wording of the ssh module's methods (registered by both the backend and the frontend). */
-import {
-	type LogWording,
-	logTranslate,
-	wording,
-} from "../../../shared/log_messages";
+import { type LogWording, logTranslate, wording } from "@shared/log_messages";
 
 const log: LogWording = {
 	methods: {

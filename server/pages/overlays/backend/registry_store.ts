@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { isPlainObject as isRecord } from "../../../../shared/util";
+import { isPlainObject as isRecord } from "@shared/util";
 import type { AppDatabase } from "../../../core/db";
 import { LOCAL_PROJECT_ID } from "../../../core/runtime";
 import {

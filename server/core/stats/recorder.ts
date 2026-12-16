@@ -10,7 +10,7 @@
  * delivers a chat message with no stream yet — lazy creation) and closes
  * when the next poll reports the channel offline.
  */
-import type { ChatLive } from "../../../shared/channel_providers/types";
+import type { ChatLive } from "@shared/channel_providers/types";
 import type { AppDatabase } from "../db";
 import { StatsRepository, VIEWER_SAMPLE_RETENTION_DAYS } from "./repository";
 

@@ -8,30 +8,25 @@
  * `pipelineRepositories`. Live process state is module-local.
  */
 
-import { cli, integer } from "../../../shared/args";
+import { cli, integer } from "@shared/args";
 import type {
 	BackendModule,
 	Emit,
 	ModuleStartContext,
 	Params,
-} from "../../../shared/contracts/backend_module";
+} from "@shared/contracts/backend_module";
 import type {
 	LedControl,
 	LedStateName,
 	Uplinks,
-} from "../../../shared/contracts/module_capabilities";
-import { t } from "../../../shared/i18n";
-import { sectionLogger } from "../../../shared/logger";
-import type { GaugeHandle } from "../../../shared/metrics";
-import {
-	ApiError,
-	oneOf,
-	optionalInt,
-	requireHost,
-} from "../../../shared/params";
-import { SRTLA_MODES, srtlaStatsSummary } from "../../../shared/srtla";
-import { errorMessage } from "../../../shared/util";
-import type { Role } from "../../../shared/validate";
+} from "@shared/contracts/module_capabilities";
+import { t } from "@shared/i18n";
+import { sectionLogger } from "@shared/logger";
+import type { GaugeHandle } from "@shared/metrics/index";
+import { ApiError, oneOf, optionalInt, requireHost } from "@shared/params";
+import { SRTLA_MODES, srtlaStatsSummary } from "@shared/srtla";
+import { errorMessage } from "@shared/util";
+import type { Role } from "@shared/validate";
 import type { ModuleCore } from "../../backend/module_core";
 import { coderVersion } from "./coder_rpc";
 import { CODER_API } from "./config";

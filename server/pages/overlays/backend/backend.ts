@@ -6,7 +6,7 @@
  * route set into the control server like any module's `controlRoutes`.
  */
 import { type AnyElysia, Elysia } from "elysia";
-import type { ControlRouteContext } from "../../../../shared/contracts/backend_module";
+import type { ControlRouteContext } from "@shared/contracts/backend_module";
 import { chatOverlayRoutes } from "../elements/chat/overlay_server";
 
 export default {

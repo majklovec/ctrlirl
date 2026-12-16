@@ -6,8 +6,8 @@
 
 import { t } from "@ui/i18n";
 import m from "mithril";
-import type { ChannelWidgetModule } from "../../../../shared/contracts/frontend_module";
-import type { VisibleWidgetConfigField } from "../../../../shared/contracts/wire";
+import type { ChannelWidgetModule } from "@shared/contracts/frontend_module";
+import type { VisibleWidgetConfigField } from "@shared/contracts/wire";
 
 /** A visible select field (the non-string, non-hidden `WidgetConfigField`). */
 type SelectField = Extract<VisibleWidgetConfigField, { type: "select" }>;

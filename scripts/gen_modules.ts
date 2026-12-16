@@ -59,7 +59,7 @@ import {
 	MODULE_ROOTS,
 	PIPELINES_DIR,
 	ROLE_ROOT,
-} from "../shared/paths";
+} from "@shared/paths";
 
 // The app dir is the scan base so the relative patterns below resolve the
 // same way regardless of the CWD.

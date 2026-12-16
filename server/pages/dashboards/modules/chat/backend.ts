@@ -15,15 +15,12 @@
  * the bottom (oldest first, like a normal log).
  */
 
-import {
-	filledSpecs,
-	HeldSpecs,
-} from "../../../../../shared/channel_providers/held_specs";
-import { channelProviders } from "../../../../../shared/channel_providers/registry";
-import type { ChatSnapshot } from "../../../../../shared/channel_providers/types";
+import { filledSpecs, HeldSpecs } from "@shared/channel_providers/held_specs";
+import { channelProviders } from "@shared/channel_providers/registry";
+import type { ChatSnapshot } from "@shared/channel_providers/types";
 import { CHAT_CONFIG_FIELDS, chatSpecsFromConfig } from "./config";
 
-export type { ChatSnapshot } from "../../../../../shared/channel_providers/types";
+export type { ChatSnapshot } from "@shared/channel_providers/types";
 
 /**
  * State manager for chat channels across all platforms. The providers live in

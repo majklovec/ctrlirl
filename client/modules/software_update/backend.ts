@@ -15,9 +15,9 @@ import type {
 	BackendModule,
 	Emit,
 	Params,
-} from "../../../shared/contracts/backend_module";
-import { t } from "../../../shared/i18n";
-import { ApiError } from "../../../shared/params";
+} from "@shared/contracts/backend_module";
+import { t } from "@shared/i18n";
+import { ApiError } from "@shared/params";
 import type { ModuleCore } from "../../backend/module_core";
 import { aptDelegates } from "./apt";
 import log from "./log";

@@ -19,16 +19,12 @@
  */
 
 import { validateAllInstallSpecs } from "../../scripts/validate_install";
-import { appCli, appVersion, type EnvOption } from "../../shared/args";
-import type { RoleDefinition } from "../../shared/contracts/roles";
-import {
-	BOARD_IDS,
-	type BoardId,
-	detectBoardId,
-} from "../../shared/install/board";
-import type { InstallPlan } from "../../shared/install/types";
-import { installModuleRoot } from "../../shared/paths";
-import { defaultRole, ROLES, registeredRoleIds } from "../../shared/registry";
+import { appCli, appVersion, type EnvOption } from "@shared/args";
+import type { RoleDefinition } from "@shared/contracts/roles";
+import { BOARD_IDS, type BoardId, detectBoardId } from "@shared/install/board";
+import type { InstallPlan } from "@shared/install/types";
+import { installModuleRoot } from "@shared/paths";
+import { defaultRole, ROLES, registeredRoleIds } from "@shared/registry";
 import { coreOptions } from "../backend/options";
 import { type AutoInstallOpts, autoInstallRole } from "./auto_install";
 import { renderDryRun } from "./dryrun";

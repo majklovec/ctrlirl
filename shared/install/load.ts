@@ -11,10 +11,10 @@
  * without install rules keep working as before.
  */
 
-import { mergeSpec } from "./merge";
-import { resolveSpec } from "./resolve";
-import type { ModuleInstallSpec } from "./types";
-import { validateSpec } from "./validate";
+import { mergeSpec } from "@shared/install/merge";
+import { resolveSpec } from "@shared/install/resolve";
+import type { ModuleInstallSpec } from "@shared/install/types";
+import { validateSpec } from "@shared/install/validate";
 
 const readJsonIfExists = async (
 	path: string,

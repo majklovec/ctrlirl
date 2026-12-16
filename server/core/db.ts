@@ -2,8 +2,8 @@ import { Database } from "bun:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type BunSQLiteDatabase, drizzle } from "drizzle-orm/bun-sqlite";
-import { appPath } from "../../shared/paths";
-import { isCompiledBinary } from "../../shared/util";
+import { appPath } from "@shared/paths";
+import { isCompiledBinary } from "@shared/util";
 import * as schema from "./schema";
 
 /**

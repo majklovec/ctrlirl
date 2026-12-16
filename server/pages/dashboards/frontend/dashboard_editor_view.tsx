@@ -15,8 +15,8 @@ import { Icon } from "@ui/components/icons";
 import { inputValue } from "@ui/dom";
 import { t } from "@ui/i18n";
 import m from "mithril";
-import type { ServerDashboard } from "../../../../shared/contracts/wire";
-import { DEFAULT_COLOR } from "../../../../shared/validate";
+import type { ServerDashboard } from "@shared/contracts/wire";
+import { DEFAULT_COLOR } from "@shared/validate";
 import { ServerNav } from "../../../shell/nav";
 import {
 	actions,

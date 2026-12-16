@@ -19,7 +19,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDatabase } from "../server/core/db";
-import { appPath } from "../shared/paths";
+import { appPath } from "@shared/paths";
 
 const MIGRATIONS_DIR = appPath("server/core/migrations");
 const ALL_MIGRATIONS = readdirSync(MIGRATIONS_DIR)

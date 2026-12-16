@@ -35,8 +35,8 @@ import {
 	type CtrlinkAnnounce,
 	type CtrlinkDiscoveredEncoder,
 	isCtrlinkEncoderAnnounce,
-} from "../../../shared/ctrlink_discovery";
-import { sectionLogger } from "../../../shared/logger";
+} from "@shared/ctrlink_discovery";
+import { sectionLogger } from "@shared/logger";
 
 const log = sectionLogger("ctrlink_relay");
 

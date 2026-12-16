@@ -9,8 +9,8 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import * as Sentry from "@sentry/bun";
-import { enableSentryLogForwarding } from "../shared/log_sentry";
-import { logger } from "../shared/logger";
+import { enableSentryLogForwarding } from "@shared/log_sentry";
+import { logger } from "@shared/logger";
 
 const envelopes: string[] = [];
 let server: ReturnType<typeof Bun.serve> | null = null;

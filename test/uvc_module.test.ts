@@ -6,8 +6,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import uvc, { setLoader } from "../client/modules/uvc/backend";
 import type { UvcControlClass } from "../client/modules/uvc/types";
-import type { UvcDevices } from "../shared/contracts/module_capabilities";
-import { ApiError } from "../shared/params";
+import type { UvcDevices } from "@shared/contracts/module_capabilities";
+import { ApiError } from "@shared/params";
 
 // ---------------------------------------------------------------------------
 // Fake UVCControl library

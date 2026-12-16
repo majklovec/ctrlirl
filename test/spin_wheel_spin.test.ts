@@ -10,7 +10,7 @@ import { installDom, type TestWindow } from "./fixtures/dom";
 import type {
 	ElementContext,
 	OverlayElement,
-} from "../shared/ui/overlay/element";
+} from "@shared/ui/overlay/element";
 
 /*
  * DOM-level test that the spin wheel ALWAYS spins for the configured

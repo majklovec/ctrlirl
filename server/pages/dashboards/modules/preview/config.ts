@@ -3,7 +3,7 @@
  * and the frontend widget (they must declare the same fields: the server
  * validates a widget's config against this list). Pure: no package imports.
  */
-import type { WidgetConfigField } from "../../../../../shared/contracts/wire";
+import type { WidgetConfigField } from "@shared/contracts/wire";
 
 /** The widget's single config field: the project channel to preview as a
  * `<platform>:<channel>` spec. The options are dynamic — the module's

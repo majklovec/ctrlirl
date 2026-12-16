@@ -18,7 +18,7 @@
 
 import type { TemplateConfig } from "../doc";
 import type { TemplateMeta } from "./template_meta";
-import { escapeHtml } from "../../../../../../shared/util";
+import { escapeHtml } from "@shared/util";
 
 export { escapeHtml };
 

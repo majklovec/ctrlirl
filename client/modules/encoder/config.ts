@@ -8,10 +8,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
-import { cli } from "../../../shared/args";
-import { sectionLogger } from "../../../shared/logger";
-import { appBasePath, CTRLIRL_CONFIG_DIR } from "../../../shared/paths";
-import { BUILTIN_PIPELINES } from "../../../shared/pipelines";
+import { cli } from "@shared/args";
+import { sectionLogger } from "@shared/logger";
+import { appBasePath, CTRLIRL_CONFIG_DIR } from "@shared/paths";
+import { BUILTIN_PIPELINES } from "@shared/pipelines";
 
 const log = sectionLogger("encoder");
 

@@ -27,10 +27,10 @@ import m from "mithril";
 import type {
 	DeviceDashboardWidget,
 	FrontendModule,
-} from "../../../shared/contracts/frontend_module";
-import type { DeviceSummary, Role } from "../../../shared/contracts/wire";
-import { roleServes, roleServesOrLegacy } from "../../../shared/ui/role_view";
-import { isPlainObject } from "../../../shared/util";
+} from "@shared/contracts/frontend_module";
+import type { DeviceSummary, Role } from "@shared/contracts/wire";
+import { roleServes, roleServesOrLegacy } from "@shared/ui/role_view";
+import { isPlainObject } from "@shared/util";
 import log from "./log";
 import type {
 	CeraBalancer,

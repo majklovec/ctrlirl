@@ -5,13 +5,13 @@
  * happens here — everything real is delegated to the injected `providers`.
  */
 
-import type { RoleDefinition } from "../../shared/contracts/roles";
-import type { BoardId } from "../../shared/install/board";
+import type { RoleDefinition } from "@shared/contracts/roles";
+import type { BoardId } from "@shared/install/board";
 import type {
 	InstallPlan,
 	InstallState,
 	ModuleInstallState,
-} from "../../shared/install/types";
+} from "@shared/install/types";
 import { reverseOrder } from "./ordering";
 import { buildPlan } from "./plan";
 import type {

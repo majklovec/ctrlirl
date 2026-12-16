@@ -23,8 +23,8 @@
 import { readdirSync, type Dirent } from "node:fs";
 import { join } from "node:path";
 import { Elysia } from "elysia";
-import { appPath, PAGES_ROOT } from "../../shared/paths";
-import { isCompiledBinary } from "../../shared/util";
+import { appPath, PAGES_ROOT } from "@shared/paths";
+import { isCompiledBinary } from "@shared/util";
 import type {
 	CapabilityRegistry,
 	MenuContribution,

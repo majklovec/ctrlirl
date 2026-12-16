@@ -10,7 +10,7 @@
  * mounted after both) — so a page always publishes onto the live server.
  */
 import { createAuth } from "./auth/auth";
-import { createFrontend } from "../../shared/frontend";
+import { createFrontend } from "@shared/frontend";
 import type { PageServices, ServerConfig } from "./contracts";
 import { createCapabilities } from "./registry";
 

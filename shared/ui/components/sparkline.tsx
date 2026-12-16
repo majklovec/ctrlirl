@@ -9,7 +9,7 @@
 // biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
 import type { MithrilJSXComponent } from "../jsx";
-import type { ChartSample } from "./linechart";
+import type { ChartSample } from "@shared/ui/components/linechart";
 
 const W = 100;
 const H = 28;

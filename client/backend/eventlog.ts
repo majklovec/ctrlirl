@@ -3,12 +3,8 @@
  * Kept in memory, capped at LOG_MAX entries and written to LOG_FILE shortly after changes.
  */
 
-import {
-	LOG_MAX,
-	type LogEntry,
-	type LogLevel,
-} from "../../shared/log_messages";
-import { logger } from "../../shared/logger";
+import { LOG_MAX, type LogEntry, type LogLevel } from "@shared/log_messages";
+import { logger } from "@shared/logger";
 import { LOG_FILE } from "./config";
 import { writeFileAtomic } from "./files";
 

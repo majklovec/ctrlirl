@@ -15,16 +15,19 @@
 
 import type { Vnode, VnodeDOM } from "mithril";
 import m from "mithril";
-import type { ControlOption, FieldType } from "../components/dynamic_form";
-import { makeControl } from "../components/dynamic_form";
-import { Icon } from "../components/icons";
-import { t } from "../i18n";
+import type {
+	ControlOption,
+	FieldType,
+} from "@shared/ui/components/dynamic_form";
+import { makeControl } from "@shared/ui/components/dynamic_form";
+import { Icon } from "@shared/ui/components/icons";
+import { t } from "@shared/ui/i18n";
 import {
 	type ElementProps,
 	numProp,
 	type OverlayElement,
 	strProp,
-} from "./element";
+} from "@shared/ui/overlay/element";
 
 /** element id + path of fields whose picker is open. Module scope on
  * purpose: Mithril re-creates per-render closures, so a `view()`-local

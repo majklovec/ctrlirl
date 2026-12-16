@@ -19,8 +19,8 @@ import {
 	sessionClearCookie,
 	sessionSetCookie,
 	verifyPassword,
-} from "../../shared/auth";
-import { text } from "../../shared/http";
+} from "@shared/auth";
+import { text } from "@shared/http";
 import { INITIAL_CONFIG } from "./config";
 
 export { hashPassword, verifyPassword };

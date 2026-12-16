@@ -5,9 +5,9 @@
  * discovers the registrations through the generated manifest.
  */
 import type m from "mithril";
-import type { LogWording } from "../log_messages";
-import type { DeviceCard } from "../ui/device/store";
-import type { RpcClient } from "../ui/services/rpc";
+import type { LogWording } from "@shared/log_messages";
+import type { DeviceCard } from "@shared/ui/device/store";
+import type { RpcClient } from "@shared/ui/services/rpc";
 import type {
 	DeviceSummary,
 	ModulesView,
@@ -17,7 +17,7 @@ import type {
 	SetupInfo,
 	Status,
 	WidgetConfigField,
-} from "./wire";
+} from "@shared/contracts/wire";
 
 /** The step runs on every role whose module set includes the module that
  * contributes it — the step never names a role. */

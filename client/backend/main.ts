@@ -3,9 +3,9 @@
  * for a signal. client.ts is the entrypoint that regenerates the manifests
  * (source runs) and imports this.
  */
-import { i18nReady, t } from "../../shared/i18n";
-import { enableSentryLogForwarding } from "../../shared/log_sentry";
-import { logger } from "../../shared/logger";
+import { i18nReady, t } from "@shared/i18n";
+import { enableSentryLogForwarding } from "@shared/log_sentry";
+import { logger } from "@shared/logger";
 import { initializeSentryClient } from "../instrument";
 import { startApiServer } from "./api";
 import { CONFIG_FILE, REMOTE_URL, ROLE, STATE_FILE } from "./config";

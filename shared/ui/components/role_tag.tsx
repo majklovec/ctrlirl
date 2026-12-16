@@ -3,10 +3,10 @@
  * owned by the role itself (client/roles/<id>/icon.svg). */
 // biome-ignore lint/correctness/noUnusedImports: used as the JSX factory
 import m from "mithril";
-import type { Role } from "../../contracts/roles";
-import { t } from "../i18n";
+import type { Role } from "@shared/contracts/roles";
+import { t } from "@shared/ui/i18n";
 import type { MithrilJSXComponent } from "../jsx";
-import { roleIcon } from "../role_icon";
+import { roleIcon } from "@shared/ui/role_icon";
 
 export const RoleTag = {
 	view: ({ attrs: { role } }) => (

@@ -20,19 +20,19 @@ import { readFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cli } from "../../../shared/args";
-import { isCtrlinkTun } from "../../../shared/ctrlink_discovery";
-import { ipQuery } from "../../../shared/ip";
-import { routeDev, routeSrc } from "../../../shared/lib/ip_route";
-import { sectionLogger } from "../../../shared/logger";
-import { errorMessage } from "../../../shared/util";
+import { cli } from "@shared/args";
+import { isCtrlinkTun } from "@shared/ctrlink_discovery";
+import { ipQuery } from "@shared/ip";
+import { routeDev, routeSrc } from "@shared/lib/ip_route";
+import { sectionLogger } from "@shared/logger";
+import { errorMessage } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import { leaselessGateway, networkCidr } from "./route_addresses";
 import type { Iface, NetworkInterfaces, ReconfigureResult } from "./types";
 
 const log = sectionLogger("srtla");
 
-export { setIpQueryForTest } from "../../../shared/ip";
+export { setIpQueryForTest } from "@shared/ip";
 export { leaselessGateway } from "./route_addresses";
 
 export const { uplinks: UPLINKS_FILE } = cli({

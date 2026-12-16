@@ -4,8 +4,8 @@
 // it belongs to. The registry (module_registry.ts) uses the same helper for
 // cards and widgets.
 import ROLES from "../../generated/roles";
-import type { Role, RoleDefinition } from "../contracts/roles";
-import { roleServesModule } from "../roles";
+import type { Role, RoleDefinition } from "@shared/contracts/roles";
+import { roleServesModule } from "@shared/roles";
 
 /** Whether the live `role` runs `moduleId` per the role's own module list
  * (false for an unknown/legacy role). Accepts a raw `string` so dashboard

@@ -3,7 +3,7 @@
  * (handoff §15). Each provider contributes `DryArtifact`s via its `dryRun`
  * method; this formats them in the fixed step order.
  */
-import type { InstallPlan } from "../../shared/install/types";
+import type { InstallPlan } from "@shared/install/types";
 import { makeCtx } from "./ctx";
 import { DRY_ORDER, type DryGroup } from "./dry_order";
 import type { InstallProvider, ProviderOpts } from "./provider";

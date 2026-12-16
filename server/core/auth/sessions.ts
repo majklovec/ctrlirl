@@ -9,7 +9,7 @@ import {
 	SESSION_COOKIE,
 	sessionClearCookie,
 	sessionSetCookie,
-} from "../../../shared/auth";
+} from "@shared/auth";
 import { LOCAL_USER } from "../runtime";
 
 /** The `Set-Cookie` value that stores session `id` in the browser. */

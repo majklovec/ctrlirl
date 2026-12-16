@@ -12,7 +12,7 @@ import m from "mithril";
 import type {
 	ServerDashboard,
 	ServerDashboardWidget,
-} from "../../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
 import { syncConnectionsFor } from "./dashboard_connections";
 import { type SaveState } from "./dashboard_save";
 import { type WidgetActions } from "./dashboard_widgets";

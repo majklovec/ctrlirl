@@ -5,7 +5,7 @@
  * Always runs (read-only queries work under --dry-run too); writes go
  * through each module's dry-run aware `core.run`.
  */
-import { captureCommandSync, commandText } from "./process";
+import { captureCommandSync, commandText } from "@shared/process";
 
 /** Source IPv4 selected by the kernel for an ordinary outbound route. */
 export function defaultSourceIp(): string | null {

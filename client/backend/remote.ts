@@ -24,11 +24,11 @@
  * runtime so settings saved in the UI apply without a process restart.
  */
 
-import type { DeviceSummary } from "../../shared/contracts/wire";
-import { asLanguage } from "../../shared/i18n";
-import { logger } from "../../shared/logger";
-import { scrubUrl, textOf } from "../../shared/util";
-import { APP_VERSION } from "../../shared/version";
+import type { DeviceSummary } from "@shared/contracts/wire";
+import { asLanguage } from "@shared/i18n";
+import { logger } from "@shared/logger";
+import { scrubUrl, textOf } from "@shared/util";
+import { APP_VERSION } from "@shared/version";
 import {
 	REMOTE_INTERVAL,
 	REMOTE_STATS_INTERVAL,

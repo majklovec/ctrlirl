@@ -1,8 +1,8 @@
 /** @jsx m */
 import m from "mithril";
-import { focusAndSelect, inputValue } from "../dom";
+import { focusAndSelect, inputValue } from "@shared/ui/dom";
 import type { MithrilJSXComponent } from "../jsx";
-import type { BoundProps } from "./form";
+import type { BoundProps } from "@shared/ui/components/form";
 
 /** The text field a list row turns into while it is renamed, bound to the
  * string `target[prop]`. It takes the focus with its text selected. Enter

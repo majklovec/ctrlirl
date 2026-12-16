@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { jsonRoute, notFound, readJsonObject } from "../server/core/api";
-import { ApiError } from "../shared/params";
+import { ApiError } from "@shared/params";
 
 describe("jsonRoute", () => {
 	test("serializes the returned body and status", async () => {

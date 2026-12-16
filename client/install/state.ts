@@ -8,10 +8,7 @@
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type {
-	InstallState,
-	ModuleInstallState,
-} from "../../shared/install/types";
+import type { InstallState, ModuleInstallState } from "@shared/install/types";
 
 /** The destination root: `CTRLIRL_ROOT_OVERRIDE` or `/`. */
 export const stateRoot = (): string => process.env.CTRLIRL_ROOT_OVERRIDE ?? "/";

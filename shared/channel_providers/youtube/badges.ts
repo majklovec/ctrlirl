@@ -22,7 +22,7 @@ import type {
 	Action,
 	AuthorBadge,
 } from "youtube-chat-next/dist/types/yt-response";
-import type { ChatBadge } from "../types";
+import type { ChatBadge } from "@shared/channel_providers/types";
 
 const utf8Svg = (markup: string): string =>
 	`data:image/svg+xml;utf8,${encodeURIComponent(markup)}`;

@@ -10,7 +10,7 @@ import type { TickerDirection } from "../server/pages/overlays/elements/ticker";
 import type {
 	ElementContext,
 	OverlayElement,
-} from "../shared/ui/overlay/element";
+} from "@shared/ui/overlay/element";
 
 let m: typeof import("mithril");
 let tickerElement: typeof import("../server/pages/overlays/elements/ticker").tickerElement;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { kickRoleBadgeUrl } from "../shared/channel_providers/kick/badges";
-import type { ChatLive } from "../shared/channel_providers/types";
+import { kickRoleBadgeUrl } from "@shared/channel_providers/kick/badges";
+import type { ChatLive } from "@shared/channel_providers/types";
 
 // Shorten the staleness window before the provider module is evaluated so the
 // test does not block on a real 3-minute silence.
@@ -87,11 +87,11 @@ afterEach(() => {
 });
 
 async function startSubscribedProvider(): Promise<{
-	provider: import("../shared/channel_providers/kick/provider").KickChatProvider;
+	provider: import("@shared/channel_providers/kick/provider").KickChatProvider;
 	ws: FakeWebSocket;
 }> {
 	const { KickChatProvider } = await import(
-		"../shared/channel_providers/kick/provider"
+		"@shared/channel_providers/kick/provider"
 	);
 	const provider = new KickChatProvider("example", () => {});
 	provider.start();
@@ -172,12 +172,12 @@ describe("Kick chat provider staleness watchdog", () => {
 
 describe("Kick chat provider badge extraction", () => {
 	async function startProvider(): Promise<{
-		provider: import("../shared/channel_providers/kick/provider").KickChatProvider;
+		provider: import("@shared/channel_providers/kick/provider").KickChatProvider;
 		ws: FakeWebSocket;
 		frames: string[];
 	}> {
 		const { KickChatProvider } = await import(
-			"../shared/channel_providers/kick/provider"
+			"@shared/channel_providers/kick/provider"
 		);
 		const frames: string[] = [];
 		const provider = new KickChatProvider("example", (msg) => frames.push(msg));

@@ -17,21 +17,21 @@ export type {
 	DashboardAction,
 	DashboardActionEntry,
 	DashboardActions,
-} from "./contracts/backend_module";
+} from "@shared/contracts/backend_module";
 
 export {
 	ALL_MODULES,
 	allModules,
 	moduleById,
 	modulePage,
-} from "./registry_modules";
+} from "@shared/registry_modules";
 export {
 	defaultRole,
 	isRegisteredRole,
 	ROLES,
 	registeredRoleIds,
 	roleDefinitions,
-} from "./registry_roles";
+} from "@shared/registry_roles";
 export {
 	acquireWidgetChannels,
 	destroyWidgetHub,
@@ -43,7 +43,7 @@ export {
 	widgetChannelSpecsForConfig,
 	widgetConfigFields,
 	widgetHubSnapshot,
-} from "./registry_widget_hub";
+} from "@shared/registry_widget_hub";
 export {
 	dashboardActionKey,
 	dashboardActionsFor,
@@ -51,4 +51,4 @@ export {
 	isFleetWidgetType,
 	validateDeviceWidgetConfig,
 	WIDGET_SIZES,
-} from "./registry_widgets";
+} from "@shared/registry_widgets";

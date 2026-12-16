@@ -26,8 +26,8 @@ import {
 	MODULE_ROOTS,
 	OVERLAY_ELEMENT_ROOT,
 	OVERLAY_PAGE_ROOT,
-} from "../shared/paths";
-import { registeredRoleIds } from "../shared/registry";
+} from "@shared/paths";
+import { registeredRoleIds } from "@shared/registry";
 
 const ROOT = resolve(import.meta.dir, "..");
 

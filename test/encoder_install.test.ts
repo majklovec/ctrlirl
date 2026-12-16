@@ -13,8 +13,8 @@ import type { RunResult } from "../client/install/host";
 import { installPlan } from "../client/install/installer";
 import { buildPlan } from "../client/install/plan";
 import { hooksProvider } from "../client/install/providers/hooks";
-import type { RoleDefinition } from "../shared/contracts/roles";
-import { appPath } from "../shared/paths";
+import type { RoleDefinition } from "@shared/contracts/roles";
+import { appPath } from "@shared/paths";
 
 const installScript = appPath("client/modules/encoder/install/install.sh");
 const uninstallScript = appPath("client/modules/encoder/install/uninstall.sh");

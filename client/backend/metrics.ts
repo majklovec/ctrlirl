@@ -7,15 +7,15 @@
  * local endpoint returns 503 (rollback switch per the metrics doc).
  */
 
-import { logger } from "../../shared/logger";
+import { logger } from "@shared/logger";
 import {
 	type GaugeHandle,
 	MetricsRegistry,
 	type MetricsReporterHandle,
 	renderSample,
 	startMetricsReporter,
-} from "../../shared/metrics";
-import { APP_VERSION } from "../../shared/version";
+} from "@shared/metrics/index";
+import { APP_VERSION } from "@shared/version";
 import { onRemoteOpen, sendRemoteFrame } from "./remote";
 
 const NATIVE_INTERVAL_MS = 15_000;

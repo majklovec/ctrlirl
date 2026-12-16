@@ -7,8 +7,8 @@
  */
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { hashPassword } from "../../../shared/auth";
-import { notFound, text } from "../../../shared/http";
+import { hashPassword } from "@shared/auth";
+import { notFound, text } from "@shared/http";
 import { logger } from "../../logger";
 import type { AppDatabase } from "../db";
 import { oauthIdentities, users } from "../schema";

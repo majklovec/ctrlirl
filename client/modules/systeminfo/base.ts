@@ -7,7 +7,7 @@
 // here so the providers stay tiny.
 
 import * as os from "node:os";
-import { commandText } from "../../../shared/process";
+import { commandText } from "@shared/process";
 import {
 	type CpuStatSample,
 	computeCpuLoad,

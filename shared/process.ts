@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { errorMessage } from "./util";
+import { errorMessage } from "@shared/util";
 
 export interface CommandResult {
 	exitCode: number;

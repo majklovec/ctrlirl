@@ -19,15 +19,15 @@ import SETTINGS_MANIFEST from "../../generated/modules.settings";
 import type {
 	ModuleContext,
 	ModuleDef,
-} from "../../shared/contracts/frontend_module";
-import type { ModulesView, Settings } from "../../shared/contracts/wire";
-import { registerLogWording } from "../../shared/log_messages";
-import { errorMessage } from "../../shared/util";
+} from "@shared/contracts/frontend_module";
+import type { ModulesView, Settings } from "@shared/contracts/wire";
+import { registerLogWording } from "@shared/log_messages";
+import { errorMessage } from "@shared/util";
 
 export type {
 	ModuleContext,
 	ModuleDef,
-} from "../../shared/contracts/frontend_module";
+} from "@shared/contracts/frontend_module";
 
 interface moduleState {
 	message: string;

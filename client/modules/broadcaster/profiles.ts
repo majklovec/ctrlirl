@@ -6,7 +6,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import { isPlainObject } from "../../../shared/util";
+import { isPlainObject } from "@shared/util";
 import audioOnlyProfile from "./defaults/profiles/audio-only.json";
 import copyProfile from "./defaults/profiles/copy.json";
 import reencodeH264Profile from "./defaults/profiles/reencode-h264.json";

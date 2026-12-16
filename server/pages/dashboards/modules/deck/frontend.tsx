@@ -5,18 +5,18 @@
  * that device's RPC. The config editor (pencil) composes the layout from the
  * catalogues of every device. */
 import "./styles.css";
-import { Badge } from "@ui/components/";
-import { confirmDialog } from "@ui/components/confirm";
-import { inputValue } from "@ui/dom";
-import { t } from "@ui/i18n";
-import m from "mithril";
 import type {
 	DashboardWidgetModule,
 	DeviceLink,
 	FleetDashboardContext,
 	FleetDashboardWidget,
-} from "../../../../../shared/contracts/frontend_module";
-import type { DeviceSummary } from "../../../../../shared/contracts/wire";
+} from "@shared/contracts/frontend_module";
+import type { DeviceSummary } from "@shared/contracts/wire";
+import { Badge } from "@ui/components/";
+import { confirmDialog } from "@ui/components/confirm";
+import { inputValue } from "@ui/dom";
+import { t } from "@ui/i18n";
+import m from "mithril";
 import { ButtonsGrid, type GridItem } from "./grids";
 import {
 	type ButtonConfig,

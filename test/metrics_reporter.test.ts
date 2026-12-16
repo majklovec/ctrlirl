@@ -4,7 +4,7 @@ import {
 	MetricsRegistry,
 	type MetricsReporterHandle,
 	startMetricsReporter,
-} from "../shared/metrics";
+} from "@shared/metrics/index";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

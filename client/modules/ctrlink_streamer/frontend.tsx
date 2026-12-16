@@ -9,8 +9,8 @@
  * manifest, independent of this card.
  */
 import m from "mithril";
-import type { FrontendModule } from "../../../shared/contracts/frontend_module";
-import { roleServes } from "../../../shared/ui/role_view";
+import type { FrontendModule } from "@shared/contracts/frontend_module";
+import { roleServes } from "@shared/ui/role_view";
 import log from "./log";
 
 const ctrlinkStreamerModule: FrontendModule = {

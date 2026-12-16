@@ -23,7 +23,7 @@ const { default: SETTINGS_MANIFEST } = await import(
 import type {
 	ModuleContext,
 	ModuleDef,
-} from "../shared/contracts/frontend_module";
+} from "@shared/contracts/frontend_module";
 
 spyOn(m, "redraw").mockImplementation((() => {}) as typeof m.redraw);
 

@@ -10,10 +10,14 @@
  * `disconnected` and re-polls until the stream goes live.
  */
 
-import type { PlatformStats } from "../../stats/types";
-import { ChatProvider } from "../base";
-import type { ChatBadge, ChatLive, PublishFn } from "../types";
-import { kickRoleBadgeUrl } from "./badges";
+import type { PlatformStats } from "@shared/stats/types";
+import { ChatProvider } from "@shared/channel_providers/base";
+import type {
+	ChatBadge,
+	ChatLive,
+	PublishFn,
+} from "@shared/channel_providers/types";
+import { kickRoleBadgeUrl } from "@shared/channel_providers/kick/badges";
 
 /** Channel slug -> chatroom id lookup. */
 const KICK_CHANNEL_API = "https://kick.com/api/v2/channels";

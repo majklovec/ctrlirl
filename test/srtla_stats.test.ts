@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { coderSrtlaStats } from "../shared/srtla";
+import { coderSrtlaStats } from "@shared/srtla";
 
 const snapshot = (uplink: Record<string, unknown>) =>
 	coderSrtlaStats({ mode: "enhanced", uplinks: [uplink] });
@@ -19,7 +19,13 @@ describe("coderSrtlaStats link mapping", () => {
 	});
 
 	test("classic mode reports no score", () => {
-		const stats = snapshot({ ip: "10.0.0.3", rtt_ms: 0, in_flight: 0, window: 1, weight: 0 });
+		const stats = snapshot({
+			ip: "10.0.0.3",
+			rtt_ms: 0,
+			in_flight: 0,
+			window: 1,
+			weight: 0,
+		});
 		expect(stats?.links[0]?.score).toBeUndefined();
 	});
 });

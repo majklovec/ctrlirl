@@ -10,8 +10,8 @@ import { Card } from "@ui/components/";
 import { card } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import m from "mithril";
-import type { FrontendModule } from "../../../shared/contracts/frontend_module";
-import type { Status } from "../../../shared/contracts/wire";
+import type { FrontendModule } from "@shared/contracts/frontend_module";
+import type { Status } from "@shared/contracts/wire";
 import log from "./log";
 import type { StreamDeckKeyEvent, StreamDeckStatus } from "./types";
 

@@ -19,10 +19,10 @@ import type {
 	DeviceSummaryColumn,
 	FrontendModule,
 	FrontendRegistration,
-} from "../contracts/frontend_module";
-import type { DeviceSummary, Status } from "../contracts/wire";
-import { registerLogWording } from "../log_messages";
-import { type DeviceCard, setFrontendEventSink } from "./device/store";
+} from "@shared/contracts/frontend_module";
+import type { DeviceSummary, Status } from "@shared/contracts/wire";
+import { registerLogWording } from "@shared/log_messages";
+import { type DeviceCard, setFrontendEventSink } from "@shared/ui/device/store";
 
 const isRegistration = (mod: unknown): mod is FrontendRegistration =>
 	typeof mod === "object" &&

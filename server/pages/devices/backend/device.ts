@@ -2,10 +2,10 @@
  * One device as the registry knows it: what it reported about itself, its
  * socket while it is connected, and the frames kept for new viewers.
  */
-import type { DeviceInfo, Status } from "../../../../shared/contracts/wire";
-import type { Language } from "../../../../shared/i18n";
-import type { LogEntry } from "../../../../shared/log_messages";
-import type { Role } from "../../../../shared/validate";
+import type { DeviceInfo, Status } from "@shared/contracts/wire";
+import type { Language } from "@shared/i18n";
+import type { LogEntry } from "@shared/log_messages";
+import type { Role } from "@shared/validate";
 import { LOCAL_PROJECT_ID, type Socket } from "../../../core/runtime";
 
 export interface Device {

@@ -6,8 +6,11 @@
  * box (a frame dropped because the link is down is simply not rescheduled,
  * the next tick carries fresh data).
  */
-import { type MetricsSnapshot, metricsReportFrame } from "./protocol";
-import type { MetricsRegistry } from "./registry";
+import {
+	type MetricsSnapshot,
+	metricsReportFrame,
+} from "@shared/metrics/protocol";
+import type { MetricsRegistry } from "@shared/metrics/registry";
 
 export interface MetricsReporterOptions {
 	/** Push cadence. Default 10 s. */

@@ -10,8 +10,8 @@ import {
 	TikTokLiveConnection,
 	WebcastEvent,
 } from "tiktok-live-connector";
-import { ChatProvider } from "../base";
-import type { ChatLive, PublishFn } from "../types";
+import { ChatProvider } from "@shared/channel_providers/base";
+import type { ChatLive, PublishFn } from "@shared/channel_providers/types";
 
 /** Max ms to wait for fetchRoomId (signs in to get the room id) before giving
  * up this attempt and reconnecting. */

@@ -12,8 +12,8 @@ import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import { formatBitrate, formatSpeed } from "@ui/util";
 import m from "mithril";
-import type { FrontendModule } from "../../../shared/contracts/frontend_module";
-import type { Status } from "../../../shared/contracts/wire";
+import type { FrontendModule } from "@shared/contracts/frontend_module";
+import type { Status } from "@shared/contracts/wire";
 import type { SystemInfo } from "./types";
 
 /** `/dev/sda1` → `sda`, `/dev/mmcblk0p2` → `mmcblk0`, `/dev/nvme0n1p3` → `nvme0n1`. */

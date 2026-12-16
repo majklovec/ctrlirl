@@ -1,4 +1,4 @@
-import { errorMessage } from "../../../shared/util";
+import { errorMessage } from "@shared/util";
 import { log } from "./log_client";
 import type { ModemInfo } from "./types";
 

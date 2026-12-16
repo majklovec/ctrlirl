@@ -1,6 +1,6 @@
 import m from "mithril";
 import roleIcons from "../../generated/role_icons";
-import type { Role } from "../contracts/roles";
+import type { Role } from "@shared/contracts/roles";
 
 const icons = new Map(Object.entries(roleIcons));
 

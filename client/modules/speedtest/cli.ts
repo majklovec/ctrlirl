@@ -10,7 +10,7 @@ import {
 	captureCommandSync,
 	commandHelp,
 	findExecutable,
-} from "../../../shared/process";
+} from "@shared/process";
 import { linuxArchAsset } from "./arch";
 
 const CLI_NAME = "librespeed-cli";

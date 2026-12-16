@@ -97,7 +97,7 @@ afterAll(() => {
 const { elementRegistry } = await import(
 	"../server/pages/overlays/frontend/registry"
 );
-const { resolveElement } = await import("../shared/ui/overlay/element");
+const { resolveElement } = await import("@shared/ui/overlay/element");
 type OverlayElement = import("../server/pages/overlays/overlay").OverlayElement;
 type PropReaders = import("../server/core/overlay_element").PropReaders;
 type VariableValue = import("../server/pages/overlays/overlay").VariableValue;

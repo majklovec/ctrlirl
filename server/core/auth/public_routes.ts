@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { assetResponse, faviconResponse, text } from "../../../shared/http";
+import { assetResponse, faviconResponse, text } from "@shared/http";
 import type { Auth, Frontend } from "../contracts";
 
 export function publicRoutes(auth: Auth, frontend: Frontend) {

@@ -3,9 +3,9 @@
  * The same socket protocol is also spoken by the outbound remote connection.
  */
 import { Elysia } from "elysia";
-import { createFrontend } from "../../shared/frontend";
-import { logger } from "../../shared/logger";
-import { pwaRoutes } from "../../shared/pwa";
+import { createFrontend } from "@shared/frontend";
+import { logger } from "@shared/logger";
+import { pwaRoutes } from "@shared/pwa";
 import { devicePagesPlugin } from "./api/pages";
 import { deviceRpcPlugin } from "./api/rpc";
 import { API_HOST, API_PORT } from "./config";

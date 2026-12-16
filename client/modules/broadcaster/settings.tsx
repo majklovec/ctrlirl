@@ -13,8 +13,8 @@ import { Icon } from "@ui/components/icons";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 import m from "mithril";
-import type { ModuleSliceView } from "../../../shared/contracts/wire";
-import { roleServes } from "../../../shared/ui/role_view";
+import type { ModuleSliceView } from "@shared/contracts/wire";
+import { roleServes } from "@shared/ui/role_view";
 import type { ModuleContext, ModuleDef } from "../../frontend/modules";
 import {
 	SRTLA_CUSTOM_SERVICE,

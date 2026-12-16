@@ -1,12 +1,24 @@
 /* Shared building blocks for Mithril JSX views — one file per concern under
  * components/, re-exported here so pages and modules import from one place.
  * See shared/ui/README.md for the catalogue. */
-export type { Child } from "../util";
-export { Badge, type BadgeKind, ConnectionBadge } from "./badge";
-export { Actions, Button, IconButton, IconLink } from "./button";
-export { Card, type CardProps } from "./card";
-export { type ConfirmOptions, confirmDialog } from "./confirm";
-export { DefinitionList, WidgetTable } from "./data";
+export type { Child } from "@shared/ui/util";
+export {
+	Badge,
+	type BadgeKind,
+	ConnectionBadge,
+} from "@shared/ui/components/badge";
+export {
+	Actions,
+	Button,
+	IconButton,
+	IconLink,
+} from "@shared/ui/components/button";
+export { Card, type CardProps } from "@shared/ui/components/card";
+export {
+	type ConfirmOptions,
+	confirmDialog,
+} from "@shared/ui/components/confirm";
+export { DefinitionList, WidgetTable } from "@shared/ui/components/data";
 export {
 	DynamicForm,
 	type DynamicFormAttrs,
@@ -20,8 +32,8 @@ export {
 	resolve,
 	setPath,
 	type Translate,
-} from "./dynamic_form";
-export { EmptyState } from "./empty_state";
+} from "@shared/ui/components/dynamic_form";
+export { EmptyState } from "@shared/ui/components/empty_state";
 export {
 	type BoundProps,
 	Break,
@@ -36,21 +48,29 @@ export {
 	numberAttrs,
 	Options,
 	Select,
-} from "./form";
-export { type ChartSample, type ChartSeries, LineChart } from "./linechart";
+} from "@shared/ui/components/form";
+export {
+	type ChartSample,
+	type ChartSeries,
+	LineChart,
+} from "@shared/ui/components/linechart";
 export {
 	LoginForm,
 	type LoginFormAttrs,
 	type LoginFormState,
-} from "./login_form";
-export { Modal } from "./modal";
-export { Footer, Page, TitleWithBack } from "./page";
+} from "@shared/ui/components/login_form";
+export { Modal } from "@shared/ui/components/modal";
+export { Footer, Page, TitleWithBack } from "@shared/ui/components/page";
 export {
 	SanChart,
 	type SankeyLinkInput,
 	type SankeyNodeInput,
-} from "./sanchart";
-export { Sparkline } from "./sparkline";
-export { RowActions, Table, type TableColumn } from "./table";
-export { Toast, type ToastSlot, useToast } from "./toast";
-export { Toolbar } from "./toolbar";
+} from "@shared/ui/components/sanchart";
+export { Sparkline } from "@shared/ui/components/sparkline";
+export {
+	RowActions,
+	Table,
+	type TableColumn,
+} from "@shared/ui/components/table";
+export { Toast, type ToastSlot, useToast } from "@shared/ui/components/toast";
+export { Toolbar } from "@shared/ui/components/toolbar";

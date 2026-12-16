@@ -8,7 +8,7 @@
  */
 
 import { rm } from "node:fs/promises";
-import { sectionLogger } from "../../../shared/logger";
+import { sectionLogger } from "@shared/logger";
 import {
 	fileExists,
 	type RunOpts,

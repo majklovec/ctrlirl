@@ -8,9 +8,9 @@ import type {
 	ServerDashboardWidget,
 	Status,
 	WidgetConfigField,
-} from "../../../../shared/contracts/wire";
-import { configFieldName } from "../../../../shared/contracts/wire";
-import { ApiError, checkColor } from "../../../../shared/params";
+} from "@shared/contracts/wire";
+import { configFieldName } from "@shared/contracts/wire";
+import { ApiError, checkColor } from "@shared/params";
 import {
 	deviceWidgetConfigFields,
 	isChannelWidgetType,
@@ -18,7 +18,7 @@ import {
 	validateDeviceWidgetConfig,
 	WIDGET_SIZES,
 	widgetConfigFields,
-} from "../../../../shared/registry";
+} from "@shared/registry";
 
 /** The width of the dashboard grid. */
 export const DASH_COLUMNS = 12;

@@ -21,7 +21,7 @@ import type {
 	Variable,
 	VariableValue,
 } from "../../../server/pages/overlays/overlay";
-import { t } from "../i18n";
+import { t } from "@shared/ui/i18n";
 
 export type {
 	OverlayElement,

@@ -8,7 +8,7 @@ import {
 	channelSpecFor,
 	parseChatterSeriesCap,
 	parseChatterWindow,
-} from "../../../../../shared/channel_providers/config";
+} from "@shared/channel_providers/config";
 
 /** The chatters widget's configurable parameters: one channel per platform,
  * then the active window (minutes — how long after their last message a

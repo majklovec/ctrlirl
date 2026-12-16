@@ -20,7 +20,7 @@
 import type {
 	ModuleInstallSpec,
 	ModuleInstallState,
-} from "../../shared/install/types";
+} from "@shared/install/types";
 
 /** An artifact a provider reports in a dry run (one line in the plan). */
 export interface DryArtifact {

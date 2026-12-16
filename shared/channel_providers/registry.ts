@@ -13,24 +13,28 @@
  * fight over one global count.
  */
 
-import { logger } from "../logger";
-import { ChatProvider } from "./base";
+import { logger } from "@shared/logger";
+import { ChatProvider } from "@shared/channel_providers/base";
 import {
 	DEFAULT_CHATTER_SERIES_CAP,
 	MAX_CHATTER_SERIES_CAP,
 	MAX_CHATTER_WINDOW_MINUTES,
 	parseChannelSpec,
-} from "./config";
-import { KickChatProvider } from "./kick/provider";
-import { TiktokChatProvider } from "./tiktok/provider";
-import { TwitchChatProvider } from "./twitch/provider";
-import type { ChatLive, ChatSnapshotEntry, PublishFn } from "./types";
+} from "@shared/channel_providers/config";
+import { KickChatProvider } from "@shared/channel_providers/kick/provider";
+import { TiktokChatProvider } from "@shared/channel_providers/tiktok/provider";
+import { TwitchChatProvider } from "@shared/channel_providers/twitch/provider";
+import type {
+	ChatLive,
+	ChatSnapshotEntry,
+	PublishFn,
+} from "@shared/channel_providers/types";
 
 /** A subscriber to every delivered chat message (see `onMessage`). */
 export type ChatMessageListener = (spec: string, line: ChatLive) => void;
 
-import { eventFrame } from "./types";
-import { YoutubeChatProvider } from "./youtube/provider";
+import { eventFrame } from "@shared/channel_providers/types";
+import { YoutubeChatProvider } from "@shared/channel_providers/youtube/provider";
 
 /** How often the registry republishes the chatter lists even without chat
  * traffic, so widgets can age entries out of their windows. */

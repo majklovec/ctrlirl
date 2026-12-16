@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ModuleCore } from "../client/backend/module_core";
-import type { ModuleStartContext } from "../shared/contracts/backend_module";
+import type { ModuleStartContext } from "@shared/contracts/backend_module";
 import broadcaster from "../client/modules/broadcaster/backend";
 import {
 	configuredOutputs,

@@ -14,8 +14,12 @@
  * firewall rules, udev content); everything else is copied through verbatim.
  */
 import { relative as pathRelative, resolve as pathResolve } from "node:path";
-import { InstSpecError } from "./merge";
-import type { ModuleInstallSpec, ServiceSpec, UdevRule } from "./types";
+import { InstSpecError } from "@shared/install/merge";
+import type {
+	ModuleInstallSpec,
+	ServiceSpec,
+	UdevRule,
+} from "@shared/install/types";
 
 /** `install/` directory the placeholders are relative to. */
 type InstallBaseDir = string;

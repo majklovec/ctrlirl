@@ -15,7 +15,7 @@
  */
 import * as Sentry from "@sentry/bun";
 import package_json from "../package.json";
-import { logger } from "../shared/logger";
+import { logger } from "@shared/logger";
 
 // The server has a single, fixed role ("server"), so it folds straight into
 // the release: `<name>-server@<version>`. SENTRY_RELEASE overrides it.

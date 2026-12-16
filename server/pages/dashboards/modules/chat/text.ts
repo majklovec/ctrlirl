@@ -1,1 +1,1 @@
-export { DM_RE, decorateText } from "../../../../../shared/chat";
+export { DM_RE, decorateText } from "@shared/chat";

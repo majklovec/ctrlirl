@@ -8,9 +8,9 @@
  * wanted it may update persistent state and call `scheduleRestart()`.
  */
 
-import { t } from "../../shared/i18n";
-import { logger } from "../../shared/logger";
-import { errorMessage } from "../../shared/util";
+import { t } from "@shared/i18n";
+import { logger } from "@shared/logger";
+import { errorMessage } from "@shared/util";
 import { logEvent } from "./eventlog";
 
 type Starter = () => Promise<Bun.Subprocess> | Bun.Subprocess;

@@ -5,8 +5,8 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { ApiError } from "../../../../shared/params";
-import { isPlainObject as isRecord } from "../../../../shared/util";
+import { ApiError } from "@shared/params";
+import { isPlainObject as isRecord } from "@shared/util";
 import {
 	migrateOverlayBlob,
 	OVERLAY_LIMITS,

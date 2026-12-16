@@ -6,7 +6,7 @@ import { i18nReady, t } from "@ui/i18n";
 import { submitLogin } from "@ui/login";
 import { mountPage } from "@ui/util";
 import m from "mithril";
-import logoUrl from "../../shared/assets/img/logo-ctrlirl.png";
+import logoUrl from "@shared/assets/img/logo-ctrlirl.png";
 
 const state = {
 	username: "",

@@ -2,8 +2,8 @@ import { Field, Input } from "@ui/components/";
 import { t } from "@ui/i18n";
 // biome-ignore lint/correctness/noUnusedImports: Mithril JSX factory
 import m from "mithril";
-import type { ModuleSetupStep } from "../../../shared/contracts/frontend_module";
-import { attemptedSteps } from "../../../shared/setup_progress";
+import type { ModuleSetupStep } from "@shared/contracts/frontend_module";
+import { attemptedSteps } from "@shared/setup_progress";
 
 const setupFields = {
 	obsUrl: "ws://127.0.0.1:4455",

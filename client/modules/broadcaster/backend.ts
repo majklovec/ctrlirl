@@ -5,15 +5,15 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { cli, integer } from "../../../shared/args";
+import { cli, integer } from "@shared/args";
 import type {
 	BackendModule,
 	ModuleStartContext,
 	Params,
-} from "../../../shared/contracts/backend_module";
-import { ApiError } from "../../../shared/params";
-import { captureCommandSync, findExecutable } from "../../../shared/process";
-import { errorMessage, sleep } from "../../../shared/util";
+} from "@shared/contracts/backend_module";
+import { ApiError } from "@shared/params";
+import { captureCommandSync, findExecutable } from "@shared/process";
+import { errorMessage, sleep } from "@shared/util";
 import type { ModuleCore } from "../../backend/module_core";
 import logWording from "./log";
 import {

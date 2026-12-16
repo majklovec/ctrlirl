@@ -15,9 +15,9 @@ import {
 	originAllowed,
 	text,
 	upgradeRequired,
-} from "../../../../shared/http";
-import { modulePage } from "../../../../shared/registry";
-import { socketMessage } from "../../../../shared/socket_message";
+} from "@shared/http";
+import { modulePage } from "@shared/registry";
+import { socketMessage } from "@shared/socket_message";
 import { apiErrorResponse, apiGuard } from "../../../core/api";
 import {
 	authenticatedHandler,

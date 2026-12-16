@@ -15,8 +15,8 @@ import m from "mithril";
 import type {
 	DeviceDashboardWidget,
 	FrontendModule,
-} from "../../../shared/contracts/frontend_module";
-import { roleServes } from "../../../shared/ui/role_view";
+} from "@shared/contracts/frontend_module";
+import { roleServes } from "@shared/ui/role_view";
 import log from "./log";
 import type { CtrlinkRuntimeStatus } from "./types";
 

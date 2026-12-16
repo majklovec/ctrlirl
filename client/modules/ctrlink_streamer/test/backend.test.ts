@@ -4,21 +4,18 @@ import type {
 	VirtualInterfaceOptions,
 } from "@ctrlirl/udp-relay";
 import type { ModuleCore } from "../../../../client/backend/module_core";
-import {
-	clearCapabilities,
-	provideCapability,
-} from "../../../../shared/capabilities";
+import { clearCapabilities, provideCapability } from "@shared/capabilities";
 import type {
 	CtrlinkRegistry,
 	UplinkEntry,
 	Uplinks,
-} from "../../../../shared/contracts/module_capabilities";
+} from "@shared/contracts/module_capabilities";
 import type {
 	CtrlinkDiscoveredRelay,
 	CtrlinkRelayIface,
 	CtrlinkSharedEndpoint,
 	CtrlinkTunnelSpec,
-} from "../../../../shared/ctrlink_discovery";
+} from "@shared/ctrlink_discovery";
 import * as mod from "../backend";
 import {
 	knownRelays,

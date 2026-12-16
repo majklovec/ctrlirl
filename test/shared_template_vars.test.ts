@@ -3,7 +3,7 @@ import {
 	parseBinds as parsePreviewBinds,
 	parseVars as parsePreviewVars,
 } from "../server/pages/templates/frontend/preview";
-import { parseBinds, parseRootVars } from "../shared/ui/overlay/template_vars";
+import { parseBinds, parseRootVars } from "@shared/ui/overlay/template_vars";
 
 describe("shared template variable parsers", () => {
 	it("ignores commented declarations and preserves valid root-variable order", () => {

@@ -6,7 +6,7 @@
 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cli } from "../../../shared/args";
+import { cli } from "@shared/args";
 
 const args = cli({
 	"speedtest-dir": {

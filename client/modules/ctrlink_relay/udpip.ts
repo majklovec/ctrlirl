@@ -16,7 +16,7 @@
  * allocator.
  */
 import { relayTunName } from "@ctrlirl/udp-relay";
-import type { CtrlinkTunnelSpec } from "../../../shared/ctrlink_discovery";
+import type { CtrlinkTunnelSpec } from "@shared/ctrlink_discovery";
 
 interface RelayTunnelConfig {
 	enabled: boolean;

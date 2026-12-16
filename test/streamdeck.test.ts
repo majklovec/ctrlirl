@@ -15,7 +15,7 @@ import streamdeckModule, {
 import type {
 	Emit,
 	ModuleStartContext,
-} from "../shared/contracts/backend_module";
+} from "@shared/contracts/backend_module";
 
 interface DeckInfo {
 	path: string;

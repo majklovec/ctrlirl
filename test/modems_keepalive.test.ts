@@ -13,7 +13,7 @@ import {
 	modemActiveNetworkIface,
 } from "../client/modules/modems/modems";
 import type { ModemInfo } from "../client/modules/modems/types";
-import { getLogSink, setLogSink } from "../shared/log_registry";
+import { getLogSink, setLogSink } from "@shared/log_registry";
 
 const modem = (index: number, state: string): ModemInfo => ({
 	index,

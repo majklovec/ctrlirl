@@ -1,7 +1,7 @@
 import { Elysia } from "elysia";
-import { originAllowed, text, upgradeRequired } from "../../../shared/http";
-import { logger } from "../../../shared/logger";
-import { socketMessage } from "../../../shared/socket_message";
+import { originAllowed, text, upgradeRequired } from "@shared/http";
+import { logger } from "@shared/logger";
+import { socketMessage } from "@shared/socket_message";
 import { authEnabled, sessionFromRequest } from "../auth";
 import { ALLOWED_ORIGINS } from "../config";
 import { handleRequest } from "../methods";

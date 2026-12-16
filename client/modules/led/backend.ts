@@ -17,12 +17,12 @@ import type {
 	Emit,
 	ModuleDependencies,
 	Params,
-} from "../../../shared/contracts/backend_module";
+} from "@shared/contracts/backend_module";
 import type {
 	LedStateName,
 	LedTrigger,
-} from "../../../shared/contracts/module_capabilities";
-import { ApiError, oneOf } from "../../../shared/params";
+} from "@shared/contracts/module_capabilities";
+import { ApiError, oneOf } from "@shared/params";
 import type { ModuleCore } from "../../backend/module_core";
 import { LedController, VALID_TRIGGERS } from "./led_controller";
 import log from "./log";

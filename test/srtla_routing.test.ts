@@ -10,7 +10,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ModuleCore } from "../client/backend/module_core";
-import { setIpQueryForTest } from "../shared/ip";
+import { setIpQueryForTest } from "@shared/ip";
 import {
 	addProgrammaticUplink,
 	bindSrtlaCore,

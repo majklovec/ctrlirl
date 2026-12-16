@@ -15,7 +15,7 @@ import {
 } from "bun:test";
 import type { Socket, WsData } from "../server/core/runtime";
 import { createDevices } from "../server/pages/devices/backend/registry";
-import { i18nReady } from "../shared/i18n";
+import { i18nReady } from "@shared/i18n";
 
 type Frame = Record<string, unknown>;
 type Devices = ReturnType<typeof createDevices>;

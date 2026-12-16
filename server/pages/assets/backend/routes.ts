@@ -21,7 +21,7 @@
  * folders and files.
  */
 import { Elysia } from "elysia";
-import { ApiError } from "../../../../shared/params";
+import { ApiError } from "@shared/params";
 import { apiGuard, jsonRoute as run, readJsonObject } from "../../../core/api";
 import {
 	authenticatedHandler,

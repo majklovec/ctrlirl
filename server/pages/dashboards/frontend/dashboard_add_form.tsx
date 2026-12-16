@@ -10,7 +10,7 @@ import m from "mithril";
 import {
 	configFieldName,
 	visibleWidgetConfigFields,
-} from "../../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
 import {
 	onTypeChange,
 	optionValue,

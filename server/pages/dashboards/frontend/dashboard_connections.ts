@@ -7,7 +7,7 @@
 import { createCardHost, type DeviceCard } from "@ui/device/store";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import m from "mithril";
-import type { DeviceLink } from "../../../../shared/contracts/frontend_module";
+import type { DeviceLink } from "@shared/contracts/frontend_module";
 import type {
 	DeviceInfo,
 	DeviceSummary,
@@ -15,7 +15,7 @@ import type {
 	ServerDashboardWidget,
 	Status,
 	WidgetType,
-} from "../../../../shared/contracts/wire";
+} from "@shared/contracts/wire";
 import { serverLive } from "../../../shell/live";
 import { applyDeviceList } from "./dashboard_devices";
 import {

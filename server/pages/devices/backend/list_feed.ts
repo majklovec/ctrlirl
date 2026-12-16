@@ -3,7 +3,7 @@
  * the `devices.changed` feed that re-publishes a project's list when it
  * changes.
  */
-import type { DeviceSummary } from "../../../../shared/contracts/wire";
+import type { DeviceSummary } from "@shared/contracts/wire";
 import { devicesTopic, event, type Publish } from "../../../core/runtime";
 import { type Device, deviceInfo, projectOf } from "./device";
 

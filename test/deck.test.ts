@@ -18,9 +18,9 @@ import {
 	validateDeviceWidgetConfig,
 	WIDGET_SIZES,
 	ROLES,
-} from "../shared/registry";
-import { rolesWithModule } from "../shared/roles";
-import type { Status } from "../shared/contracts/wire";
+} from "@shared/registry";
+import { rolesWithModule } from "@shared/roles";
+import type { Status } from "@shared/contracts/wire";
 
 const status = (
 	role: Status["role"],

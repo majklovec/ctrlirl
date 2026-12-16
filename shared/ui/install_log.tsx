@@ -1,7 +1,7 @@
 /** @jsx m */
 import m from "mithril";
-import type { LogEntry } from "../log_messages";
-import { t } from "./i18n";
+import type { LogEntry } from "@shared/log_messages";
+import { t } from "@shared/ui/i18n";
 
 /** The install-progress log shared by the setup wizard and the settings
  * page: a titled block listing log entries (with repeat counts) or the
