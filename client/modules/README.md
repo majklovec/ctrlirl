@@ -49,6 +49,7 @@ cases.
     ├── roles.ts              # the role definitions (one import per client/roles/<id>/role.json)
     ├── role_icons.ts         # each role's pictogram (client/roles/<id>/icon.svg)
     ├── role_diagrams.ts      # each role's architecture diagram (client/roles/<id>/diagram.svg)
+    ├── module_icons.ts       # each device module's pictogram (client/modules/<id>/icon.svg)
     ├── modules.backend.ts
     ├── modules.frontend.ts
     └── modules.settings.ts
@@ -83,6 +84,9 @@ A module ships:
 -   `styles.css` — scoped under `.mod-<id>` (device card) or `.dash-card`
     (dashboard widget); side-effect-imported by `frontend.tsx` /
     `settings.tsx`.
+-   `icon.svg` — a 24×24 outline pictogram (the same format as a role's
+    `icon.svg`), emitted to `generated/module_icons.ts`; the device Modules
+    panel renders it on each row.
 -   optional `settings.tsx` — a settings-page card (`ModuleDef`, see
     `shared/contracts/frontend_module.ts`).
 -   optional `services` — the capability names the module registers (via the
