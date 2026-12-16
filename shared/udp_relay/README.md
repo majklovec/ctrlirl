@@ -143,7 +143,7 @@ Linux only. The factories throw on other platforms (unit tests inject a mock
 ## Testing
 
 ```sh
-bun test shared/lib/udp_relay/test
+bun test shared/udp_relay/test
 ```
 
 -   `protocol.test.ts` / `ip.test.ts` — byte-exact framing & checksums.

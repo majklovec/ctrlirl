@@ -38,7 +38,7 @@
  * asymmetry family, local-bound variant).
  */
 
-import { CTRLINK_TUN_NAME_RE } from "../../../ctrlink_discovery";
+import { CTRLINK_TUN_NAME_RE } from "../../ctrlink_discovery";
 import type { CommandRunner } from "./types.js";
 
 /** Lower bound of the relay-leg routing tables (must stay < 100). */

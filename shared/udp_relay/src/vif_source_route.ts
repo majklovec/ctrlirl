@@ -25,7 +25,7 @@
  * an injected command runner, mirroring `nat_rules.ts`.
  */
 
-import { CTRLINK_TUN_NAME_RE } from "../../../ctrlink_discovery";
+import { CTRLINK_TUN_NAME_RE } from "../../ctrlink_discovery";
 import type { CommandRunner } from "./types.js";
 
 /** Lower bound of the encoder vif source tables (below the leg base of 40). */
