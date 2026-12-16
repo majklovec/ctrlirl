@@ -8,6 +8,7 @@
 
 import { Badge } from "@ui/components/";
 import { t } from "@ui/i18n";
+// biome-ignore lint/style/useImportType: <explanation>
 import m from "mithril";
 import {
 	definitionSpecs,

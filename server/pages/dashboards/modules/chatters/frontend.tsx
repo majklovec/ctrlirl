@@ -7,7 +7,8 @@
 
 import { Badge, LineChart } from "@ui/components/";
 import { t } from "@ui/i18n";
-import type m from "mithril";
+// biome-ignore lint/style/useImportType: <explanation>
+import m from "mithril";
 import {
 	DEFAULT_CHATTER_SERIES_CAP,
 	definitionSpecs,
