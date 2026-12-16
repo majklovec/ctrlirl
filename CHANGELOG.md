@@ -1,3 +1,10 @@
+## [16.6.2](https://github.com/majklovec/ctrlirl/compare/v16.6.1...v16.6.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **dash:** import mithril as a value binding ([ebd88aa](https://github.com/majklovec/ctrlirl/commit/ebd88aae9a58ada07d99b44df6149c5832fba3a9))
+
 ## [16.6.1](https://github.com/majklovec/ctrlirl/compare/v16.6.0...v16.6.1) (2026-12-16)
 
 
