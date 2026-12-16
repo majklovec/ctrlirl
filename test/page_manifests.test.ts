@@ -30,6 +30,9 @@ for (const separator of ["/", "\\"]) {
 				join(projectRoot, "shared/util.ts"),
 				join(tree, "shared/util.ts"),
 			);
+			// The generator imports shared modules through the `@shared/*`
+			// path mapping, which only resolves with the project tsconfig.
+			copyFileSync(join(projectRoot, "tsconfig.json"), join(tree, "tsconfig.json"));
 			for (const page of ["templates", "assets"]) {
 				const dir = join(tree, "server/pages", page);
 				mkdirSync(join(dir, "frontend"), { recursive: true });
