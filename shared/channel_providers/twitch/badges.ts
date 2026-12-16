@@ -16,21 +16,21 @@
 // moments/10, ...) and channel-specific subscriber tiers
 // (`subscriber_badge_<n>`), which have no pre-generated global art.
 
-import type { ChatBadge } from "@shared/channel_providers/types";
 import { TWITCH_BADGE_ART } from "@shared/channel_providers/twitch/badge_art";
+import type { ChatBadge } from "@shared/channel_providers/types";
 
 const BADGE_CDN = "https://static-cdn.jtvnw.net/badges/v1";
 
 /** Build the badge CDN url for one `(set_id, version)` pair, looked up in the
  * catalog. Returns `undefined` when the pair has no known art. */
 function twitchBadgeUrl(
-	setId: string,
-	version: string,
+    setId: string,
+    version: string,
 ): { url: string; title: string } | undefined {
-	const art = TWITCH_BADGE_ART[setId]?.[version];
-	if (!art) return undefined;
-	const [guid, title] = art;
-	return { url: `${BADGE_CDN}/${guid}/${version}`, title };
+    const art = TWITCH_BADGE_ART[setId]?.[version];
+    if (!art) return undefined;
+    const [guid, title] = art;
+    return { url: `${BADGE_CDN}/${guid}/${version}`, title };
 }
 
 /** Parse the `badges` tag (`moderator/1,turbo/1,...`) to wire badges in the
@@ -40,18 +40,18 @@ function twitchBadgeUrl(
  * Pairs with no known art are skipped; the list is left out entirely when
  * nothing resolves. */
 export function parseTwitchBadges(value: string): ChatBadge[] | undefined {
-	const out: ChatBadge[] = [];
-	for (const pair of value.split(",")) {
-		const s = pair.trim();
-		const slash = s.lastIndexOf("/");
-		if (slash === -1) continue;
-		const resolved = twitchBadgeUrl(s.slice(0, slash), "1");
-		if (!resolved) continue;
-		out.push({
-			type: s.slice(0, slash),
-			text: resolved.title,
-			url: resolved.url,
-		});
-	}
-	return out.length ? out : undefined;
+    const out: ChatBadge[] = [];
+    for (const pair of value.split(",")) {
+        const s = pair.trim();
+        const slash = s.lastIndexOf("/");
+        if (slash === -1) continue;
+        const resolved = twitchBadgeUrl(s.slice(0, slash), "1");
+        if (!resolved) continue;
+        out.push({
+            type: s.slice(0, slash),
+            text: resolved.title,
+            url: resolved.url,
+        });
+    }
+    return out.length ? out : undefined;
 }
