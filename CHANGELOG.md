@@ -1,3 +1,10 @@
+## [16.8.2](https://github.com/majklovec/ctrlirl/compare/v16.8.1...v16.8.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **statistics:** darken calendar weekend hatch ([dc151a6](https://github.com/majklovec/ctrlirl/commit/dc151a680ac3c006c5f4cde34887d788f3804539))
+
 ## [16.8.1](https://github.com/majklovec/ctrlirl/compare/v16.8.0...v16.8.1) (2026-12-16)
 
 
