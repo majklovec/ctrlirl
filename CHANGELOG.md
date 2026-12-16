@@ -1,3 +1,10 @@
+# [16.8.0](https://github.com/majklovec/ctrlirl/compare/v16.7.0...v16.8.0) (2026-12-16)
+
+
+### Features
+
+* **shared:** show module icons on card heads ([8b66817](https://github.com/majklovec/ctrlirl/commit/8b66817542d77ace9b6e427f5f4973c49d296860))
+
 # [16.7.0](https://github.com/majklovec/ctrlirl/compare/v16.6.3...v16.7.0) (2026-12-16)
 
 
