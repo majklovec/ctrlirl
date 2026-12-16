@@ -7,6 +7,7 @@
 	font-size: 0.85rem;
 	max-height: 240px;
 	overflow: auto;
+	overscroll-behavior: contain;
 }
 #log li {
 	--level: var(--muted);
@@ -74,10 +75,14 @@
 .log-card .log-clear.dash-delete {
 	color: var(--bad);
 }
-.log-card .log-clear.dash-delete:hover {
-	border-color: var(--bad);
-	background: color-mix(in srgb, var(--bad) 10%, transparent);
+
+@media (hover: hover) {
+	.log-card .log-clear.dash-delete:hover {
+		border-color: var(--bad);
+		background: color-mix(in srgb, var(--bad) 10%, transparent);
+	}
 }
+
 .log-card .log-clear:disabled {
 	cursor: not-allowed;
 	opacity: 0.45;
@@ -89,7 +94,11 @@ a.device {
 	font-weight: 600;
 	transition: color var(--t);
 }
-a.device:hover {
-	text-decoration: underline;
-	color: var(--accent-hover);
+
+@media (hover: hover) {
+	a.device:hover {
+		text-decoration: underline;
+		color: var(--accent-hover);
+	}
 }
+

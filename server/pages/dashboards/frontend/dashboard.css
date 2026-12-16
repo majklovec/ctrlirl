@@ -99,18 +99,25 @@
 	color: var(--muted);
 	border-radius: var(--radius-sm);
 }
-.dash-widget-actions .icon-btn:hover {
-	background: var(--border);
-	color: var(--text-strong);
-	transform: none;
+
+@media (hover: hover) {
+	.dash-widget-actions .icon-btn:hover {
+		background: var(--border);
+		color: var(--text-strong);
+		transform: none;
+	}
 }
-.dash-widget-actions .dash-widget-remove:hover {
-	color: var(--danger);
+@media (hover: hover) {
+	.dash-widget-actions .dash-widget-remove:hover {
+		color: var(--danger);
+	}
 }
+
 .dash-widget-body {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
+	overscroll-behavior: contain;
 	padding: 0.5rem 0.6rem;
 }
 /* GridStack's resize handle, reskinned to match the dark UI. */
@@ -133,9 +140,13 @@
 	margin-right: 0.5rem;
 	white-space: nowrap;
 }
-.dash-back:hover {
-	color: var(--text-strong);
+
+@media (hover: hover) {
+	.dash-back:hover {
+		color: var(--text-strong);
+	}
 }
+
 .dash-name-btn {
 	position: relative;
 	display: inline-flex;
@@ -328,10 +339,13 @@
 	outline: 2px solid var(--accent);
 	outline-offset: 3px;
 }
-.dash-row-actions .dash-delete:hover {
-	color: var(--bad);
-	border-color: var(--bad);
-	background: color-mix(in srgb, var(--bad) 10%, transparent);
+
+@media (hover: hover) {
+	.dash-row-actions .dash-delete:hover {
+		color: var(--bad);
+		border-color: var(--bad);
+		background: color-mix(in srgb, var(--bad) 10%, transparent);
+	}
 }
 
 .dash-toolbar {
@@ -355,9 +369,13 @@
 	text-decoration: none;
 	white-space: nowrap;
 }
-.dash-row-link:hover {
-	text-decoration: underline;
+
+@media (hover: hover) {
+	.dash-row-link:hover {
+		text-decoration: underline;
+	}
 }
+
 .dash-name {
 	font-weight: 600;
 }

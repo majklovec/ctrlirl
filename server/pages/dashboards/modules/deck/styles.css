@@ -66,18 +66,26 @@
 	border-radius: var(--radius-xs);
 	box-shadow: none;
 }
-.deck-cell:hover .deck-key:not(.is-orphan):not(.is-inert) {
-	background: color-mix(in srgb, var(--accent) 38%, var(--card-solid));
-	border-color: var(--accent);
+
+@media (hover: hover) {
+	.deck-cell:hover .deck-key:not(.is-orphan):not(.is-inert) {
+		background: color-mix(in srgb, var(--accent) 38%, var(--card-solid));
+		border-color: var(--accent);
+	}
 }
+
 .deck-key.is-confirm {
 	background: color-mix(in srgb, var(--bad) 18%, var(--card-solid));
 	border-color: color-mix(in srgb, var(--bad) 45%, var(--border));
 }
-.deck-cell:hover .deck-key.is-confirm:not(.is-inert) {
-	background: color-mix(in srgb, var(--bad) 32%, var(--card-solid));
-	border-color: var(--bad);
+
+@media (hover: hover) {
+	.deck-cell:hover .deck-key.is-confirm:not(.is-inert) {
+		background: color-mix(in srgb, var(--bad) 32%, var(--card-solid));
+		border-color: var(--bad);
+	}
 }
+
 /* Non-pressable keys (waiting / offline) on the live grid. */
 .deck-key.is-inert {
 	cursor: default;
@@ -245,10 +253,14 @@
 	color: var(--muted);
 	box-shadow: none;
 }
-.deck-form-actions .icon-btn:hover {
-	background: var(--border);
-	color: var(--danger);
+
+@media (hover: hover) {
+	.deck-form-actions .icon-btn:hover {
+		background: var(--border);
+		color: var(--danger);
+	}
 }
+
 .deck-orphan-tag {
 	font-size: 0.75rem;
 	color: var(--warn);

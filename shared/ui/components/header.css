@@ -83,10 +83,13 @@ header > .actions {
 		border-color var(--t);
 }
 
-.nav-link:hover {
-	color: var(--text);
-	border-bottom-color: var(--border-strong);
+@media (hover: hover) {
+	.nav-link:hover {
+		color: var(--text);
+		border-bottom-color: var(--border-strong);
+	}
 }
+
 .nav-link:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 4px;
@@ -125,9 +128,13 @@ header:has(.profile-menu) > .actions {
 	font-weight: 700;
 	cursor: pointer;
 }
-.profile-menu-trigger:hover {
-	background: var(--accent-hover);
+
+@media (hover: hover) {
+	.profile-menu-trigger:hover {
+		background: var(--accent-hover);
+	}
 }
+
 .profile-menu-trigger:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 3px;
@@ -158,8 +165,12 @@ header:has(.profile-menu) > .actions {
 	cursor: pointer;
 	text-decoration: none;
 }
-.profile-menu-dropdown > *:hover,
 .profile-menu-dropdown > *:focus-visible {
 	background: color-mix(in srgb, var(--bg) 55%, transparent);
 	outline: none;
+}
+@media (hover: hover) {
+	.profile-menu-dropdown > *:hover {
+		background: color-mix(in srgb, var(--bg) 55%, transparent);
+	}
 }

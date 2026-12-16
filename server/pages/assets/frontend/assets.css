@@ -41,8 +41,10 @@
 	outline: none;
 }
 
-.asset-tree-node:hover {
-	background: var(--card-subtle);
+@media (hover: hover) {
+	.asset-tree-node:hover {
+		background: var(--card-subtle);
+	}
 }
 
 .asset-tree-node:focus-visible {
@@ -91,7 +93,6 @@
 /* The chevron is a plain toggle: keep the global hover/active/focus
  * button treatments (accent background, ring, press shift) off it —
  * the row keeps its own affordances. */
-.asset-chevron:hover,
 .asset-chevron:active,
 .asset-chevron:focus,
 .asset-chevron:focus-visible {
@@ -99,6 +100,14 @@
 	border-color: transparent;
 	box-shadow: none;
 	transform: none;
+}
+@media (hover: hover) {
+	.asset-chevron:hover {
+		background: none;
+		border-color: transparent;
+		box-shadow: none;
+		transform: none;
+	}
 }
 
 .asset-chevron.spacer {
@@ -139,9 +148,13 @@
 	align-items: center;
 }
 
-.asset-tree-node:hover .asset-tree-actions,
 .asset-tree-node:focus-within .asset-tree-actions {
 	display: inline-flex;
+}
+@media (hover: hover) {
+	.asset-tree-node:hover .asset-tree-actions {
+		display: inline-flex;
+	}
 }
 
 /* The 2rem global icon button is taller than the row; shrink it so the
@@ -154,14 +167,17 @@
 	color: var(--muted);
 }
 
-.asset-tree-actions .icon-link:hover {
-	color: var(--text);
-	background: color-mix(in srgb, var(--accent) 12%, transparent);
+@media (hover: hover) {
+	.asset-tree-actions .icon-link:hover {
+		color: var(--text);
+		background: color-mix(in srgb, var(--accent) 12%, transparent);
+	}
 }
-
-.asset-tree-actions .dash-delete:hover {
-	color: var(--bad);
-	background: color-mix(in srgb, var(--bad) 12%, transparent);
+@media (hover: hover) {
+	.asset-tree-actions .dash-delete:hover {
+		color: var(--bad);
+		background: color-mix(in srgb, var(--bad) 12%, transparent);
+	}
 }
 
 /* ── Files panel ─────────────────────────────────────────────── */

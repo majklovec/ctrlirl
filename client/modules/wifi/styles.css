@@ -21,8 +21,10 @@
 	border-radius: 0.25rem;
 }
 
-.mod-wifi .wifi-networks li button:hover {
-	background: var(--bg-glow-2);
+@media (hover: hover) {
+	.mod-wifi .wifi-networks li button:hover {
+		background: var(--bg-glow-2);
+	}
 }
 
 .mod-wifi .wifi-networks li.in-use {

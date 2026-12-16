@@ -14,10 +14,13 @@
 		background var(--t),
 		color var(--t);
 }
-.icon-link:hover {
-	border-color: var(--accent);
-	color: var(--accent);
-	background: color-mix(in srgb, var(--accent) 10%, transparent);
+
+@media (hover: hover) {
+	.icon-link:hover {
+		border-color: var(--accent);
+		color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
+	}
 }
 
 .dash-fullscreen {

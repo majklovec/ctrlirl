@@ -7,8 +7,11 @@
 .pipeline-item .icon-link {
 	border: none;
 }
-.pipeline-item .icon-link:hover {
-	border-color: transparent;
+
+@media (hover: hover) {
+	.pipeline-item .icon-link:hover {
+		border-color: transparent;
+	}
 }
 
 /* "New pipeline" button below the pipeline list */
@@ -29,10 +32,14 @@ a.link-button.secondary {
 		border-color var(--t),
 		background var(--t);
 }
-a.link-button.secondary:hover {
-	border-color: var(--border-strong);
-	background: color-mix(in srgb, var(--text) 6%, transparent);
+
+@media (hover: hover) {
+	a.link-button.secondary:hover {
+		border-color: var(--border-strong);
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+	}
 }
+
 a.link-button.secondary:focus-visible {
 	outline: none;
 	border-color: var(--accent);
@@ -56,9 +63,13 @@ a.link-button.secondary:focus-visible {
 	font-weight: 600;
 	text-align: left;
 }
-.pipe-group-toggle:hover {
-	background: color-mix(in srgb, var(--accent) 10%, transparent);
+
+@media (hover: hover) {
+	.pipe-group-toggle:hover {
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
+	}
 }
+
 .pipe-group-toggle svg {
 	flex: none;
 	transition: transform var(--t);

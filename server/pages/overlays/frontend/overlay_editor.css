@@ -18,6 +18,18 @@
 	gap: 12px;
 	min-height: 0;
 }
+/* Phones: the fixed 380px inspector column cannot coexist with the canvas;
+ * stack them (canvas on top) and let the page scroll instead. */
+@media (max-width: 768px) {
+	.ov-layout {
+		grid-template-columns: 1fr;
+		height: auto;
+		min-height: 0;
+	}
+	.ov-center {
+		min-height: 60vh;
+	}
+}
 .ov-center {
 	min-height: 0;
 	min-width: 0;
@@ -26,6 +38,7 @@
 .ov-rail,
 .ov-rail .card {
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	display: flex;
 	flex-direction: column;
 }
@@ -50,6 +63,7 @@
 .ov-canvas-scroll {
 	flex: 1;
 	overflow: auto;
+	overscroll-behavior: contain;
 }
 .overlay-canvas-scaled {
 	position: relative;
@@ -74,9 +88,13 @@
 	pointer-events: auto;
 	transform-origin: center center;
 }
-.ov-selection:hover {
-	outline-color: var(--accent-hover);
+
+@media (hover: hover) {
+	.ov-selection:hover {
+		outline-color: var(--accent-hover);
+	}
 }
+
 .ov-handle {
 	position: absolute;
 	width: 10px;
@@ -347,9 +365,11 @@ identically here and on the runtime page */
 	}
 }
 
-.ov-canvas-wrap .overlay-element:hover {
-	outline: 1px dashed var(--accent);
-	outline-offset: 1px;
+@media (hover: hover) {
+	.ov-canvas-wrap .overlay-element:hover {
+		outline: 1px dashed var(--accent);
+		outline-offset: 1px;
+	}
 }
 
 /* inline text editing (double-click a text element) */
@@ -393,10 +413,14 @@ identically here and on the runtime page */
 	color: var(--text);
 	cursor: pointer;
 }
-.ov-zhead .ov-zbtn:hover:not(:disabled) {
-	border-color: var(--accent);
-	color: var(--accent);
+
+@media (hover: hover) {
+	.ov-zhead .ov-zbtn:hover:not(:disabled) {
+		border-color: var(--accent);
+		color: var(--accent);
+	}
 }
+
 /* state colours: locked → light red, hidden → gray (override hover) */
 .ov-zhead .ov-zbtn-locked {
 	color: color-mix(in srgb, var(--bad) 70%, white);
@@ -468,16 +492,24 @@ identically here and on the runtime page */
 	cursor: pointer;
 	text-align: left;
 }
-.ov-layer:hover {
-	background: var(--card-subtle);
+
+@media (hover: hover) {
+	.ov-layer:hover {
+		background: var(--card-subtle);
+	}
 }
+
 .ov-layer-sel {
 	border-color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
-.ov-layer-sel:hover {
-	background: color-mix(in srgb, var(--accent) 18%, transparent);
+
+@media (hover: hover) {
+	.ov-layer-sel:hover {
+		background: color-mix(in srgb, var(--accent) 18%, transparent);
+	}
 }
+
 .ov-layer-name {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -641,15 +673,23 @@ identically here and on the runtime page */
 	color: var(--muted);
 	cursor: pointer;
 }
-.ov-bind-chk:hover {
-	color: var(--text);
+
+@media (hover: hover) {
+	.ov-bind-chk:hover {
+		color: var(--text);
+	}
 }
+
 .ov-bind-chk.on {
 	color: var(--warn);
 }
-.ov-bind-chk.on:hover {
-	color: color-mix(in srgb, var(--warn) 70%, var(--text));
+
+@media (hover: hover) {
+	.ov-bind-chk.on:hover {
+		color: color-mix(in srgb, var(--warn) 70%, var(--text));
+	}
 }
+
 /* the copy-icon button a bound field shows next to the chain: copies the
    owner-token URL revaluing the bound variable; flashes green (`.ov-copied`)
    right after a successful copy */
@@ -665,9 +705,13 @@ identically here and on the runtime page */
 	color: var(--muted);
 	cursor: pointer;
 }
-.ov-bind-copy:hover {
-	color: var(--accent);
+
+@media (hover: hover) {
+	.ov-bind-copy:hover {
+		color: var(--accent);
+	}
 }
+
 .ov-bind-copy.ov-copied {
 	color: var(--ok);
 }
@@ -692,10 +736,14 @@ identically here and on the runtime page */
 	font-size: 12px;
 	cursor: pointer;
 }
-.ov-add-marker:hover {
-	color: var(--text);
-	border-color: var(--accent);
+
+@media (hover: hover) {
+	.ov-add-marker:hover {
+		color: var(--text);
+		border-color: var(--accent);
+	}
 }
+
 .ov-check {
 	display: flex;
 	align-items: center;
@@ -733,9 +781,13 @@ identically here and on the runtime page */
 	color: var(--muted);
 	cursor: pointer;
 }
-.ov-filter-remove:hover {
-	color: var(--bad);
+
+@media (hover: hover) {
+	.ov-filter-remove:hover {
+		color: var(--bad);
+	}
 }
+
 .ov-filter-add {
 	align-self: flex-start;
 	padding: 2px 8px;
@@ -745,10 +797,14 @@ identically here and on the runtime page */
 	color: var(--muted);
 	cursor: pointer;
 }
-.ov-filter-add:hover {
-	color: var(--text);
-	border-color: var(--text);
+
+@media (hover: hover) {
+	.ov-filter-add:hover {
+		color: var(--text);
+		border-color: var(--text);
+	}
 }
+
 /* chat channel list: a row per channel (platform select + handle + remove)
    above an "add" control, sharing the compact inspector look */
 .ov-channels {
@@ -777,10 +833,14 @@ identically here and on the runtime page */
 	color: var(--bad);
 	cursor: pointer;
 }
-.ov-channel-remove:hover {
-	color: var(--on-accent);
-	background: var(--bad);
+
+@media (hover: hover) {
+	.ov-channel-remove:hover {
+		color: var(--on-accent);
+		background: var(--bad);
+	}
 }
+
 .ov-channel-add {
 	align-self: flex-start;
 	padding: 2px 8px;
@@ -790,10 +850,14 @@ identically here and on the runtime page */
 	color: var(--muted);
 	cursor: pointer;
 }
-.ov-channel-add:hover {
-	color: var(--text);
-	border-color: var(--text);
+
+@media (hover: hover) {
+	.ov-channel-add:hover {
+		color: var(--text);
+		border-color: var(--text);
+	}
 }
+
 /* Weather form: "use my location" fill button below the lat/lon pair. */
 .ov-geofill {
 	align-self: flex-start;
@@ -808,10 +872,14 @@ identically here and on the runtime page */
 	color: var(--muted);
 	cursor: pointer;
 }
-.ov-geofill:hover:not(:disabled) {
-	color: var(--text);
-	border-color: var(--text);
+
+@media (hover: hover) {
+	.ov-geofill:hover:not(:disabled) {
+		color: var(--text);
+		border-color: var(--text);
+	}
 }
+
 .ov-geofill:disabled {
 	opacity: 0.6;
 	cursor: wait;
@@ -829,8 +897,11 @@ identically here and on the runtime page */
 	background: none !important;
 	box-shadow: none !important;
 }
-.ov-danger-btn:hover {
-	background: color-mix(in srgb, var(--bad) 14%, transparent) !important;
+
+@media (hover: hover) {
+	.ov-danger-btn:hover {
+		background: color-mix(in srgb, var(--bad) 14%, transparent) !important;
+	}
 }
 
 /* variables modal: opened from the toolbar icon — wide enough for
@@ -941,9 +1012,13 @@ identically here and on the runtime page */
 	opacity: 0;
 	transition: opacity 0.1s;
 }
-.ov-var:hover .ov-var-actions {
-	opacity: 1;
+
+@media (hover: hover) {
+	.ov-var:hover .ov-var-actions {
+		opacity: 1;
+	}
 }
+
 .ov-var-copy,
 .ov-var-del {
 	display: inline-flex;
@@ -954,15 +1029,23 @@ identically here and on the runtime page */
 	color: var(--muted);
 	cursor: pointer;
 }
-.ov-var-copy:hover {
-	color: var(--accent);
+
+@media (hover: hover) {
+	.ov-var-copy:hover {
+		color: var(--accent);
+	}
 }
+
 .ov-var-copy.ov-copied {
 	color: var(--ok);
 }
-.ov-var-del:hover {
-	color: var(--bad);
+
+@media (hover: hover) {
+	.ov-var-del:hover {
+		color: var(--bad);
+	}
 }
+
 .ov-hint {
 	margin: 8px 0 0;
 	font-size: 12px;
@@ -1012,9 +1095,13 @@ instead of truncating */
 	font-size: 12px;
 	text-align: center;
 }
-.ov-upload-btn:hover {
-	background: color-mix(in srgb, var(--accent) 12%, transparent);
+
+@media (hover: hover) {
+	.ov-upload-btn:hover {
+		background: color-mix(in srgb, var(--accent) 12%, transparent);
+	}
 }
+
 /* compact variant: sits inline right next to a select in a field row */
 .ov-upload-btn-sm {
 	padding: 1px 8px;
@@ -1037,9 +1124,13 @@ instead of truncating */
 	color: var(--accent);
 	text-decoration: none;
 }
-.ov-row-url-text:hover {
-	text-decoration: underline;
+
+@media (hover: hover) {
+	.ov-row-url-text:hover {
+		text-decoration: underline;
+	}
 }
+
 .ov-row-url .icon-link {
 	flex: none;
 	width: auto;
@@ -1074,10 +1165,14 @@ instead of truncating */
 	background: transparent;
 	box-shadow: none;
 }
-.page-subbar .icon-link:hover {
-	border: none;
-	background: color-mix(in srgb, var(--accent) 12%, transparent);
+
+@media (hover: hover) {
+	.page-subbar .icon-link:hover {
+		border: none;
+		background: color-mix(in srgb, var(--accent) 12%, transparent);
+	}
 }
+
 .page-subbar .icon-link:active {
 	transform: none;
 }
@@ -1176,9 +1271,13 @@ instead of truncating */
 	white-space: nowrap;
 	transition: color var(--t);
 }
-.ov-cat-tab:hover {
-	color: var(--text);
+
+@media (hover: hover) {
+	.ov-cat-tab:hover {
+		color: var(--text);
+	}
 }
+
 .ov-cat-tab.is-active {
 	color: var(--text);
 	border-bottom-color: var(--accent);
@@ -1268,14 +1367,18 @@ instead of truncating */
 		border-color var(--t),
 		background-color var(--t);
 }
-.ov-cat-card:hover {
-	color: var(--text-strong);
-	background: var(--card);
-	border-color: var(--border-strong);
-}
 
-.ov-cat-card:hover span {
-	color: var(--text-strong);
+@media (hover: hover) {
+	.ov-cat-card:hover {
+		color: var(--text-strong);
+		background: var(--card);
+		border-color: var(--border-strong);
+	}
+}
+@media (hover: hover) {
+	.ov-cat-card:hover span {
+		color: var(--text-strong);
+	}
 }
 
 .ov-cat-card-ic {
@@ -1340,10 +1443,14 @@ instead of truncating */
 	border-radius: 6px;
 	cursor: pointer;
 }
-.ov-lib-pick:hover {
-	border-color: var(--accent);
-	background: color-mix(in srgb, var(--accent) 8%, transparent);
+
+@media (hover: hover) {
+	.ov-lib-pick:hover {
+		border-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 8%, transparent);
+	}
 }
+
 .ov-lib-clear {
 	flex-shrink: 0;
 	width: 22px;
@@ -1356,10 +1463,14 @@ instead of truncating */
 	border-radius: 6px;
 	cursor: pointer;
 }
-.ov-lib-clear:hover {
-	color: var(--text);
-	border-color: var(--text);
+
+@media (hover: hover) {
+	.ov-lib-clear:hover {
+		color: var(--text);
+		border-color: var(--text);
+	}
 }
+
 .ov-lib-hint {
 	margin: 0 0 6px;
 	font-size: 12px;
@@ -1385,10 +1496,14 @@ instead of truncating */
 	border-radius: 6px;
 	cursor: pointer;
 }
-.ov-lib-row:hover {
-	background: color-mix(in srgb, var(--accent) 8%, transparent);
-	border-color: var(--border);
+
+@media (hover: hover) {
+	.ov-lib-row:hover {
+		background: color-mix(in srgb, var(--accent) 8%, transparent);
+		border-color: var(--border);
+	}
 }
+
 .ov-lib-row-sel {
 	border-color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 12%, transparent);

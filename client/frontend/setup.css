@@ -53,10 +53,14 @@
 		box-shadow var(--t),
 		transform var(--t);
 }
-.role-card:hover {
-	border-color: var(--border-strong);
-	background: color-mix(in srgb, var(--card-solid) 70%, transparent);
+
+@media (hover: hover) {
+	.role-card:hover {
+		border-color: var(--border-strong);
+		background: color-mix(in srgb, var(--card-solid) 70%, transparent);
+	}
 }
+
 .role-card:has(input:checked) {
 	border-color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 10%, var(--card-solid));
@@ -87,9 +91,13 @@
 .role-card.invalid {
 	border-color: var(--bad);
 }
-.role-card.invalid:hover {
-	border-color: var(--bad);
+
+@media (hover: hover) {
+	.role-card.invalid:hover {
+		border-color: var(--bad);
+	}
 }
+
 /* The role diagram spans the full card width, below the icon and name */
 .role-card > img {
 	grid-column: 1 / -1;
@@ -205,6 +213,7 @@
 	display: block;
 	max-height: 12em;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	padding: 0.5em 0.9em;
 	font-family: var(--mono, ui-monospace, monospace);
 	font-size: 0.75rem;

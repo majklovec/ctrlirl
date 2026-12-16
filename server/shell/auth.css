@@ -65,11 +65,15 @@
 	cursor: pointer;
 	font-size: 0.95rem;
 }
-.login-oauth-button:hover {
-	border-color: var(--accent);
-	color: var(--accent);
-	text-decoration: none;
+
+@media (hover: hover) {
+	.login-oauth-button:hover {
+		border-color: var(--accent);
+		color: var(--accent);
+		text-decoration: none;
+	}
 }
+
 /* Sign-in / register heading row: title on the left, language selector on the right. */
 .login-head {
 	display: flex;
@@ -90,8 +94,11 @@
 	color: var(--accent);
 	text-decoration: none;
 }
-.login-alt a:hover {
-	text-decoration: underline;
+
+@media (hover: hover) {
+	.login-alt a:hover {
+		text-decoration: underline;
+	}
 }
 
 @media (max-width: 640px) {

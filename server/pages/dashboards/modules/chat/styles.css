@@ -68,9 +68,11 @@
 	cursor: pointer;
 }
 
-.dash-widget-badge .chat-zoom:hover:not(:disabled) {
-	background: color-mix(in srgb, var(--header-color) 32%, transparent);
-	color: #fff;
+@media (hover: hover) {
+	.dash-widget-badge .chat-zoom:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--header-color) 32%, transparent);
+		color: var(--on-accent);
+	}
 }
 
 .dash-widget-badge .chat-zoom:disabled {

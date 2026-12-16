@@ -64,8 +64,10 @@
 	white-space: nowrap;
 }
 
-.mod-speedtest-card .st-combo-list button:hover {
-	background: var(--card-subtle);
+@media (hover: hover) {
+	.mod-speedtest-card .st-combo-list button:hover {
+		background: var(--card-subtle);
+	}
 }
 
 .mod-speedtest-card .st-combo-list button.sel {
@@ -92,8 +94,10 @@
 	text-decoration: none;
 }
 
-.mod-speedtest-card .st-refresh:hover {
-	color: var(--accent);
+@media (hover: hover) {
+	.mod-speedtest-card .st-refresh:hover {
+		color: var(--accent);
+	}
 }
 
 /* ── warnings / errors ── */

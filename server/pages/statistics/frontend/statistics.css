@@ -60,11 +60,13 @@
 
 /* Hover: the button fills with the light accent tint, so the text turns
    dark for contrast (the ink is a custom property per the token policy). */
-.stat-range-btn:hover {
-	--stat-range-hover-ink: #101a33;
-	color: var(--stat-range-hover-ink);
-	background: var(--accent-hover);
-	border-color: var(--accent-hover);
+@media (hover: hover) {
+	.stat-range-btn:hover {
+		--stat-range-hover-ink: #101a33;
+		color: var(--stat-range-hover-ink);
+		background: var(--accent-hover);
+		border-color: var(--accent-hover);
+	}
 }
 
 .stat-error {

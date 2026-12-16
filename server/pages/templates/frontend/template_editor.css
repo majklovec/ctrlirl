@@ -39,6 +39,7 @@
 /* The template list rows (full-width buttons). */
 .tpl-list {
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	flex: 1;
 	padding: 0.25rem;
 	display: flex;
@@ -62,8 +63,10 @@
 	user-select: none;
 }
 
-.tpl-list-row:hover {
-	background: var(--card-subtle);
+@media (hover: hover) {
+	.tpl-list-row:hover {
+		background: var(--card-subtle);
+	}
 }
 
 .tpl-list-row.active {
@@ -123,8 +126,10 @@
 	cursor: pointer;
 }
 
-.tpl-tab:hover {
-	color: var(--text);
+@media (hover: hover) {
+	.tpl-tab:hover {
+		color: var(--text);
+	}
 }
 
 .tpl-tab.active {

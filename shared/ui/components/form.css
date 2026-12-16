@@ -120,10 +120,12 @@ input[type="color"]::-moz-color-swatch {
 	border-radius: var(--radius-xs);
 }
 
-input:hover,
-select:hover,
-textarea:hover {
-	border-color: var(--border-strong);
+@media (hover: hover) {
+	input:hover,
+	select:hover,
+	textarea:hover {
+		border-color: var(--border-strong);
+	}
 }
 
 input:focus-visible,
@@ -141,6 +143,9 @@ button {
 	border-color: var(--accent);
 	color: var(--on-accent);
 	font-weight: 600;
+	/* the :active state below draws the press feedback; the mobile gray
+     * flash highlight must not double it */
+	-webkit-tap-highlight-color: transparent;
 
 	transition:
 		background var(--t),
@@ -148,10 +153,14 @@ button {
 		transform var(--t),
 		box-shadow var(--t);
 }
-button:hover {
-	background: var(--accent-hover);
-	border-color: var(--accent-hover);
+
+@media (hover: hover) {
+	button:hover {
+		background: var(--accent-hover);
+		border-color: var(--accent-hover);
+	}
 }
+
 button:active {
 	transform: translateY(1px);
 }
@@ -162,9 +171,12 @@ button.secondary {
 	border-color: var(--border);
 	box-shadow: none;
 }
-button.secondary:hover {
-	background: color-mix(in srgb, var(--text) 6%, transparent);
-	border-color: var(--border-strong);
+
+@media (hover: hover) {
+	button.secondary:hover {
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+		border-color: var(--border-strong);
+	}
 }
 
 button.danger {
@@ -172,9 +184,12 @@ button.danger {
 	border-color: var(--bad);
 	box-shadow: 0 6px 16px color-mix(in srgb, var(--bad) 30%, transparent);
 }
-button.danger:hover {
-	background: color-mix(in srgb, var(--bad) 85%, white);
-	border-color: color-mix(in srgb, var(--bad) 85%, white);
+
+@media (hover: hover) {
+	button.danger:hover {
+		background: color-mix(in srgb, var(--bad) 85%, white);
+		border-color: color-mix(in srgb, var(--bad) 85%, white);
+	}
 }
 
 button:disabled {
@@ -212,9 +227,13 @@ th {
 tbody tr {
 	transition: background var(--t);
 }
-tbody tr:hover td {
-	background: color-mix(in srgb, var(--text) 4%, transparent);
+
+@media (hover: hover) {
+	tbody tr:hover td {
+		background: color-mix(in srgb, var(--text) 4%, transparent);
+	}
 }
+
 tr.selected td {
 	background: color-mix(in srgb, var(--accent) 12%, transparent);
 }

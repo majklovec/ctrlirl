@@ -18,9 +18,13 @@
 		grid-template-columns: 1fr;
 	}
 }
-.mod-modems-card .modem:hover {
-	border-color: var(--border-strong);
+
+@media (hover: hover) {
+	.mod-modems-card .modem:hover {
+		border-color: var(--border-strong);
+	}
 }
+
 .mod-modems-card .modem h3 {
 	font-size: 0.95rem;
 	margin: 0 0 0.5rem;

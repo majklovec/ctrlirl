@@ -15,8 +15,10 @@
 	transition: opacity 0.1s ease;
 }
 
-.sk .sk-ribbon:hover {
-	opacity: 0.7;
+@media (hover: hover) {
+	.sk .sk-ribbon:hover {
+		opacity: 0.7;
+	}
 }
 
 .sk .sk-marker {
