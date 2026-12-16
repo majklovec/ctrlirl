@@ -9,6 +9,7 @@ import "./styles.css";
 import { Card } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type { FrontendModule } from "@shared/contracts/frontend_module";
 import type { Status } from "@shared/contracts/wire";
@@ -261,12 +262,12 @@ function uvcBody(host: DeviceCard, status: Status): m.Vnode {
 	};
 	if (!uvc.available)
 		return (
-			<Card class="uvc-card" title={t("uvc.title")}>
+			<Card class="uvc-card" title={t("uvc.title")} icon={moduleIcon("uvc")}>
 				<div class="uvc-empty">{t("uvc.deps_usb")}</div>
 			</Card>
 		);
 	return (
-		<Card class="uvc-card" title={t("uvc.title")}>
+		<Card class="uvc-card" title={t("uvc.title")} icon={moduleIcon("uvc")}>
 			{uvc.devices.length === 0 ? (
 				<div class="uvc-empty">{t("uvc.no_cameras")}</div>
 			) : (

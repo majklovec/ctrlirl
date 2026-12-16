@@ -39,6 +39,7 @@ import {
 	PASSWORD_MIN,
 	USERNAME_RE,
 } from "@shared/validate";
+import { moduleIcon } from "@ui/module_icon";
 import { schemaFor } from "./module_panel";
 import { setupStepsForRole } from "./setup_steps";
 
@@ -528,6 +529,7 @@ function optionalModuleSelect(): m.Vnode | null {
 									m.redraw();
 								}}
 							/>
+							{moduleIcon(info.id)}
 							<span>{info.titleKey ? t(info.titleKey) : info.title}</span>
 						</label>
 						{enabled ? (

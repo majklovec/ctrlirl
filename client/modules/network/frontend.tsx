@@ -20,6 +20,7 @@ import { Badge, Card, type Child, Sparkline } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import { formatBitrate, formatSpeed, since } from "@ui/util";
+import { moduleIcon } from "@ui/module_icon";
 // biome-ignore lint/style/useImportType: used in JSX
 import m from "mithril";
 import log from "./log";
@@ -698,7 +699,7 @@ function interfacesCard(host: DeviceCard, status: NetworkStatus): m.Vnode {
 
 	return (
 		<Card
-			title={t("dev.card.interfaces")}
+			title={t("dev.card.interfaces")} icon={moduleIcon("network")}
 			headActions={
 				stale && (
 					<Badge

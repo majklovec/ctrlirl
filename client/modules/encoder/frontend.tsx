@@ -23,6 +23,7 @@ import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 import { formatBitrate, optionalNumber, since } from "@ui/util";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type {
 	DeviceDashboardWidget,
@@ -920,7 +921,7 @@ export function encoderCardBody(
 	const { fields, touched } = encoderState(host);
 	const pipeline = selectedPipeline(host);
 	return (
-		<Card title={t("wtype.encoder")} class="mod-encoder">
+		<Card title={t("wtype.encoder")} icon={moduleIcon("encoder")} class="mod-encoder">
 			<DefinitionList rows={statusRows(host, status)} />
 			<Form onSubmit={() => encoderStart(host)}>
 				{videoGroup(host, fields, touched, pipeline)}

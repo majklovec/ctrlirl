@@ -20,6 +20,7 @@ import {
 import { confirmDialog } from "@ui/components/confirm";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type {
 	DeviceDashboardWidget,
@@ -560,7 +561,7 @@ function modemPanel(host: DeviceCard, modem: ModemInfo): m.Vnode {
 
 function modemsCard(host: DeviceCard, status: ModemsStatus): m.Vnode {
 	return (
-		<Card title={t("dev.card.modems")} class="mod-modems-card">
+		<Card title={t("dev.card.modems")} icon={moduleIcon("modems")} class="mod-modems-card">
 			{status.modems.length ? (
 				<div class="modems">
 					{status.modems.map((modem) => modemPanel(host, modem))}

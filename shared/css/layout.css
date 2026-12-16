@@ -51,6 +51,15 @@
 	margin-top: 0;
 }
 
+/* Leading pictogram in a card title (inline-flex so the <img> glyph keeps
+   its box and aligns with the title text). */
+.card-title-icon {
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+	margin-right: 0.4rem;
+}
+
 .muted {
 	color: var(--muted);
 }

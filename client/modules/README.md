@@ -85,8 +85,10 @@ A module ships:
     (dashboard widget); side-effect-imported by `frontend.tsx` /
     `settings.tsx`.
 -   `icon.svg` — a 24×24 outline pictogram (the same format as a role's
-    `icon.svg`), emitted to `generated/module_icons.ts`; the device Modules
-    panel renders it on each row.
+    `icon.svg`), emitted to `generated/module_icons.ts` and rendered through
+    `moduleIcon()` (`shared/ui/module_icon.ts`): the device Modules panel
+    rows, the setup wizard's optional-module selection and the device Card
+    heads (via the `Card` `icon` prop).
 -   optional `settings.tsx` — a settings-page card (`ModuleDef`, see
     `shared/contracts/frontend_module.ts`).
 -   optional `services` — the capability names the module registers (via the

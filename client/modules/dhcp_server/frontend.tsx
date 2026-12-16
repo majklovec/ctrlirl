@@ -9,6 +9,7 @@ import "./styles.css";
 import { Card } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type { FrontendModule } from "@shared/contracts/frontend_module";
 import type { Status } from "@shared/contracts/wire";
@@ -83,7 +84,7 @@ function leasesTable(leases: DhcpLease[]): m.Children {
 function dhcpBody(host: DeviceCard, status: Status | undefined): m.Vnode {
 	const data = liveFrame(host) ?? statusFragment(status);
 	return (
-		<Card title={t("dev.dhcp.server_title")} class="mod-dhcp-card">
+		<Card title={t("dev.dhcp.server_title")} icon={moduleIcon("dhcp_server")} class="mod-dhcp-card">
 			{data ? (
 				<>
 					<div class="dhcp-head">

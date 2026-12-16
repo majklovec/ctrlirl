@@ -13,6 +13,7 @@ import "./styles.css";
 import { Button, Card, confirmDialog } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type { FrontendModule } from "@shared/contracts/frontend_module";
 import type { Status } from "@shared/contracts/wire";
@@ -151,7 +152,7 @@ function liveView(live: UpdateProgress): m.Vnode {
 function body(host: DeviceCard): m.Vnode {
 	const available = ui.available;
 	return (
-		<Card title={t("update.title")} class="mod-su-card">
+		<Card title={t("update.title")} icon={moduleIcon("software_update")} class="mod-su-card">
 			<div class="su-status">
 				<span>
 					{t("update.available")}:{" "}

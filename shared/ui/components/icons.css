@@ -26,6 +26,15 @@
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
+/* Module pictograms are <img> assets (client/modules/<id>/icon.svg, emitted
+ * to generated/module_icons.ts), sized like role icons to 1em to track text;
+ * the device Modules panel and the module Card heads render them. */
+.module-icon {
+	height: 1em;
+	width: 1em;
+	flex: none;
+	vertical-align: middle;
+}
 .role .role-icon + .role-icon {
 	margin-left: -0.1rem;
 }

@@ -9,6 +9,7 @@ import "./styles.css";
 import { Card } from "@ui/components/";
 import { card } from "@ui/device/store";
 import { t } from "@ui/i18n";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type { FrontendModule } from "@shared/contracts/frontend_module";
 import type { Status } from "@shared/contracts/wire";
@@ -53,13 +54,13 @@ function streamdeckBody(status: Status): m.Vnode {
 
 	if (!deck.connected)
 		return (
-			<Card class="streamdeck-card" title={t("streamdeck.title")}>
+			<Card class="streamdeck-card" title={t("streamdeck.title")} icon={moduleIcon("streamdeck")}>
 				<div class="streamdeck-empty">{t("streamdeck.not_connected")}</div>
 			</Card>
 		);
 
 	return (
-		<Card class="streamdeck-card" title={t("streamdeck.title")}>
+		<Card class="streamdeck-card" title={t("streamdeck.title")} icon={moduleIcon("streamdeck")}>
 			<div class="streamdeck-model">
 				<span class="streamdeck-label">{t("streamdeck.model")}</span>
 				<span class="streamdeck-value">{deck.model ?? "—"}</span>

@@ -11,6 +11,7 @@ import { Card } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import { formatBitrate, formatSpeed } from "@ui/util";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type { FrontendModule } from "@shared/contracts/frontend_module";
 import type { Status } from "@shared/contracts/wire";
@@ -251,7 +252,7 @@ function interfacesCard(host: DeviceCard, _status: Status): m.Vnode {
 
 	return (
 		<Card
-			title={t("sysinfo.title")}
+			title={t("sysinfo.title")} icon={moduleIcon("systeminfo")}
 			headActions={
 				stale ? (
 					<span class="muted" title={t("sysinfo.stale_title")}>

@@ -12,6 +12,7 @@ import "./styles.css";
 import { Actions, Button, Card, LineChart, Select } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type { FrontendModule } from "@shared/contracts/frontend_module";
 import type { Status } from "@shared/contracts/wire";
@@ -490,7 +491,7 @@ function speedtestBody(host: DeviceCard): m.Vnode {
 		]),
 	];
 	return (
-		<Card title={t("speedtest.title")} class="mod-speedtest-card">
+		<Card title={t("speedtest.title")} icon={moduleIcon("speedtest")} class="mod-speedtest-card">
 			<div class="st-form">
 				<div class="st-field w-full">
 					<span class="st-field-label">{t("speedtest.server")}</span>

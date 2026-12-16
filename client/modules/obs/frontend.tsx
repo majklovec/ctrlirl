@@ -27,6 +27,7 @@ import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
 import type { MithrilJSXComponent } from "@ui/jsx";
 import { since, uuid } from "@ui/util";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type {
 	DeviceDashboardContext,
@@ -1055,7 +1056,7 @@ const obsControllerModule: FrontendModule = (() => {
 		defaultSize: { w: 6, h: 13 },
 		minSize: { w: 4, h: 4 },
 		component: (status) => (
-			<Card title={t("wtype.obs")} class="mod-obs" headActions={panel.head()}>
+			<Card title={t("wtype.obs")} icon={moduleIcon("obs")} class="mod-obs" headActions={panel.head()}>
 				{panel.component(
 					status
 						? { host: card, status: status as ObsStatus, live: null }

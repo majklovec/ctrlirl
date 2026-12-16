@@ -11,8 +11,8 @@
  * driven by the `modules.info` payload.
  */
 import "./module_panel.css";
-import moduleIcons from "../../generated/module_icons";
 import { Badge, Button, Card, DynamicForm, Modal } from "@ui/components/";
+import { moduleIcon } from "@ui/module_icon";
 import { t } from "@ui/i18n";
 import type { RpcClient } from "@ui/services/rpc";
 import m from "mithril";
@@ -106,13 +106,6 @@ export { loadPanel };
 const titleOf = (info: ModuleInfoView): string =>
 	info.titleKey ? t(info.titleKey) : info.title;
 
-/** The module's pictogram (client/modules/<id>/icon.svg via the generated
- * manifest); data-driven, so nothing here names a module. */
-const moduleIconsById = new Map(Object.entries(moduleIcons));
-const moduleIcon = (info: ModuleInfoView): m.Vnode | null => {
-	const src = moduleIconsById.get(info.id);
-	return src ? m("img", { class: "module-icon", src, alt: "" }) : null;
-};
 
 const depsState = (info: ModuleInfoView): "ok" | "bad" | "na" =>
 	info.deps === undefined ? "na" : info.deps.ok ? "ok" : "bad";
@@ -307,7 +300,7 @@ function row(info: ModuleInfoView): m.Vnode {
 				/>
 			</label>
 			<div class="mp-name">
-				{moduleIcon(info)}
+				{moduleIcon(info.id)}
 				<span class="mp-title">{titleOf(info)}</span>
 				{info.required ? (
 					<Badge text={t("set.mod_required")} kind="on" />

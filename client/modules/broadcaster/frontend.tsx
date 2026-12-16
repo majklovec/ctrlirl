@@ -5,6 +5,7 @@
 import { Actions, Badge, Button, Card, DefinitionList } from "@ui/components/";
 import { card, type DeviceCard } from "@ui/device/store";
 import { t } from "@ui/i18n";
+import { moduleIcon } from "@ui/module_icon";
 import m from "mithril";
 import type { FrontendModule } from "@shared/contracts/frontend_module";
 import type { DeviceSummary } from "@shared/contracts/wire";
@@ -116,7 +117,7 @@ function broadcasterCardBody(
 	const transitional = s.stream === "starting" || s.stream === "stopping";
 	const keepalivesSection = keepalivesCell(s.keepalives, running);
 	return (
-		<Card title={t("dev.card.broadcaster")} class="mod-broadcaster">
+		<Card title={t("dev.card.broadcaster")} icon={moduleIcon("broadcaster")} class="mod-broadcaster">
 			<DefinitionList
 				rows={[
 					[
