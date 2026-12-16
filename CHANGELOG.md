@@ -1,3 +1,10 @@
+## [16.8.1](https://github.com/majklovec/ctrlirl/compare/v16.8.0...v16.8.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ui:** guard hover styles for touch devices ([e749f2e](https://github.com/majklovec/ctrlirl/commit/e749f2eb1bc0e9797fbd8e8677df8b06a1bd941d))
+
 # [16.8.0](https://github.com/majklovec/ctrlirl/compare/v16.7.0...v16.8.0) (2026-12-16)
 
 
