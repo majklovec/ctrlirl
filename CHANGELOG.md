@@ -1,3 +1,10 @@
+## [16.8.3](https://github.com/majklovec/ctrlirl/compare/v16.8.2...v16.8.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **chatters:** keep full per-minute history buffer ([995fd97](https://github.com/majklovec/ctrlirl/commit/995fd97f1a2381eccd6818e2992843ac8c9be0da))
+
 ## [16.8.2](https://github.com/majklovec/ctrlirl/compare/v16.8.1...v16.8.2) (2026-12-16)
 
 
