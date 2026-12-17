@@ -6,8 +6,8 @@
 // within its own `chatterWindow` config and folds them into a rolling history.
 
 import {
-	DEFAULT_CHATTER_SERIES_CAP,
 	definitionSpecs,
+	MAX_CHATTER_SERIES_CAP,
 	parseChannelSpec,
 } from "@shared/channel_providers/config";
 import { type ChartSample, mergeChartSeries } from "@shared/chart_series";
@@ -27,18 +27,11 @@ import {
 } from "./config";
 import "./styles.css";
 
-/** Rolling history size per channel: one sample per minute. The widget's own
- * `seriesCap` config (a minutes-based history length) decides how many the
- * chart shows (like the stats module); this is the local retention floor,
- * grown to the largest cap seen so a configured history survives between
- * renders. */
-let seriesCap = DEFAULT_CHATTER_SERIES_CAP;
-
-/** Remember the largest history size any widget configures, so locally kept
- * samples never drop below what a chart asks for. */
-function noteSeriesCap(w: ServerDashboardWidget): void {
-	seriesCap = Math.max(seriesCap, chattersSeriesCapFromConfig(w.config));
-}
+/** Local retention bound per channel: one sample per minute, kept up to the
+ * hard maximum. What the chart *shows* is decided at render time by the
+ * widget's own `seriesCap` config (like the stats module), so warm-started
+ * samples are never truncated to a floor a raised config wants back. */
+const seriesCap = MAX_CHATTER_SERIES_CAP;
 
 /** Raw chatter activity per channel spec: `[username, lastMessageAt]` pairs
  * (newest first) as the registry tracks them. The window filter is applied at
@@ -173,9 +166,6 @@ function body(w: ServerDashboardWidget, ctx: WidgetContext): m.Children {
 	if (specs.length === 0)
 		return <p class="muted">{t("dash.widget_not_configured")}</p>;
 	const window = ownWindow(w);
-	// Grow the local retention to this widget's cap before reading samples,
-	// so a freshly raised `seriesCap` keeps what the server warm-started.
-	noteSeriesCap(w);
 
 	// The chart keys by channel spec (one row per project channel); the
 	// platform drives the brand-coloured `lc-line-{platform}` table hooks.

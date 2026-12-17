@@ -2,6 +2,14 @@ import { Window as HappyWindow } from "happy-dom";
 
 export type TestWindow = Window & typeof globalThis;
 
+/** Happy DOM has no ResizeObserver, and the chart components size themselves
+ * from one: a no-op stands in for the layout observation. */
+class ResizeObserverStub {
+	observe(): void {}
+	unobserve(): void {}
+	disconnect(): void {}
+}
+
 export function installDom(): { window: TestWindow; restore: () => void } {
 	// Happy DOM implements the browser APIs used by Mithril but ships separate
 	// types. Keep that mismatch at the test boundary, not in every DOM query.
@@ -17,6 +25,7 @@ export function installDom(): { window: TestWindow; restore: () => void } {
 		getComputedStyle: window.getComputedStyle.bind(window),
 		requestAnimationFrame: window.requestAnimationFrame.bind(window),
 		cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+		ResizeObserver: ResizeObserverStub,
 	};
 	const previous = Object.keys(overrides).map(
 		(key) => [key, globals[key]] as const,

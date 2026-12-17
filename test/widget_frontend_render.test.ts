@@ -13,6 +13,7 @@ type ChannelWidget = {
 	id: string;
 	body(w: unknown, ctx: unknown): unknown;
 	badge(w: unknown, ctx: unknown): unknown;
+	onFrame?(event: string, data: unknown): void;
 };
 
 let win: TestWindow;
@@ -100,6 +101,31 @@ describe("dashboard channel widgets", () => {
 		expect(chatters, "the chatters widget is registered").toBeTruthy();
 		const el = mount(() => chatters.body(saved("chatters"), ctx));
 		expect(el.querySelectorAll(".chatters-row").length).toBe(2);
+		unmount(el);
+	});
+
+	test("chatters charts the warm-started history its seriesCap asks for", async () => {
+		const [chatters] = (await channelWidgets()).filter(
+			(w) => w.id === "chatters",
+		);
+		expect(chatters, "the chatters widget is registered").toBeTruthy();
+		// More per-minute samples than the default history size: the warm start
+		// must not drop the older ones the widget's own `seriesCap` covers.
+		const minutes = 400;
+		const now = Math.floor(Date.now() / 60_000) * 60_000;
+		const history = Array.from({ length: minutes }, (_, index) => {
+			const t = now - (minutes - 1 - index) * 60_000;
+			return { t, list: [["chatter", t] as [string, number]] };
+		});
+		chatters.onFrame?.("widget.snapshot", {
+			chatters: { "kick:cicero_mt": { list: [], history } },
+		});
+		const widget = { ...saved("chatters"), config: { seriesCap: "1000" } };
+		const el = mount(() => chatters.body(widget, ctx));
+		const points = (
+			el.querySelector("polyline")?.getAttribute("points") ?? ""
+		).split(" ").length;
+		expect(points).toBe(minutes);
 		unmount(el);
 	});
 });
