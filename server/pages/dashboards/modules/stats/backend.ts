@@ -4,12 +4,12 @@
  * published as a platform-tagged `stats.update` event.
  */
 
-import { fetchPlatformStats } from "@shared/stats/index";
 import { logger } from "@shared/logger";
+import { fetchPlatformStats } from "@shared/stats/index";
 import {
 	DEFAULT_SERIES_HOURS,
 	parseStatsSpec,
-	STATS_CONFIG_FIELDS,
+	STATS_EDITOR_FIELDS,
 	STATS_POLL_MS,
 	statsSeriesHoursFromConfig,
 	statsSeriesSamples,
@@ -23,14 +23,8 @@ import {
 	type StatsSample,
 } from "./types";
 
-export { STATS_CONFIG_FIELDS, statsSpecsFromConfig } from "./config";
-export { STATS_POLL_MS };
-
-const HUB_CONFIG_FIELDS = [
-	...STATS_CONFIG_FIELDS,
-	"seriesCap",
-	"channel",
-] as const;
+// The editor's fields plus the hub's own legacy `channel` field.
+const HUB_CONFIG_FIELDS = [...STATS_EDITOR_FIELDS, "channel"] as const;
 
 /** Per-platform-channel latest stats sample for the merged hub snapshot. */
 export type StatsSnapshot = Record<string, StatsLive | null>;

@@ -1,7 +1,5 @@
 import type { StatsLive } from "./types";
 
-export type { ChartLine as ViewerSeries } from "@shared/chart_series";
-export type { ChartSample as StatsSample } from "@shared/chart_series";
 export { mergeChartSeries as mergeViewerSeries } from "@shared/chart_series";
 
 export function currentViewerTotal(

@@ -7,10 +7,9 @@
 import type { StatsPlatform } from "./config";
 
 export {
-	eventFrame,
 	type ChannelSpecs,
+	eventFrame,
 	type PublishFn,
-	type WidgetConfigField,
 } from "@shared/channel_providers/types";
 
 import type { ChartSample } from "@shared/chart_series";
@@ -30,9 +29,4 @@ export interface StatsLive {
 	startTime?: number;
 	at: number;
 	series: StatsSample[];
-}
-
-/** One channel's live state fragment on the wire. */
-export interface ChannelLive {
-	stats?: StatsLive | null;
 }

@@ -15,55 +15,34 @@
  * the bottom (oldest first, like a normal log).
  */
 
-import { filledSpecs, HeldSpecs } from "@shared/channel_providers/held_specs";
+import { HeldSpecsHub } from "@shared/channel_providers/held_specs";
 import { channelProviders } from "@shared/channel_providers/registry";
 import type { ChatSnapshot } from "@shared/channel_providers/types";
 import { CHAT_CONFIG_FIELDS, chatSpecsFromConfig } from "./config";
-
-export type { ChatSnapshot } from "@shared/channel_providers/types";
 
 /**
  * State manager for chat channels across all platforms. The providers live in
  * the shared registry; this hub only refcounts the specs its widgets (and the
  * overlay viewers via `acquire`/`release`) need: `sync(specs)` replaces the
- * widget-held set, `reconcile()` acquires what is new and releases what was
- * dropped.
+ * widget-held set and `reconcile()` (the shared `HeldSpecsHub`) acquires what
+ * is new and releases what was dropped.
  */
-export class ChatChannelManager {
-	/** Specs kept attached by the dashboard widgets (last `sync`). */
-	#synced = new Set<string>();
+export class ChatChannelManager extends HeldSpecsHub {
 	/** Per-spec viewer reference counts (standalone overlay chat). */
 	#refs = new Map<string, number>();
-	/** The specs this hub currently holds in the registry (its refcount side). */
-	#held: HeldSpecs;
-
-	constructor(publish: (msg: string) => void) {
-		this.#held = new HeldSpecs(publish);
-	}
 
 	/** The union of specs still needed by dashboard widgets or a viewer. */
-	#needed(): Set<string> {
-		const out = new Set(this.#synced);
+	protected needed(): Set<string> {
+		const out = new Set(this.synced);
 		for (const [spec, n] of this.#refs) if (n > 0) out.add(spec);
 		return out;
-	}
-
-	/** Acquire the newly needed specs and release the dropped ones in the
-	 * registry (the diff against `#held` keeps other hubs' specs attached). */
-	#reconcile(): void {
-		this.#held.hold(this.#needed());
-	}
-
-	sync(specs: Set<string>): void {
-		this.#synced = filledSpecs(specs);
-		this.#reconcile();
 	}
 
 	/** A viewer (standalone overlay chat) started needing these specs. */
 	acquire(specs: string[]): void {
 		for (const spec of new Set(specs))
 			this.#refs.set(spec, (this.#refs.get(spec) ?? 0) + 1);
-		this.#reconcile();
+		this.reconcile();
 	}
 
 	/** A viewer stopped needing these specs. */
@@ -73,25 +52,21 @@ export class ChatChannelManager {
 			if (n <= 0) this.#refs.delete(spec);
 			else this.#refs.set(spec, n);
 		}
-		this.#reconcile();
-	}
-
-	startedChannels(): string[] {
-		return this.#held.list();
+		this.reconcile();
 	}
 
 	/** Rolling history (newest first) per channel plus transport state. */
 	snapshot(): ChatSnapshot {
 		const all = channelProviders.snapshot();
 		const out: ChatSnapshot = {};
-		for (const spec of this.#held.list()) if (all[spec]) out[spec] = all[spec];
+		for (const spec of this.startedChannels())
+			if (all[spec]) out[spec] = all[spec];
 		return out;
 	}
 
 	destroy(): void {
-		this.#synced = new Set();
-		this.#refs = new Map();
-		this.#held.clear();
+		this.#refs.clear();
+		super.destroy();
 	}
 }
 

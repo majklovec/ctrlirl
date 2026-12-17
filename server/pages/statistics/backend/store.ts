@@ -15,6 +15,11 @@ import {
 	parseChannelSpec,
 	STATS_PLATFORMS,
 } from "@shared/channel_providers/config";
+
+/** A platform the viewer pollers cover (`STATS_PLATFORMS` narrows the shared
+ * chat-platform union). */
+type StatsPlatform = (typeof STATS_PLATFORMS)[number];
+
 import {
 	type ChatMessageListener,
 	channelProviders,
@@ -147,7 +152,7 @@ export function createStatisticsStore({
 
 	async function poll(
 		spec: string,
-		platform: (typeof STATS_PLATFORMS)[number],
+		platform: StatsPlatform,
 		channel: string,
 	): Promise<void> {
 		if (!recorder || !specs.has(spec)) return;

@@ -13,12 +13,8 @@ export const CHANNEL_PLATFORMS = [
 ] as const;
 export type ChannelPlatform = (typeof CHANNEL_PLATFORMS)[number];
 
-/** The platform whose viewer-count stats the stats fetchers cover. */
-export const STATS_PLATFORMS: readonly ChannelPlatform[] = [
-	"youtube",
-	"twitch",
-	"kick",
-];
+/** The platforms whose viewer counts the stats fetchers cover. */
+export const STATS_PLATFORMS = ["youtube", "twitch", "kick"] as const;
 
 /** The spec of a platform and a handle, both taken as given. */
 export const channelSpec = (platform: string, channel: string): string =>
@@ -47,6 +43,27 @@ export function channelSpecFor(
 ): string | null {
 	const channel = normalizeChannel(platform, value);
 	return channel ? channelSpec(platform, channel) : null;
+}
+
+/** The legacy per-platform channel config entries: a widget's channels come
+ * from the project's global channel definitions now, so the config form no
+ * longer shows them — kept as hidden fields so stored configs round-trip
+ * through validation unchanged. */
+export const legacyChannelFields = (
+	platforms: readonly ChannelPlatform[] = CHANNEL_PLATFORMS,
+): readonly { readonly name: string; readonly type: "hidden" }[] =>
+	platforms.map((platform) => ({ name: platform, type: "hidden" as const }));
+
+/** The hub specs from one widget's config: one `<platform>:<channel>` per
+ * filled platform channel (an empty platform contributes `null`, so the widget
+ * can merge with other widgets that fill the same channel). */
+export function channelSpecsFromConfig(
+	config: Record<string, string> | undefined,
+	platforms: readonly ChannelPlatform[] = CHANNEL_PLATFORMS,
+): (string | null)[] {
+	return platforms.map((platform) =>
+		channelSpecFor(platform, config?.[platform]),
+	);
 }
 
 /** One project-global channel definition (a row of the `project_channels`
@@ -123,21 +140,20 @@ export const MAX_CHATTER_WINDOW_MINUTES = 24 * 60;
 /** Minutes in one hour — the unit every history window is configured in. */
 export const MINUTES_PER_HOUR = 60;
 
-/** Default and hard maximum chatters chart-history length, configured in
- * HOURS (like the stats widget's `seriesCap`): the registry keeps one raw
- * activity list per minute per channel, so a widget asking for N hours needs
- * N × 60 of them. One week is the ceiling. */
-export const DEFAULT_CHATTER_SERIES_HOURS = 1;
-export const MAX_CHATTER_SERIES_HOURS = 168;
+/** Default and hard maximum chart-history length both channel widgets
+ * configure (`seriesCap`, in HOURS): the registry keeps one raw activity list
+ * per minute per channel, so a widget asking for N hours needs N × 60 of
+ * them. One week is the ceiling. */
+export const DEFAULT_SERIES_HOURS = 1;
+export const MAX_SERIES_HOURS = 168;
 
 /** Per-minute samples the registry keeps for warm starts: the configured
  * history length (hours) as a sample count, so a refreshed dashboard rebuilds
  * its chart instead of starting empty (the hub trims to the maximum any of
  * its widgets asks for). */
 export const DEFAULT_CHATTER_SERIES_CAP =
-	DEFAULT_CHATTER_SERIES_HOURS * MINUTES_PER_HOUR;
-export const MAX_CHATTER_SERIES_CAP =
-	MAX_CHATTER_SERIES_HOURS * MINUTES_PER_HOUR;
+	DEFAULT_SERIES_HOURS * MINUTES_PER_HOUR;
+export const MAX_CHATTER_SERIES_CAP = MAX_SERIES_HOURS * MINUTES_PER_HOUR;
 
 /** An active-chatter window in minutes, validated from a config value: how
  * long after their last message a chatter still counts as active.
@@ -155,19 +171,15 @@ export function parseChatterWindow(value: string | undefined): number {
 	return minutes;
 }
 
-/** The chatters chart-history length in hours, validated from a widget's
- * `seriesCap` config (the same unit as the stats widget's series cap).
- * Non-integer or out-of-range values fall back to the default. */
-export function parseChatterSeriesHours(value: string | undefined): number {
+/** A widget's chart-history length in hours, validated from its `seriesCap`
+ * config. Non-integer, non-positive or absurd values fall back to the
+ * default. */
+export function parseSeriesHours(value: string | undefined): number {
 	const trimmed = (value ?? "").trim();
-	if (!trimmed) return DEFAULT_CHATTER_SERIES_HOURS;
+	if (!trimmed) return DEFAULT_SERIES_HOURS;
 	const hours = Number(trimmed);
-	if (
-		!Number.isInteger(hours) ||
-		hours < 1 ||
-		hours > MAX_CHATTER_SERIES_HOURS
-	)
-		return DEFAULT_CHATTER_SERIES_HOURS;
+	if (!Number.isInteger(hours) || hours < 1 || hours > MAX_SERIES_HOURS)
+		return DEFAULT_SERIES_HOURS;
 	return hours;
 }
 
@@ -180,17 +192,19 @@ export function chatterSeriesSamples(hours: number): number {
 	);
 }
 
-/** Split a spec into its platform and channel halves (`null` on a bad spec). */
-export function parseChannelSpec(
+/** Split a spec into its platform and channel halves, restricted to
+ * `platforms` (`null` on a bad spec or an unlisted platform). */
+export function parseChannelSpec<T extends ChannelPlatform = ChannelPlatform>(
 	spec: string,
-	platforms: readonly ChannelPlatform[] = CHANNEL_PLATFORMS,
-): { platform: ChannelPlatform; channel: string } | null {
+	platforms?: readonly T[],
+): { platform: T; channel: string } | null {
+	const allowed = platforms ?? CHANNEL_PLATFORMS;
 	const separator = spec.indexOf(":");
 	if (separator <= 0 || separator === spec.length - 1) return null;
 	const platform = spec.slice(0, separator);
-	if (!(platforms as readonly string[]).includes(platform)) return null;
+	if (!(allowed as readonly string[]).includes(platform)) return null;
 	return {
-		platform: platform as ChannelPlatform,
+		platform: platform as T,
 		channel: spec.slice(separator + 1).trim(),
 	};
 }

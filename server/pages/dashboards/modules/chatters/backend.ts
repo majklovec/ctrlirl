@@ -11,7 +11,7 @@
  */
 
 import { DEFAULT_CHATTER_SERIES_CAP } from "@shared/channel_providers/config";
-import { filledSpecs, HeldSpecs } from "@shared/channel_providers/held_specs";
+import { HeldSpecsHub } from "@shared/channel_providers/held_specs";
 import {
 	type ChatterHistorySample,
 	channelProviders,
@@ -34,19 +34,11 @@ export type ChattersSnapshot = Record<
  * State manager for the chatters widget's channels: refcounts the configured
  * specs in the shared registry.
  */
-export class ChattersChannelManager {
-	/** Specs this hub currently holds in the registry. */
-	#held: HeldSpecs;
-
-	constructor(publish: (msg: string) => void) {
-		this.#held = new HeldSpecs(publish);
-	}
-
+export class ChattersChannelManager extends HeldSpecsHub {
 	sync(
 		specs: Set<string>,
 		configs: readonly (Record<string, string> | undefined)[] = [],
 	): void {
-		const needed = filledSpecs(specs);
 		// The registry keeps the maximum history any widget asks for (same
 		// contract as the stats hub), so widgets over different caps never
 		// fight over one global history size.
@@ -56,11 +48,7 @@ export class ChattersChannelManager {
 				DEFAULT_CHATTER_SERIES_CAP,
 			),
 		);
-		this.#held.hold(needed);
-	}
-
-	startedChannels(): string[] {
-		return this.#held.list();
+		super.sync(specs);
 	}
 
 	/** Raw chatter activity plus per-minute history per held channel
@@ -69,13 +57,9 @@ export class ChattersChannelManager {
 		const all = channelProviders.chatterSnapshot();
 		const history = channelProviders.chatterHistorySnapshot();
 		const out: ChattersSnapshot = {};
-		for (const spec of this.#held.list())
+		for (const spec of this.startedChannels())
 			out[spec] = { list: all[spec] ?? [], history: history[spec] ?? [] };
 		return out;
-	}
-
-	destroy(): void {
-		this.#held.clear();
 	}
 }
 

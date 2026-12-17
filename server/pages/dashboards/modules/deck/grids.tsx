@@ -9,6 +9,7 @@
 import type { MithrilJSXComponent } from "@ui/jsx";
 import { GridStack, type GridStackWidget } from "gridstack";
 import m from "mithril";
+import { DECK_CELL_MAX, DECK_CELL_MIN } from "./types";
 
 /** A positioned button: its slot in the internal 12-column grid, in cells. */
 export interface GridItem {
@@ -57,10 +58,10 @@ function desiredNodes(items: readonly GridItem[]): GridStackWidget[] {
 		y: it.y,
 		w: it.w,
 		h: it.h,
-		minW: 1,
-		minH: 1,
-		maxW: 6,
-		maxH: 6,
+		minW: DECK_CELL_MIN.w,
+		minH: DECK_CELL_MIN.h,
+		maxW: DECK_CELL_MAX.w,
+		maxH: DECK_CELL_MAX.h,
 	}));
 }
 

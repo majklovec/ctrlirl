@@ -1,11 +1,3 @@
-/* Platform brand colours (the chatters rows and chart lines). */
-.dash-widget-body {
-	--brand-youtube: #ff0000;
-	--brand-twitch: #9146ff;
-	--brand-kick: #53fc18;
-	--brand-tiktok: #00f2ea;
-}
-
 /* chatters widget body — scoped to the dashboard card (.dash-widget-body) */
 
 .dash-widget-body .chatters {

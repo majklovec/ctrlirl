@@ -42,3 +42,42 @@ export class HeldSpecs {
 		return [...this.#held];
 	}
 }
+
+/** A widget hub's side of the registry refcount, minus the module-specific
+ * part: the hub holds exactly the specs of its last `sync`, reports them as
+ * its started channels and releases everything on `destroy`. Subclasses add
+ * what else the hub needs (`needed`) and what its snapshot shows. */
+export class HeldSpecsHub {
+	/** Specs this hub currently holds in the registry. */
+	protected readonly held: HeldSpecs;
+	/** Specs the last `sync` asked for. */
+	protected synced: Set<string> = new Set();
+
+	constructor(publish: PublishFn) {
+		this.held = new HeldSpecs(publish);
+	}
+
+	/** Re-hold what the hub needs (subclasses with extra needs call this). */
+	protected reconcile(): void {
+		this.held.hold(this.needed());
+	}
+
+	/** The specs still needed: the last sync (plus a subclass's own). */
+	protected needed(): Set<string> {
+		return new Set(this.synced);
+	}
+
+	sync(specs: Set<string>): void {
+		this.synced = filledSpecs(specs);
+		this.reconcile();
+	}
+
+	startedChannels(): string[] {
+		return this.held.list();
+	}
+
+	destroy(): void {
+		this.synced = new Set();
+		this.held.clear();
+	}
+}

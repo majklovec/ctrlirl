@@ -56,11 +56,6 @@ export function speechVoices(): SpeechSynthesisVoice[] {
 	return voices;
 }
 
-/** Voice names available right now (empty until the list has loaded). */
-export function speechVoiceNames(): string[] {
-	return voices.map((v) => v.name);
-}
-
 /** The currently selected voice name ("" when not ready). */
 export function voiceName(): string {
 	return voice?.name ?? "";

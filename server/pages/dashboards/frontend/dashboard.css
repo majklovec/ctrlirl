@@ -114,6 +114,13 @@
 }
 
 .dash-widget-body {
+	/* The platform brand colours the channel widgets (chatters, stats) tint
+     * their row swatches and chart lines with. */
+	--brand-youtube: #ff0000;
+	--brand-twitch: #9146ff;
+	--brand-kick: #53fc18;
+	--brand-tiktok: #00f2ea;
+
 	flex: 1;
 	min-height: 0;
 	overflow: auto;

@@ -6,14 +6,9 @@
  * are backend-only).
  */
 import {
-	CHANNEL_PLATFORMS,
-	type ChannelPlatform,
-	channelSpec,
+	channelSpecsFromConfig,
+	legacyChannelFields,
 } from "@shared/channel_providers/config";
-
-/** The chat platforms (the shared channel vocabulary). */
-export const CHAT_PLATFORMS = CHANNEL_PLATFORMS;
-export type ChatPlatform = ChannelPlatform;
 
 /** TTS speech-rate options (the `ttsRate` select). eSpeak voices run fast,
  * so the lower values are clearer; `1.0` is normal Web Speech speed. */
@@ -22,13 +17,10 @@ export const CHAT_TTS_RATE_OPTIONS = ["0.75", "0.85", "0.95", "1.0"] as const;
  * validation and the frontend editor): one channel per platform, then the
  * shared feed options, then the Czech TTS options. */
 export const CHAT_CONFIG_FIELDS = [
-	// Legacy per-platform channel entries: the widget's channels come from
-	// the project's global channel definitions now; kept as hidden fields so
-	// stored configs round-trip through validation unchanged.
-	{ name: "youtube", type: "hidden" },
-	{ name: "twitch", type: "hidden" },
-	{ name: "tiktok", type: "hidden" },
-	{ name: "kick", type: "hidden" },
+	// One hidden legacy channel entry per platform (channels come from the
+	// project's global channel definitions now); kept so stored configs
+	// round-trip through validation unchanged.
+	...legacyChannelFields(),
 	// The chat font size in rem; adjusted by the card-head's −/+ zoom buttons
 	// (so hidden from the config form, stored with the widget like the rest).
 	{ name: "textZoom", type: "hidden" },
@@ -149,31 +141,13 @@ export function chatPlatformIconsFromConfig(
 	return platformCount > 1;
 }
 
-/** Normalize one platform channel value (lowercased, trimmed; "" when empty
- * or not a string — the channel list is parsed from stored JSON, so guard
- * against non-string values). */
-const channelPart = (value: string | undefined): string =>
-	(typeof value === "string" ? value : "").trim().toLowerCase();
-
-/** The channel for one platform from a widget's config ("" when the platform
- * channel is not filled). */
-export function platformChannel(
-	platform: (typeof CHAT_PLATFORMS)[number],
-	config: Record<string, string> | undefined,
-): string {
-	return channelPart(config?.[platform]);
-}
-
 /** The hub specs from one widget's config: one `<platform>:<channel>` per
  * filled platform channel (empty platforms produce no spec, so the widget can
  * merge with other widgets that fill the same channel). */
 export function chatSpecsFromConfig(
 	config: Record<string, string> | undefined,
 ): (string | null)[] {
-	return CHAT_PLATFORMS.map((platform) => {
-		const name = platformChannel(platform, config);
-		return name ? channelSpec(platform, name) : null;
-	});
+	return channelSpecsFromConfig(config);
 }
 
 // ── Czech TTS (text-to-speech) config parsing and filtering ─────────────────

@@ -32,8 +32,8 @@ export interface ButtonConfig {
 // The internal grid a layout is arranged on: 12 columns (a 4-cells-wide widget
 // hosts 60 px cells, exactly like the dashboard grid) and 60 px-tall cells.
 export const DECK_GRID_COLUMNS = 12;
-export const DECK_CELL_PX = 60;
-/** A freshly added key spans 2×2 cells; it can grow to a quarter of the grid. */
+/** A freshly added key spans 2×2 cells; it can shrink to one cell and grow to
+ * a quarter of the grid. */
 export const DECK_CELL_DEFAULT = { w: 2, h: 2 } as const;
 export const DECK_CELL_MIN = { w: 1, h: 1 } as const;
 export const DECK_CELL_MAX = { w: 6, h: 6 } as const;
@@ -92,7 +92,6 @@ export const DECK_WIDGET_TYPE = "deck";
 // Grid units are 60 px rows on a 12-column grid: 4×4 fits two rows of keys.
 export const DECK_DEFAULT_SIZE = { w: 4, h: 4 } as const;
 export const DECK_MIN_SIZE = { w: 2, h: 2 } as const;
-export const DECK_MAX_SIZE = { w: 12, h: 12 } as const;
 export const DECK_MAX = 32;
 
 const BUTTON_FIELDS = new Set([

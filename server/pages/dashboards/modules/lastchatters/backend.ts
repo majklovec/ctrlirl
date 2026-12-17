@@ -10,7 +10,7 @@
  */
 
 import { MAX_CHATTER_WINDOW_MINUTES } from "@shared/channel_providers/config";
-import { filledSpecs, HeldSpecs } from "@shared/channel_providers/held_specs";
+import { HeldSpecsHub } from "@shared/channel_providers/held_specs";
 import { channelProviders } from "@shared/channel_providers/registry";
 import {
 	LASTCHATTERS_CONFIG_FIELDS,
@@ -28,36 +28,17 @@ export type LastChattersSnapshot = Record<string, [string, number][]>;
  * `chat.chatters` frames; the snapshot only warm-starts a freshly opened
  * dashboard.
  */
-export class LastChattersChannelManager {
-	/** Specs this hub currently holds in the registry. */
-	#held: HeldSpecs;
-
-	constructor(publish: (msg: string) => void) {
-		this.#held = new HeldSpecs(publish);
-	}
-
-	sync(specs: Set<string>): void {
-		this.#held.hold(filledSpecs(specs));
-	}
-
-	startedChannels(): string[] {
-		return this.#held.list();
-	}
-
+export class LastChattersChannelManager extends HeldSpecsHub {
 	/** Raw activity lists per held channel (`widget.snapshot` feed), over the
 	 * registry's maximum window — the frontend re-filters per widget config. */
 	snapshot(): LastChattersSnapshot {
 		const out: LastChattersSnapshot = {};
-		for (const spec of this.#held.list())
+		for (const spec of this.startedChannels())
 			out[spec] = channelProviders.recentChatters(
 				spec,
 				MAX_CHATTER_WINDOW_MINUTES,
 			);
 		return out;
-	}
-
-	destroy(): void {
-		this.#held.clear();
 	}
 }
 
