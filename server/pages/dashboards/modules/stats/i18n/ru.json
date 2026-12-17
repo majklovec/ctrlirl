@@ -22,5 +22,5 @@
     "stats.waiting": "Ожидание первого опроса…",
     "wtype.stats": "Статистика",
     "dash.widget_channel": "Канал",
-    "dash.widget_seriesCap": "Длина истории (минуты)"
+    "dash.widget_seriesCap": "Длина истории (часы)"
 }

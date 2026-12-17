@@ -8,5 +8,5 @@
     "chatters.tiktok": "TikTok",
     "chatters.kick": "Kick",
     "dash.widget_chatterWindow": "Ventana de actividad (minutos)",
-    "dash.widget_seriesCap": "Longitud del historial (minutos)"
+    "dash.widget_seriesCap": "Longitud del historial (horas)"
 }

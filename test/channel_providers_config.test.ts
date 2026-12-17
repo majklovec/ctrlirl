@@ -2,12 +2,15 @@ import { describe, expect, test } from "bun:test";
 import {
 	CHANNEL_PLATFORMS,
 	channelSpecFor,
+	chatterSeriesSamples,
 	DEFAULT_CHATTER_SERIES_CAP,
+	DEFAULT_CHATTER_SERIES_HOURS,
 	DEFAULT_CHATTER_WINDOW_MINUTES,
 	MAX_CHATTER_SERIES_CAP,
+	MAX_CHATTER_SERIES_HOURS,
 	MAX_CHATTER_WINDOW_MINUTES,
 	parseChannelSpec,
-	parseChatterSeriesCap,
+	parseChatterSeriesHours,
 	parseChatterWindow,
 } from "@shared/channel_providers/config";
 import {
@@ -58,17 +61,26 @@ describe("shared channel configuration", () => {
 		expect(parseChatterWindow(" 90 ")).toBe(90);
 	});
 
-	test("validates the chatter series cap", () => {
-		expect(parseChatterSeriesCap(undefined)).toBe(DEFAULT_CHATTER_SERIES_CAP);
-		expect(parseChatterSeriesCap("")).toBe(DEFAULT_CHATTER_SERIES_CAP);
-		expect(parseChatterSeriesCap("0")).toBe(DEFAULT_CHATTER_SERIES_CAP);
-		expect(parseChatterSeriesCap("abc")).toBe(DEFAULT_CHATTER_SERIES_CAP);
-		expect(parseChatterSeriesCap("1.5")).toBe(DEFAULT_CHATTER_SERIES_CAP);
-		expect(parseChatterSeriesCap(String(MAX_CHATTER_SERIES_CAP + 1))).toBe(
+	test("validates the chatter history length in hours", () => {
+		expect(parseChatterSeriesHours(undefined)).toBe(DEFAULT_CHATTER_SERIES_HOURS);
+		expect(parseChatterSeriesHours("")).toBe(DEFAULT_CHATTER_SERIES_HOURS);
+		expect(parseChatterSeriesHours("0")).toBe(DEFAULT_CHATTER_SERIES_HOURS);
+		expect(parseChatterSeriesHours("abc")).toBe(DEFAULT_CHATTER_SERIES_HOURS);
+		expect(parseChatterSeriesHours("1.5")).toBe(DEFAULT_CHATTER_SERIES_HOURS);
+		expect(
+			parseChatterSeriesHours(String(MAX_CHATTER_SERIES_HOURS + 1)),
+		).toBe(DEFAULT_CHATTER_SERIES_HOURS);
+		expect(parseChatterSeriesHours("6")).toBe(6);
+		expect(parseChatterSeriesHours(" 168 ")).toBe(168);
+	});
+
+	test("counts one per-minute sample per minute of history", () => {
+		expect(chatterSeriesSamples(DEFAULT_CHATTER_SERIES_HOURS)).toBe(
 			DEFAULT_CHATTER_SERIES_CAP,
 		);
-		expect(parseChatterSeriesCap("600")).toBe(600);
-		expect(parseChatterSeriesCap(" 1440 ")).toBe(1440);
+		expect(chatterSeriesSamples(MAX_CHATTER_SERIES_HOURS)).toBe(
+			MAX_CHATTER_SERIES_CAP,
+		);
 	});
 });
 
@@ -90,11 +102,13 @@ describe("chatters widget configuration", () => {
 		expect(chatterWindowMinutesFromConfig({ chatterWindow: "15" })).toBe(15);
 	});
 
-	test("reads the series cap from the widget config", () => {
+	test("reads the history length from the widget config in hours", () => {
 		expect(chattersSeriesCapFromConfig(undefined)).toBe(
 			DEFAULT_CHATTER_SERIES_CAP,
 		);
-		expect(chattersSeriesCapFromConfig({ seriesCap: "720" })).toBe(720);
+		expect(chattersSeriesCapFromConfig({ seriesCap: "12" })).toBe(
+			chatterSeriesSamples(12),
+		);
 		expect(chattersSeriesCapFromConfig({ seriesCap: "-3" })).toBe(
 			DEFAULT_CHATTER_SERIES_CAP,
 		);

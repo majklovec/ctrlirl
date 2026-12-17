@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import m from "mithril";
 import {
-	DEFAULT_SERIES_MINUTES,
-	MAX_SERIES_MINUTES,
+	DEFAULT_SERIES_HOURS,
+	MAX_SERIES_HOURS,
 	parseStatsSpec,
 	STATS_EDITOR_FIELDS,
-	statsSeriesMinutesFromConfig,
+	statsSeriesHoursFromConfig,
 	statsSeriesSamples,
 	statsSpecsFromConfig,
 } from "../server/pages/dashboards/modules/stats/config";
@@ -33,31 +33,29 @@ describe("stats channel configuration", () => {
 	});
 
 	test("uses the default history length when config is missing or invalid", () => {
-		expect(statsSeriesMinutesFromConfig(undefined)).toBe(
-			DEFAULT_SERIES_MINUTES,
+		expect(statsSeriesHoursFromConfig(undefined)).toBe(DEFAULT_SERIES_HOURS);
+		expect(statsSeriesHoursFromConfig({ seriesCap: "0" })).toBe(
+			DEFAULT_SERIES_HOURS,
 		);
-		expect(statsSeriesMinutesFromConfig({ seriesCap: "0" })).toBe(
-			DEFAULT_SERIES_MINUTES,
-		);
-		expect(statsSeriesMinutesFromConfig({ seriesCap: "1.5" })).toBe(
-			DEFAULT_SERIES_MINUTES,
+		expect(statsSeriesHoursFromConfig({ seriesCap: "1.5" })).toBe(
+			DEFAULT_SERIES_HOURS,
 		);
 		expect(
-			statsSeriesMinutesFromConfig({
-				seriesCap: String(MAX_SERIES_MINUTES + 1),
+			statsSeriesHoursFromConfig({
+				seriesCap: String(MAX_SERIES_HOURS + 1),
 			}),
-		).toBe(DEFAULT_SERIES_MINUTES);
+		).toBe(DEFAULT_SERIES_HOURS);
 	});
 
-	test("accepts valid configured history lengths in minutes", () => {
-		expect(statsSeriesMinutesFromConfig({ seriesCap: "240" })).toBe(240);
+	test("accepts valid configured history lengths in hours", () => {
+		expect(statsSeriesHoursFromConfig({ seriesCap: "24" })).toBe(24);
 	});
 
-	test("converts the minutes-based history length to poll samples", () => {
-		// One sample per STATS_POLL_MS, so 60 minutes of 30 s samples is 120.
-		expect(statsSeriesSamples(60)).toBe(120);
-		expect(statsSeriesSamples(DEFAULT_SERIES_MINUTES)).toBe(
-			DEFAULT_SERIES_MINUTES * 2,
+	test("converts the hours-based history length to poll samples", () => {
+		// One sample per STATS_POLL_MS: an hour of 30 s samples is 120.
+		expect(statsSeriesSamples(1)).toBe(120);
+		expect(statsSeriesSamples(DEFAULT_SERIES_HOURS)).toBe(
+			DEFAULT_SERIES_HOURS * 120,
 		);
 	});
 

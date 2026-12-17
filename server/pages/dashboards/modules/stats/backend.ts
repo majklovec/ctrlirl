@@ -7,11 +7,11 @@
 import { fetchPlatformStats } from "@shared/stats/index";
 import { logger } from "@shared/logger";
 import {
-	DEFAULT_SERIES_MINUTES,
+	DEFAULT_SERIES_HOURS,
 	parseStatsSpec,
 	STATS_CONFIG_FIELDS,
 	STATS_POLL_MS,
-	statsSeriesMinutesFromConfig,
+	statsSeriesHoursFromConfig,
 	statsSeriesSamples,
 	statsSpecsFromConfig,
 } from "./config";
@@ -48,9 +48,9 @@ type StatsChannelState = {
 export class StatsChannelManager {
 	#channels = new Map<string, StatsChannelState>();
 	#publish: PublishFn;
-	/** How many samples the series keeps — the longest minutes-based
-	 * `seriesCap` any widget configures, converted to the poll cadence. */
-	#seriesSamples = statsSeriesSamples(DEFAULT_SERIES_MINUTES);
+	/** How many samples the series keeps — the longest history window (hours)
+	 * any widget configures, converted to the poll cadence. */
+	#seriesSamples = statsSeriesSamples(DEFAULT_SERIES_HOURS);
 
 	constructor(publish: PublishFn) {
 		this.#publish = publish;
@@ -87,14 +87,13 @@ export class StatsChannelManager {
 		specs: ChannelSpecs,
 		configs: readonly (Record<string, string> | undefined)[] = [],
 	): void {
-		// Each widget's `seriesCap` is a minutes-based history length; the hub
-		// keeps the longest one any widget asks for (same contract as the
-		// chatters hub), converted from minutes to poll samples.
+		// Each widget's `seriesCap` is a history length in hours; the hub keeps
+		// the longest one any widget asks for (same contract as the chatters
+		// hub), converted from hours to poll samples.
 		this.#seriesSamples = statsSeriesSamples(
 			configs.reduce(
-				(minutes, config) =>
-					Math.max(minutes, statsSeriesMinutesFromConfig(config)),
-				DEFAULT_SERIES_MINUTES,
+				(hours, config) => Math.max(hours, statsSeriesHoursFromConfig(config)),
+				DEFAULT_SERIES_HOURS,
 			),
 		);
 		for (const state of this.#channels.values()) {

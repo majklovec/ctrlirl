@@ -8,5 +8,5 @@
     "chatters.tiktok": "TikTok",
     "chatters.kick": "Kick",
     "dash.widget_chatterWindow": "活跃时间窗口（分钟）",
-    "dash.widget_seriesCap": "历史时长（分钟）"
+    "dash.widget_seriesCap": "历史时长（小时）"
 }

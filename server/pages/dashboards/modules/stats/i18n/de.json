@@ -22,5 +22,5 @@
     "stats.waiting": "Warte auf den ersten Abruf…",
     "wtype.stats": "Statistiken",
     "dash.widget_channel": "Kanal",
-    "dash.widget_seriesCap": "Verlaufslänge (Minuten)"
+    "dash.widget_seriesCap": "Verlaufslänge (Stunden)"
 }

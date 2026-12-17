@@ -120,14 +120,24 @@ export function definitionSpecs(
 export const DEFAULT_CHATTER_WINDOW_MINUTES = 30;
 export const MAX_CHATTER_WINDOW_MINUTES = 24 * 60;
 
-/** Default and hard maximum rolling chatter-history size (per-minute samples)
- * the registry keeps for warm starts: one raw activity list per minute per
- * channel, so a refreshed dashboard rebuilds its chart instead of starting
- * empty. A widget's `seriesCap` config is a minutes-based history length —
- * one sample per minute — translated to these sample counts (the hub trims
- * to the maximum configured across its widgets). */
-export const DEFAULT_CHATTER_SERIES_CAP = 240;
-export const MAX_CHATTER_SERIES_CAP = 10_000;
+/** Minutes in one hour — the unit every history window is configured in. */
+export const MINUTES_PER_HOUR = 60;
+
+/** Default and hard maximum chatters chart-history length, configured in
+ * HOURS (like the stats widget's `seriesCap`): the registry keeps one raw
+ * activity list per minute per channel, so a widget asking for N hours needs
+ * N × 60 of them. One week is the ceiling. */
+export const DEFAULT_CHATTER_SERIES_HOURS = 1;
+export const MAX_CHATTER_SERIES_HOURS = 168;
+
+/** Per-minute samples the registry keeps for warm starts: the configured
+ * history length (hours) as a sample count, so a refreshed dashboard rebuilds
+ * its chart instead of starting empty (the hub trims to the maximum any of
+ * its widgets asks for). */
+export const DEFAULT_CHATTER_SERIES_CAP =
+	DEFAULT_CHATTER_SERIES_HOURS * MINUTES_PER_HOUR;
+export const MAX_CHATTER_SERIES_CAP =
+	MAX_CHATTER_SERIES_HOURS * MINUTES_PER_HOUR;
 
 /** An active-chatter window in minutes, validated from a config value: how
  * long after their last message a chatter still counts as active.
@@ -145,18 +155,29 @@ export function parseChatterWindow(value: string | undefined): number {
 	return minutes;
 }
 
-/** The chatters chart-history length in minutes — one per-minute sample per
- * minute, so numerically also the sample count the registry keeps —
- * validated from a widget's `seriesCap` config (same contract as the stats
- * widget's series cap). Non-integer or out-of-range values fall back to the
- * default. */
-export function parseChatterSeriesCap(value: string | undefined): number {
+/** The chatters chart-history length in hours, validated from a widget's
+ * `seriesCap` config (the same unit as the stats widget's series cap).
+ * Non-integer or out-of-range values fall back to the default. */
+export function parseChatterSeriesHours(value: string | undefined): number {
 	const trimmed = (value ?? "").trim();
-	if (!trimmed) return DEFAULT_CHATTER_SERIES_CAP;
-	const cap = Number(trimmed);
-	if (!Number.isInteger(cap) || cap < 1 || cap > MAX_CHATTER_SERIES_CAP)
-		return DEFAULT_CHATTER_SERIES_CAP;
-	return cap;
+	if (!trimmed) return DEFAULT_CHATTER_SERIES_HOURS;
+	const hours = Number(trimmed);
+	if (
+		!Number.isInteger(hours) ||
+		hours < 1 ||
+		hours > MAX_CHATTER_SERIES_HOURS
+	)
+		return DEFAULT_CHATTER_SERIES_HOURS;
+	return hours;
+}
+
+/** The per-minute sample count of a history length in hours (bounded by the
+ * registry's hard sample cap). */
+export function chatterSeriesSamples(hours: number): number {
+	return Math.min(
+		MAX_CHATTER_SERIES_CAP,
+		Math.max(MINUTES_PER_HOUR, Math.floor(hours) * MINUTES_PER_HOUR),
+	);
 }
 
 /** Split a spec into its platform and channel halves (`null` on a bad spec). */

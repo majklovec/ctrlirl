@@ -22,5 +22,5 @@
     "stats.waiting": "In attesa della prima rilevazione…",
     "wtype.stats": "Statistiche",
     "dash.widget_channel": "Canale",
-    "dash.widget_seriesCap": "Lunghezza storico (minuti)"
+    "dash.widget_seriesCap": "Lunghezza storico (ore)"
 }

@@ -160,12 +160,13 @@ describe("channel widget hubs", () => {
 		try {
 			const hub = new ChattersChannelManager(publish);
 			hub.sync(specs("twitch:a"), [
-				{ seriesCap: "500" },
+				{ seriesCap: "7" },
 				undefined,
 				{ seriesCap: "nope" },
 			]);
 			hub.sync(specs("twitch:a"));
-			expect(cap.mock.calls).toEqual([[500], [240]]);
+			// 7 hours of per-minute samples, then the default 1 hour.
+			expect(cap.mock.calls).toEqual([[420], [60]]);
 		} finally {
 			cap.mockRestore();
 		}

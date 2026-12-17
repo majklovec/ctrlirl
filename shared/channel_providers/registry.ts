@@ -90,9 +90,9 @@ class ChannelProviderRegistry {
 	#chatterHistory = new Map<string, ChatterHistorySample[]>();
 	/** Last minute boundary recorded per spec (one sample per wall minute). */
 	#lastHistoryMinute = new Map<string, number>();
-	/** Per-minute history size kept per channel — the maximum `seriesCap`
-	 * configured across the chatters widgets (the hub pushes it via
-	 * `setChatterSeriesCap`). */
+	/** Per-minute history samples kept per channel — the maximum history
+	 * window (`seriesCap`, hours) configured across the chatters widgets (the
+	 * hub pushes the sample count via `setChatterSeriesCap`). */
 	#chatterSeriesCap = DEFAULT_CHATTER_SERIES_CAP;
 	#publish: PublishFn | null = null;
 	#chatterTimer: ReturnType<typeof setInterval> | null = null;

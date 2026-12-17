@@ -22,5 +22,5 @@
     "stats.waiting": "En attente du premier relevé…",
     "wtype.stats": "Statistiques",
     "dash.widget_channel": "Chaîne",
-    "dash.widget_seriesCap": "Longueur de l’historique (minutes)"
+    "dash.widget_seriesCap": "Longueur de l’historique (heures)"
 }

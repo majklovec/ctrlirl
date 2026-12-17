@@ -22,5 +22,5 @@
     "stats.waiting": "Czeka na pierwszy pomiar…",
     "wtype.stats": "Statystyki",
     "dash.widget_channel": "Kanał",
-    "dash.widget_seriesCap": "Długość historii (minuty)"
+    "dash.widget_seriesCap": "Długość historii (godziny)"
 }

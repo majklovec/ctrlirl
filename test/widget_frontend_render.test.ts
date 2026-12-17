@@ -109,8 +109,9 @@ describe("dashboard channel widgets", () => {
 			(w) => w.id === "chatters",
 		);
 		expect(chatters, "the chatters widget is registered").toBeTruthy();
-		// More per-minute samples than the default history size: the warm start
-		// must not drop the older ones the widget's own `seriesCap` covers.
+		// More per-minute samples than the default history length (1 h): the
+		// warm start must not drop the older ones the widget's own `seriesCap`
+		// (8 h) covers.
 		const minutes = 400;
 		const now = Math.floor(Date.now() / 60_000) * 60_000;
 		const history = Array.from({ length: minutes }, (_, index) => {
@@ -120,7 +121,7 @@ describe("dashboard channel widgets", () => {
 		chatters.onFrame?.("widget.snapshot", {
 			chatters: { "kick:cicero_mt": { list: [], history } },
 		});
-		const widget = { ...saved("chatters"), config: { seriesCap: "1000" } };
+		const widget = { ...saved("chatters"), config: { seriesCap: "8" } };
 		const el = mount(() => chatters.body(widget, ctx));
 		const points = (
 			el.querySelector("polyline")?.getAttribute("points") ?? ""
