@@ -1,3 +1,16 @@
+# [17.0.0](https://github.com/majklovec/ctrlirl/compare/v16.8.3...v17.0.0) (2026-12-17)
+
+
+### Code Refactoring
+
+* **dashboards:** read seriesCap in hours ([fcbca0d](https://github.com/majklovec/ctrlirl/commit/fcbca0d310d46277fd3c7232887dc2fac51b77da))
+
+
+### BREAKING CHANGES
+
+* **dashboards:** widget `seriesCap` configs are hours now; minute-based
+values above 168 fall back to the one-hour default
+
 ## [16.8.3](https://github.com/majklovec/ctrlirl/compare/v16.8.2...v16.8.3) (2026-12-17)
 
 
