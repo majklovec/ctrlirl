@@ -1,3 +1,10 @@
+# [17.1.0](https://github.com/majklovec/ctrlirl/compare/v17.0.0...v17.1.0) (2026-12-21)
+
+
+### Features
+
+* **dashboards:** preload channels and widget data over HTTP ([9be4b12](https://github.com/majklovec/ctrlirl/commit/9be4b1217e7c6ac512ffd69b1813eb10dc8d37f8))
+
 # [17.0.0](https://github.com/majklovec/ctrlirl/compare/v16.8.3...v17.0.0) (2026-12-17)
 
 
