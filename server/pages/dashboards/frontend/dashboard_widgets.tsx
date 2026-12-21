@@ -17,9 +17,9 @@ import {
 	configFieldName,
 	visibleWidgetConfigFields,
 } from "@shared/contracts/wire";
-import { serverLive } from "../../../shell/live";
 import {
 	connectionFor,
+	dashboardWidgetChannels,
 	deviceLink,
 	effectiveDeviceId,
 	isIndependent,
@@ -50,7 +50,7 @@ export const widgetChannel = (w: ServerDashboardWidget): string =>
  * info — the module reads what it composes structurally. */
 export const widgetCtx = (w: ServerDashboardWidget): WidgetContext => ({
 	channel: widgetChannel(w),
-	channels: serverLive.projectChannels,
+	channels: dashboardWidgetChannels(),
 	deviceLive: (connectionFor(effectiveDeviceId(w))?.live ?? null) as Record<
 		string,
 		unknown

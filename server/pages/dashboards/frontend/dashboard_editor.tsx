@@ -66,6 +66,9 @@ const App: m.Component = {
 /** Mount the page in the given mode; the dashboard id comes from the URL. */
 export function mountDashboardPage(mode: DashboardPageMode): void {
 	state.editMode = mode === "update";
+	setWidgetConfigSaver(() => scheduleSave());
+	setDashboardChangedSink(onDashboardsChanged);
+	ensureDashboardsWs();
 	void (async () => {
 		const id = PATH_RE.exec(location.pathname)?.[1] ?? "";
 		const body = await apiTry<{ dashboard: ServerDashboard }>(
@@ -75,13 +78,11 @@ export function mountDashboardPage(mode: DashboardPageMode): void {
 			state.dash = body.dashboard;
 			setHeaderColor(state.dash.color ?? DEFAULT_COLOR);
 		} else state.notFound = true;
-		setWidgetConfigSaver(() => scheduleSave());
-		setDashboardChangedSink(onDashboardsChanged);
-		await refreshDevices();
-		syncConnectionsFor(state.dash);
+		m.redraw();
 		// One-time startup sync: devices.changed then keeps the devices and the
 		// widget connections in step, so no polling timer is needed.
-		ensureDashboardsWs();
+		await refreshDevices();
+		syncConnectionsFor(state.dash);
 		m.redraw();
 	})();
 	document.addEventListener("fullscreenchange", () => m.redraw());

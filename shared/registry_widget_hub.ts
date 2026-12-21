@@ -98,9 +98,18 @@ export function syncWidgetHub(
 }
 
 /** Latest per-type samples for warm-starting a dashboard viewer. */
-export function widgetHubSnapshot(): Record<string, unknown> {
-	const out: Record<string, unknown> = {};
-	for (const w of WIDGETS) out[w.snapshotKey] = w.hub?.snapshot() ?? {};
+export function widgetHubSnapshot(
+	specs?: ReadonlySet<string>,
+): Record<string, Record<string, unknown>> {
+	const out: Record<string, Record<string, unknown>> = {};
+	for (const w of WIDGETS) {
+		const snapshot = w.hub?.snapshot() ?? {};
+		out[w.snapshotKey] = specs
+			? Object.fromEntries(
+					Object.entries(snapshot).filter(([spec]) => specs.has(spec)),
+				)
+			: snapshot;
+	}
 	return out;
 }
 

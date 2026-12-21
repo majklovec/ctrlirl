@@ -108,6 +108,7 @@ To z modulů dělá vyměnitelné a role deklarativní: výměna implementace je
 Projekty jsou sdílené kontejnery, na které se navazují dashboardy, zařízení i overlaye. Každý projekt uchovává **globální seznam kanálů** (až 16 dvojic platforma+kanál napříč YouTube, Twitch, TikTok a Kick), ze kterého čerpají všechny channel widgety i overlay chat prvky — není potřeba konfigurovat kanály zvlášť pro každý widget nebo prvek.
 
 - **Dashboard channel widgety** (chat, chatters, lastchatters, stats) automaticky zobrazují data pro všechny kanály definované v projektu; widget statistik přeskočí platformy, které neoceňuje (TikTok).
+- Stránky dashboardů si při otevření vyžádají kanály projektu a uložená data widgetů najednou, bez čekání na WebSocket. Živé aktualizace dál přicházejí přes WebSocket.
 - **Overlay chat prvky** (chat, featured) streamují z kanálů projektu — definovány jednou, použity všude.
 - Seznam kanálů se edituje na stránce projektu (`/projects/<id>/`) přes project API (`GET` / `PATCH /api/projects/:id/channels`; zápis má owner/editor) a ostatním stránkám se poskytuje přes capability `projectChannels`; změny se živě promítnou do otevřených dashboardů i overlayů.
 - Uložené per-widget kanálové pole ze starých verzí se zachovávají, ale přejímají se definice projektu — stávající dashboardy se při upgradu přesunou na kanály projektu.

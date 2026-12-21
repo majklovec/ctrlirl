@@ -106,6 +106,7 @@ This is what makes modules replaceable and roles declarative: swapping an implem
 Projects are the shared containers that dashboards, devices, and overlays scope onto. Each project holds a **global channel list** (up to 16 platform+channel pairs across YouTube, Twitch, TikTok and Kick) that every channel widget and overlay chat element draws from — no per-widget or per-element channel configuration needed.
 
 - **Dashboard channel widgets** (chat, chatters, lastchatters, stats) automatically display data for all channels defined in the project; the stats widget skips platforms it does not cover (TikTok). The **preview** widget is the exception — it embeds one chosen project channel's platform player (video only, no chat), picked in the widget's settings.
+- Dashboard pages request the project's channels and cached widget data together at startup, without waiting for the WebSocket. Live updates still come over the WebSocket.
 - **Overlay chat elements** (chat, featured) stream from the project's channels — defined once, used everywhere.
 - The list is edited on the project's page (`/projects/<id>/`) through the channels API (`GET` / `PATCH /api/projects/:id/channels`; owner/editor may write) and exposed to the other pages through a `projectChannels` capability; changes propagate live to open dashboards and overlays.
 - Stored per-widget channel fields from older versions are kept but ignored — existing dashboards switch over to the project's channels on upgrade.

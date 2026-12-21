@@ -4,6 +4,7 @@
  * websockets behind the device widgets, and the `dashboards.changed` sink
  * the owning page registers. The device the widgets render lives in
  * dashboard_devices.ts; the widget views in dashboard_widgets.tsx. */
+import { apiTry } from "@ui/api_client";
 import { createCardHost, type DeviceCard } from "@ui/device/store";
 import { RpcClient, socketUrl } from "@ui/services/rpc";
 import m from "mithril";
@@ -17,6 +18,7 @@ import type {
 	WidgetType,
 } from "@shared/contracts/wire";
 import { serverLive } from "../../../shell/live";
+import { getActiveProjectId } from "../../../shell/project_select";
 import { applyDeviceList } from "./dashboard_devices";
 import {
 	destroyDeviceWidget,
@@ -49,6 +51,14 @@ interface Connection {
 }
 
 let rpcConn: RpcClient | null = null;
+type ProjectChannels = typeof serverLive.projectChannels;
+let channels: ProjectChannels = [];
+export const dashboardWidgetChannels = (): ProjectChannels => channels;
+
+function applyWidgetChannels(next: ProjectChannels): void {
+	channels = next;
+	dispatchWidgetFrame("project.channels", { channels });
+}
 
 /** One server websocket for the dashboard pages: the live device list,
  * cross-client dashboard sync, and the channel widgets' frames — every frame
@@ -57,6 +67,12 @@ let rpcConn: RpcClient | null = null;
 function ensureDashboardsConn(): void {
 	if (rpcConn) return;
 	rpcConn = serverLive.rpc;
+	const project = getActiveProjectId();
+	let receivedLiveChannels = false;
+	// If we have no baseline yet, hold deltas until either transport provides
+	// one. Applying a late HTTP snapshot on top of live chat would lose messages.
+	let pendingFrames: [string, unknown][] | null =
+		serverLive.widgetSnapshot === null ? [] : null;
 	rpcConn.onAny((event, data) => {
 		// Cross-client sync: the control server broadcasts `dashboards.changed`
 		// here whenever any client saves a dashboard; the owning page rebases.
@@ -72,7 +88,18 @@ function ensureDashboardsConn(): void {
 			applyDeviceList(data as DeviceSummary[]);
 			return;
 		}
-		dispatchWidgetFrame(event, data);
+		if (event === "project.channels") {
+			receivedLiveChannels = true;
+			applyWidgetChannels(serverLive.projectChannels);
+		} else if (event === "widget.snapshot") {
+			pendingFrames = null;
+			dispatchWidgetFrame(event, data);
+		} else if (pendingFrames) {
+			pendingFrames.push([event, data]);
+			return;
+		} else {
+			dispatchWidgetFrame(event, data);
+		}
 		m.redraw();
 	});
 	// The feed socket connects at module load, so the server's `widget.snapshot`
@@ -85,8 +112,23 @@ function ensureDashboardsConn(): void {
 	// `project.channels` right after the handshake, which can happen before this
 	// handler exists — the modules that mirror the channel list in their own
 	// state (the preview widget's channel picker) would stay empty without it.
-	dispatchWidgetFrame("project.channels", {
-		channels: [...serverLive.projectChannels],
+	applyWidgetChannels(serverLive.projectChannels);
+
+	void apiTry<{ channels: ProjectChannels; widgets: Record<string, unknown> }>(
+		"/api/dashboards/widgets/snapshot",
+		{ signal: AbortSignal.timeout(5_000) },
+	).then((snapshot) => {
+		if (snapshot && project === getActiveProjectId()) {
+			if (!receivedLiveChannels) applyWidgetChannels(snapshot.channels);
+			if (pendingFrames)
+				dispatchWidgetFrame("widget.snapshot", snapshot.widgets);
+		}
+		// If the pull won (or failed), resume the feed in arrival order. A
+		// WebSocket snapshot already includes deltas sent before it.
+		const frames = pendingFrames;
+		pendingFrames = null;
+		for (const [event, data] of frames ?? []) dispatchWidgetFrame(event, data);
+		m.redraw();
 	});
 }
 

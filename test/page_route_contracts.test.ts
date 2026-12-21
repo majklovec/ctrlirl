@@ -296,6 +296,46 @@ describe("page route contracts", () => {
 	});
 
 	describe("the live feed", () => {
+		test("pulls project channels and widget history without opening a socket", async () => {
+			for (const [cookie, project, channel] of [
+				[alice, shared, "fixture-shared"],
+				[erin, other, "fixture-other"],
+			]) {
+				const channels = await as(cookie, `/api/projects/${project}/channels`, {
+					method: "PATCH",
+					body: { channels: [{ platform: "kick", channel }] },
+				});
+				expect(channels.status).toBe(200);
+				const dashboard = await as(
+					cookie,
+					`/api/dashboards?project=${project}`,
+					{
+						method: "POST",
+						body: {
+							name: "Snapshot fixture",
+							widgets: [{ type: "lastchatters" }],
+						},
+					},
+				);
+				expect(dashboard.status).toBe(201);
+			}
+
+			const path = `/api/dashboards/widgets/snapshot?project=${shared}`;
+			const snapshot = await as(carol, path);
+			expect(snapshot.status).toBe(200);
+			const body = await snapshot.json();
+			expect(body.channels).toEqual([
+				{ platform: "kick", channel: "fixture-shared" },
+			]);
+			expect(body.widgets.lastchatters).toEqual({ "kick:fixture-shared": [] });
+			const foreign = await as(
+				carol,
+				`/api/dashboards/widgets/snapshot?project=${other}`,
+			);
+			expect(foreign.status).toBe(404);
+			expect((await as(undefined, path)).status).toBe(401);
+		});
+
 		const opened = async (cookie: string, path: string) => {
 			const socket = await openSocket(server.baseUrl, path, { cookie });
 			sockets.push(socket);

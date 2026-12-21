@@ -57,8 +57,8 @@ const App: m.Component = {
 
 // -------------------------------------------------------------------- startup
 
-// -------------------------------------------------------------------- startup
-
+// The preview picker gets its project channels from the snapshot and live feed.
+ensureDashboardsWs();
 void (async () => {
 	const id = ADD_PATH_RE.exec(location.pathname)?.[1] ?? "";
 	const body = await apiTry<{ dashboard: ServerDashboard }>(
@@ -68,10 +68,6 @@ void (async () => {
 		state.dash = body.dashboard;
 		setHeaderColor(state.dash.color ?? DEFAULT_COLOR);
 	} else state.notFound = true;
-	// The shared dashboards feed: the form's dynamic config selects (e.g. the
-	// preview widget's project-channel picker) are filled from its `project.channels`
-	// frames.
-	ensureDashboardsWs();
 	void mountPage(() => t("dash.title"), App);
 	await refreshDevices();
 	m.redraw();
